@@ -581,12 +581,18 @@ function button(text, onClick, className = '') {
   return b;
 }
 
-const dotsText = (n, max) => '●'.repeat(Math.max(0, n)) + '○'.repeat(Math.max(0, max - n));
+/** Filled and empty dots are drawn, not typed, so both always have the same size. */
+function dotRow(n, max) {
+  const dots = el('span', 'dots');
+  const total = Math.max(max, n);
+  for (let i = 0; i < total; i++) dots.append(el('span', i < n ? 'dot on' : 'dot'));
+  return dots;
+}
 
 /** Dots with the number beside them, which is easier to add up (Andrea's choice). */
 function rating(n, max) {
   const box = el('span', 'rating');
-  box.append(el('span', 'dots', dotsText(n, max)), el('span', 'num', String(Math.max(0, n))));
+  box.append(dotRow(n, max), el('span', 'num', String(Math.max(0, n))));
   return box;
 }
 
@@ -608,8 +614,8 @@ function stepper(value, { min = 0, max, canAdd = true, onChange, label, plain = 
   else {
     shown = el('span', 'rating');
     const dots = el('span', 'dots');
-    if (base) dots.append(el('span', 'other', '●'.repeat(base)));
-    dots.append(dotsText(value, max - base));
+    for (let i = 0; i < base; i++) dots.append(el('span', 'dot on other'));
+    for (let i = 0; i < max - base; i++) dots.append(el('span', i < value ? 'dot on' : 'dot'));
     // The number beside the dots is the whole level, easier to add up than dots.
     shown.append(dots, el('span', 'num', String(base + value)));
   }

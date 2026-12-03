@@ -302,6 +302,19 @@ export class Campaign {
       .run(characterId, JSON.stringify(sheet.data), JSON.stringify(sheet.approvals), Date.now());
   }
 
+  /** Full sheets of the characters in a Chronicle, in table order: for the pooled coterie haven. */
+  sheetsInChronicle(chronicleId: number): { id: number; name: string; data: unknown }[] {
+    const rows = this.db
+      .prepare(
+        `SELECT c.id, c.name, s.data FROM chronicle_members m
+         JOIN characters c ON c.id = m.character_id
+         JOIN character_sheets s ON s.character_id = c.id
+         WHERE m.chronicle_id = ? ORDER BY m.position, c.id`,
+      )
+      .all(chronicleId) as { id: number; name: string; data: string }[];
+    return rows.map((r) => ({ id: r.id, name: r.name, data: JSON.parse(r.data) as unknown }));
+  }
+
   /** Replaces the approvals list of a character's sheet (the Storyteller's answers). */
   setApprovals(characterId: number, approvals: unknown[]): void {
     this.db

@@ -235,9 +235,16 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 /** Dots with the number beside them, which is easier to add up (Andrea's choice). */
 function dotsText(n, max) {
   const box = el('span', 'rating');
-  const dots = '●'.repeat(Math.max(0, n)) + '○'.repeat(Math.max(0, max - n));
-  box.append(el('span', 'dots', dots), el('span', 'num', String(Math.max(0, n))));
+  box.append(dotRow(n, max), el('span', 'num', String(Math.max(0, n))));
   return box;
+}
+
+/** Filled and empty dots are drawn, not typed, so both always have the same size. */
+function dotRow(n, max) {
+  const dots = el('span', 'dots');
+  const total = Math.max(max, n);
+  for (let i = 0; i < total; i++) dots.append(el('span', i < n ? 'dot on' : 'dot'));
+  return dots;
 }
 
 function el(tag, className, text) {
@@ -619,7 +626,7 @@ async function answer(index, approved) {
   if (response.ok) await load();
 }
 
-function draw({ character, sheet, canApprove, xp }) {
+function draw({ character, sheet, canApprove, xp, coterie }) {
   const d = sheet.data;
   const t = TIER_RULES[d.tier];
   const ev = evaluate(d);
@@ -794,11 +801,16 @@ function draw({ character, sheet, canApprove, xp }) {
     const name = RESOURCE_INFO[kind]?.name ?? kind;
     res.append(row(subject ? `${name}: ${subject}` : name, dotsText(n, t.maxDots)));
   }
-  const coterie = coterieHavenDots(d);
-  if (coterie) {
-    const subject = d.extraResources.find((r) => isCoterieHaven(r) && r.detail.trim())?.detail;
+  // The coterie haven is shared: the server sums what every sheet in the Chronicle puts in.
+  const pooled = coterie ?? { total: coterieHavenDots(d), members: [] };
+  if (pooled.total) {
+    const subject =
+      pooled.subject ?? d.extraResources.find((r) => isCoterieHaven(r) && r.detail.trim())?.detail;
     const label = subject ? `${tr('coterieHaven')}: ${subject.trim()}` : tr('coterieHaven');
-    res.append(row(label, dotsText(coterie, t.maxDots)));
+    const parts = pooled.members.length > 1 ? pooled.members.map((m) => `${m.name} ${m.dots}`) : [];
+    res.append(
+      row(label, dotsText(pooled.total, t.maxDots), parts.length ? parts.join(' · ') : undefined),
+    );
   }
   grid.append(section(tr('resources'), res.childElementCount ? res : empty()));
 
