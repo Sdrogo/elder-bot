@@ -150,9 +150,22 @@
 }
 
 .dots {
-  letter-spacing: 2px;
-  font-size: 14px;
-  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Drawn circles: the ● and ○ glyphs differ in size, so the empty ones looked smaller. */
+.dot {
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--text);
+  border-radius: 50%;
+}
+
+.dot.on {
+  background: var(--text);
 }
 
 .trait {
@@ -435,8 +448,9 @@ ul.issues li.hint {
   color: #ff8a9a;
 }
 
-.dots .other {
-  color: var(--quiet);
+.dot.other {
+  border-color: var(--quiet);
+  background: var(--quiet);
 }
 
 .lifepath .specialties {

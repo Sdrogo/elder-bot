@@ -218,3 +218,25 @@ describe('chronicles', () => {
     expect(store.campaign.changes(c.id)).toEqual([]);
   });
 });
+
+describe('sheetsInChronicle', () => {
+  it('lists the sheets of the Chronicle members, so coterie haven dots can be pooled', () => {
+    const chronicle = makeChronicle('st', 'Cronaca');
+    const a = makeCharacter('u1', 'Alba');
+    const b = makeCharacter('u2', 'Bruno');
+    const outsider = makeCharacter('u3', 'Fuori');
+    const noSheet = makeCharacter('u4', 'Senza');
+    for (const [c, n] of [
+      [a, 1],
+      [b, 2],
+      [outsider, 3],
+    ] as const) {
+      store.campaign.attachSheet(c.id, { data: { n }, approvals: [] });
+    }
+    for (const c of [a, b, noSheet]) store.campaign.join(chronicle.id, c.id);
+    expect(store.campaign.sheetsInChronicle(chronicle.id)).toEqual([
+      { id: a.id, name: 'Alba', data: { n: 1 } },
+      { id: b.id, name: 'Bruno', data: { n: 2 } },
+    ]);
+  });
+});

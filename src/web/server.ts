@@ -35,7 +35,13 @@ import {
   type Chronicle,
   type ChronicleTier,
 } from '../state/campaign.js';
-import { evaluate, trackerValues, type SheetDraft } from '../game/creation.js';
+import {
+  coterieHavenDots,
+  evaluate,
+  isCoterieHaven,
+  trackerValues,
+  type SheetDraft,
+} from '../game/creation.js';
 import {
   blockers,
   canUndo,
@@ -971,6 +977,26 @@ export function createPanelHandler(deps: PanelDeps) {
     if (!sheet) return json(res, 404, { error: 'not found' });
     const chronicle = c.chronicleId === undefined ? undefined : getChronicle(c.chronicleId);
     const canApprove = chronicle?.storytellerId === me.userId;
+    /**
+     * The coterie haven is shared: its dots are the sum of what every sheet in the Chronicle
+     * puts in. Each member's part is listed so the table can see who contributed.
+     */
+    const coterieOf = () => {
+      if (c.chronicleId === undefined) return undefined;
+      const members = campaign
+        .sheetsInChronicle(c.chronicleId)
+        .map((m) => ({ ...m, dots: coterieHavenDots(m.data as SheetDraft) }))
+        .filter((m) => m.dots > 0);
+      if (!members.length) return undefined;
+      const subject = members
+        .flatMap((m) => (m.data as SheetDraft).extraResources)
+        .find((r) => isCoterieHaven(r) && r.detail.trim())?.detail;
+      return {
+        total: members.reduce((n, m) => n + m.dots, 0),
+        ...(subject ? { subject: subject.trim() } : {}),
+        members: members.map((m) => ({ id: m.id, name: m.name, dots: m.dots })),
+      };
+    };
     /** The sheet as it is now (creation + purchases), the XP log and the character. */
     const sheetPayload = () => {
       const fresh = campaign.getCharacter(c.id) ?? c;
@@ -990,6 +1016,7 @@ export function createPanelHandler(deps: PanelDeps) {
           data: applyAdvances(sheet.data as SheetDraft, campaign.advancesOf(c.id)),
         },
         canApprove,
+        coterie: coterieOf(),
         xp: { ...totals(log), log, requests: campaign.xpRequests(c.id) },
       };
     };
