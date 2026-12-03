@@ -1665,6 +1665,17 @@ export function createPanelHandler(deps: PanelDeps) {
     if (!current) return json(res, 401, { error: 'login required' });
     const me = current.session;
 
+    // Clan and sect symbols for the sheet, from the same folder outside the repo as the overlay's
+    // (Paradox IP, never in git). A missing file is a 404 and the page shows no symbol.
+    const symbolPath = /^\/symbols\/([a-z0-9-]+)\.png$/.exec(path);
+    if (method === 'GET' && symbolPath) {
+      const key = symbolPath[1]!;
+      if (!SYMBOLS.has(key)) return json(res, 404, { error: 'no symbol' });
+      const body = await readFile(join(symbolsDir, `${key}.png`)).catch(() => undefined);
+      if (!body) return json(res, 404, { error: 'no symbol' });
+      return sendFile(req, res, body, 'image/png');
+    }
+
     if (method === 'POST' && path === '/logout') {
       if ((await readBody(req)) === undefined) return json(res, 413, { error: 'body too large' });
       if (!trustedChange(req, me)) return json(res, 403, { error: 'forbidden' });

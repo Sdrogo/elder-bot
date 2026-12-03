@@ -672,6 +672,12 @@ describe('overlay pages for OBS', () => {
     expect((await get('/overlay/static/frame.js')).status).toBe(200);
     expect((await get('/overlay/static/../../package.json')).status).not.toBe(200);
     expect((await get(`/overlay/symbols/brujah.png?v=${v}`)).status).toBe(404);
+    // The sheet's own route: only for logged-in users, only known keys, no file in the repo.
+    expect((await get('/symbols/brujah.png')).status).toBe(401);
+    const cookie = await login();
+    expect((await get('/symbols/brujah.png', cookie)).status).toBe(404);
+    expect((await get('/symbols/nope.png', cookie)).status).toBe(404);
+    expect((await get('/symbols/..%2Fpackage.png', cookie)).status).toBe(404);
 
     const controller = new AbortController();
     const events = await fetch(`${base}/overlay/events?v=${v}`, { signal: controller.signal });

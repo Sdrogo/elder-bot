@@ -905,7 +905,16 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
       if (clan[key])
         box.append(fold(row(tr(`clan.${key}`), clan[key]), CLAN_DETAILS[d.clan]?.[key]));
     }
-    left.append(el('h4', '', `${tr('clan')}: ${clan.name}`), box);
+    // The clan's symbol, when the server has it (the files live outside the repo); none otherwise.
+    const title = el('div', 'clan-title');
+    const symbol = el('img', 'clan-symbol');
+    symbol.src = `/symbols/${d.clan}.png`;
+    symbol.alt = '';
+    symbol.addEventListener('error', () => symbol.remove());
+    const words = el('div');
+    words.append(el('strong', '', clan.name), el('span', 'quiet', clan.it));
+    title.append(symbol, words);
+    left.append(el('h4', '', tr('clan')), title, box);
   }
   left.append(
     el('h4', '', tr('traits')),

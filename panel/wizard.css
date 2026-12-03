@@ -838,3 +838,28 @@ details.fold > p {
     grid-column: span 3;
   }
 }
+
+/* The clan's name and symbol over its Disciplines, Beast, Curse and Frenzy. */
+.clan-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 2px 0 6px;
+}
+
+.clan-title > div {
+  display: grid;
+  gap: 1px;
+  font-size: 14px;
+}
+
+.clan-title strong {
+  font-size: 16px;
+}
+
+.clan-symbol {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  flex: none;
+}
