@@ -143,6 +143,23 @@ const STATIC_FILES: Record<string, string> = {
   '/scheda.js': 'text/javascript; charset=utf-8',
 };
 
+/**
+ * Engine imports in browser scripts: `from '/game/x.js'`, `from './x.js'`, `import('../x.js')`.
+ * Only the panel's own module paths, never a full URL.
+ */
+const MODULE_IMPORT =
+  /(\bfrom\s*|\bimport\s*\(?\s*)(['"])(\/game\/[a-z0-9/]+\.js|\.{1,2}\/[^'"?]+\.js)\2/g;
+
+/**
+ * Gives every engine import a version, so that a browser or Cloudflare never pairs a new
+ * panel script with an engine module kept from the previous deploy.
+ */
+export function versionImports(code: string, version: string): string {
+  return code.replace(MODULE_IMPORT, (_all, head: string, quote: string, spec: string) => {
+    return `${head}${quote}${spec}?v=${version}${quote}`;
+  });
+}
+
 const SECURITY_HEADERS = {
   'Content-Security-Policy':
     "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; " +
@@ -164,6 +181,8 @@ export interface PanelDeps {
   overlayDir?: string;
   symbolsDir?: string;
   gameDir?: string;
+  /** Appended to engine imports; a fresh one on every start by default. */
+  assetVersion?: string;
   now?: () => number;
   /**
    * The Discord servers the bot shares with a user, where they can create characters.
@@ -416,6 +435,8 @@ export function createPanelHandler(deps: PanelDeps) {
   const symbolsDir = deps.symbolsDir ?? SYMBOLS_DIR;
   const gameDir = deps.gameDir ?? GAME_DIR;
   const gameCache = new Map<string, Buffer>();
+  /** New on every start, so each deploy loads the engine modules afresh. */
+  const assetVersion = deps.assetVersion ?? Date.now().toString(36);
   const streams = new Map<ServerResponse, { userId: string; last: string }>();
   let ticker: NodeJS.Timeout | undefined;
 
@@ -677,6 +698,7 @@ export function createPanelHandler(deps: PanelDeps) {
       });
       body = Buffer.from(outputText);
     }
+    body = Buffer.from(versionImports(body.toString('utf8'), assetVersion));
     gameCache.set(name, body);
     return body;
   }
@@ -1605,7 +1627,9 @@ export function createPanelHandler(deps: PanelDeps) {
     if (method === 'GET' && path === '/healthz') return send(res, 200, 'ok');
 
     if (method === 'GET' && Object.hasOwn(STATIC_FILES, path)) {
-      const body = await readFile(join(staticDir, path.slice(1)));
+      let body = await readFile(join(staticDir, path.slice(1)));
+      if (path.endsWith('.js'))
+        body = Buffer.from(versionImports(body.toString('utf8'), assetVersion));
       return sendFile(req, res, body, STATIC_FILES[path]!);
     }
 
