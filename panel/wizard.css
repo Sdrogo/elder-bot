@@ -588,6 +588,29 @@ details.more p {
   margin: 2px 0 0;
 }
 
+/* The overlay portrait beside the name, cropped to a card from the top (faces stay in). */
+.identity {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.identity .who {
+  min-width: 0;
+}
+
+.sheet-portrait {
+  flex: none;
+  width: 96px;
+  height: 120px;
+  object-fit: cover;
+  object-position: top;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+}
+
 .sheet-hero .chronicle-name {
   font-size: 13px;
   color: var(--quiet);
@@ -836,6 +859,11 @@ details.fold > p {
 
   .stat:nth-child(n + 4) {
     grid-column: span 3;
+  }
+
+  .sheet-portrait {
+    width: 72px;
+    height: 90px;
   }
 }
 

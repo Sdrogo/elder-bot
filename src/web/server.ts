@@ -1030,7 +1030,7 @@ export function createPanelHandler(deps: PanelDeps) {
           me.userId,
           undefined,
           pendingOf(c),
-          undefined,
+          store.stage.portraitTag(c.id),
           campaign.getImpairments(c.id),
         ),
         sheet: {

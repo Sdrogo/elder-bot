@@ -61,6 +61,7 @@ const TEXT = {
     more: 'Dettagli',
     approvals: 'Approvazioni del Narratore',
     editSheet: 'Modifica scheda',
+    portrait: 'Ritratto',
     xp: 'Esperienza (XP)',
     'spend.title': 'Spendi XP',
     'spend.open': 'Spendi XP…',
@@ -164,6 +165,7 @@ const TEXT = {
     more: 'Details',
     approvals: 'Storyteller approvals',
     editSheet: 'Edit sheet',
+    portrait: 'Portrait',
     xp: 'Experience (XP)',
     'spend.title': 'Spend XP',
     'spend.open': 'Spend XP…',
@@ -704,7 +706,17 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
     `Violations ${character.humanity.violations}`,
     path?.it,
   );
-  head.append(who, editButton, stats);
+  // The portrait uploaded for the overlay, beside the name; the tag in the URL changes with it.
+  const identity = el('div', 'identity');
+  if (character.portrait) {
+    const img = el('img', 'sheet-portrait');
+    img.src = `/api/characters/${character.id}/portrait?t=${character.portrait}`;
+    img.alt = tr('portrait');
+    img.addEventListener('error', () => img.remove());
+    identity.append(img);
+  }
+  identity.append(who);
+  head.append(identity, editButton, stats);
   out.push(head);
 
   const sheetPane = el('div');
