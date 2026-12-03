@@ -181,17 +181,11 @@ function renderCharacter(c, before) {
   frame.style.setProperty('--clan', (CLANS[c.clan] || CLANS.caitiff).hue);
   const now = boxClasses(c);
   const old = before ? boxClasses(before) : null;
-  // The portrait, round, takes the place of the clan symbol on the plate.
-  let badge;
-  if (c.portrait) {
-    badge = el('img', 'face');
-    badge.alt = '';
-    badge.src = portraitUrl(c);
-  } else badge = symbol(c.clan, frame);
+  // The clan symbol sits on the plate; the portrait is big, round, in the bottom-left corner.
   const plate = el(
     'div',
     'plate',
-    badge,
+    symbol(c.clan, frame),
     el('span', 'nm', c.name),
     el('span', 'cl', (CLANS[c.clan] || CLANS.caitiff).name),
   );
@@ -209,6 +203,13 @@ function renderCharacter(c, before) {
     );
   } else rail = numbers(c, before);
   frame.append(el('i', 'pp'), plate, rail);
+  if (c.portrait) {
+    const face = el('img', 'face');
+    face.alt = '';
+    face.src = portraitUrl(c);
+    frame.classList.add('has-face');
+    frame.append(face);
+  }
   toast(frame, changes(before, c)[0]);
   return frame;
 }

@@ -133,13 +133,30 @@ body {
   -webkit-mask: var(--m) center / contain no-repeat;
   mask: var(--m) center / contain no-repeat;
 }
-.plate .face {
-  width: 1.9cqw;
-  height: 1.9cqw;
-  flex: none;
+.face {
+  /* the portrait: big and round in the bottom-left corner, over the webcam's corner */
+  position: absolute;
+  z-index: 3;
+  left: 0.5cqw;
+  bottom: calc(-1 * var(--bottom) + 0.15cqw);
+  width: 5.8cqw;
+  height: 5.8cqw;
   border-radius: 50%;
   object-fit: cover;
-  border: 0.1cqw solid var(--clan);
+  object-position: center 25%;
+  border: 0.18cqw solid var(--clan);
+  background: var(--plate);
+  box-shadow: 0 0 0.6cqw rgba(0, 0, 0, 0.7);
+}
+.frame.has-face .rail {
+  left: 6.6cqw;
+}
+.slot.compact .face {
+  width: 4.8cqw;
+  height: 4.8cqw;
+}
+.slot.compact .frame.has-face .rail {
+  left: 7cqw; /* the rail is zoomed 0.8 here */
 }
 .sym[hidden] {
   display: none;
