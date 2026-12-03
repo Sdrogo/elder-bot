@@ -706,17 +706,24 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
     `Violations ${character.humanity.violations}`,
     path?.it,
   );
-  // The portrait uploaded for the overlay, beside the name; the tag in the URL changes with it.
-  const identity = el('div', 'identity');
+  // Name and Edit on top, the trackers under them; the overlay portrait, when there is one,
+  // stands beside both (the tag in its URL changes with the image).
+  const heroMain = el('div', 'hero-main');
+  const heroTop = el('div', 'hero-top');
+  heroTop.append(who, editButton);
+  heroMain.append(heroTop, stats);
   if (character.portrait) {
     const img = el('img', 'sheet-portrait');
     img.src = `/api/characters/${character.id}/portrait?t=${character.portrait}`;
     img.alt = tr('portrait');
-    img.addEventListener('error', () => img.remove());
-    identity.append(img);
+    img.addEventListener('error', () => {
+      img.remove();
+      head.classList.remove('with-portrait');
+    });
+    head.classList.add('with-portrait');
+    head.append(img);
   }
-  identity.append(who);
-  head.append(identity, editButton, stats);
+  head.append(heroMain);
   out.push(head);
 
   const sheetPane = el('div');
@@ -972,7 +979,7 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
   const impaired = [
     ...new Set([...(character.impairments ?? []), ...(character.impaired ?? [])]),
   ].map((k) => (['physical', 'social', 'mental'].includes(k) ? `${k} (all)` : k));
-  if (impaired.length) head.append(el('p', 'impaired', `Impairment: ${impaired.join(', ')}`));
+  if (impaired.length) heroMain.append(el('p', 'impaired', `Impairment: ${impaired.join(', ')}`));
 
   sheetPane.append(body);
   out.push(sheetPane, xpPane);

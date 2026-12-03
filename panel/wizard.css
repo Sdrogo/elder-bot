@@ -573,10 +573,25 @@ details.more p {
 /* The full sheet: a header with the numbers checked most, then full-width bands. */
 .sheet-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px 16px;
+  gap: 6px 20px;
   align-items: start;
   margin-bottom: 12px;
+}
+
+.hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.hero-top .who {
+  min-width: 0;
+}
+
+.hero-top .button {
+  flex: none;
+  white-space: nowrap;
 }
 
 .sheet-hero h2 {
@@ -588,37 +603,39 @@ details.more p {
   margin: 2px 0 0;
 }
 
-/* The overlay portrait beside the name, cropped to a card from the top (faces stay in). */
-.identity {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  min-width: 0;
-}
-
-.identity .who {
-  min-width: 0;
+/*
+ * With the overlay portrait: a large card on the left (cropped from the top, so faces stay in),
+ * name and trackers beside it, the trackers packed three to a row so the two match in height.
+ */
+.sheet-hero.with-portrait {
+  grid-template-columns: 200px minmax(0, 1fr);
 }
 
 .sheet-portrait {
-  flex: none;
-  width: 96px;
-  height: 120px;
+  width: 100%;
+  aspect-ratio: 4 / 5;
   object-fit: cover;
   object-position: top;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--card);
+}
+
+.with-portrait .stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.with-portrait .stat {
+  padding: 5px 10px;
+}
+
+.with-portrait .stat dd:not(.stat-extra) {
+  font-size: 18px;
 }
 
 .sheet-hero .chronicle-name {
   font-size: 13px;
   color: var(--quiet);
-}
-
-.sheet-hero .stats,
-.sheet-hero .impaired {
-  grid-column: 1 / -1;
 }
 
 .stats {
@@ -861,9 +878,47 @@ details.fold > p {
     grid-column: span 3;
   }
 
-  .sheet-portrait {
-    width: 72px;
-    height: 90px;
+  /* Phone: a small portrait beside the name, the trackers across the whole width below. */
+  .sheet-hero.with-portrait {
+    grid-template-columns: 80px minmax(0, 1fr);
+  }
+
+  .with-portrait .hero-main {
+    display: contents;
+  }
+
+  /* Name and Edit share the first line; lineage and Chronicle use the full width under them. */
+  .hero-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 10px;
+    align-items: center;
+  }
+
+  .hero-top .who {
+    display: contents;
+  }
+
+  .hero-top .who p {
+    grid-column: 1 / -1;
+  }
+
+  .hero-top h2 {
+    font-size: 20px;
+  }
+
+  .hero-top .button {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .with-portrait .stats,
+  .with-portrait .impaired {
+    grid-column: 1 / -1;
+  }
+
+  .with-portrait .stats {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 
