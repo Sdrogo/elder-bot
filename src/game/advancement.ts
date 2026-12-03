@@ -38,8 +38,6 @@ export const XP_COSTS = {
   humanity: 20,
 } as const;
 
-/** Highest Skill rating anywhere in play. */
-export const MAX_SKILL = 5;
 export const MAX_SPECIALTY_LENGTH = 40;
 
 const dotsOf = <K extends string>(rec: Partial<Record<K, number>>, k: K) => rec[k] ?? 0;
@@ -107,12 +105,13 @@ export function learnablePowers(d: SheetDraft, disc: Discipline, dots: number): 
  * keeps those closed).
  */
 export function advanceReasons(d: SheetDraft, a: Advance): Reason[] {
+  // In play, Attributes and Skills share the tier's maximum (creation caps Skills lower).
   const max = TIER_RULES[d.tier].maxDots;
   switch (a.kind) {
     case 'attribute':
       return ATTRIBUTES.includes(a.id) && attributeDots(d, a.id) < max ? [] : [{ kind: 'budget' }];
     case 'skill':
-      return SKILLS.includes(a.id) && skillDots(d, a.id) < MAX_SKILL ? [] : [{ kind: 'budget' }];
+      return SKILLS.includes(a.id) && skillDots(d, a.id) < max ? [] : [{ kind: 'budget' }];
     case 'specialty': {
       const name = a.name.trim();
       const known = (d.specialties[a.skill] ?? []).map((s) => s.toLowerCase());

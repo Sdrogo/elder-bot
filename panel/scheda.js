@@ -31,6 +31,13 @@ import { DISCIPLINE_NAMES, DISCIPLINES, POWERS_BY_ID } from '/game/alpha2/discip
 import { TIER_RULES } from '/game/alpha2/tiers.js';
 import { XP_COSTS, advanceOptions, learnablePowers } from '/game/advancement.js';
 
+/** Skills by kind, for the sheet only. Every Skill in SKILLS is in exactly one group. */
+const SKILL_GROUPS = {
+  physical: ['athletics', 'craft', 'fighting', 'sabotage', 'shooting', 'survival'],
+  social: ['expression', 'persuasion', 'subterfuge'],
+  mental: ['awareness', 'investigation', 'knowledge', 'medicine'],
+};
+
 const TEXT = {
   it: {
     back: '← Pannello',
@@ -760,14 +767,20 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
   }
   body.append(band(tr('attributes'), attrs));
 
-  // Every Skill, the ones at 0 too: like on paper, you see at once what you can't do.
-  const skills = el('div', 'columns three flow');
-  for (const skill of SKILLS) {
-    const n = skillDots(d, skill);
-    const specs = (d.specialties[skill] ?? []).filter((x) => x.trim()).join(', ');
-    const r = row(SKILL_INFO[skill].name, dotsText(n, t.maxSkill), specs);
-    if (!n) r.classList.add('zero');
-    skills.append(r);
+  // Every Skill, the ones at 0 too: like on paper, you see at once what you can't do. The packet
+  // doesn't group Skills; these groups follow the closest V5 ones, as on the Attributes.
+  const skills = el('div', 'columns three');
+  for (const [cat, list] of Object.entries(SKILL_GROUPS)) {
+    const col = el('div');
+    col.append(el('h4', '', tr(`cat.${cat}`)));
+    for (const skill of list) {
+      const n = skillDots(d, skill);
+      const specs = (d.specialties[skill] ?? []).filter((x) => x.trim()).join(', ');
+      const r = row(SKILL_INFO[skill].name, dotsText(n, t.maxDots), specs);
+      if (!n) r.classList.add('zero');
+      col.append(r);
+    }
+    skills.append(col);
   }
   body.append(band(tr('skills'), skills));
 
@@ -778,7 +791,7 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
     if (!n) continue;
     const box = el('div', 'discipline-box');
     const title = el('div', 'disc-head');
-    title.append(el('strong', '', DISCIPLINE_NAMES[disc]), dotsText(n, t.startDiscipline));
+    title.append(el('strong', '', DISCIPLINE_NAMES[disc]), dotsText(n, t.maxDiscipline));
     box.append(fold(title, DISCIPLINE_DETAILS[disc]));
     const powers = d.powers
       .map((p) => POWERS_BY_ID.get(p))

@@ -48,6 +48,9 @@ describe('advancement', () => {
     ]);
     expect(skillDots(high, 'persuasion')).toBe(5);
     expect(advanceReasons(high, { kind: 'skill', id: 'persuasion' })).not.toEqual([]);
+    // An ancilla's Skills go up to 7 in play, past the creation cap.
+    const ancilla = { ...high, tier: 'ancilla' as const };
+    expect(advanceReasons(ancilla, { kind: 'skill', id: 'persuasion' })).toEqual([]);
   });
 
   it('gives a free power with a new Discipline dot and asks for it', () => {

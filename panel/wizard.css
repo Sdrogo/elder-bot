@@ -674,17 +674,6 @@ details.more p {
   gap: 14px 32px;
 }
 
-/* Skills run down each column in order, like on paper. */
-.columns.three.flow {
-  display: block;
-  columns: 3;
-  column-gap: 32px;
-}
-
-.columns.flow .trait {
-  break-inside: avoid;
-}
-
 .columns .trait:last-of-type {
   border-bottom: 1px solid var(--line);
 }
@@ -701,10 +690,6 @@ details.more p {
   .columns.three,
   .columns.two {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .columns.three.flow {
-    columns: 1;
   }
 }
 
