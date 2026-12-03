@@ -799,3 +799,21 @@ details.fold > p {
     columns: 1;
   }
 }
+
+/* Two sections side by side: Skills on the left, Disciplines on the right. */
+.band-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.discipline-box + .discipline-box {
+  margin-top: 14px;
+}
+
+@media (max-width: 760px) {
+  .band-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -31,13 +31,6 @@ import { DISCIPLINE_NAMES, DISCIPLINES, POWERS_BY_ID } from '/game/alpha2/discip
 import { TIER_RULES } from '/game/alpha2/tiers.js';
 import { XP_COSTS, advanceOptions, learnablePowers } from '/game/advancement.js';
 
-/** Skills by kind, for the sheet only. Every Skill in SKILLS is in exactly one group. */
-const SKILL_GROUPS = {
-  physical: ['athletics', 'craft', 'fighting', 'sabotage', 'shooting', 'survival'],
-  social: ['expression', 'persuasion', 'subterfuge'],
-  mental: ['awareness', 'investigation', 'knowledge', 'medicine'],
-};
-
 const TEXT = {
   it: {
     back: '← Pannello',
@@ -767,25 +760,19 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
   }
   body.append(band(tr('attributes'), attrs));
 
-  // Every Skill, the ones at 0 too: like on paper, you see at once what you can't do. The packet
-  // doesn't group Skills; these groups follow the closest V5 ones, as on the Attributes.
-  const skills = el('div', 'columns three');
-  for (const [cat, list] of Object.entries(SKILL_GROUPS)) {
-    const col = el('div');
-    col.append(el('h4', '', tr(`cat.${cat}`)));
-    for (const skill of list) {
-      const n = skillDots(d, skill);
-      const specs = (d.specialties[skill] ?? []).filter((x) => x.trim()).join(', ');
-      const r = row(SKILL_INFO[skill].name, dotsText(n, t.maxDots), specs);
-      if (!n) r.classList.add('zero');
-      col.append(r);
-    }
-    skills.append(col);
+  // Every Skill, the ones at 0 too: like on paper, you see at once what you can't do. One column:
+  // the packet doesn't sort Skills by kind, and Sabotage, say, fits more than one.
+  const skills = el('div');
+  for (const skill of SKILLS) {
+    const n = skillDots(d, skill);
+    const specs = (d.specialties[skill] ?? []).filter((x) => x.trim()).join(', ');
+    const r = row(SKILL_INFO[skill].name, dotsText(n, t.maxDots), specs);
+    if (!n) r.classList.add('zero');
+    skills.append(r);
   }
-  body.append(band(tr('skills'), skills));
 
   // Each Discipline with its powers under it; a power shows the dice it rolls.
-  const discs = el('div', 'columns two flow');
+  const discs = el('div');
   for (const disc of DISCIPLINES) {
     const n = d.disciplines[disc] ?? 0;
     if (!n) continue;
@@ -814,7 +801,13 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
     }
     discs.append(box);
   }
-  body.append(band(tr('disciplines'), discs.childElementCount ? discs : empty()));
+  // Skills and Disciplines side by side: the two halves of most pools.
+  const pools = el('div', 'band-pair');
+  pools.append(
+    band(tr('skills'), skills),
+    band(tr('disciplines'), discs.childElementCount ? discs : empty()),
+  );
+  body.append(pools);
 
   const named = (ids, map, details = {}) => {
     const box = el('div', 'named');
