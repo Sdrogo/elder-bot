@@ -1363,11 +1363,18 @@ describe('character creation wizard', () => {
     const id = ((await made.json()) as { character: { id: number } }).character.id;
 
     const sheet = (await (await send('GET', `/api/characters/${id}/sheet`)).json()) as {
-      character: { pending: number };
+      character: { pending: number; portrait: string | null };
       sheet: { approvals: { code: string; status: string }[] };
       canApprove: boolean;
     };
     expect(sheet.character.pending).toBe(2);
+    expect(sheet.character.portrait).toBeNull();
+    // The overlay portrait shows on the sheet too: its tag comes with the character.
+    store.stage.setPortrait(id, Buffer.from('png'), 'image/png');
+    const withPortrait = (await (await send('GET', `/api/characters/${id}/sheet`)).json()) as {
+      character: { portrait: string | null };
+    };
+    expect(withPortrait.character.portrait).toBe(store.stage.portraitTag(id));
     expect(sheet.sheet.approvals.map((a) => [a.code, a.status])).toEqual([
       ['brood-child', 'pending'],
       ['path', 'pending'],

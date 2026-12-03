@@ -61,6 +61,7 @@ const TEXT = {
     more: 'Dettagli',
     approvals: 'Approvazioni del Narratore',
     editSheet: 'Modifica scheda',
+    portrait: 'Ritratto',
     xp: 'Esperienza (XP)',
     'spend.title': 'Spendi XP',
     'spend.open': 'Spendi XP…',
@@ -164,6 +165,7 @@ const TEXT = {
     more: 'Details',
     approvals: 'Storyteller approvals',
     editSheet: 'Edit sheet',
+    portrait: 'Portrait',
     xp: 'Experience (XP)',
     'spend.title': 'Spend XP',
     'spend.open': 'Spend XP…',
@@ -704,7 +706,24 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
     `Violations ${character.humanity.violations}`,
     path?.it,
   );
-  head.append(who, editButton, stats);
+  // Name and Edit on top, the trackers under them; the overlay portrait, when there is one,
+  // stands beside both (the tag in its URL changes with the image).
+  const heroMain = el('div', 'hero-main');
+  const heroTop = el('div', 'hero-top');
+  heroTop.append(who, editButton);
+  heroMain.append(heroTop, stats);
+  if (character.portrait) {
+    const img = el('img', 'sheet-portrait');
+    img.src = `/api/characters/${character.id}/portrait?t=${character.portrait}`;
+    img.alt = tr('portrait');
+    img.addEventListener('error', () => {
+      img.remove();
+      head.classList.remove('with-portrait');
+    });
+    head.classList.add('with-portrait');
+    head.append(img);
+  }
+  head.append(heroMain);
   out.push(head);
 
   const sheetPane = el('div');
@@ -960,7 +979,7 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
   const impaired = [
     ...new Set([...(character.impairments ?? []), ...(character.impaired ?? [])]),
   ].map((k) => (['physical', 'social', 'mental'].includes(k) ? `${k} (all)` : k));
-  if (impaired.length) head.append(el('p', 'impaired', `Impairment: ${impaired.join(', ')}`));
+  if (impaired.length) heroMain.append(el('p', 'impaired', `Impairment: ${impaired.join(', ')}`));
 
   sheetPane.append(body);
   out.push(sheetPane, xpPane);
