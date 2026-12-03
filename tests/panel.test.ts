@@ -7,7 +7,7 @@ import { learnablePowers } from '../src/game/advancement.js';
 import { MAX_DRAFTS } from '../src/state/drafts.js';
 import { brujah } from './fixtures/sheets.js';
 import { Store } from '../src/state/store.js';
-import { createPanelHandler } from '../src/web/server.js';
+import { createPanelHandler, versionImports } from '../src/web/server.js';
 
 const PUBLIC = 'https://elder.example.com';
 
@@ -814,7 +814,7 @@ describe('character creation wizard', () => {
     expect(engine.status).toBe(200);
     expect(engine.headers.get('content-type')).toContain('javascript');
     const code = await engine.text();
-    expect(code).toContain("from './alpha2/background.js'");
+    expect(code).toMatch(/from '\.\/alpha2\/background\.js\?v=[a-z0-9]+'/);
     expect(code).not.toContain('interface SheetDraft');
     expect((await get('/game/alpha2/clans.js')).status).toBe(200);
     // Only the engine's own modules: not the server, not the sources, no way up the tree.
@@ -822,6 +822,10 @@ describe('character creation wizard', () => {
       expect((await get(path)).status).not.toBe(200);
     }
     expect((await get('/wizard.js')).status).toBe(200);
+    // Engine imports carry the deploy's version, so no cache pairs new pages with old modules.
+    const sheet = await (await get('/scheda.js')).text();
+    expect(sheet).toMatch(/from '\/game\/alpha2\/details\.js\?v=[a-z0-9]+'/);
+    expect(sheet).not.toMatch(/from '\/game\/[a-z0-9/]+\.js'/);
   });
 
   it('saves, lists, updates and deletes the user own drafts', async () => {
@@ -1417,5 +1421,27 @@ describe('character creation wizard', () => {
     if (typeof theirs !== 'object') throw new Error('setup');
     expect((await send('GET', `/api/characters/${theirs.id}/sheet`)).status).toBe(404);
     expect((await get('/scheda')).status).toBe(302);
+  });
+});
+
+describe('versionImports', () => {
+  it('versions engine imports and leaves everything else alone', () => {
+    const code = [
+      "import { A } from '/game/alpha2/details.js';",
+      'import { B } from "./core.js";',
+      "export { C } from '../x/y.js';",
+      "const m = import('/game/tiers.js');",
+      "import '/game/side.js';",
+      "const s = 'from /game/a.js';",
+      "import { D } from 'https://cdn.example/lib.js';",
+    ].join('\n');
+    const out = versionImports(code, 'abc');
+    expect(out).toContain("from '/game/alpha2/details.js?v=abc'");
+    expect(out).toContain('from "./core.js?v=abc"');
+    expect(out).toContain("from '../x/y.js?v=abc'");
+    expect(out).toContain("import('/game/tiers.js?v=abc')");
+    expect(out).toContain("import '/game/side.js?v=abc'");
+    expect(out).toContain("'from /game/a.js'");
+    expect(out).toContain("'https://cdn.example/lib.js'");
   });
 });
