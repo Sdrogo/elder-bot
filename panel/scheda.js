@@ -14,6 +14,8 @@ import {
 import { FLAWS, MERITS_BY_ID, PATHS, SIRES_BY_ID } from '/game/alpha2/background.js';
 import { CLAN_INFO, CLAN_TRAITS_BY_ID } from '/game/alpha2/clans.js';
 import {
+  CLAN_DETAILS,
+  CLAN_TRAIT_DETAILS,
   DISCIPLINE_DETAILS,
   LIFEPATH_DETAILS,
   MERIT_DETAILS,
@@ -898,15 +900,16 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
       );
     }
     const box = el('div');
-    box.append(row(tr('clan.disciplines'), discsOf.join(', ')));
+    box.append(fold(row(tr('clan.disciplines'), discsOf.join(', '))));
     for (const key of ['beast', 'curse', 'frenzy']) {
-      if (clan[key]) box.append(row(tr(`clan.${key}`), clan[key]));
+      if (clan[key])
+        box.append(fold(row(tr(`clan.${key}`), clan[key]), CLAN_DETAILS[d.clan]?.[key]));
     }
     left.append(el('h4', '', `${tr('clan')}: ${clan.name}`), box);
   }
   left.append(
     el('h4', '', tr('traits')),
-    named(d.clanTraits, CLAN_TRAITS_BY_ID),
+    named(d.clanTraits, CLAN_TRAITS_BY_ID, CLAN_TRAIT_DETAILS),
     el('h4', '', tr('merits')),
     named(d.merits, MERITS_BY_ID, MERIT_DETAILS),
   );
