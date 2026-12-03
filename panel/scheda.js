@@ -49,6 +49,8 @@ const TEXT = {
     coterieHaven: 'Haven di coterie',
     flaws: 'Flaws',
     trackers: 'Tracciati',
+    advantages: 'Vantaggi e svantaggi',
+    genMod: 'mod.',
     more: 'Dettagli',
     approvals: 'Approvazioni del Narratore',
     editSheet: 'Modifica scheda',
@@ -145,6 +147,8 @@ const TEXT = {
     coterieHaven: 'Coterie haven',
     flaws: 'Flaws',
     trackers: 'Trackers',
+    advantages: 'Advantages and flaws',
+    genMod: 'mod.',
     more: 'Details',
     approvals: 'Storyteller approvals',
     editSheet: 'Edit sheet',
@@ -254,10 +258,23 @@ function el(tag, className, text) {
   return node;
 }
 
-/** A folded box with a longer explanation; paragraphs are separated by blank lines. */
-function more(text) {
-  const box = el('details', 'more');
-  box.append(el('summary', '', tr('more')));
+/** A section of the sheet: a heading over the whole width, then its content. */
+function band(title, ...children) {
+  const box = el('section', 'band');
+  box.append(el('h3', '', title), ...children);
+  return box;
+}
+
+/** A line that opens on a click to show its longer explanation, when there is one. */
+function fold(summary, text) {
+  if (!text) {
+    summary.classList.add('fold-plain');
+    return summary;
+  }
+  const box = el('details', 'fold');
+  const s = el('summary');
+  s.append(summary);
+  box.append(s);
   for (const para of text.split('\n\n')) box.append(el('p', '', para));
   return box;
 }
@@ -632,22 +649,37 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
   const ev = evaluate(d);
   const out = [];
 
-  const head = el('div', 'step-head');
-  head.append(el('h2', '', character.name));
+  // Who the character is, at a glance: name and lineage, then the numbers a player checks most.
+  const head = el('header', 'sheet-hero');
+  const who = el('div', 'who');
+  who.append(el('h2', '', character.name));
   const sire = SIRES_BY_ID.get(d.sire);
-  const meta = [
+  const lineage = [
     CLAN_INFO[d.clan]?.name ?? character.clan,
-    cap(d.tier),
-    d.young ? tr('young') : '',
-    character.chronicle ?? '',
+    cap(d.tier) + (d.young ? ` (${tr('young')})` : ''),
+    d.generation
+      ? `${tr('generation', d.generation)} (${tr('genMod')} ${ev.derived.generationModifier})`
+      : '',
     sire ? `${tr('sire')}: ${sire.name} (${DISCIPLINE_NAMES[d.sireDiscipline] ?? '?'})` : '',
-    d.generation ? tr('generation', d.generation) : '',
   ];
-  head.append(el('p', 'quiet', meta.filter(Boolean).join(' · ')));
+  who.append(el('p', 'quiet', lineage.filter(Boolean).join(' · ')));
+  if (character.chronicle) who.append(el('p', 'chronicle-name', character.chronicle));
   const editButton = el('button', 'button', tr('editSheet'));
   editButton.type = 'button';
   editButton.addEventListener('click', () => edit(editButton));
-  head.append(editButton);
+  const path = PATHS.find((p) => p.id === d.path);
+  const stats = el('dl', 'stats');
+  const stat = (label, value, note) => {
+    const box = el('div', 'stat');
+    box.append(el('dt', '', label), el('dd', '', value));
+    if (note) box.title = note;
+    stats.append(box);
+  };
+  stat('Health', `${character.health.current}/${character.health.max}`);
+  stat('Willpower', `${character.willpower.current}/${character.willpower.max}`);
+  stat('Vitae', `${character.vitae.current}/${character.vitae.max}`);
+  stat(path ? path.name : 'Humanity', String(character.humanity.rank), path?.it);
+  head.append(who, editButton, stats);
   out.push(head);
 
   const sheetPane = el('div');
@@ -713,8 +745,10 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
     show(tab);
   }
 
-  const grid = el('div', 'sheet-grid');
-  const attrs = el('div', 'attr-grid');
+  // The sheet reads like the paper one: what you roll first, then what you have, then who you were.
+  const body = el('div', 'sheet-body');
+
+  const attrs = el('div', 'columns three');
   for (const cat of ATTRIBUTE_CATEGORIES) {
     const col = el('div');
     col.append(el('h4', '', tr(`cat.${cat}`)));
@@ -724,64 +758,68 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
     }
     attrs.append(col);
   }
-  const attrSection = section(tr('attributes'), attrs);
-  attrSection.classList.add('wide');
-  grid.append(attrSection);
+  body.append(band(tr('attributes'), attrs));
 
+  // Every Skill, the ones at 0 too: like on paper, you see at once what you can't do. One column:
+  // the packet doesn't sort Skills by kind, and Sabotage, say, fits more than one.
   const skills = el('div');
   for (const skill of SKILLS) {
     const n = skillDots(d, skill);
-    if (!n) continue;
     const specs = (d.specialties[skill] ?? []).filter((x) => x.trim()).join(', ');
-    skills.append(row(SKILL_INFO[skill].name, dotsText(n, t.maxSkill), specs));
+    const r = row(SKILL_INFO[skill].name, dotsText(n, t.maxDots), specs);
+    if (!n) r.classList.add('zero');
+    skills.append(r);
   }
-  grid.append(section(tr('skills'), skills.childElementCount ? skills : empty()));
 
+  // Each Discipline with its powers under it; a power shows the dice it rolls.
   const discs = el('div');
   for (const disc of DISCIPLINES) {
     const n = d.disciplines[disc] ?? 0;
     if (!n) continue;
-    discs.append(row(DISCIPLINE_NAMES[disc], dotsText(n, t.startDiscipline)));
-    if (DISCIPLINE_DETAILS[disc]) discs.append(more(DISCIPLINE_DETAILS[disc]));
+    const box = el('div', 'discipline-box');
+    const title = el('div', 'disc-head');
+    title.append(el('strong', '', DISCIPLINE_NAMES[disc]), dotsText(n, t.maxDiscipline));
+    box.append(fold(title, DISCIPLINE_DETAILS[disc]));
     const powers = d.powers
       .map((p) => POWERS_BY_ID.get(p))
       .filter((p) => p?.discipline === disc)
       .sort((a, b) => a.rank - b.rank);
     for (const p of powers) {
-      const line = el('div', 'power');
-      line.append(
+      const attr = Math.max(1, d.attributes[p.attribute] ?? 0);
+      const line = el('div', 'power-line');
+      const top = el('div', 'power-top');
+      top.append(
         el('strong', '', p.name),
-        el('span', 'quiet', ` · ${DISCIPLINE_NAMES[disc]} + ${ATTRIBUTE_NAMES[p.attribute]}`),
-        el('p', 'quiet', p.it),
+        el(
+          'span',
+          'pool',
+          `${DISCIPLINE_NAMES[disc]} ${n} + ${ATTRIBUTE_NAMES[p.attribute]} ${attr} = ${n + attr}`,
+        ),
       );
-      if (POWER_DETAILS[p.id]) line.append(more(POWER_DETAILS[p.id]));
-      discs.append(line);
+      line.append(top, el('span', 'quiet', p.it));
+      box.append(fold(line, POWER_DETAILS[p.id]));
     }
+    discs.append(box);
   }
-  grid.append(section(tr('disciplines'), discs.childElementCount ? discs : empty()));
+  // Skills and Disciplines side by side: the two halves of most pools.
+  const pools = el('div', 'band-pair');
+  pools.append(
+    band(tr('skills'), skills),
+    band(tr('disciplines'), discs.childElementCount ? discs : empty()),
+  );
+  body.append(pools);
 
   const named = (ids, map, details = {}) => {
-    const box = el('div');
+    const box = el('div', 'named');
     for (const x of ids) {
       const item = map.get(x);
       if (!item) continue;
-      const line = el('div', 'power');
-      line.append(el('strong', '', item.name), el('p', 'quiet', item.it));
-      if (details[x]) line.append(more(details[x]));
-      box.append(line);
+      const line = el('div', 'named-line');
+      line.append(el('strong', '', item.name), el('span', 'quiet', item.it));
+      box.append(fold(line, details[x]));
     }
     return box.childElementCount ? box : empty();
   };
-  grid.append(section(tr('traits'), named(d.clanTraits, CLAN_TRAITS_BY_ID)));
-  grid.append(section(tr('merits'), named(d.merits, MERITS_BY_ID, MERIT_DETAILS)));
-
-  const path = PATHS.find((p) => p.id === d.path);
-  grid.append(
-    section(
-      tr('morality'),
-      path ? row(path.name, '', path.it) : row('Humanity', String(character.humanity.rank)),
-    ),
-  );
 
   // The totals are keyed in lower case; show each subject as it was written.
   const written = new Map();
@@ -812,46 +850,63 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
       row(label, dotsText(pooled.total, t.maxDots), parts.length ? parts.join(' · ') : undefined),
     );
   }
-  grid.append(section(tr('resources'), res.childElementCount ? res : empty()));
+  const flaws = el('div', 'named');
+  for (const f of d.flaws.filter((x) => x.name.trim())) {
+    const line = el('div', 'named-line');
+    line.append(el('strong', '', f.name));
+    if (f.note) line.append(el('span', 'quiet', f.note));
+    flaws.append(line);
+  }
 
-  const flaws = el('div');
-  for (const f of d.flaws.filter((x) => x.name.trim())) flaws.append(row(f.name, '', f.note));
-  grid.append(section(tr('flaws'), flaws.childElementCount ? flaws : empty()));
+  const advantages = el('div', 'columns two');
+  const left = el('div');
+  left.append(
+    el('h4', '', tr('traits')),
+    named(d.clanTraits, CLAN_TRAITS_BY_ID),
+    el('h4', '', tr('merits')),
+    named(d.merits, MERITS_BY_ID, MERIT_DETAILS),
+  );
+  const right = el('div');
+  right.append(
+    el('h4', '', tr('resources')),
+    res.childElementCount ? res : empty(),
+    el('h4', '', tr('flaws')),
+    flaws.childElementCount ? flaws : empty(),
+  );
+  advantages.append(left, right);
+  body.append(band(tr('advantages'), advantages));
 
-  const lps = el('div');
+  const lps = el('div', 'columns two');
   for (const pick of d.lifepaths) {
     const lp = lifepathOf(pick);
     if (!lp) continue;
-    lps.append(row(lp.name, '', pick.custom ? `${lp.it} (${tr('customLifepath')})` : lp.it));
+    const line = el('div', 'named-line');
+    line.append(el('strong', '', lp.name), el('span', 'quiet', lp.it));
     if (pick.custom) {
-      const skills = lp.skills.map((x) => SKILL_INFO[x.skill]?.name ?? x.skill).join(', ');
-      const res = lp.resources
+      const skillNames = lp.skills.map((x) => SKILL_INFO[x.skill]?.name ?? x.skill).join(', ');
+      const resNames = lp.resources
         .map((r) =>
           r.detail ? `${RESOURCE_INFO[r.kind].name}: ${r.detail}` : RESOURCE_INFO[r.kind].name,
         )
         .join(', ');
-      lps.append(el('p', 'quiet', `${skills} · ${res}`));
+      line.append(el('span', 'quiet', `${tr('customLifepath')} · ${skillNames} · ${resNames}`));
     }
-    if (LIFEPATH_DETAILS[lp.id]) lps.append(more(LIFEPATH_DETAILS[lp.id]));
+    lps.append(fold(line, LIFEPATH_DETAILS[lp.id]));
   }
-  grid.append(section(tr('lifepaths'), lps));
+  if (path) {
+    const line = el('div', 'named-line');
+    line.append(el('strong', '', path.name), el('span', 'quiet', path.it));
+    lps.append(line);
+  }
+  body.append(band(tr('lifepaths'), lps));
 
-  const trackers = el('div');
-  trackers.append(
-    row('Health', `${character.health.current}/${character.health.max}`),
-    row('Willpower', `${character.willpower.current}/${character.willpower.max}`),
-    row('Vitae', `${character.vitae.current}/${character.vitae.max}`),
-    row('Humanity', String(character.humanity.rank)),
-    row('Generation modifier', String(ev.derived.generationModifier)),
-  );
-  // Impairment: the Storyteller's, and the groups Impaired by Health or Willpower at 0.
+  // Impairment in force, only when there is some.
   const impaired = [
     ...new Set([...(character.impairments ?? []), ...(character.impaired ?? [])]),
   ].map((k) => (['physical', 'social', 'mental'].includes(k) ? `${k} (all)` : k));
-  if (impaired.length) trackers.append(row('Impairment', impaired.join(', ')));
-  grid.append(section(tr('trackers'), trackers));
+  if (impaired.length) head.append(el('p', 'impaired', `Impairment: ${impaired.join(', ')}`));
 
-  sheetPane.append(grid);
+  sheetPane.append(body);
   out.push(sheetPane, xpPane);
   if (!xp) xpPane.hidden = true;
   document.getElementById('sheet').replaceChildren(...out);
