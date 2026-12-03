@@ -600,7 +600,7 @@ details.more p {
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
   margin: 10px 0 0;
 }
@@ -815,5 +815,26 @@ details.fold > p {
 @media (max-width: 760px) {
   .band-pair {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.stat .stat-extra {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--quiet);
+}
+
+/* Five boxes don't fit a phone in one row: three, then two. */
+@media (max-width: 520px) {
+  .stats {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .stat {
+    grid-column: span 2;
+  }
+
+  .stat:nth-child(n + 4) {
+    grid-column: span 3;
   }
 }
