@@ -11,9 +11,11 @@ import {
   resourceTotals,
   skillDots,
 } from '/game/creation.js';
-import { MERITS_BY_ID, PATHS, SIRES_BY_ID } from '/game/alpha2/background.js';
+import { FLAWS, MERITS_BY_ID, PATHS, SIRES_BY_ID } from '/game/alpha2/background.js';
 import { CLAN_INFO, CLAN_TRAITS_BY_ID } from '/game/alpha2/clans.js';
 import {
+  CLAN_DETAILS,
+  CLAN_TRAIT_DETAILS,
   DISCIPLINE_DETAILS,
   LIFEPATH_DETAILS,
   MERIT_DETAILS,
@@ -50,6 +52,11 @@ const TEXT = {
     flaws: 'Flaws',
     trackers: 'Tracciati',
     advantages: 'Vantaggi e svantaggi',
+    clan: 'Clan',
+    'clan.disciplines': 'Discipline di clan',
+    'clan.beast': 'Bestia',
+    'clan.curse': 'Maledizione',
+    'clan.frenzy': 'Frenzy',
     genMod: 'mod.',
     more: 'Dettagli',
     approvals: 'Approvazioni del Narratore',
@@ -148,6 +155,11 @@ const TEXT = {
     flaws: 'Flaws',
     trackers: 'Trackers',
     advantages: 'Advantages and flaws',
+    clan: 'Clan',
+    'clan.disciplines': 'Clan Disciplines',
+    'clan.beast': 'Beast',
+    'clan.curse': 'Curse',
+    'clan.frenzy': 'Frenzy',
     genMod: 'mod.',
     more: 'Details',
     approvals: 'Storyteller approvals',
@@ -669,16 +681,29 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
   editButton.addEventListener('click', () => edit(editButton));
   const path = PATHS.find((p) => p.id === d.path);
   const stats = el('dl', 'stats');
-  const stat = (label, value, note) => {
+  // A box per tracker; the small line under the number is the tracker's companion (always shown,
+  // so every box keeps the same height).
+  const stat = (label, value, extra, title) => {
     const box = el('div', 'stat');
     box.append(el('dt', '', label), el('dd', '', value));
-    if (note) box.title = note;
+    box.append(el('dd', 'stat-extra', extra ?? '\u00a0'));
+    if (title) box.title = title;
     stats.append(box);
   };
-  stat('Health', `${character.health.current}/${character.health.max}`);
+  stat(
+    'Health',
+    `${character.health.current}/${character.health.max}`,
+    `Baneful ${character.health.baneful}`,
+  );
   stat('Willpower', `${character.willpower.current}/${character.willpower.max}`);
   stat('Vitae', `${character.vitae.current}/${character.vitae.max}`);
-  stat(path ? path.name : 'Humanity', String(character.humanity.rank), path?.it);
+  stat('Hunger', `${character.hunger}/5`);
+  stat(
+    path ? path.name : 'Humanity',
+    String(character.humanity.rank),
+    `Violations ${character.humanity.violations}`,
+    path?.it,
+  );
   head.append(who, editButton, stats);
   out.push(head);
 
@@ -854,15 +879,46 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
   for (const f of d.flaws.filter((x) => x.name.trim())) {
     const line = el('div', 'named-line');
     line.append(el('strong', '', f.name));
+    // An example Flaw carries its own summary; a Flaw the player wrote has only their note.
+    const example = f.id ? FLAWS.find((x) => x.id === f.id) : undefined;
+    if (example) line.append(el('span', 'quiet', example.it));
     if (f.note) line.append(el('span', 'quiet', f.note));
     flaws.append(line);
   }
 
   const advantages = el('div', 'columns two');
   const left = el('div');
+  // The clan: its Disciplines and what its blood does to the Beast.
+  const clan = CLAN_INFO[d.clan];
+  if (clan) {
+    const discsOf = clan.disciplines.map((x) => DISCIPLINE_NAMES[x]);
+    if (clan.choice) {
+      discsOf.push(
+        d.clanChoice
+          ? DISCIPLINE_NAMES[d.clanChoice]
+          : clan.choice.map((x) => DISCIPLINE_NAMES[x]).join(' / '),
+      );
+    }
+    const box = el('div');
+    box.append(fold(row(tr('clan.disciplines'), discsOf.join(', '))));
+    for (const key of ['beast', 'curse', 'frenzy']) {
+      if (clan[key])
+        box.append(fold(row(tr(`clan.${key}`), clan[key]), CLAN_DETAILS[d.clan]?.[key]));
+    }
+    // The clan's symbol, when the server has it (the files live outside the repo); none otherwise.
+    const title = el('div', 'clan-title');
+    const symbol = el('img', 'clan-symbol');
+    symbol.src = `/symbols/${d.clan}.png`;
+    symbol.alt = '';
+    symbol.addEventListener('error', () => symbol.remove());
+    const words = el('div');
+    words.append(el('strong', '', clan.name), el('span', 'quiet', clan.it));
+    title.append(symbol, words);
+    left.append(el('h4', '', tr('clan')), title, box);
+  }
   left.append(
     el('h4', '', tr('traits')),
-    named(d.clanTraits, CLAN_TRAITS_BY_ID),
+    named(d.clanTraits, CLAN_TRAITS_BY_ID, CLAN_TRAIT_DETAILS),
     el('h4', '', tr('merits')),
     named(d.merits, MERITS_BY_ID, MERIT_DETAILS),
   );

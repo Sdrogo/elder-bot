@@ -1,5 +1,5 @@
-// Longer explanations shown when a player expands a Lifepath, Merit, Discipline or power in the
-// panel. They are our own Italian summaries of the Alpha 2.0 Player Packet: the mechanics, in
+// Longer explanations shown when a player expands a Lifepath, Merit, Discipline, power, clan
+// curse or clan trait in the panel. They are our own Italian summaries of the Alpha 2.0 Player Packet: the mechanics, in
 // our words, never the packet's text (Paradox IP). Paragraphs are separated by blank lines.
 
 /** Discipline powers, by power id. The first line sums up cost, opposition, range and duration. */
@@ -566,4 +566,171 @@ export const LIFEPATH_DETAILS: Record<string, string> = {
   'elysium-guard': `La pace dell’Elysium era una tua responsabilità, dentro e fuori. Di solito bastavano due parole dure, ma ogni tanto dovevi occuparti di ego gonfiati e giovani teste calde che avevano bisogno di qualcosa di più.`,
   harpy: `Davi il tono alla società vampirica e decidevi la reputazione degli altri: tenevi il conto di chi doveva favori a chi, potevi innalzare o rovinare un nome e custodivi segreti che tutti cercavano di nascondere.`,
   sheriff: `Vale anche per Warlord. Facevi rispettare le leggi vampiriche e punivi chi le infrangeva: un ruolo di grande autorità e libertà, ma anche di grande responsabilità. Forse ne hai abusato, ma tutti temono le conseguenze di metterti contro.`,
+};
+
+/** What a Tzimisce's domain is, for the clan traits that use it (p. 88). */
+const DOMAIN = `Il tuo dominio sono i luoghi dove cacci, eserciti influenza e tieni il rifugio, di solito legati alle Resource Haven o Property: ne hai tanti quanto il modificatore di generazione. Per una notte puoi crearne uno temporaneo versando Vitae: 1 per un’area fino a Short, 3 fino a Medium, 5 fino a Long.`;
+
+/** Feral Whispers: Gangrel and Nosferatu have the same trait. */
+const FERAL_WHISPERS = `Parli con gli animali, e loro non si spaventano subito della tua natura. Ti rivolgi a una sola famiglia alla volta (canidi, corvidi, felini, roditori…), e mai attraverso dispositivi elettronici.
+
+Puoi anche dare ordini più sfumati con poteri come Sweet Whispers: per esempio far sorvegliare un luogo lasciando passare chi ha un certo odore, porta un certo oggetto o fischietta un certo motivo.
+
+Con almeno 3 pallini in Animalism parli a tante famiglie insieme quanti sono i tuoi pallini, purché ti sentano.`;
+
+/** Safety of the Earth: Gangrel and Tzimisce have the same trait. */
+const SAFETY_OF_THE_EARTH = `Quando entri nel riposo diurno o in torpor a contatto con terra, erba o roccia naturale (un parco, una scogliera, non il pavimento di pietra di un castello) puoi sprofondarci dentro in un turno. Basta toccarla anche con un dito, ma deve essercene abbastanza da contenerti. Gli oggetti che porti, tranne i vestiti, restano in superficie.
+
+Sotto terra non percepisci l’esterno, ma sei al riparo da sole, pioggia e incendi. Riemergi quando ti svegli, quando finisce il torpor o se qualcuno smuove il terreno (uno scavo, un’alluvione).`;
+
+/** The Beast, Curse and Frenzy of each complete clan, by clan id. */
+export const CLAN_DETAILS: Record<string, { beast: string; curse: string; frenzy: string }> = {
+  brujah: {
+    beast: `La tua Bestia vuole sfidare chi comanda e spezzare le regole che ti legano. La sazi contestando i capi, disobbedendo agli ordini, distruggendo i simboli del potere e sabotando qualunque gerarchia ti tenga a freno.`,
+    curse: `Ogni emozione ti ribolle appena sotto la pelle: ridi, piangi e ti infuri più degli altri vampiri. Quando provi a resistere a una frenzy, la Difficulty sale del tuo modificatore di generazione.`,
+    frenzy: `Ti metti contro chiunque, nella scena, rappresenti un’autorità: dal rifiutarti di fare ciò per cui eri lì fino a minare apertamente un capo, per esempio aizzando la folla contro chi parla. Tutte le altre azioni hanno una penalità in dadi pari al tuo modificatore di generazione.`,
+  },
+  gangrel: {
+    beast: `Una Bestia semplice: vuole che tu viva d’istinto e cerchi il brivido della caccia. La sazi comportandoti da animale, correndo con i branchi, cacciando come un predatore e reagendo d’istinto a minacce e occasioni.`,
+    curse: `Quando una frenzy finisce, il legame col mondo animale ti lascia segni sul corpo fino alla fine della notte seguente: tanti tratti animaleschi quanto il modificatore di generazione, uno in meno se hai cavalcato l’onda accettando la frenzy.
+
+Ogni tratto toglie 1 a un Attributo (minimo 1), e i tratti di frenzy diverse si sommano. Tu e il Narratore li scegliete in base a cosa ha scatenato la frenzy e a cosa hai fatto: un odore d’orso che abbassa Charisma, un ginocchio piegato al contrario che abbassa Dexterity.`,
+    frenzy: `Agisci d’impulso e risolvi tutto nel modo più diretto, sbranando ciò che ti ostacola. Penalità pari al modificatore di generazione a ogni test in cui non agisci come farebbe un animale, doppia ai test di Intelligence o Manipulation (tranne quelli contro animali).`,
+  },
+  lasombra: {
+    beast: `La tua Bestia disprezza il fallimento. La sazi punendo chi fallisce i compiti che gli hai dato, umiliando chi consideri inferiore e punendo te stesso quando l’errore è tuo.`,
+    curse: `Specchi, foto e telecamere ti mostrano sfocato, oscurato o disturbato. Chi conosce la maledizione capisce subito; i mortali di solito pensano a un guasto.
+
+La prima volta in una notte che usi un dispositivo con un chip o tecnologia simile (quelli solo meccanici vanno bene) fallisci, a meno di vincere un test di Intelligence o Charisma, a scelta, a Difficulty pari al doppio del modificatore di generazione. Per quel dispositivo puoi provarci una sola volta a notte.`,
+    frenzy: `Non tolleri errori, né tuoi né altrui. Ogni volta che fallisci un test hai una penalità pari al modificatore di generazione a tutti i test del round dopo; se vinci un test la penalità si sospende fino al prossimo fallimento.
+
+La subisci anche quando un alleato entro Short subisce un painful failure, finché tu o lui non vincete un nuovo tentativo di quel test o la frenzy finisce.`,
+  },
+  ministry: {
+    beast: `La tua Bestia gode nel corrompere: spinge gli altri a inseguire i desideri che reprimono. La sazi abbandonandoti all’edonismo, tentando gli altri a fare lo stesso e aiutandoli a scoprire i loro desideri segreti.`,
+    curse: `Sei sensibile alla luce intensa, anche artificiale: penalità pari al modificatore di generazione a tutti i test quando ti è puntata addosso (un riflettore, una torcia, un flash; la normale luce di stanze e strade non conta). Quando prendi danni baneful dal sole, ne prendi in più quanto il modificatore di generazione.`,
+    frenzy: `Senti un bisogno irrefrenabile di spingere gli altri a cedere ai desideri più bassi: un vizio, un gesto egoista, un piacere sfrenato. Penalità pari al modificatore di generazione a ogni test che non serve a corrompere qualcuno in questo modo.`,
+  },
+  nosferatu: {
+    beast: `La tua Bestia accumula segreti e conoscenze. La sazi scoprendo i segreti altrui, nascondendo informazioni e usando ciò che sai contro gli altri.`,
+    curse: `La Bestia ce l’hai scritta addosso. Con i mortali hai una penalità pari al modificatore di generazione a tutti i test Social che non servono a spaventare, costringere o importi, a meno di mascherare o nascondere il tuo aspetto. Con i vampiri la penalità vale solo quando il tuo aspetto pesa sull’interazione.`,
+    frenzy: `Devi scoprire qualcosa, qualunque cosa. Tutti gli altri test hanno una penalità pari al doppio del modificatore di generazione. La frenzy può finire prima se scopri un segreto che conta nella scena, per esempio qualcosa che ti dà potere su chi ha le informazioni che cerchi.`,
+  },
+  toreador: {
+    beast: `La tua Bestia vuole essere adorata: cerca chi ti veda come la persona più affascinante mai incontrata. La sazi seducendo, facendoti implorare attenzioni e bevendo le lusinghe altrui.`,
+    curse: `In un ambiente privo di bellezza hai una penalità pari al modificatore di generazione a tutti i Power test: il disagio ti impedisce di usare il sangue. Decide il Narratore se un luogo conta. Puoi portarti dietro qualcosa di bello, ma rischi di perderlo o rovinarlo.`,
+    frenzy: `Ti fissi su una sola cosa bella della scena: una persona, una canzone, uno schizzo di sangue, un’opera. Non riesci a distogliere lo sguardo e parli solo di quella. Penalità pari al modificatore di generazione a ogni test che non serve a goderla, lodarla o proteggerla. Finisce prima se l’oggetto viene distrutto o esce dalla scena.`,
+  },
+  tzimisce: {
+    beast: `La tua Bestia vuole possedere e controllare: il tuo corpo e i tuoi poteri, altre persone, terre, proprietà, ricchezze, e sempre di più. La sazi esercitando il controllo sulla tua mente e sul tuo corpo, su quelli degli altri e sul mondo intorno a te.`,
+    curse: `Scegli un possesso preciso e ben delimitato: la terra natale, un certo tipo di persone, un edificio legato alla tua ossessione, un gruppo che domini. Devi passare il riposo diurno circondato da quello. Se riposi altrove perdi Willpower pari al modificatore di generazione e in quel riposo non ne recuperi ricentrandoti.`,
+    frenzy: `Ti ossessiona il desiderio di possedere qualcosa di prezioso nella scena: un oggetto, una proprietà, anche una persona. Penalità pari al doppio del modificatore di generazione a ogni test che non serve a ottenerla. Finisce prima se ne stabilisci il possesso.`,
+  },
+  ventrue: {
+    beast: `La tua Bestia pretende lealtà e obbedienza, convinta che il tuo sangue sia superiore. La sazi comportandoti da superiore, facendoti obbedire e stabilendo una gerarchia in cui comandi tu.`,
+    curse: `Solo un tipo di sangue mortale ti nutre davvero: scegli una categoria, come soldati, insegnanti, persone dai capelli scuri naturali o l’élite ricca. Dall’odore o dal sangue capisci se un mortale ci rientra.
+
+Se bevi da un mortale fuori dal tuo tipo fai un test di Self-Control a Difficulty pari al doppio del modificatore di generazione: se vinci recuperi solo 1 Vitae ogni 3 bevuti, se fallisci vomiti il sangue e non ottieni nulla. Dai vampiri bevi senza problemi, dagli animali mai.`,
+    frenzy: `Devi prendere il comando: cerchi di far obbedire qualcuno a un tuo ordine senza poteri soprannaturali (niente Dominate). Tutte le altre azioni hanno una penalità pari al doppio del modificatore di generazione. Finisce prima se qualcuno che non è tuo alleato ti obbedisce senza influenza soprannaturale.`,
+  },
+};
+
+/** Clan traits, by trait id. "Mod. generazione" is the character's generation modifier. */
+export const CLAN_TRAIT_DETAILS: Record<string, string> = {
+  // Brujah
+  'bloody-ballet': `Se attacchi un bersaglio che non avevi attaccato nel tuo turno precedente, aggiungi il modificatore di generazione al test d’attacco. Ti premia quando passi da un nemico all’altro.`,
+  'inspired-defiance': `Quando agisci contro un ordine diretto di un’autorità riconosciuta, o infrangi apertamente una legge o una tradizione che gli altri si aspettano tu rispetti, aggiungi il modificatore di generazione al test.`,
+  'might-of-the-ages': `Quando colpisci a mani nude o con un’arma da mischia, aggiungi il modificatore di generazione ai danni.`,
+  'spark-of-rage': `Aggiungi il modificatore di generazione ai test (anche dei poteri) per far arrabbiare o spingere alla violenza una persona o una folla, e ai test per mandare qualcun altro in frenzy.`,
+  wrestler: `Aggiungi il modificatore di generazione a tutti i test di lotta, compresi quelli per stritolare o immobilizzare. L’attacco per stritolare mentre lotti fa danni pari a tutta la tua Strength invece che alla metà.`,
+  'combat-reflexes': `Aggiungi il modificatore di generazione ai test per evitare di essere colpito. Quando sei a terra ti rialzi senza spendere il movimento, ma solo nel tuo turno.`,
+  'living-weapon': `Puoi usare chi stai lottando come arma da mischia improvvisata, se è grande al massimo quanto te: di solito conta come arma Heavy (il Narratore può decidere diversamente per creature molto più piccole).
+
+Con 5 pallini in Potence puoi anche lanciarlo come arma a distanza Short; se sbatte contro qualcosa di solido, come un muro, subisce danni pari a metà della tua Strength.`,
+  'words-of-power': `Con un’azione incoraggi gli alleati: le creature che scegli e che ti sentono aggiungono il modificatore di generazione ai test legati a ciò che le hai spinte a fare, fino alla fine della scena.`,
+  // Gangrel
+  'animal-succor': `Quando bevi da un animale ottieni il doppio delle Vitae (un ratto ne dà 2 invece di 1). Inoltre puoi sempre nutrirti di animali, qualunque sia il tuo modificatore di generazione.`,
+  'enduring-beasts': `Quando usi un potere di Animalism sul tuo ghoul animale o su un animale normale (anche chiamato o evocato), puoi dargli Health extra pari al modificatore di generazione per la durata del potere; è la prima a scendere quando subisce danni. Vale per tanti animali alla volta quanto il modificatore di generazione.`,
+  'feral-whispers-gangrel': FERAL_WHISPERS,
+  'safety-of-the-earth-gangrel': SAFETY_OF_THE_EARTH,
+  'urban-instincts': `In una città che conosci (anche solo per i racconti di un animale del posto) ti muovi fino a Medium invece che Short col movimento normale, e aggiungi il modificatore di generazione ai test per attraversarla: salti tra i tetti, corse nei vicoli ingombri.`,
+  'quick-and-tough': `Mentre hai attivo un potere di Celerity, attivi i poteri di Fortitude come azione minore invece che come azione.`,
+  'surrounded-prey': `Quando attacchi e un tuo alleato animale è entro Close da te, aggiungi il modificatore di generazione al test d’attacco.`,
+  'swift-animals': `I tuoi ghoul animali legati da un Blood Bond di terzo livello si muovono fino a Medium col movimento normale e fanno Assist, Demoralize, Distract e Find Flaw come azioni minori.`,
+  // Lasombra
+  'controlling-shadows': `Aggiungi il modificatore di generazione al Power test di Dominate contro un bersaglio nell’oscurità o nell’ombra, o sotto un tuo potere di Oblivion.`,
+  'eyes-of-the-night': `Vedi chiaramente fino a Medium nell’oscurità naturale e in quella dei tuoi poteri di Oblivion. Non in quella creata dall’Oblivion di altri vampiri.`,
+  'shroud-of-darkness': `Le ombre ti avvolgono: aggiungi il modificatore di generazione ai test per nasconderti e muoverti furtivo, e a quelli per spaventare o intimidire i mortali.`,
+  'shadow-empowerment': `Fai danni extra pari al modificatore di generazione a un bersaglio nell’oscurità o nell’ombra, o sotto un tuo potere di Oblivion.`,
+  'tenebrous-reach': `Comandi le ombre entro Short per azioni semplici: aprire porte, tirare leve, prendere oggetti. Fanno ciò che si fa con un’azione minore, ma non attivano poteri, non scrivono, non guidano e non fanno nulla che richieda un test. Non funziona se il punto o l’oggetto è in piena luce.`,
+  'night-blood': `I ghoul che crei vedono chiaramente nell’oscurità naturale e aggiungono il modificatore di generazione ai test per spaventare o intimidire.`,
+  'oppressing-dominance': `Quando un tuo potere di Dominate finisce, il bersaglio è spossato: ha Impairment su tanti Attributi, a tua scelta, quanto il modificatore di generazione, finché non riposa almeno un’ora.`,
+  'shadow-familiar': `Con un’azione stacchi un pezzo della tua ombra, che diventa un famiglio indipendente: forma a scelta non più grande di te, tutti gli Attributi e le Skill Awareness e Investigation pari al modificatore di generazione. Esegue ordini semplici (osservare un’area entro Medium, seguire qualcuno) ma non attacca; si muove al passo e si dissolve se va oltre Long da te (te ne accorgi). Nell’oscurità è invisibile.
+
+Quando torna da te sai subito tutto ciò che ha visto. Se all’alba non è tornato deve ripararsi dal sole, o si dissolve con ciò che ha osservato. Se torna mentre dormi, per esempio per avvisarti di intrusi, hai +2 dadi per svegliarti prima.`,
+  // Ministry
+  'beguiling-words': `La lingua si allunga e si biforca. Aggiungi il modificatore di generazione ai test per ingannare, mentire o nascondere la verità, e a quelli per capire se qualcuno ti nasconde informazioni.`,
+  'eyes-of-the-serpent': `Hai occhi da serpente che puoi nascondere: a inizio scena scegli se mostrarli. Se sono da serpente, la prima volta che un mortale ti guarda puoi ammaliarlo: i mortali comuni automaticamente, i ghoul solo se vinci Manipulation + Persuasion contro la loro Composure + Resolve.
+
+Finché vi vedete, il mortale ti guarda con favore e tu aggiungi il modificatore di generazione ai test per tentarlo o corromperlo; poi non puoi riprovarci fino alla notte dopo. I mortali non ammaliati sono turbati dai tuoi occhi: penalità pari al modificatore di generazione ai test Social contro di loro.
+
+Da Ancilla in su funziona anche sui vampiri, con lo stesso test contrastato.`,
+  'scaled-hide': `Con un’azione minore copri il corpo di scaglie, o le togli. Mentre le hai, ogni danno che non sia baneful si riduce di 1 in più, oltre alla riduzione del modificatore di generazione. Le scaglie sono chiaramente inumane: rischi di violare la Masquerade.`,
+  'serpent-speech': `Parli con serpenti e rettili, che non si spaventano della tua natura, e aggiungi il modificatore di generazione ai test Social per influenzarli.`,
+  'serpents-speed': `Con un’azione minore trasformi le gambe in una coda di serpente, o torni normale. Così ti muovi fino a Medium col movimento normale, e fino a Long se passi il turno a muoverti. Chiaramente inumano: rischi di violare la Masquerade.`,
+  'blood-of-the-serpent': `I tuoi ghoul aggiungono il modificatore di generazione ai test per resistere ai poteri di Disciplina Social e Mental e ai veleni. Non vale contro i tuoi poteri.`,
+  'divine-image': `Una volta per notte, con un’azione e Vitae pari al modificatore di generazione, prendi la tua forma divina, sempre la stessa: testa di un animale a tua scelta e Strength, Charisma e Intelligence aumentati del modificatore di generazione, per una scena. Chiaramente inumano: rischi di violare la Masquerade.`,
+  'heart-of-darkness': `Con un rituale di un’ora e 5 Vitae ti togli il cuore senza cadere in torpor; va tenuto in un vaso di terracotta, altrimenti ricresce al prossimo riposo. Finché è lì non puoi essere impalettato e aggiungi il modificatore di generazione ai test per resistere a ogni frenzy tranne quella da fame. Fuori dal torpor il cuore ti ricresce dentro e quello nel vaso si sbriciola dopo 30 giorni; in torpor resta conservato fino a 24 ore dopo il risveglio.
+
+Chi prende il vaso ti tiene in pugno: se brucia il cuore o lo espone al sole subisci la Final Death; se lo trafigge con un paletto cadi in torpor finché non lo toglie.
+
+Da Elder puoi fare il rituale su un altro vampiro consenziente (lui spende 5 Vitae, tu 2), uno alla volta.`,
+  // Nosferatu
+  'feral-whispers-nosferatu': FERAL_WHISPERS,
+  'ghost-in-the-machine': `Quando usi Obfuscate per nasconderti alla vista o all’udito, puoi spendere 1 Willpower in più per ingannare anche i dispositivi: i microfoni non ti sentono con Silence of Death, foto e video ti mostrano sfocato con Unseen Passage, e nelle dirette sei invisibile o irriconoscibile.
+
+Con 5 pallini in Obfuscate vale per tutto ciò che nascondi con i tuoi poteri, non solo per te; un oggetto grande come un’auto può apparire anonimo invece che invisibile, a giudizio del Narratore.`,
+  'lingering-obscurement': `Devi essere presente quando attivi un potere di Obfuscate, ma poi puoi andartene senza che finisca. Per esempio mantieni Unseen Passage su un alleato anche lontano, o lasci un oggetto nascosto con Conceal senza spendere Willpower.`,
+  'nose-for-secrets': `Capisci quando qualcuno non vuole parlare. Aggiungi il modificatore di generazione ai test Social per scoprire segreti, farti dire informazioni nascoste e guadagnarti la fiducia altrui.`,
+  'strengthened-beasts': `Quando usi un potere di Animalism sul tuo ghoul animale o su un animale normale (anche chiamato o evocato), puoi dargli danni extra pari al modificatore di generazione per la durata del potere. Vale per tanti animali alla volta quanto il modificatore di generazione.`,
+  'obscured-power': `Quando usi un potere di Potence mentre sei sotto un tuo potere di Obfuscate, puoi terminare subito l’Obfuscate e aggiungere i tuoi pallini in Obfuscate a ogni test di quel potere di Potence.`,
+  'shared-shadows': `Quando usi Obfuscate su di te, ne beneficiano anche i tuoi ghoul animali entro Short e gli animali sotto un tuo potere di Animalism entro Short, finché restano a quella distanza.`,
+  'watchful-blood': `I tuoi ghoul aggiungono il modificatore di generazione ai test di Subterfuge e Awareness.`,
+  // Toreador
+  'addictive-kiss': `Quando ti nutri puoi rendere il morso piacevole e assuefacente: la vittima aggiunge il modificatore di generazione ai test Social per il resto della notte, e tu altrettanto con lei. Dalla notte dopo ha invece la stessa penalità ai test Social finché non la mordi di nuovo, per al massimo 3 giorni (una settimana da Ancilla, un mese da Elder).
+
+Non funziona sui vampiri né quando ti nutri durante un conflitto fisico.`,
+  'emotional-history': `Con un’azione percepisci le emozioni rimaste in un luogo (dolore, gioia, paura, violenza) come musica, colori, odori o altre sensazioni tutte tue, e ne cogli quella dominante. Per un quadro più dettagliato nel tempo fai Wits + Auspex a una Difficulty decisa dal Narratore, in base a quanto erano forti e a quanto tempo è passato.`,
+  'instinctive-insight': `In un conflitto sociale, se fallisci un test puoi spendere 1 Willpower per cambiare approccio: rifai il test con un altro Attributo o Skill e usi il nuovo risultato.`,
+  'star-magnetism': `Quando usi un potere di Presence puoi spendere 1 Willpower in più per trasmetterlo attraverso un dispositivo in diretta (non una registrazione) a chi ti vede o ti sente. Per un bersaglio singolo devi nominarlo, anche solo col nickname. Un potere ad area colpisce spettatori a caso, fino a 5 per pallino di Presence.`,
+  'throw-voice': `Proietti la voce in un punto che vedi entro Medium. Se intanto attivi un potere di Presence, puoi spendere 1 Willpower in più per farlo partire da quel punto, come se fossi lì.`,
+  'artists-blood': `I tuoi ghoul aggiungono il modificatore di generazione ai test di Expression e Persuasion.`,
+  'entrancing-object': `Toccando un oggetto lo carichi con un potere di Presence: la prima creatura non animale che lo tocca lo subisce come se l’avessi usato tu (se serve un test lo fai in quel momento), e tu lo sai. Il Narratore può escludere i poteri che non hanno senso su un oggetto. Puoi avere attivi tanti oggetti quanto il modificatore di generazione; caricandone un altro, il più vecchio si spegne.`,
+  'powerful-presence': `La portata base dei tuoi poteri di Presence sale di un passo (contatto, Close, Short, Medium…), fino a Long al massimo. Se il potere colpisce più bersagli, ne colpisci in più il doppio del modificatore di generazione.`,
+  // Tzimisce
+  'monstrous-mien': `Scegli tanti poteri di Vicissitude di livello 3 o meno quanto il modificatore di generazione: usati su di te diventano permanenti, finché non decidi di toglierli (per esempio tieni per sempre il travestimento di Flesh Disguise). Il Narratore può limitare più copie dello stesso potere attive insieme.`,
+  'mutant-beasts': `Con un’azione modifichi in piccolo il corpo di un tuo ghoul animale, per una scena: aggiunge il modificatore di generazione ai test in cui la modifica lo aiuta (un naso più grande per fiutare, zampe più lunghe per correre). Il Narratore può farlo mutare da solo per difendersi, come branchie quando cade in acqua.
+
+Se conosci Body Sculpting, vinci sempre il Power test contro il tuo ghoul animale.`,
+  'safety-of-the-earth-tzimisce': SAFETY_OF_THE_EARTH,
+  'strength-of-dominion': `Nel tuo dominio, o in un’area segnata col tuo Vitae, aggiungi il modificatore di generazione ai test per influenzare o controllare gli altri, anche con i poteri. Segnare un’area richiede una scena e 1 Vitae fino a Short, 3 fino a Medium, 5 fino a Long.
+
+${DOMAIN}`,
+  'whispering-land': `Nel tuo dominio, o in un’area segnata col tuo Vitae, la terra ti avvisa di ciò che succede: aggiungi il modificatore di generazione ai test di Awareness e Investigation.
+
+${DOMAIN}`,
+  'malleable-blood': `I tuoi ghoul umani possono modificare in piccolo il proprio corpo: tante modifiche quanto il modificatore di generazione, ognuna con un’azione e per una notte. Ogni modifica dà +1 dado ai test in cui serve, come una coda per l’equilibrio.`,
+  'slippery-heart': `Ogni volta che finisci il riposo diurno il cuore ti si sposta nel torace. Per trovarlo, chi è entro Close deve vincere Wits + Awareness a Difficulty pari al doppio del modificatore di generazione. Se ti impalettano, la paralisi finisce al termine del riposo successivo, quando il cuore si sposta.`,
+  'treacherous-domain': `Chi entra nel tuo dominio, o in un’area segnata col tuo Vitae, senza permesso o non gradito ha una penalità pari al modificatore di generazione ai test per trovarti, evitare ostacoli e pericoli del luogo, o arrivare dove non vuoi.
+
+${DOMAIN}`,
+  // Ventrue
+  'court-instinct': `Se passi un turno a osservare un gruppo, ne capisci subito la gerarchia: chi comanda e chi segue.`,
+  obedience: `Puoi usare i poteri di Dominate con lo sguardo, il tocco o la voce, invece dei limiti normali del potere, se il bersaglio è a portata. Spendendo 1 Willpower in più li trasmetti con la voce attraverso un dispositivo in diretta (microfono, telefono, videocamera), purché tu veda o senta ogni bersaglio.`,
+  rationalize: `Le vittime del tuo Dominate credono di aver agito di propria volontà e si giustificano. Un amico fidato che le incalza può far fare loro Intelligence + Resolve a Difficulty pari ai tuoi pallini in Dominate: se vincono cominciano a dubitare, e dopo più successi il Narratore può farle sospettare di te.`,
+  'rarefied-smell': `Richiede la maledizione Rarefied Palate. Con un’azione annusi l’aria e fai Wits + Awareness, più il modificatore di generazione, a Difficulty 3: se vinci individui i mortali entro Medium col sangue che preferisci, se l’aria circola tra voi. Entro Close lo senti senza test.`,
+  'unwavering-devotion': `Chi è sotto un tuo potere di Dominate o Presence aggiunge il modificatore di generazione alle difese contro Dominate e Presence altrui, e contro ogni potere altrui che lo costringa ad agire contro la sua volontà o la tua.`,
+  'commanding-leader': `Quando attivi un potere di Fortitude che vale solo su di te, puoi spendere 1 Willpower in più per estenderlo a chi vuoi entro Short tra chi è sotto il tuo Dominate o Presence o legato a te da un Blood Bond. Chi finisce il turno oltre Short lo perde. Il Narratore può escludere alcuni poteri, o i mortali.`,
+  'impressive-physique': `Quando usi un potere di Presence mentre sei sotto un tuo potere di Fortitude, puoi terminare subito il Fortitude e aggiungere i tuoi pallini in Fortitude a ogni test di quel potere di Presence.`,
+  'obedient-blood': `Quando usi un potere di Dominate o Presence su un tuo ghoul umano, il suo costo scende di un valore pari al modificatore di generazione, anche fino a 0.`,
 };
