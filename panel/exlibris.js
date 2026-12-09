@@ -28,8 +28,13 @@ const TEXT = {
     error: 'Non è riuscito. Riprova.',
     rooms: 'Room',
     chronicle: 'Cronaca',
-    search: 'Cerca per nome o sottotitolo',
-    allTags: 'Tutti i Tag',
+    search: 'Cerca per nome o sottotitolo…',
+    all: 'Tutti',
+    otherTags: 'Altri Tag',
+    pick: 'Scegli un Documento per vedere l’anteprima.',
+    keys: '↑ ↓ scegli · Invio mostra in onda · Esc svuota la ricerca',
+    hiddenFromPlayers:
+      'I Player non vedono questo Documento: in onda lo vedrebbe il pubblico di Discord.',
     more: 'Carica altri',
     count: (n, total) => `${n} di ${total} Documenti`,
     none: 'Nessun Documento.',
@@ -76,8 +81,12 @@ const TEXT = {
     error: 'That didn’t work. Try again.',
     rooms: 'Room',
     chronicle: 'Chronicle',
-    search: 'Search by name or subtitle',
-    allTags: 'All Tags',
+    search: 'Search by name or subtitle…',
+    all: 'All',
+    otherTags: 'Other Tags',
+    pick: 'Pick a Document to see its preview.',
+    keys: '↑ ↓ choose · Enter show on air · Esc clear the search',
+    hiddenFromPlayers: 'Players can’t see this Document: on air, the Discord audience would.',
     more: 'Load more',
     count: (n, total) => `${n} of ${total} Documents`,
     none: 'No Documents.',
@@ -188,34 +197,52 @@ async function load(url) {
   return response.json();
 }
 
-function chips(tags) {
-  const list = el('div', 'ex-tags');
-  for (const t of tags) list.append(el('span', t.main ? 'ex-tag main' : 'ex-tag', t.name));
-  return list;
+/** A Document's favourite image as a small square, or its initial when it has none. */
+function thumb(d, className) {
+  const favourite = d.images.find((i) => i.favorite) ?? d.images[0];
+  if (!favourite) return el('span', `${className} ex-initial`, [...d.name.trim()][0] ?? '?');
+  const img = el('img', className);
+  img.alt = '';
+  img.loading = 'lazy';
+  img.referrerPolicy = 'no-referrer';
+  img.src = favourite.url;
+  return img;
 }
 
-/** One Document as a card: favourite image, name, subtitle, Tags, a short description. */
-function documentCard(d, onShow) {
-  const card = el('article', 'card ex-card');
-  const favourite = d.images.find((i) => i.favorite) ?? d.images[0];
-  if (favourite) {
-    const img = el('img', 'ex-image');
-    img.alt = '';
-    img.loading = 'lazy';
-    img.referrerPolicy = 'no-referrer';
-    img.src = favourite.url;
-    card.append(img);
+/** The Tags the Document's list row shows on the right: the main ones, in capitals. */
+function mainTags(d) {
+  const main = d.tags.filter((t) => t.main);
+  return (main.length ? main : d.tags.slice(0, 1)).slice(0, 2);
+}
+
+/** One line of the list: thumbnail, name over subtitle, visibility badge and main Tags. */
+function documentRow(d) {
+  const row = el('button', 'ex-row');
+  row.type = 'button';
+  row.setAttribute('role', 'option');
+  const text = el('span', 'ex-text', '');
+  text.append(el('span', 'ex-name', d.name));
+  if (d.subtitle) text.append(el('span', 'ex-sub', d.subtitle));
+  const side = el('span', 'ex-side');
+  if (d.visibility !== 'room') side.append(el('span', 'badge ex-vis', tr(`vis.${d.visibility}`)));
+  for (const t of mainTags(d)) side.append(el('span', 'ex-chip', t.name));
+  row.append(thumb(d, 'ex-thumb'), text, side);
+  return row;
+}
+
+/** The preview of the chosen Document, with the button that puts it on air. */
+function documentPreview(d, onShow) {
+  const box = el('div', 'ex-preview-card');
+  box.append(thumb(d, 'ex-photo'), el('h3', '', d.name));
+  if (d.subtitle) box.append(el('p', 'note', d.subtitle));
+  if (d.tags.length) {
+    const tags = el('div', 'ex-tags');
+    for (const t of d.tags) tags.append(el('span', 'ex-chip', t.name));
+    box.append(tags);
   }
-  const title = el('h3', '', d.name);
-  if (d.visibility !== 'room') title.append(el('span', 'badge', tr(`vis.${d.visibility}`)));
-  card.append(title);
-  if (d.subtitle) card.append(el('div', 'meta', d.subtitle));
-  if (d.tags.length) card.append(chips(d.tags));
-  if (d.description) {
-    const text = d.description.length > 160 ? `${d.description.slice(0, 160)}…` : d.description;
-    card.append(el('p', 'ex-description', text));
-  }
-  if (d.playedBy) card.append(el('p', 'note', `${tr('playedBy')} ${d.playedBy}`));
+  if (d.visibility !== 'room') box.append(el('p', 'ex-warning', tr('hiddenFromPlayers')));
+  if (d.description) box.append(el('p', 'ex-description', d.description));
+  if (d.playedBy) box.append(el('p', 'note', `${tr('playedBy')} ${d.playedBy}`));
   // A Document the Players can't all see needs a second press: the Discord audience would see it.
   let armed = false;
   const go = el('button', 'primary', tr('show'));
@@ -234,11 +261,11 @@ function documentCard(d, onShow) {
   });
   const actions = el('div', 'actions');
   actions.append(go);
-  card.append(actions);
-  return card;
+  box.append(actions);
+  return { box, press: () => go.click() };
 }
 
-/** Room, Tag and search choices over a grid of the Room's Documents. */
+/** Room, search and Tag filters over a list of the Room's Documents, with a preview. */
 async function browse(root) {
   const box = el('div', 'ex-browse');
   root.append(box);
@@ -251,7 +278,6 @@ async function browse(root) {
   const chronicles = me.chronicles;
   let chronicle = (chronicles.find((c) => c.live) ?? chronicles[0]).slug;
 
-  const bar = el('div', 'ex-bar');
   const field = (label, control) => {
     const wrap = el('label', 'ex-field');
     wrap.append(el('span', 'note', label), control);
@@ -259,12 +285,12 @@ async function browse(root) {
   };
   const roomSelect = el('select');
   for (const r of data.rooms) roomSelect.append(new Option(r.name, r.id));
-  const tagSelect = el('select');
-  const search = el('input');
-  search.type = 'search';
-  search.maxLength = 100;
-  search.placeholder = tr('search');
-  search.setAttribute('aria-label', tr('search'));
+  /** The Room last used for this Chronicle, or the first one. */
+  const pickRoom = () => {
+    const wanted = data.last[chronicle];
+    roomSelect.value = data.rooms.some((r) => r.id === wanted) ? wanted : data.rooms[0].id;
+  };
+  const bar = el('div', 'ex-bar');
   if (chronicles.length > 1) {
     const chronicleSelect = el('select');
     for (const c of chronicles) chronicleSelect.append(new Option(c.name, c.slug));
@@ -277,19 +303,32 @@ async function browse(root) {
     });
     bar.append(field(tr('chronicle'), chronicleSelect));
   }
-  /** The Room last used for this Chronicle, or the first one. */
-  const pickRoom = () => {
-    const wanted = data.last[chronicle];
-    roomSelect.value = data.rooms.some((r) => r.id === wanted) ? wanted : data.rooms[0].id;
-  };
+  bar.append(field(tr('rooms'), roomSelect));
+
+  const search = el('input', 'ex-search');
+  search.type = 'search';
+  search.maxLength = 100;
+  search.autocomplete = 'off';
+  search.placeholder = tr('search');
+  search.setAttribute('aria-label', tr('search'));
+  const pills = el('div', 'ex-pills');
+  const otherTags = el('select', 'ex-other');
+  otherTags.setAttribute('aria-label', tr('otherTags'));
+  const filters = el('div', 'ex-filters');
+  filters.append(pills, otherTags);
+
   const onAirBox = el('div', 'ex-onair');
-  const grid = el('div', 'cards ex-grid');
+  const list = el('div', 'ex-list');
+  list.setAttribute('role', 'listbox');
   const status = el('p', 'note');
   const moreButton = el('button', '', tr('more'));
   moreButton.type = 'button';
-  bar.append(field(tr('rooms'), roomSelect), field('Tag', tagSelect), search);
-  box.prepend(onAirBox);
-  box.append(bar, status, grid, moreButton);
+  const previewBox = el('div', 'ex-preview');
+  const picker = el('div', 'ex-picker');
+  const listColumn = el('div', 'ex-list-column');
+  listColumn.append(status, list, moreButton, el('p', 'note ex-keys', tr('keys')));
+  picker.append(listColumn, previewBox);
+  box.append(onAirBox, bar, search, filters, picker);
 
   /** What is on air for the chosen Chronicle, and the button that takes it off. */
   async function refreshOnAir() {
@@ -341,13 +380,13 @@ async function browse(root) {
       return;
     }
     if (!response.ok) {
-      const data = await response.json().catch(() => ({}));
-      const key = `error.${data.error}`;
+      const body = await response.json().catch(() => ({}));
+      const key = `error.${body.error}`;
       notify(tr(key) === key ? tr('error') : tr(key));
       return;
     }
-    const data = await response.json();
-    notify(data.imageFailed ? tr('imageFailed') : tr('shown'));
+    const body = await response.json();
+    notify(body.imageFailed ? tr('imageFailed') : tr('shown'));
     refreshOnAir();
   }
 
@@ -357,35 +396,123 @@ async function browse(root) {
     else if (!document.hidden) refreshOnAir();
   }, 5000);
 
-  let shown = 0;
+  let docs = [];
+  let total = 0;
+  let selected = -1;
+  let press = null;
   let round = 0;
+  let tagId = '';
+  let allCount = null;
+  const counts = new Map();
+
+  function select(i, scroll = true) {
+    if (!docs.length) {
+      selected = -1;
+      press = null;
+      previewBox.replaceChildren(el('p', 'note', tr('pick')));
+      return;
+    }
+    selected = Math.max(0, Math.min(docs.length - 1, i));
+    [...list.children].forEach((row, n) => {
+      row.classList.toggle('selected', n === selected);
+      row.setAttribute('aria-selected', String(n === selected));
+    });
+    const preview = documentPreview(docs[selected], showOnAir);
+    press = preview.press;
+    previewBox.replaceChildren(preview.box);
+    const row = list.children[selected];
+    if (scroll && row?.scrollIntoView) row.scrollIntoView({ block: 'nearest' });
+  }
+
+  function addRows(items) {
+    for (const d of items) {
+      const index = docs.length;
+      docs.push(d);
+      const row = documentRow(d);
+      row.addEventListener('click', () => select(index, false));
+      row.addEventListener('dblclick', () => press?.());
+      list.append(row);
+    }
+  }
 
   /** Documents from the start, or the next page; a newer search drops older answers. */
   async function fetchPage(more) {
     const mine = ++round;
     if (!more) {
-      shown = 0;
-      grid.replaceChildren();
+      docs = [];
+      list.replaceChildren();
     }
     status.textContent = tr('loading');
     moreButton.hidden = true;
-    const query = new URLSearchParams({ limit: '24', offset: String(shown) });
+    const query = new URLSearchParams({ limit: '24', offset: String(docs.length) });
     if (search.value.trim()) query.set('q', search.value.trim());
-    if (tagSelect.value) query.set('tag', tagSelect.value);
+    if (tagId) query.set('tag', tagId);
     const result = await load(`/api/exlibris/rooms/${roomSelect.value}/documents?${query}`);
     if (mine !== round) return;
     if (!result) {
       status.textContent = '';
       return;
     }
-    for (const d of result.items) grid.append(documentCard(d, showOnAir));
-    shown += result.items.length;
-    status.textContent = shown ? tr('count', shown, result.total) : tr('none');
-    moreButton.hidden = shown >= result.total || !result.items.length;
+    const first = docs.length === 0;
+    addRows(result.items);
+    total = result.total;
+    if (!search.value.trim() && !tagId) {
+      allCount = total;
+      const all = pills.firstChild?.querySelector('.ex-count');
+      if (all) all.textContent = String(total);
+    }
+    status.textContent = docs.length ? tr('count', docs.length, total) : tr('none');
+    moreButton.hidden = docs.length >= total || !result.items.length;
+    if (first) select(0, false);
+    else if (selected < 0) select(0, false);
+  }
+
+  function setTag(id) {
+    tagId = id;
+    for (const pill of pills.children)
+      pill.setAttribute('aria-pressed', String(pill.dataset.tag === id));
+    otherTags.value = [...otherTags.options].some((o) => o.value === id) ? id : '';
+    fetchPage(false);
+  }
+
+  /** Pills for the main Tags (with how many Documents each has), the rest in a menu. */
+  function buildFilters(tags) {
+    pills.replaceChildren();
+    otherTags.replaceChildren(new Option(tr('otherTags'), ''));
+    const main = tags.filter((t) => t.main).slice(0, 8);
+    const shownTags = main.length ? main : tags.slice(0, 6);
+    const pill = (id, label, count) => {
+      const b = el('button', 'ex-pill');
+      b.type = 'button';
+      b.dataset.tag = id;
+      b.setAttribute('aria-pressed', String(id === tagId));
+      b.append(el('span', '', label), el('span', 'ex-count', count ?? ''));
+      b.addEventListener('click', () => setTag(id));
+      return b;
+    };
+    pills.append(pill('', tr('all'), allCount));
+    const room = roomSelect.value;
+    for (const t of shownTags) {
+      const known = counts.get(`${room}:${t.id}`);
+      const b = pill(t.id, t.name, known);
+      pills.append(b);
+      if (known === undefined) {
+        // One small request per Tag: only the total is needed.
+        load(`/api/exlibris/rooms/${room}/documents?tag=${t.id}&limit=1`).then((r) => {
+          if (!r) return;
+          counts.set(`${room}:${t.id}`, r.total);
+          if (room === roomSelect.value) b.querySelector('.ex-count').textContent = String(r.total);
+        });
+      }
+    }
+    for (const t of tags.filter((x) => !shownTags.includes(x))) {
+      otherTags.append(new Option(t.category ? `${t.category}: ${t.name}` : t.name, t.id));
+    }
+    otherTags.hidden = otherTags.options.length <= 1;
   }
 
   async function reloadRoom() {
-    // Remember the Room for this Chronicle, then fill the Tags of the new Room.
+    // Remember the Room for this Chronicle, then fill the filters of the new Room.
     data.last[chronicle] = roomSelect.value;
     fetch('/api/exlibris/room', {
       method: 'POST',
@@ -393,12 +520,13 @@ async function browse(root) {
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf },
       body: JSON.stringify({ chronicle, room_id: roomSelect.value }),
     }).catch(() => {});
-    tagSelect.replaceChildren(new Option(tr('allTags'), ''));
-    const tags = await load(`/api/exlibris/rooms/${roomSelect.value}/tags`);
-    for (const t of tags?.tags ?? []) {
-      tagSelect.append(new Option(t.category ? `${t.category}: ${t.name}` : t.name, t.id));
-    }
+    tagId = '';
+    allCount = null;
+    search.value = '';
+    buildFilters([]);
     fetchPage(false);
+    const tags = await load(`/api/exlibris/rooms/${roomSelect.value}/tags`);
+    buildFilters(tags?.tags ?? []);
   }
 
   let timer;
@@ -406,7 +534,18 @@ async function browse(root) {
     clearTimeout(timer);
     timer = setTimeout(() => fetchPage(false), 300);
   });
-  tagSelect.addEventListener('change', () => fetchPage(false));
+  // Type, arrows to choose, Enter to put on air, Esc to clear: no mouse needed during the game.
+  search.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowDown') select(selected + 1);
+    else if (event.key === 'ArrowUp') select(selected - 1);
+    else if (event.key === 'Enter') press?.();
+    else if (event.key === 'Escape' && search.value) {
+      search.value = '';
+      fetchPage(false);
+    } else return;
+    event.preventDefault();
+  });
+  otherTags.addEventListener('change', () => setTag(otherTags.value));
   roomSelect.addEventListener('change', reloadRoom);
   moreButton.addEventListener('click', () => fetchPage(true));
   pickRoom();

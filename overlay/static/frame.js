@@ -292,7 +292,9 @@ function renderDocument(doc, before) {
     img.src = documentImageUrl(doc);
     box.append(img);
   }
-  if (doc.visibilityLabel) box.append(el('span', 'doc-badge', doc.visibilityLabel));
+  // "Room" (everyone sees it) needs no badge; the restricted ones do.
+  if (doc.visibilityLabel && doc.visibility !== 'room')
+    box.append(el('span', 'doc-badge', doc.visibilityLabel));
   const body = el('div', 'doc-body', el('div', 'doc-name', doc.name));
   if (doc.subtitle) body.append(el('div', 'doc-sub', doc.subtitle));
   if (doc.tags.length) {
