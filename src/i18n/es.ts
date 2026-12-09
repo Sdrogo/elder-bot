@@ -182,6 +182,8 @@ export const es: Messages = {
   'sheetRoll.pool': 'Reserva',
   'sheetRoll.mixed':
     'Usa `dice` o las opciones de la ficha (`attribute`, `with`, `surge`), no ambos.',
+  'panelRoll.noChannel':
+    'Esta Crónica aún no tiene canal de mesa: el Narrador lo elige en el panel y luego se podrá tirar desde aquí.',
   'sheetRoll.needPool':
     'Indica la reserva: `dice`, o `attribute` + `with` de la ficha de tu personaje.',
   'sheetRoll.npc':

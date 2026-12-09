@@ -196,10 +196,17 @@ export function rollerHunger(
  */
 export function sheetCharacter(
   { store }: Context,
-  where: { guildId: string | null; channelId: string | null; userId: string },
+  where: {
+    guildId: string | null;
+    channelId: string | null;
+    userId: string;
+    character?: Character;
+  },
 ): { character: Character; sheet: SheetDraft } | { character?: Character; sheet?: undefined } {
   const { campaign } = store;
-  const character = campaign.sheetCharacter(where.guildId, where.channelId, where.userId);
+  // `character`: already known (the web panel names the sheet it rolls from).
+  const character =
+    where.character ?? campaign.sheetCharacter(where.guildId, where.channelId, where.userId);
   if (!character) return {};
   const stored = character.hasSheet ? campaign.getSheet(character.id) : undefined;
   const base = stored ? parseDraft(stored.data) : undefined;
