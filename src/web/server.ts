@@ -2247,6 +2247,8 @@ export function createPanelHandler(deps: PanelDeps) {
       if (!to) return json(res, 400, { error: 'invalid', field: 'to' });
       const moved = campaign.transferCharacter(character.id, me.userId, to);
       if (moved === 'duplicate' || moved === 'limit') return json(res, 409, { error: moved });
+      // The old owner knows the webcam push link: renew it so only the new player can send.
+      if (moved && store.stage.camOf(character.id)) store.stage.renewCam(character.id);
       return moved ? send(res, 204, '') : json(res, 404, { error: 'not found' });
     }
 

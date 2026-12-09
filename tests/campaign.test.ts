@@ -78,6 +78,19 @@ describe('characters', () => {
   });
 });
 
+describe('after a transfer', () => {
+  it('the old owner no longer plays the character, the new one does', () => {
+    const c = makeCharacter('u1', 'Lucrezia');
+    store.campaign.selectCharacter(c.id, 'u1');
+    expect(store.campaign.selectedCharacter('g1', 'u1')?.id).toBe(c.id);
+    store.campaign.transferCharacter(c.id, 'u1', 'u2');
+    expect(store.campaign.selectedCharacter('g1', 'u1')).toBeUndefined();
+    expect(store.campaign.charactersOwnedBy('u1')).toHaveLength(0);
+    expect(store.campaign.playedCharacter('g1', 'free-channel', 'u1')).toBeUndefined();
+    expect(store.campaign.playedCharacter('g1', 'free-channel', 'u2')?.id).toBe(c.id);
+  });
+});
+
 describe('playedCharacter', () => {
   it('falls back to the only character on the server when the channel has no Chronicle', () => {
     const only = makeCharacter('u1', 'Smerdino');

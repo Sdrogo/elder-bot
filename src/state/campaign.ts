@@ -703,6 +703,8 @@ export class Campaign {
       .get(c.guildId, toId) as { n: number };
     if (count.n >= LIMITS.charactersPerUser) return 'limit';
     this.db.prepare('UPDATE characters SET owner_id = ? WHERE id = ?').run(toId, id);
+    // The old owner must stop "playing" it: drop their selection of this character.
+    this.db.prepare('DELETE FROM active_characters WHERE character_id = ?').run(id);
     return this.getCharacter(id);
   }
 
@@ -729,7 +731,7 @@ export class Campaign {
     const row = this.db
       .prepare(
         `${CHARACTER_SELECT}
-         JOIN active_characters a ON a.character_id = c.id
+         JOIN active_characters a ON a.character_id = c.id AND a.owner_id = c.owner_id
          WHERE a.guild_id = ? AND a.owner_id = ?`,
       )
       .get(guildId, userId) as CharacterRow | undefined;
