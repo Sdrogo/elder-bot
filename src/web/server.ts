@@ -91,13 +91,20 @@ import { MASQUERADE_BOXES, type Store } from '../state/store.js';
 import { LANGUAGE_NAMES, LOCALES, isLocale, t } from '../i18n/index.js';
 import { authorizeUrl, identify, type Fetch, type OAuthApp } from './discord.js';
 import {
+  actionsOf,
+  panelBargain,
+  panelWillpower,
   refusal,
   rollForCharacter,
   rollForStoryteller,
   rollOptions,
   chronicleLocale,
   type PanelRoll,
+  type PanelRollState,
 } from '../commands/panelRoll.js';
+import { claimRollStep, releaseRollStep } from '../interactions/rollButtons.js';
+import { WILLPOWER_REROLL } from '../game/roll.js';
+import { shownTest } from '../game/shownRoll.js';
 import type { DieRoller } from '../dice/roller.js';
 import type { RollMessage } from '../ui/format.js';
 
@@ -232,8 +239,14 @@ export interface PanelDeps {
   memberName?: (guildId: string, userId: string) => Promise<string | undefined>;
   /** Whether the bot can post in a channel; checked before a roll spends any Vitae. */
   canPost?: (channelId: string) => Promise<boolean>;
-  /** Posts a roll in a channel; resolves to the message's link. Without it, no panel rolls. */
-  postRoll?: (channelId: string, message: RollMessage) => Promise<string>;
+  /** Posts a roll in a channel; resolves to the message's link and id. Without it, no panel rolls. */
+  postRoll?: (channelId: string, message: RollMessage) => Promise<{ url: string; id: string }>;
+  /** Changes a posted roll: a Willpower reroll, Beast's Bargain asked, Try again taken. */
+  editRoll?: (
+    channelId: string,
+    messageId: string,
+    message: Partial<RollMessage> & { components: RollMessage['components'] },
+  ) => Promise<void>;
   /** The dice, replaceable in tests. */
   roller?: DieRoller;
 }
@@ -1890,7 +1903,7 @@ export function createPanelHandler(deps: PanelDeps) {
     url: URL,
     kind: 'characters' | 'chronicles',
     id: number,
-    sub: 'roll' | 'roll-options',
+    sub: 'roll' | 'roll-options' | 'surge-end',
   ) {
     const { campaign } = store;
     const ctx = { store, ...(deps.roller ? { roller: deps.roller } : {}) };
@@ -1941,6 +1954,12 @@ export function createPanelHandler(deps: PanelDeps) {
     if (!trustedChange(req, me)) return json(res, 403, { error: 'forbidden' });
     if (!limiter.allow(`change:${me.userId}`, RATE_LIMIT)) {
       return json(res, 429, { error: 'too many requests' });
+    }
+    if (sub === 'surge-end') {
+      // The "End Blood Surge" button of the roll message, from the sheet.
+      if (kind !== 'characters') return json(res, 404, { error: 'not found' });
+      campaign.clearSurges(character!.id);
+      return send(res, 204, '');
     }
     const body = parseObject(text);
     if (!body) return json(res, 400, { error: 'invalid body' });
@@ -2026,21 +2045,260 @@ export function createPanelHandler(deps: PanelDeps) {
         message: refusal(chronicleLocale(chronicle), rolled),
       });
     }
-    let link: string;
+    return finishRoll(
+      res,
+      chronicle,
+      rolled,
+      who,
+      kind === 'characters'
+        ? {
+            ownerId: me.userId,
+            characterId: character!.id,
+            picks: {
+              attribute: optional(body.attribute, 80) ?? null,
+              with: optional(body.with, 80) ?? null,
+            },
+            reason: cleanReason,
+          }
+        : undefined,
+    );
+  }
+
+  /**
+   * Posts a panel roll, puts it on the overlay and answers the browser with the dice and the
+   * steps the roll still offers. A character's roll is kept for those steps (Willpower,
+   * Beast's Bargain, Try again); the Storyteller's free rolls keep theirs on Discord.
+   */
+  async function finishRoll(
+    res: ServerResponse,
+    chronicle: Chronicle,
+    rolled: PanelRoll,
+    who: string,
+    owner?: {
+      ownerId: string;
+      characterId: number;
+      picks: PanelRollState['picks'];
+      reason: string | null;
+    },
+  ) {
+    let posted: { url: string; id: string };
     try {
-      link = await deps.postRoll(rolled.channelId, rolled.message);
+      posted = await deps.postRoll!(rolled.channelId, rolled.message);
     } catch (error) {
       console.error('Tiro dal pannello non inviato:', (error as Error).message);
       return json(res, 502, { error: 'not posted' });
     }
     const shown = rolled.shown(who);
+    recordShown(chronicle.id, shown);
+    if (!owner || rolled.response.kind !== 'rolled') {
+      return json(res, 200, { roll: shown, link: posted.url });
+    }
+    const actions = actionsOf(rolled.response);
+    const token = randomBytes(16).toString('base64url');
+    rememberRoll(token, {
+      ownerId: owner.ownerId,
+      characterId: owner.characterId,
+      chronicleId: chronicle.id,
+      guildId: chronicle.guildId,
+      channelId: rolled.channelId,
+      messageId: posted.id,
+      locale: chronicleLocale(chronicle),
+      label: shown.label,
+      title: rolled.message.embeds[0]!.toJSON().title ?? shown.label,
+      who,
+      request: rolled.response.request,
+      faces: { normal: rolled.response.result.dice, hunger: rolled.response.result.hunger },
+      embed: rolled.message.embeds[0]!.toJSON(),
+      picks: owner.picks,
+      reason: owner.reason,
+      actions,
+    });
+    return json(res, 200, {
+      roll: shown,
+      link: posted.url,
+      token,
+      actions,
+      ...autoWin(rolled.response),
+    });
+  }
+
+  function recordShown(chronicleId: number, shown: Parameters<typeof store.stage.recordRoll>[1]) {
     try {
-      store.stage.recordRoll(chronicle.id, shown);
+      store.stage.recordRoll(chronicleId, shown);
     } catch (error) {
       // The roll on Discord matters more than the overlay.
       console.error('Tiro non salvato per l’overlay:', (error as Error).message);
     }
-    return json(res, 200, { roll: shown, link });
+  }
+
+  /** Automatic win (p. 94): a pool of twice the Difficulty or more; the Storyteller may grant it. */
+  function autoWin(response: PanelRoll['response']) {
+    const { request, pool } = response;
+    return request.difficulty && pool.total >= 2 * request.difficulty ? { automaticWin: true } : {};
+  }
+
+  /** Panel rolls whose next steps can still be taken, newest last; kept in memory for 3 hours. */
+  const panelRolls = new Map<string, PanelRollState & { reason: string | null; at: number }>();
+  const PANEL_ROLL_MS = 3 * 60 * 60_000;
+  function rememberRoll(token: string, state: PanelRollState & { reason: string | null }) {
+    const cutoff = now() - PANEL_ROLL_MS;
+    for (const [key, value] of panelRolls) {
+      if (value.at < cutoff || panelRolls.size > 2000) panelRolls.delete(key);
+      else break;
+    }
+    panelRolls.set(token, { ...state, at: now() });
+  }
+
+  /**
+   * POST /api/rolls/:token/willpower {dice?: number[]} (none: up to 3 failures),
+   * …/bargain, …/retry {attribute, with, specialization, reason}: the steps of a panel roll,
+   * the same as its buttons on Discord, which they keep in step with.
+   */
+  async function rollStepApi(
+    req: IncomingMessage,
+    res: ServerResponse,
+    me: WebSession,
+    method: string,
+    token: string,
+    step: 'willpower' | 'bargain' | 'retry',
+  ) {
+    if (method !== 'POST') return json(res, 404, { error: 'not found' });
+    const text = await readBody(req);
+    if (text === undefined) return json(res, 413, { error: 'body too large' });
+    if (!trustedChange(req, me)) return json(res, 403, { error: 'forbidden' });
+    if (!limiter.allow(`change:${me.userId}`, RATE_LIMIT)) {
+      return json(res, 429, { error: 'too many requests' });
+    }
+    const body = text.trim() ? parseObject(text) : {};
+    if (!body) return json(res, 400, { error: 'invalid body' });
+    const state = panelRolls.get(token);
+    if (!state || state.ownerId !== me.userId || state.at < now() - PANEL_ROLL_MS) {
+      return json(res, 404, { error: 'not found' });
+    }
+    if (!deps.postRoll || !deps.editRoll) return json(res, 503, { error: 'unavailable' });
+    const ctx = { store, ...(deps.roller ? { roller: deps.roller } : {}) };
+    const refused = (r: {
+      refuse: Parameters<typeof refusal>[1]['refuse'];
+      params?: Record<string, string | number>;
+    }) => json(res, 422, { error: 'refused', message: refusal(state.locale, r) });
+    const used = () =>
+      json(res, 409, { error: 'used', message: t(state.locale, 'button.alreadyUsed') });
+    const edit = async (message: Parameters<NonNullable<PanelDeps['editRoll']>>[2]) => {
+      try {
+        await deps.editRoll!(state.channelId, state.messageId, message);
+      } catch (error) {
+        console.error('Messaggio del tiro non aggiornato:', (error as Error).message);
+      }
+    };
+
+    if (step === 'willpower') {
+      if (!state.actions.willpower) return used();
+      let picked: number[] | 'auto' = 'auto';
+      if (body.dice !== undefined) {
+        const dice = body.dice;
+        if (
+          !Array.isArray(dice) ||
+          !dice.length ||
+          dice.length > WILLPOWER_REROLL ||
+          !dice.every((i) => isInt(i, 0, state.faces.normal.length - 1))
+        ) {
+          return json(res, 400, { error: 'invalid', field: 'dice' });
+        }
+        picked = dice as number[];
+      }
+      if (!claimRollStep(state.messageId, 'willpower')) {
+        state.actions.willpower = false;
+        return used();
+      }
+      const done = panelWillpower(ctx, state, picked);
+      if ('refuse' in done) {
+        releaseRollStep(state.messageId, 'willpower');
+        return refused(done);
+      }
+      await edit({ content: done.message.content ?? '', ...done.message });
+      const shown = shownTest(state.who, done.label, done.response);
+      recordShown(state.chronicleId, shown);
+      Object.assign(state, {
+        request: done.response.request,
+        faces: { normal: done.response.result.dice, hunger: done.response.result.hunger },
+        embed: done.message.embeds[0]!.toJSON(),
+        actions: actionsOf(done.response),
+      });
+      return json(res, 200, {
+        roll: shown,
+        rerolled: done.response.rerolled,
+        token,
+        actions: state.actions,
+        ...autoWin(done.response),
+      });
+    }
+
+    if (step === 'bargain') {
+      if (!state.actions.bargain || !claimRollStep(state.messageId, 'bargain')) {
+        state.actions.bargain = false;
+        return used();
+      }
+      await edit(panelBargain(state));
+      state.actions = { ...state.actions, bargain: false, retry: false, willpower: false };
+      return json(res, 200, { token, actions: state.actions, bargain: 'asked' });
+    }
+
+    // Try again (p. 98): another Attribute or Skill, Difficulty +1, a failure is painful.
+    if (!state.actions.retry) return used();
+    const pick = (v: unknown) =>
+      v === undefined || v === null || v === ''
+        ? null
+        : typeof v === 'string' && v.length <= 80
+          ? v
+          : undefined;
+    const attribute = pick(body.attribute);
+    const second = pick(body.with);
+    const specialty = pick(body.specialization);
+    if (attribute === undefined || second === undefined || specialty === undefined) {
+      return json(res, 400, { error: 'invalid body' });
+    }
+    if (!attribute && !second) return json(res, 400, { error: 'invalid', field: 'attribute' });
+    if (attribute === state.picks.attribute && second === state.picks.with) {
+      return json(res, 422, { error: 'same pool' });
+    }
+    const character = store.campaign.getCharacter(state.characterId);
+    const chronicle = store.campaign.getChronicle(state.chronicleId);
+    if (!character || character.ownerId !== me.userId || !chronicle?.channelId) {
+      return json(res, 404, { error: 'not found' });
+    }
+    if (deps.canPost && !(await deps.canPost(chronicle.channelId))) {
+      return json(res, 409, { error: 'cannot post' });
+    }
+    if (!claimRollStep(state.messageId, 'retry')) {
+      state.actions.retry = false;
+      return used();
+    }
+    const rolled = rollForCharacter(ctx, character, chronicle, {
+      attribute,
+      with: second,
+      specialty,
+      surge: null,
+      surgeBonus: null,
+      difficulty: state.request.difficulty + 1,
+      bonus: state.request.modifier,
+      reason: state.reason,
+      retry: true,
+      retryOf: state.label,
+    });
+    if ('refuse' in rolled) {
+      releaseRollStep(state.messageId, 'retry');
+      return refused(rolled);
+    }
+    // Only one second attempt: the first roll loses its buttons, as on Discord.
+    state.actions = { willpower: false, failed: 0, bargain: false, retry: false };
+    await edit({ components: [] });
+    panelRolls.delete(token);
+    return finishRoll(res, chronicle, rolled, character.name, {
+      ownerId: me.userId,
+      characterId: character.id,
+      picks: { attribute, with: second },
+      reason: state.reason,
+    });
   }
 
   return async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -2326,7 +2584,20 @@ export function createPanelHandler(deps: PanelDeps) {
     const portraitPath = /^\/api\/characters\/(\d{1,12})\/portrait$/.exec(path);
     if (portraitPath) return portraitApi(req, res, me, method, Number(portraitPath[1]));
 
-    const rollPath = /^\/api\/(characters|chronicles)\/(\d{1,12})\/(roll|roll-options)$/.exec(path);
+    const stepPath = /^\/api\/rolls\/([A-Za-z0-9_-]{22})\/(willpower|bargain|retry)$/.exec(path);
+    if (stepPath) {
+      return rollStepApi(
+        req,
+        res,
+        me,
+        method,
+        stepPath[1]!,
+        stepPath[2] as 'willpower' | 'bargain' | 'retry',
+      );
+    }
+
+    const rollPath =
+      /^\/api\/(characters|chronicles)\/(\d{1,12})\/(roll|roll-options|surge-end)$/.exec(path);
     if (rollPath) {
       const [, kind, idText, sub] = rollPath;
       return rollApi(
@@ -2337,7 +2608,7 @@ export function createPanelHandler(deps: PanelDeps) {
         url,
         kind as 'characters' | 'chronicles',
         Number(idText),
-        sub as 'roll' | 'roll-options',
+        sub as 'roll' | 'roll-options' | 'surge-end',
       );
     }
 

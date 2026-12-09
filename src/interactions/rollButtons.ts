@@ -40,7 +40,42 @@ const once = new OnceGuard();
 type RollInteraction = ButtonInteraction | ModalSubmitInteraction | StringSelectMenuInteraction;
 
 function claim(interaction: RollInteraction, step: string): boolean {
-  return once.claim(`${interaction.message?.id ?? interaction.id}:${step}`);
+  return claimRollStep(interaction.message?.id ?? interaction.id, step);
+}
+
+/**
+ * Claims one step of the roll posted as `messageId`: 'bargain', 'willpower', 'retry'.
+ * The web panel claims the same keys, so a step taken there can't be taken again on Discord.
+ */
+export function claimRollStep(messageId: string, step: string): boolean {
+  return once.claim(`${messageId}:${step}`);
+}
+
+/** Gives a step back when it was refused after the claim (no Willpower left, a bad pool). */
+export function releaseRollStep(messageId: string, step: string): void {
+  once.release(`${messageId}:${step}`);
+}
+
+/** The roll message once Beast's Bargain is asked: a note, and the Storyteller's two buttons. */
+export function bargainRequested(locale: Locale, embed: EmbedBuilder, request: RollRequest) {
+  embed.addFields({ name: TERMS.bargain, value: t(locale, 'bargain.requested') });
+  return {
+    embeds: [embed],
+    components: [
+      new ActionRowBuilder<ButtonBuilder>().addComponents(
+        button(
+          encodeRollId('bargain-yes', request),
+          t(locale, 'button.grantBargain'),
+          ButtonStyle.Success,
+        ),
+        button(
+          encodeRollId('bargain-no', request),
+          t(locale, 'button.refuseBargain'),
+          ButtonStyle.Secondary,
+        ),
+      ),
+    ],
+  };
 }
 
 function alreadyUsed(interaction: RollInteraction, locale: Locale): Promise<void> {
@@ -81,24 +116,7 @@ export async function handleRollButton(
     // Beast's Bargain (p. 98): the player asks, the Storyteller names the cost and grants it.
     case 'bargain': {
       if (!claim(interaction, 'bargain')) return alreadyUsed(interaction, locale);
-      embed.addFields({ name: TERMS.bargain, value: t(locale, 'bargain.requested') });
-      await interaction.update({
-        embeds: [embed],
-        components: [
-          new ActionRowBuilder<ButtonBuilder>().addComponents(
-            button(
-              encodeRollId('bargain-yes', request),
-              t(locale, 'button.grantBargain'),
-              ButtonStyle.Success,
-            ),
-            button(
-              encodeRollId('bargain-no', request),
-              t(locale, 'button.refuseBargain'),
-              ButtonStyle.Secondary,
-            ),
-          ),
-        ],
-      });
+      await interaction.update(bargainRequested(locale, embed, request));
       return;
     }
 

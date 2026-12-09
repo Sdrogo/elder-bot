@@ -140,7 +140,13 @@ const panel = config.panel
           const channel = await client.channels.fetch(channelId);
           if (!channel?.isSendable()) throw new Error('canale non disponibile');
           const sent = await channel.send(message);
-          return sent.url;
+          return { url: sent.url, id: sent.id };
+        },
+        editRoll: async (channelId, messageId, message) => {
+          const channel = await client.channels.fetch(channelId);
+          if (!channel?.isTextBased()) throw new Error('canale non disponibile');
+          const sent = await channel.messages.fetch(messageId);
+          await sent.edit(message);
         },
         memberName: async (guildId, userId) => {
           const guild = client.guilds.cache.get(guildId);

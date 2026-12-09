@@ -1193,3 +1193,38 @@ body.with-roll-bar main {
     flex-basis: 100%;
   }
 }
+
+.roll-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.roll-surge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: #f3b7c0;
+}
+
+.roll-surge[hidden] {
+  display: none;
+}
+
+.roll-note {
+  color: #f0b86e;
+  font-size: 14px;
+}
+
+.die.pickable {
+  cursor: pointer;
+  outline: 1px dashed var(--quiet);
+}
+
+.die.picked {
+  outline: 2px solid #fff;
+  transform: translateY(-3px);
+}

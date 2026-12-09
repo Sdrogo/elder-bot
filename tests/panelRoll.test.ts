@@ -16,6 +16,9 @@ let server: Server;
 let base: string;
 let posted: { channelId: string; message: RollMessage }[];
 let postable: boolean;
+let edited: { channelId: string; messageId: string; message: unknown }[];
+let faces: number[];
+let rolls: number;
 
 const fakeDiscord: typeof fetch = async (input) => {
   const url = String(input);
@@ -30,6 +33,9 @@ const fakeDiscord: typeof fetch = async (input) => {
 beforeEach(async () => {
   made = 0;
   posted = [];
+  edited = [];
+  faces = [7];
+  rolls = 0;
   postable = true;
   store = new Store(':memory:');
   const handle = createPanelHandler({
@@ -43,10 +49,16 @@ beforeEach(async () => {
     canPost: async () => postable,
     postRoll: async (channelId, message) => {
       posted.push({ channelId, message });
-      return `https://discord.com/channels/g/${channelId}/1`;
+      return {
+        url: `https://discord.com/channels/g/${channelId}/${posted.length}`,
+        id: `m${posted.length}`,
+      };
     },
-    // Every die shows a 7: one success each.
-    roller: () => 7,
+    editRoll: async (channelId, messageId, message) => {
+      edited.push({ channelId, messageId, message });
+    },
+    // Every die shows faces[] in turn (7 by default: one success each).
+    roller: () => faces[rolls++ % faces.length]!,
   });
   server = createServer((req, res) => void handle(req, res));
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -233,5 +245,100 @@ describe('rolls from the panel', () => {
     expect(
       (await user.post(`/api/chronicles/${other.chronicle.id}/roll`, { dice: 4 })).status,
     ).toBe(404);
+  });
+
+  it('takes the Discord buttons’ steps on the panel: Willpower, Bargain, Try again', async () => {
+    const { character, chronicle } = setUp();
+    const user = await asUser();
+    // Five failures: a plain failure against Difficulty 3, with Hunger 0 (full Vitae).
+    store.campaign.setTrack(character.id, 'vitae', 8, '111');
+    faces = [2];
+    const first = await user.post(`/api/characters/${character.id}/roll`, {
+      attribute: 'attr:dexterity',
+      with: 'skill:fighting',
+      difficulty: 3,
+    });
+    const roll = (await first.json()) as {
+      token: string;
+      actions: { willpower: boolean; failed: number; bargain: boolean; retry: boolean };
+    };
+    expect(roll.actions).toMatchObject({ willpower: true, failed: 3, retry: true });
+
+    // Willpower: three failures rerolled, 1 Willpower spent, the Discord message edited.
+    faces = [8];
+    const before = store.campaign.getCharacter(character.id)!.values.willpower;
+    const wp = await user.post(`/api/rolls/${roll.token}/willpower`, {});
+    expect(wp.status).toBe(200);
+    const wpBody = (await wp.json()) as {
+      rerolled: [number, number][];
+      actions: { willpower: boolean };
+      roll: { sides: { successes: number }[] };
+    };
+    expect(wpBody.rerolled).toHaveLength(3);
+    expect(wpBody.roll.sides[0]!.successes).toBe(3);
+    expect(wpBody.actions.willpower).toBe(false);
+    expect(store.campaign.getCharacter(character.id)!.values.willpower).toBe(before - 1);
+    expect(edited[0]).toMatchObject({ channelId: 'table', messageId: 'm1' });
+    expect(store.stage.lastRoll(chronicle.id)?.label).toContain('Willpower');
+    // Once per roll, here or on Discord.
+    expect((await user.post(`/api/rolls/${roll.token}/willpower`, {})).status).toBe(409);
+
+    // A plain failure (one success, not none): Beast's Bargain is asked, the Storyteller
+    // answers on Discord.
+    faces = [7, 2, 2, 2, 2];
+    rolls = 0;
+    const second = (await (
+      await user.post(`/api/characters/${character.id}/roll`, {
+        attribute: 'attr:dexterity',
+        with: 'skill:fighting',
+        difficulty: 3,
+      })
+    ).json()) as { token: string };
+    expect((await user.post(`/api/rolls/${second.token}/bargain`, {})).status).toBe(200);
+    expect(JSON.stringify(edited.at(-1)!.message)).toContain('bargain-yes');
+
+    // Try again: another pool, Difficulty +1, posted as a new message; the first loses its buttons.
+    const third = (await (
+      await user.post(`/api/characters/${character.id}/roll`, {
+        attribute: 'attr:dexterity',
+        with: 'skill:fighting',
+        difficulty: 3,
+      })
+    ).json()) as { token: string };
+    const same = await user.post(`/api/rolls/${third.token}/retry`, {
+      attribute: 'attr:dexterity',
+      with: 'skill:fighting',
+    });
+    expect(same.status).toBe(422);
+    faces = [9];
+    const retry = await user.post(`/api/rolls/${third.token}/retry`, {
+      attribute: 'attr:strength',
+      with: 'skill:fighting',
+    });
+    expect(retry.status).toBe(200);
+    const retried = (await retry.json()) as {
+      roll: { difficulty: number; label: string };
+      actions: { retry: boolean; bargain: boolean };
+    };
+    expect(retried.roll.difficulty).toBe(4);
+    expect(retried.roll.label).toContain('Try again');
+    expect(retried.actions).toMatchObject({ retry: false, bargain: false });
+    expect(edited.at(-1)!.message).toEqual({ components: [] });
+    expect(posted.at(-1)!.message.embeds[0]!.toJSON().title).toContain('(Try again)');
+    expect(
+      (await user.post(`/api/rolls/${third.token}/retry`, { attribute: 'attr:wits' })).status,
+    ).toBe(404);
+  });
+
+  it('ends a Blood Surge from the sheet and lists the running ones', async () => {
+    const { character } = setUp();
+    const user = await asUser();
+    store.campaign.setSurges(character.id, { 'attr:strength': 1 });
+    const options = (await (
+      await user.get(`/api/characters/${character.id}/roll-options`)
+    ).json()) as { activeSurges: string[] };
+    expect(options.activeSurges).toEqual(['Strength +1']);
+    expect((await user.post(`/api/characters/${character.id}/surge-end`, {})).status).toBe(204);
+    expect(store.campaign.getSurges(character.id)).toEqual({});
   });
 });

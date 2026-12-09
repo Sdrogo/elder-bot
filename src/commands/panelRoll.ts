@@ -1,6 +1,15 @@
 import { ActionRowBuilder, type ButtonBuilder } from 'discord.js';
 import { hungerDice, vitaeMax } from '../game/character.js';
-import { performRoll, type RollRequest, type RollResponse } from '../game/roll.js';
+import {
+  failedDice,
+  performRoll,
+  rerollWithWillpower,
+  type RollRequest,
+  type RollResponse,
+} from '../game/roll.js';
+import { EmbedBuilder, type APIEmbed } from 'discord.js';
+import { willpowerMax } from '../game/character.js';
+import { bargainRequested } from '../interactions/rollButtons.js';
 import { shownTest } from '../game/shownRoll.js';
 import {
   attributeChoices,
@@ -14,12 +23,14 @@ import {
   surgeBonusChoices,
   surgeChoices,
   surgeKeysOf,
+  surgeLabel,
+  type SurgeKey,
   type TraitChoice,
 } from '../game/sheetPool.js';
 import { isLocale, t, type Locale } from '../i18n/index.js';
 import type { Character, Chronicle } from '../state/campaign.js';
 import type { ShownRoll } from '../state/stage.js';
-import { rollMessage, type RollMessage } from '../ui/format.js';
+import { TERMS, rollMessage, type RollMessage } from '../ui/format.js';
 import { sheetCharacter } from './campaignShared.js';
 import {
   ISSUE_KEYS,
@@ -52,6 +63,10 @@ export interface PanelRollInput {
   difficulty: number;
   bonus: number;
   reason: string | null;
+  /** Trying Again (p. 98): the second attempt, whose failure is painful. */
+  retry?: boolean;
+  /** The first attempt's title, for "… (Try again)". */
+  retryOf?: string;
 }
 
 /** What a panel roll produces: the message for the channel and the same roll for the overlay. */
@@ -124,10 +139,15 @@ export function rollForCharacter(
     modifier: input.bonus,
     hunger,
     takeHalf: false,
-    retry: false,
+    retry: input.retry ?? false,
   };
   const response = performRoll(request, { ...(roller ? { roller } : {}) });
-  const label = input.reason ?? shortTitle(side.pool);
+  const label = input.retryOf
+    ? `${input.retryOf} · ${TERMS.tryAgain}`
+    : (input.reason ?? shortTitle(side.pool));
+  const title = input.retryOf
+    ? t(locale, 'roll.retryTitle', { title: input.reason ?? shortTitle(side.pool) })
+    : label;
   const notes = [
     ...side.notes,
     {
@@ -143,7 +163,7 @@ export function rollForCharacter(
   return build(
     locale,
     response,
-    label,
+    title,
     side.character.name,
     notes,
     surgeEndButton(locale, side),
@@ -187,6 +207,8 @@ export interface RollOptions {
   surgeBonuses: TraitChoice[];
   hunger: number;
   vitae: number;
+  /** Blood Surges running for the scene: "Strength +1". */
+  activeSurges: string[];
   /** The pool picked so far, as the roll will count it, or why it can't be rolled yet. */
   pool?: { recipe: string; dice: number } | { issue: string };
 }
@@ -258,5 +280,106 @@ export function rollOptions(
     surgeBonuses: key ? surgeBonusChoices(sheet, character.values, surges, key) : [],
     hunger: hungerDice(character.values),
     vitae: character.values.vitae,
+    activeSurges: (Object.entries(surges) as [SurgeKey, number][]).map(
+      ([k, dots]) => `${surgeLabel(k)} +${dots}`,
+    ),
   };
+}
+
+/** The steps a roll still offers on the panel, as on its Discord buttons. */
+export interface RollActions {
+  willpower: boolean;
+  /** Failed normal dice a one-click Willpower reroll would take (up to 3). */
+  failed: number;
+  bargain: boolean;
+  retry: boolean;
+}
+
+export function actionsOf(response: RollResponse, npc = false): RollActions {
+  if (response.kind !== 'rolled' || npc) {
+    return { willpower: false, failed: 0, bargain: false, retry: false };
+  }
+  return {
+    willpower: response.willpowerAvailable,
+    failed: failedDice(response.result.dice).length,
+    bargain: response.bargainAvailable,
+    retry: response.retryAvailable,
+  };
+}
+
+/** A roll made on the panel, kept so the panel can take its next steps. */
+export interface PanelRollState {
+  ownerId: string;
+  characterId: number;
+  chronicleId: number;
+  guildId: string;
+  channelId: string;
+  messageId: string;
+  locale: Locale;
+  /** The overlay label and the embed title of the roll as it is now. */
+  label: string;
+  title: string;
+  who: string;
+  request: RollRequest;
+  faces: { normal: number[]; hunger: number[] };
+  embed: APIEmbed;
+  /** What was picked on the sheet, for Try again (another Attribute or Skill). */
+  picks: { attribute: string | null; with: string | null };
+  actions: RollActions;
+}
+
+/**
+ * Push Yourself (p. 104) from the panel: 1 Willpower from the character played at the table,
+ * then the picked normal dice (or up to 3 failures) are rolled again.
+ */
+export function panelWillpower(
+  ctx: Context,
+  state: PanelRollState,
+  picked: number[] | 'auto',
+  roller = ctx.roller,
+):
+  | { message: RollMessage; response: ReturnType<typeof rerollWithWillpower>; label: string }
+  | SheetRefusal {
+  const { campaign } = ctx.store;
+  const payer = campaign.willpowerPayer(state.guildId, state.channelId, state.ownerId);
+  if (payer === 'ambiguous') return { refuse: 'willpower.pickCharacter' };
+  const spender = typeof payer === 'object' ? payer.character : undefined;
+  if (spender && spender.values.willpower <= 0) {
+    return { refuse: 'willpower.none', params: { name: spender.name } };
+  }
+  const dice = picked === 'auto' ? failedDice(state.faces.normal) : picked;
+  if (!dice.length) return { refuse: 'willpower.noFailures' };
+  const response = rerollWithWillpower(
+    state.request,
+    state.faces.normal,
+    state.faces.hunger,
+    dice,
+    roller,
+  );
+  const changes = response.rerolled.map(([from, to]) => `${from} → ${to}`).join(', ');
+  let spent = t(state.locale, 'willpower.spent', { changes });
+  if (spender) {
+    const after = campaign.setTrack(
+      spender.id,
+      'willpower',
+      spender.values.willpower - 1,
+      state.ownerId,
+    );
+    if (after) {
+      spent += `\n${t(state.locale, 'willpower.left', {
+        name: after.name,
+        left: after.values.willpower,
+        max: willpowerMax(after.values),
+      })}`;
+    }
+  }
+  const message = rollMessage(state.locale, response, state.title, [
+    { name: TERMS.willpower, value: spent },
+  ]);
+  return { message, response, label: `${state.label} · ${TERMS.willpower}` };
+}
+
+/** Beast's Bargain asked from the panel: the Storyteller grants or refuses it on Discord. */
+export function panelBargain(state: PanelRollState) {
+  return bargainRequested(state.locale, new EmbedBuilder(state.embed), state.request);
 }
