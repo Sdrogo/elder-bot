@@ -503,6 +503,40 @@ describe('sessions and hand-overs from the panel', () => {
     expect((await send(`/api/characters/${mine.id}/give`, { to: '22222' })).status).toBe(204);
     expect(store.campaign.getCharacter(mine.id)?.ownerId).toBe('22222');
   });
+
+  it('drops a given character from the old owner and names the player on Chronicle cards', async () => {
+    const { cookie, send } = await setup();
+    const values = newCharacter({ tier: 'neonate', stamina: 3, composure: 4, resolve: 2 });
+    const c = store.campaign.createCharacter({
+      guildId: 'g',
+      ownerId: '111',
+      name: 'Lucrezia',
+      clan: 'toreador',
+      values,
+    });
+    const ch = store.campaign.createChronicle({
+      guildId: 'g',
+      storytellerId: '111',
+      name: 'Venezia',
+      sect: 'camarilla',
+    });
+    if (typeof c !== 'object' || typeof ch !== 'object') throw new Error('setup');
+    store.campaign.join(ch.id, c.id);
+    type Me = {
+      characters: { name: string }[];
+      chronicles: { name: string; characters: { name: string; player: string | null }[] }[];
+    };
+    const before = (await (await get('/api/me', cookie)).json()) as Me;
+    expect(before.characters.map((x) => x.name)).toEqual(['Lucrezia']);
+    const venezia = (m: Me) => m.chronicles.find((x) => x.name === 'Venezia')!;
+    expect(venezia(before).characters[0]!.player).toBeNull();
+
+    expect((await send(`/api/characters/${c.id}/give`, { to: '22222' })).status).toBe(204);
+    const after = (await (await get('/api/me', cookie)).json()) as Me;
+    expect(after.characters).toEqual([]);
+    // Still at the Storyteller's table, now with the new player's name.
+    expect(venezia(after).characters[0]!.player).toBe('Utente 22222');
+  });
 });
 
 describe('overlay API', () => {
