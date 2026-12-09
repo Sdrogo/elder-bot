@@ -1087,3 +1087,134 @@ details.more > summary::-webkit-details-marker {
 .actions details.more {
   margin-left: auto;
 }
+
+/* The Storyteller's view: one Chronicle at a time, its characters as a table. */
+.chronicle-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.chronicle-picker .chip {
+  border-radius: 999px;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.chronicle-picker .chip[aria-selected='true'] {
+  background: var(--blood);
+  border-color: var(--blood);
+}
+
+.chronicle-picker .chip[aria-selected='true'] .badge {
+  background: #0003;
+  color: #fff;
+}
+
+.pc-table {
+  margin-top: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 4px 12px;
+}
+
+.pc-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 1.4fr) repeat(5, minmax(0, 1fr)) 44px;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.pc-row:last-child,
+.pc-row:has(+ .pc-full) {
+  border-bottom: 0;
+}
+
+.pc-head {
+  color: var(--quiet);
+  font-size: 12px;
+  text-align: center;
+  padding-bottom: 4px;
+}
+
+.pc-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pc-name .quiet {
+  color: var(--quiet);
+  font-size: 12px;
+}
+
+.pc-cell {
+  text-align: center;
+}
+
+.pc-label {
+  display: none;
+}
+
+.mini-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mini-step strong {
+  min-width: 34px;
+  text-align: center;
+}
+
+.pc-full {
+  padding: 0 0 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.pc-full:last-child {
+  border-bottom: 0;
+}
+
+@media (max-width: 760px) {
+  .pc-head {
+    display: none;
+  }
+
+  .pc-row {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 6px;
+  }
+
+  .pc-name {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .pc-row > details.more {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .pc-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 4px 8px;
+  }
+
+  .pc-label {
+    display: inline;
+    color: var(--quiet);
+    font-size: 12px;
+  }
+}
