@@ -167,6 +167,7 @@ const STATIC_FILES: Record<string, string> = {
   '/wizard.js': 'text/javascript; charset=utf-8',
   '/wizard.css': 'text/css; charset=utf-8',
   '/scheda.js': 'text/javascript; charset=utf-8',
+  '/roll.js': 'text/javascript; charset=utf-8',
   '/exlibris.js': 'text/javascript; charset=utf-8',
 };
 
@@ -1919,11 +1920,17 @@ export function createPanelHandler(deps: PanelDeps) {
 
     if (sub === 'roll-options') {
       if (method !== 'GET' || kind !== 'characters') return json(res, 404, { error: 'not found' });
-      const options = rollOptions(ctx, character!, {
-        attribute: url.searchParams.get('attribute'),
-        with: url.searchParams.get('with'),
-        surge: url.searchParams.get('surge'),
-      });
+      const options = rollOptions(
+        ctx,
+        character!,
+        {
+          attribute: url.searchParams.get('attribute'),
+          with: url.searchParams.get('with'),
+          specialty: url.searchParams.get('specialization'),
+          surge: url.searchParams.get('surge'),
+        },
+        chronicle ? chronicleLocale(chronicle) : 'en',
+      );
       if (!options) return json(res, 409, { error: 'no sheet' });
       return json(res, 200, { ...options, table: where, enabled: Boolean(deps.postRoll) });
     }

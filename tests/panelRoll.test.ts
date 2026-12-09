@@ -171,10 +171,13 @@ describe('rolls from the panel', () => {
       second: { value: string }[];
       table: { channel: boolean };
       enabled: boolean;
+      pool: unknown;
     };
     expect(body.attributes.map((a) => a.value)).toContain('attr:dexterity');
     expect(body.second.map((a) => a.value)).toContain('skill:fighting');
     expect(body.table.channel).toBe(true);
+    expect(body.pool).toEqual({ recipe: 'Dexterity 3 + Fighting 2 = 5', dice: 5 });
+    expect((await fetch(base + '/roll.js')).status).toBe(200);
     expect(body.enabled).toBe(true);
   });
 

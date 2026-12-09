@@ -4,6 +4,9 @@ import { performRoll, type RollRequest, type RollResponse } from '../game/roll.j
 import { shownTest } from '../game/shownRoll.js';
 import {
   attributeChoices,
+  buildSheetPool,
+  decodeSpecialty,
+  recipe,
   decodeSurgeKey,
   decodeTrait,
   secondChoices,
@@ -18,7 +21,13 @@ import type { Character, Chronicle } from '../state/campaign.js';
 import type { ShownRoll } from '../state/stage.js';
 import { rollMessage, type RollMessage } from '../ui/format.js';
 import { sheetCharacter } from './campaignShared.js';
-import { rollFromSheet, shortTitle, surgeEndButton, type SheetRefusal } from './sheetRoll.js';
+import {
+  ISSUE_KEYS,
+  rollFromSheet,
+  shortTitle,
+  surgeEndButton,
+  type SheetRefusal,
+} from './sheetRoll.js';
 import type { Context } from './types.js';
 
 // Rolls made from the web panel: the same pool, Hunger, Blood Surge and messages as
@@ -178,6 +187,8 @@ export interface RollOptions {
   surgeBonuses: TraitChoice[];
   hunger: number;
   vitae: number;
+  /** The pool picked so far, as the roll will count it, or why it can't be rolled yet. */
+  pool?: { recipe: string; dice: number } | { issue: string };
 }
 
 /**
@@ -187,7 +198,13 @@ export interface RollOptions {
 export function rollOptions(
   ctx: Context,
   character: Character,
-  picked: { attribute: string | null; with: string | null; surge: string | null },
+  picked: {
+    attribute: string | null;
+    with: string | null;
+    specialty?: string | null;
+    surge: string | null;
+  },
+  locale: Locale = 'en',
 ): RollOptions | undefined {
   const found = sheetCharacter(ctx, {
     guildId: character.guildId,
@@ -203,7 +220,31 @@ export function rollOptions(
   const attribute = decodeTrait(picked.attribute);
   const second = decodeTrait(picked.with);
   const key = decodeSurgeKey(picked.surge);
+  const specialty = decodeSpecialty(picked.specialty);
+  let pool: RollOptions['pool'];
+  if (attribute || second) {
+    const built = buildSheetPool({
+      sheet,
+      values: character.values,
+      surges,
+      impairments,
+      ...(attribute ? { attribute } : {}),
+      ...(second
+        ? {
+            second:
+              second.kind === 'skill' && specialty !== undefined
+                ? { ...second, specialty }
+                : second,
+          }
+        : {}),
+    });
+    pool =
+      typeof built === 'string'
+        ? { issue: t(locale, ISSUE_KEYS[built]) }
+        : { recipe: recipe(built), dice: built.dice };
+  }
   return {
+    ...(pool ? { pool } : {}),
     attributes: attributeChoices(sheet, character.values, surges, impairments),
     second: secondChoices(
       sheet,

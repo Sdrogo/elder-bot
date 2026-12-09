@@ -32,6 +32,7 @@ import {
 import { DISCIPLINE_NAMES, DISCIPLINES, POWERS_BY_ID } from '/game/alpha2/disciplines.js';
 import { TIER_RULES } from '/game/alpha2/tiers.js';
 import { XP_COSTS, advanceOptions, learnablePowers } from '/game/advancement.js';
+import { addButton, createRollBar } from './roll.js';
 
 const TEXT = {
   it: {
@@ -312,6 +313,8 @@ const empty = () => el('p', 'quiet', tr('none'));
 
 let me;
 let id;
+/** The roll bar, for the owner only; it outlives every redraw of the sheet. */
+let bar;
 
 async function load() {
   const response = await fetch(`/api/characters/${id}/sheet`, { credentials: 'same-origin' });
@@ -660,6 +663,18 @@ async function answer(index, approved) {
 function draw({ character, sheet, canApprove, xp, coterie }) {
   const d = sheet.data;
   const t = TIER_RULES[d.tier];
+  if (character.owned && !bar) {
+    bar = createRollBar({ characterId: character.id, csrf: me.csrf, lang });
+    // A Blood Surge spends Vitae: the trackers on top must show it.
+    bar.onRolled = () => load().catch(() => undefined);
+    document.body.append(bar.element);
+    document.body.classList.add('with-roll-bar');
+  }
+  /** The die beside a trait that puts it in the roll; nothing for whoever only reads the sheet. */
+  const rollable = (node, value, label) => {
+    if (bar) node.append(addButton(bar, value, label));
+    return node;
+  };
   const ev = evaluate(d);
   const out = [];
 
@@ -798,7 +813,9 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
     col.append(el('h4', '', tr(`cat.${cat}`)));
     for (const a of ATTRIBUTES_BY_CATEGORY[cat]) {
       const n = Math.max(1, d.attributes[a] ?? 0);
-      col.append(row(ATTRIBUTE_NAMES[a], dotsText(n, t.maxDots)));
+      col.append(
+        rollable(row(ATTRIBUTE_NAMES[a], dotsText(n, t.maxDots)), `attr:${a}`, ATTRIBUTE_NAMES[a]),
+      );
     }
     attrs.append(col);
   }
@@ -812,7 +829,7 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
     const specs = (d.specialties[skill] ?? []).filter((x) => x.trim()).join(', ');
     const r = row(SKILL_INFO[skill].name, dotsText(n, t.maxDots), specs);
     if (!n) r.classList.add('zero');
-    skills.append(r);
+    skills.append(rollable(r, `skill:${skill}`, SKILL_INFO[skill].name));
   }
 
   // Each Discipline with its powers under it; a power shows the dice it rolls.
@@ -823,6 +840,7 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
     const box = el('div', 'discipline-box');
     const title = el('div', 'disc-head');
     title.append(el('strong', '', DISCIPLINE_NAMES[disc]), dotsText(n, t.maxDiscipline));
+    rollable(title, `disc:${disc}`, DISCIPLINE_NAMES[disc]);
     box.append(fold(title, DISCIPLINE_DETAILS[disc]));
     const powers = d.powers
       .map((p) => POWERS_BY_ID.get(p))
@@ -840,6 +858,7 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
           `${DISCIPLINE_NAMES[disc]} ${n} + ${ATTRIBUTE_NAMES[p.attribute]} ${attr} = ${n + attr}`,
         ),
       );
+      rollable(top, `power:${p.id}`, p.name);
       line.append(top, el('span', 'quiet', p.it));
       box.append(fold(line, POWER_DETAILS[p.id]));
     }
@@ -966,6 +985,8 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
         .join(', ');
       line.append(el('span', 'quiet', `${tr('customLifepath')} · ${skillNames} · ${resNames}`));
     }
+    // A lifepath rolls as 2 dice with an Attribute (p. 39); a custom one has no id to roll.
+    if (!pick.custom) rollable(line, `life:${lp.id}`, lp.name);
     lps.append(fold(line, LIFEPATH_DETAILS[lp.id]));
   }
   if (path) {
