@@ -47,6 +47,46 @@ const TEXT = {
     surgeActive: (list) => `Blood Surge attivo: ${list}`,
     surgeEnd: 'Termina',
     elsewhere: 'Già fatto su Discord.',
+    surgeChip: (name) => `⚡ Surge ${name} · fino a fine scena ×`,
+    more: 'Altri tiri ▾',
+    'menu.contest': 'Contest (contro giocatore o PNG)',
+    'menu.frenzy': 'Frenzy (Self-Control)',
+    'menu.prolonged': 'Prolonged task: inizia / tira',
+    'out.success': 'Riuscito',
+    'out.failure': 'Fallito',
+    missing: (n) => `mancano ${n}`,
+    margin: (n) => `margine +${n}`,
+    frenzyType: 'Tipo',
+    frenzyDifficulty: 'Difficulty (vuota: Hunger per la Hunger Frenzy)',
+    frenzyRoll: 'Tira Frenzy',
+    frenzyPool: (pool, humanity) =>
+      `Composure + Resolve = ${pool}, al massimo Humanity ${humanity}`,
+    resisted: 'Resisti alla frenesia.',
+    suffered: 'Cedi alla frenesia.',
+    taskName: 'Task',
+    taskHint: 'es. Scassinare la cassaforte',
+    target: 'Successi da fare',
+    tests: 'Test a disposizione',
+    taskStart: 'Inizia',
+    taskRoll: 'Tira con questa pool',
+    taskCancel: 'Annulla task',
+    taskProgress: (t) =>
+      `${t.name}: ${t.successes}/${t.target} successi · test ${t.testsDone}/${t.maxTests}`,
+    taskNone: 'Nessun prolonged task in corso a questo tavolo.',
+    taskDone: 'Task completato.',
+    taskFailed: 'Task fallito.',
+    opponent: 'Avversario',
+    npc: 'PNG',
+    npcName: 'Nome del PNG',
+    npcDice: 'Dadi del PNG',
+    npcAttribute: 'Attributo (spareggio)',
+    oppAttribute: 'Attributo',
+    oppWith: 'Con',
+    contestRoll: 'Tira il contest',
+    mineFromBar: 'La tua pool è quella della barra (con Blood Surge e specializzazione).',
+    winner: (name) => `Vince ${name}`,
+    tie: 'Pareggio',
+    closeOther: 'Chiudi',
   },
   en: {
     title: 'Roll',
@@ -91,6 +131,45 @@ const TEXT = {
     surgeActive: (list) => `Blood Surge active: ${list}`,
     surgeEnd: 'End',
     elsewhere: 'Already done on Discord.',
+    surgeChip: (name) => `⚡ Surge ${name} · until the scene ends ×`,
+    more: 'More rolls ▾',
+    'menu.contest': 'Contest (against a player or NPC)',
+    'menu.frenzy': 'Frenzy (Self-Control)',
+    'menu.prolonged': 'Prolonged task: start / roll',
+    'out.success': 'Success',
+    'out.failure': 'Failure',
+    missing: (n) => `${n} short`,
+    margin: (n) => `margin +${n}`,
+    frenzyType: 'Type',
+    frenzyDifficulty: 'Difficulty (empty: Hunger for Hunger Frenzy)',
+    frenzyRoll: 'Roll Frenzy',
+    frenzyPool: (pool, humanity) => `Composure + Resolve = ${pool}, at most Humanity ${humanity}`,
+    resisted: 'You resist the frenzy.',
+    suffered: 'You fall into frenzy.',
+    taskName: 'Task',
+    taskHint: 'e.g. Crack the safe',
+    target: 'Successes needed',
+    tests: 'Tests allowed',
+    taskStart: 'Start',
+    taskRoll: 'Roll this pool',
+    taskCancel: 'Cancel task',
+    taskProgress: (t) =>
+      `${t.name}: ${t.successes}/${t.target} successes · test ${t.testsDone}/${t.maxTests}`,
+    taskNone: 'No prolonged task running at this table.',
+    taskDone: 'Task completed.',
+    taskFailed: 'Task failed.',
+    opponent: 'Opponent',
+    npc: 'NPC',
+    npcName: 'NPC name',
+    npcDice: 'NPC dice',
+    npcAttribute: 'Attribute (tie-break)',
+    oppAttribute: 'Attribute',
+    oppWith: 'With',
+    contestRoll: 'Roll the contest',
+    mineFromBar: 'Your pool is the bar’s (Blood Surge and specialization included).',
+    winner: (name) => `${name} wins`,
+    tie: 'Tie',
+    closeOther: 'Close',
   },
 };
 
@@ -105,8 +184,28 @@ function el(tag, className, text) {
  * The small die beside a trait on the sheet. `value` is the trait as the server knows it:
  * attr:strength, skill:fighting, disc:potence, power:bull-rush, life:<id>.
  */
+/** A d10 drawn as a line icon: the kite outline and the faces meeting at the top. */
+function d10Icon() {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'd10');
+  for (const d of [
+    'M12 2 L21.5 10 L12 22 L2.5 10 Z',
+    'M12 2 L8 13 L12 15.5 L16 13 Z',
+    'M2.5 10 L8 13 M21.5 10 L16 13 M12 15.5 L12 22',
+  ]) {
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', d);
+    svg.append(path);
+  }
+  return svg;
+}
+
 export function addButton(bar, value, label) {
-  const b = el('button', 'roll-add', '⚄');
+  const b = el('button', 'roll-add');
+  b.append(d10Icon());
   b.type = 'button';
   b.title = `${bar.text('add')}: ${label}`;
   b.setAttribute('aria-label', b.title);
@@ -154,8 +253,6 @@ export function createRollBar({ characterId, csrf, lang }) {
 
   const recipe = el('p', 'roll-recipe');
   const hunger = el('p', 'quiet roll-hunger');
-  const surgeLine = el('p', 'roll-surge');
-  surgeLine.hidden = true;
 
   const fields = el('div', 'roll-fields');
   const field = (label, input, className = '') => {
@@ -208,12 +305,22 @@ export function createRollBar({ characterId, csrf, lang }) {
   warning.hidden = true;
   const rollButton = el('button', 'button primary', text('roll'));
   rollButton.type = 'button';
-  footer.append(warning, rollButton);
+  // "Altri tiri": Frenzy, a prolonged task, a contest; each opens its own few fields.
+  const moreButton = el('button', 'button', text('more'));
+  moreButton.type = 'button';
+  moreButton.setAttribute('aria-haspopup', 'true');
+  const menu = el('div', 'roll-menu');
+  menu.hidden = true;
+  const moreBox = el('div', 'roll-more');
+  moreBox.append(moreButton, menu);
+  const other = el('div', 'roll-other');
+  other.hidden = true;
+  footer.append(warning, moreBox, rollButton);
 
   const result = el('div', 'roll-result');
   result.hidden = true;
 
-  root.append(head, recipe, hunger, surgeLine, fields, footer, result);
+  root.append(head, recipe, hunger, fields, other, footer, result);
 
   const fill = (select, choices, value, empty) => {
     select.replaceChildren();
@@ -247,7 +354,7 @@ export function createRollBar({ characterId, csrf, lang }) {
       });
       parts.append(chip);
     }
-    if (!parts.childElementCount) parts.append(el('span', 'quiet', text('pickAttribute')));
+    if (!state.attribute && !state.with) parts.append(el('span', 'quiet', text('pickAttribute')));
   }
 
   function query() {
@@ -275,17 +382,19 @@ export function createRollBar({ characterId, csrf, lang }) {
     surgeBonusField.hidden = !state.surge;
     state.surgeBonus = surgeBonus.value;
     hunger.textContent = text('hunger', options.hunger);
-    surgeLine.replaceChildren();
-    if (options.activeSurges?.length) {
-      surgeLine.append(
-        el('span', '', text('surgeActive', options.activeSurges.join(', '))),
-        small(text('surgeEnd'), async () => {
+    // Blood Surges running for the scene, beside the pool they raise; a click ends them.
+    for (const surgeName of options.activeSurges ?? []) {
+      const chip = small(
+        text('surgeChip', surgeName),
+        async () => {
           await send(`/api/characters/${characterId}/surge-end`);
           refresh();
-        }),
+        },
+        'chip surge',
       );
+      chip.title = text('surgeEnd');
+      parts.append(chip);
     }
-    surgeLine.hidden = !options.activeSurges?.length;
     // Try again keeps its Difficulty and takes no Blood Surge: only the pool changes.
     const retrying = retryDifficulty !== null;
     difficulty.disabled = retrying;
@@ -406,12 +515,7 @@ export function createRollBar({ characterId, csrf, lang }) {
       const cls = face === 1 ? 'die hunger skull' : face >= 6 ? 'die hunger hit' : 'die hunger';
       dice.append(el('span', cls, face));
     }
-    const line = el('p', 'roll-outcome');
-    const count = roll.difficulty
-      ? `${text('successes', side.successes)} / ${roll.difficulty}`
-      : text('successes', side.successes);
-    line.append(el('strong', '', roll.outcome || count), el('span', 'quiet', ` · ${count}`));
-    result.append(dice, line);
+    result.append(dice, outcomeLine(roll, side));
     if (extra.rerolled?.length) {
       const list = extra.rerolled.map(([from, to]) => `${from} → ${to}`).join(', ');
       result.append(el('p', 'quiet', text('rerolled', list)));
@@ -554,6 +658,366 @@ export function createRollBar({ characterId, csrf, lang }) {
       busy = false;
       await refresh();
     }
+  });
+
+  /** "Fallito · 2 successi / 3 · mancano 1": the outcome, the count and the margin. */
+  function outcomeLine(roll, side) {
+    const line = el('p', 'roll-outcome');
+    const label =
+      roll.outcome === 'Success'
+        ? text('out.success')
+        : roll.outcome === 'Failure'
+          ? text('out.failure')
+          : roll.outcome;
+    const bits = [];
+    if (roll.difficulty) {
+      bits.push(`${text('successes', side.successes)} / ${roll.difficulty}`);
+      const diff = side.successes - roll.difficulty;
+      bits.push(diff >= 0 ? text('margin', diff) : text('missing', -diff));
+    } else {
+      bits.push(text('successes', side.successes));
+    }
+    line.append(
+      el('strong', '', label || bits.shift()),
+      el('span', 'quiet', bits.length ? ` · ${bits.join(' · ')}` : ''),
+    );
+    return line;
+  }
+
+  function diceRow(side) {
+    const dice = el('div', 'roll-dice');
+    for (const face of side.normal) {
+      dice.append(el('span', face >= 6 ? (face === 10 ? 'die crit' : 'die hit') : 'die', face));
+    }
+    for (const face of side.hunger) {
+      const cls = face === 1 ? 'die hunger skull' : face >= 6 ? 'die hunger hit' : 'die hunger';
+      dice.append(el('span', cls, face));
+    }
+    return dice;
+  }
+
+  /** A roll from "Altri tiri": dice and outcome, no steps (they have none on Discord either). */
+  function showOther(roll, link, notes = []) {
+    current = null;
+    picking = null;
+    result.replaceChildren();
+    result.className = `roll-result tone-${roll.tone}`;
+    if (roll.sides.length > 1) {
+      for (const side of roll.sides) {
+        const box = el('div', 'roll-side');
+        box.append(
+          el('strong', '', `${side.who} · ${text('successes', side.successes)}`),
+          diceRow(side),
+        );
+        result.append(box);
+      }
+      const line = el('p', 'roll-outcome');
+      line.append(el('strong', '', roll.outcome || text('tie')));
+      result.append(line);
+    } else {
+      result.append(diceRow(roll.sides[0]), outcomeLine(roll, roll.sides[0]));
+    }
+    for (const n of notes) result.append(el('p', 'roll-note', n));
+    if (link) {
+      const a = el('a', '', text('openDiscord'));
+      a.href = link;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      result.append(a);
+    }
+    result.hidden = false;
+  }
+
+  const select = (choices, value) => {
+    const s = el('select');
+    for (const [v, label] of choices) {
+      const o = el('option', '', label);
+      o.value = String(v);
+      s.append(o);
+    }
+    if (value !== undefined) s.value = String(value);
+    return s;
+  };
+  const otherField = (box, label, input, className = '') => {
+    const f = el('label', `roll-field ${className}`.trim());
+    f.append(el('span', '', label), input);
+    box.append(f);
+    return f;
+  };
+
+  /** Opens one of the other tests under the bar's fields. */
+  function openOther(kind) {
+    menu.hidden = true;
+    other.replaceChildren();
+    other.hidden = false;
+    const head = el('div', 'roll-other-head');
+    head.append(
+      el('strong', '', text(`menu.${kind}`)),
+      small(text('closeOther'), () => {
+        other.hidden = true;
+      }),
+    );
+    other.append(head);
+    if (kind === 'frenzy') frenzyForm();
+    if (kind === 'prolonged') prolongedForm();
+    if (kind === 'contest') contestForm();
+  }
+
+  async function act(button, url, body, onDone) {
+    button.disabled = true;
+    try {
+      const { response, data } = await send(url, body);
+      if (!response.ok) return failure(data);
+      warning.hidden = true;
+      await onDone(data);
+      bar.onRolled?.();
+    } finally {
+      button.disabled = false;
+      refresh();
+    }
+  }
+
+  function frenzyForm() {
+    const fields = el('div', 'roll-fields');
+    const type = select(
+      [
+        ['hunger', 'Hunger Frenzy'],
+        ['rage', 'Rage Frenzy'],
+        ['fear', 'Fear Frenzy'],
+        ['clan', 'Clan Frenzy'],
+      ],
+      'rage',
+    );
+    otherField(fields, text('frenzyType'), type);
+    const diff = el('input');
+    diff.type = 'number';
+    diff.min = '1';
+    diff.max = '15';
+    diff.value = difficulty.value;
+    otherField(fields, text('frenzyDifficulty'), diff, 'wide');
+    const go = small(
+      text('frenzyRoll'),
+      () =>
+        act(
+          go,
+          `/api/characters/${characterId}/frenzy`,
+          {
+            type: type.value,
+            difficulty: Number(diff.value) || null,
+            bonus: Number(bonus.value) || 0,
+          },
+          (data) =>
+            showOther(data.roll, data.link, [text(data.resisted ? 'resisted' : 'suffered')]),
+        ),
+      'button primary',
+    );
+    other.append(fields, go);
+  }
+
+  async function prolongedForm() {
+    const box = el('div');
+    other.append(box);
+    const response = await fetch(`/api/characters/${characterId}/prolonged`, {
+      credentials: 'same-origin',
+    });
+    const { task } = response.ok ? await response.json() : { task: null };
+    if (task) {
+      box.append(el('p', 'roll-task', text('taskProgress', task)));
+      const go = small(
+        text('taskRoll'),
+        () =>
+          act(
+            go,
+            `/api/characters/${characterId}/prolonged`,
+            {
+              action: 'roll',
+              attribute: state.attribute,
+              with: state.with,
+              specialization: state.specialization || null,
+              bonus: Number(bonus.value) || 0,
+            },
+            (data) => {
+              const notes = [text('taskProgress', data.progress)];
+              if (data.status === 'completed') notes.push(text('taskDone'));
+              if (data.status === 'failed') notes.push(text('taskFailed'));
+              showOther(data.roll, data.link, notes);
+              openOther('prolonged');
+            },
+          ),
+        'button small primary',
+      );
+      go.disabled = !(state.attribute || state.with);
+      const stop = small(text('taskCancel'), () =>
+        act(stop, `/api/characters/${characterId}/prolonged`, { action: 'cancel' }, () =>
+          openOther('prolonged'),
+        ),
+      );
+      const row = el('div', 'roll-steps');
+      row.append(go, stop);
+      if (!(state.attribute || state.with)) box.append(el('p', 'quiet', text('pickAttribute')));
+      box.append(row);
+      return;
+    }
+    box.append(el('p', 'quiet', text('taskNone')));
+    const fields = el('div', 'roll-fields');
+    const name = el('input');
+    name.maxLength = 80;
+    name.placeholder = text('taskHint');
+    otherField(fields, text('taskName'), name, 'wide');
+    const target = select(
+      [3, 5, 7, 10].map((n) => [n, n]),
+      5,
+    );
+    otherField(fields, text('target'), target, 'narrow');
+    const tests = select(
+      [3, 5, 7].map((n) => [n, n]),
+      5,
+    );
+    otherField(fields, text('tests'), tests, 'narrow');
+    const go = small(
+      text('taskStart'),
+      () =>
+        act(
+          go,
+          `/api/characters/${characterId}/prolonged`,
+          {
+            action: 'start',
+            name: name.value.trim(),
+            target: Number(target.value),
+            tests: Number(tests.value),
+          },
+          () => openOther('prolonged'),
+        ),
+      'button small primary',
+    );
+    box.append(fields, go);
+  }
+
+  async function contestForm() {
+    other.append(el('p', 'quiet', text('mineFromBar')));
+    const fields = el('div', 'roll-fields');
+    const theirs = el('div', 'roll-fields');
+    other.append(fields, theirs);
+    const response = await fetch(`/api/characters/${characterId}/opponents`, {
+      credentials: 'same-origin',
+    });
+    const { players = [] } = response.ok ? await response.json() : {};
+    const who = select([
+      ['npc', text('npc')],
+      ...players.filter((p) => p.sheet).map((p) => [p.id, p.name]),
+    ]);
+    otherField(fields, text('opponent'), who);
+    const pick = { attribute: '', with: '', specialization: '' };
+    let npc = {};
+
+    async function drawTheirs() {
+      theirs.replaceChildren();
+      if (who.value === 'npc') {
+        const name = el('input');
+        name.maxLength = 60;
+        const dice = el('input');
+        dice.type = 'number';
+        dice.min = '0';
+        dice.max = '30';
+        dice.value = '4';
+        const tie = el('input');
+        tie.type = 'number';
+        tie.min = '0';
+        tie.max = '15';
+        tie.value = '2';
+        otherField(theirs, text('npcName'), name);
+        otherField(theirs, text('npcDice'), dice, 'narrow');
+        otherField(theirs, text('npcAttribute'), tie, 'narrow');
+        npc = { name, dice, tie };
+        return;
+      }
+      const q = new URLSearchParams({ character: who.value });
+      for (const [k, v] of Object.entries(pick)) if (v) q.set(k, v);
+      const r = await fetch(`/api/characters/${characterId}/opponents?${q}`, {
+        credentials: 'same-origin',
+      });
+      const { options } = r.ok ? await r.json() : {};
+      if (!options) return;
+      const mk = (key, label, list) => {
+        const s = el('select');
+        fill(s, list, pick[key], '—');
+        s.addEventListener('change', () => {
+          pick[key] = s.value;
+          if (key !== 'specialization')
+            pick.specialization = key === 'with' ? '' : pick.specialization;
+          drawTheirs();
+        });
+        otherField(theirs, label, s);
+      };
+      mk('attribute', text('oppAttribute'), options.attributes);
+      mk('with', text('oppWith'), options.second);
+      if (options.specialties.length)
+        mk('specialization', text('specialization'), options.specialties);
+      if (options.pool) {
+        theirs.append(
+          el(
+            'p',
+            options.pool.issue ? 'roll-warning' : 'quiet',
+            options.pool.issue ?? options.pool.recipe,
+          ),
+        );
+      }
+    }
+    who.addEventListener('change', () => {
+      Object.assign(pick, { attribute: '', with: '', specialization: '' });
+      drawTheirs();
+    });
+    await drawTheirs();
+
+    const go = small(
+      text('contestRoll'),
+      () => {
+        const opponent =
+          who.value === 'npc'
+            ? {
+                name: npc.name.value.trim() || null,
+                dice: Number(npc.dice.value) || 0,
+                attribute: npc.tie.value === '' ? null : Number(npc.tie.value),
+              }
+            : {
+                character: Number(who.value),
+                attribute: pick.attribute || null,
+                with: pick.with || null,
+                specialization: pick.specialization || null,
+              };
+        return act(
+          go,
+          `/api/characters/${characterId}/contest`,
+          {
+            attribute: state.attribute,
+            with: state.with,
+            specialization: state.specialization || null,
+            surge: state.surge || null,
+            surge_bonus: state.surge ? state.surgeBonus || null : null,
+            reason: reason.value.trim() || null,
+            opponent,
+          },
+          (data) => {
+            state.surge = '';
+            state.surgeBonus = '';
+            showOther(data.roll, data.link);
+          },
+        );
+      },
+      'button small primary',
+    );
+    other.append(go);
+  }
+
+  moreButton.addEventListener('click', () => {
+    menu.replaceChildren();
+    for (const kind of ['contest', 'frenzy', 'prolonged']) {
+      const item = el('button', 'roll-menu-item', text(`menu.${kind}`));
+      item.type = 'button';
+      item.addEventListener('click', () => openOther(kind));
+      menu.append(item);
+    }
+    menu.hidden = !menu.hidden;
   });
 
   const bar = {

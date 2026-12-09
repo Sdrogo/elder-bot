@@ -101,7 +101,13 @@ import {
   chronicleLocale,
   type PanelRoll,
   type PanelRollState,
+  PANEL_NAMES,
 } from '../commands/panelRoll.js';
+import { FRENZY_TYPES, frenzyTest, type FrenzyType } from '../commands/frenzy.js';
+import { prolongedRoll, prolongedStart } from '../commands/prolonged.js';
+import { contestRoll, type ContestInput } from '../commands/contest.js';
+import { rollFromSheet } from '../commands/sheetRoll.js';
+import { PROLONGED_TARGETS, PROLONGED_TESTS } from '../dice/prolonged.js';
 import { claimRollStep, releaseRollStep } from '../interactions/rollButtons.js';
 import { WILLPOWER_REROLL } from '../game/roll.js';
 import { shownTest } from '../game/shownRoll.js';
@@ -2301,6 +2307,298 @@ export function createPanelHandler(deps: PanelDeps) {
     });
   }
 
+  /**
+   * The other tests of a character, from the roll bar's "Altri tiri":
+   * POST …/frenzy {type, difficulty?, bonus?}: resisting frenzy (Self-Control, capped at Humanity).
+   * GET …/prolonged: the task running at the table; POST …/prolonged {action: start|roll|cancel}.
+   * GET …/opponents?character&attribute&with: the other characters of the Chronicle and,
+   * for the one picked, the choices of their sheet. POST …/contest: a contested test.
+   */
+  async function moreRollsApi(
+    req: IncomingMessage,
+    res: ServerResponse,
+    me: WebSession,
+    method: string,
+    url: URL,
+    id: number,
+    sub: 'frenzy' | 'prolonged' | 'contest' | 'opponents',
+  ) {
+    const { campaign } = store;
+    const ctx = { store, ...(deps.roller ? { roller: deps.roller } : {}) };
+    const character = campaign.getCharacter(id);
+    if (!character || character.ownerId !== me.userId)
+      return json(res, 404, { error: 'not found' });
+    const chronicle =
+      character.chronicleId === undefined
+        ? undefined
+        : campaign.getChronicle(character.chronicleId);
+    const channelId = chronicle?.channelId;
+    const locale = chronicle ? chronicleLocale(chronicle) : 'en';
+    const others = () =>
+      chronicle ? campaign.members(chronicle.id).filter((c) => c.ownerId !== me.userId) : [];
+
+    if (method === 'GET') {
+      if (sub === 'prolonged') {
+        const task = channelId ? store.getProlonged(channelId, me.userId) : undefined;
+        return json(res, 200, { task: task ?? null });
+      }
+      if (sub !== 'opponents') return json(res, 404, { error: 'not found' });
+      const list = others();
+      const pickedId = Number(url.searchParams.get('character'));
+      const picked = list.find((c) => c.id === pickedId);
+      const options = picked
+        ? rollOptions(
+            ctx,
+            picked,
+            {
+              attribute: url.searchParams.get('attribute'),
+              with: url.searchParams.get('with'),
+              specialty: url.searchParams.get('specialization'),
+              surge: null,
+            },
+            locale,
+          )
+        : undefined;
+      return json(res, 200, {
+        players: list.map((c) => ({ id: c.id, name: c.name, sheet: c.hasSheet })),
+        ...(options
+          ? {
+              options: {
+                attributes: options.attributes,
+                second: options.second,
+                specialties: options.specialties,
+                ...(options.pool ? { pool: options.pool } : {}),
+              },
+            }
+          : {}),
+      });
+    }
+
+    if (method !== 'POST') return json(res, 404, { error: 'not found' });
+    const text = await readBody(req);
+    if (text === undefined) return json(res, 413, { error: 'body too large' });
+    if (!trustedChange(req, me)) return json(res, 403, { error: 'forbidden' });
+    if (!limiter.allow(`change:${me.userId}`, RATE_LIMIT)) {
+      return json(res, 429, { error: 'too many requests' });
+    }
+    const body = text.trim() ? parseObject(text) : {};
+    if (!body) return json(res, 400, { error: 'invalid body' });
+    if (!deps.postRoll) return json(res, 503, { error: 'unavailable' });
+    if (!chronicle) return json(res, 409, { error: 'no chronicle' });
+    if (!channelId) {
+      return json(res, 409, {
+        error: 'no channel',
+        message: refusal(locale, { refuse: 'panelRoll.noChannel' }),
+      });
+    }
+    const str = (v: unknown, max = 80) =>
+      v === undefined || v === null || v === ''
+        ? null
+        : typeof v === 'string' && v.length <= max
+          ? v
+          : undefined;
+    const num = (v: unknown, min: number, max: number, fallback: number | null = 0) =>
+      v === undefined || v === null || v === '' ? fallback : isInt(v, min, max) ? v : undefined;
+    const bonus = num(body.bonus, -10, 10) ?? 0;
+    if (bonus === undefined) return json(res, 400, { error: 'invalid', field: 'bonus' });
+    const refused = (r: {
+      refuse: Parameters<typeof refusal>[1]['refuse'];
+      params?: Record<string, string | number>;
+    }) => json(res, 422, { error: 'refused', message: refusal(locale, r) });
+    // Rolling from this sheet makes it the one played, as a roll from the bar does.
+    if (campaign.activeCharacter(channelId, me.userId)?.id !== character.id) {
+      campaign.selectCharacter(character.id, me.userId);
+    }
+    const post = async (
+      message: Parameters<NonNullable<PanelDeps['postRoll']>>[1],
+      shown?: Parameters<typeof store.stage.recordRoll>[1],
+      extra: Record<string, unknown> = {},
+    ) => {
+      if (deps.canPost && !(await deps.canPost(channelId))) {
+        return json(res, 409, { error: 'cannot post' });
+      }
+      let posted: { url: string; id: string };
+      try {
+        posted = await deps.postRoll!(channelId, message);
+      } catch (error) {
+        console.error('Tiro dal pannello non inviato:', (error as Error).message);
+        return json(res, 502, { error: 'not posted' });
+      }
+      if (shown) recordShown(chronicle.id, shown);
+      return json(res, 200, { ...(shown ? { roll: shown } : {}), link: posted.url, ...extra });
+    };
+
+    if (sub === 'frenzy') {
+      if (!(FRENZY_TYPES as readonly unknown[]).includes(body.type)) {
+        return json(res, 400, { error: 'invalid', field: 'type' });
+      }
+      const type = body.type as FrenzyType;
+      const hunger = hungerDice(character.values);
+      const given = num(body.difficulty, 1, 15, null);
+      if (given === undefined) return json(res, 400, { error: 'invalid', field: 'difficulty' });
+      // A hunger frenzy's Difficulty is the Hunger dice; the others come from the Storyteller.
+      const difficulty = given ?? (type === 'hunger' ? hunger : null);
+      if (!difficulty) {
+        return refused({
+          refuse: type === 'hunger' ? 'frenzy.error.noHunger' : 'frenzy.error.difficulty',
+        });
+      }
+      if (deps.canPost && !(await deps.canPost(channelId))) {
+        return json(res, 409, { error: 'cannot post' });
+      }
+      const done = frenzyTest({
+        locale,
+        channelId,
+        userId: me.userId,
+        who: character.name,
+        type,
+        dice: character.values.composure + character.values.resolve,
+        humanity: character.values.humanity,
+        hunger,
+        difficulty,
+        bonus,
+        ...(ctx.roller ? { roller: ctx.roller } : {}),
+      });
+      return post(done.message, shownTest(character.name, done.label, done.response), {
+        resisted: done.won,
+      });
+    }
+
+    if (sub === 'prolonged') {
+      if (body.action === 'cancel') {
+        store.deleteProlonged(channelId, me.userId);
+        return json(res, 200, { task: null });
+      }
+      if (body.action === 'start') {
+        const name = str(body.name, 80)?.replace(/\s+/g, ' ').trim();
+        if (!name) return json(res, 400, { error: 'invalid', field: 'name' });
+        if (!(PROLONGED_TARGETS as readonly unknown[]).includes(body.target)) {
+          return json(res, 400, { error: 'invalid', field: 'target' });
+        }
+        if (!(PROLONGED_TESTS as readonly unknown[]).includes(body.tests)) {
+          return json(res, 400, { error: 'invalid', field: 'tests' });
+        }
+        if (deps.canPost && !(await deps.canPost(channelId))) {
+          return json(res, 409, { error: 'cannot post' });
+        }
+        const started = prolongedStart(store, locale, channelId, me.userId, character.name, {
+          name,
+          target: body.target as number,
+          tests: body.tests as number,
+        });
+        return post({ embeds: started.embeds, components: started.components }, undefined, {
+          task: started.task,
+        });
+      }
+      if (body.action !== 'roll') return json(res, 400, { error: 'invalid', field: 'action' });
+      if (!store.getProlonged(channelId, me.userId)) return refused({ refuse: 'prolonged.none' });
+      const picks = [str(body.attribute), str(body.with), str(body.specialization)];
+      if (picks.some((p) => p === undefined)) return json(res, 400, { error: 'invalid body' });
+      const [attribute, second, specialty] = picks as (string | null)[];
+      if (!attribute && !second) return json(res, 400, { error: 'invalid', field: 'attribute' });
+      // The pool comes from the sheet, Blood Surges running included; none is bought here.
+      const side = rollFromSheet(
+        ctx,
+        locale,
+        { guildId: character.guildId, channelId },
+        me.userId,
+        me.userId,
+        { attribute: attribute ?? null, with: second ?? null, specialty: specialty ?? null },
+        PANEL_NAMES,
+      );
+      if ('refuse' in side) return refused(side);
+      if (deps.canPost && !(await deps.canPost(channelId))) {
+        return json(res, 409, { error: 'cannot post' });
+      }
+      const done = prolongedRoll(store, locale, channelId, me.userId, character.name, {
+        dice: side.pool.dice,
+        bonus,
+        hunger: hungerDice(side.character.values),
+        ...(ctx.roller ? { roller: ctx.roller } : {}),
+      });
+      if ('refuse' in done) return refused(done);
+      return post(done.message, done.shown(character.name), {
+        task: done.status === 'ongoing' ? done.task : null,
+        status: done.status,
+        progress: done.task,
+      });
+    }
+
+    if (sub === 'contest') {
+      const mine = {
+        attribute: str(body.attribute),
+        with: str(body.with),
+        specialty: str(body.specialization),
+        surge: str(body.surge),
+        surgeBonus: str(body.surge_bonus),
+      };
+      if (Object.values(mine).some((v) => v === undefined)) {
+        return json(res, 400, { error: 'invalid body' });
+      }
+      if (!mine.attribute && !mine.with) {
+        return json(res, 400, { error: 'invalid', field: 'attribute' });
+      }
+      const reason = str(body.reason, 100);
+      if (reason === undefined) return json(res, 400, { error: 'invalid', field: 'reason' });
+      const opp = isRecord(body.opponent) ? body.opponent : undefined;
+      if (!opp) return json(res, 400, { error: 'invalid', field: 'opponent' });
+      let opponent: { id: string; name: string } | null = null;
+      let theirs: ContestInput['theirs'];
+      let npcName: string | null = null;
+      if (opp.character !== undefined) {
+        // Another player's character in this Chronicle, from their sheet.
+        const them = others().find((c) => c.id === opp.character);
+        if (!them) return json(res, 400, { error: 'invalid', field: 'opponent' });
+        const theirPicks = [str(opp.attribute), str(opp.with), str(opp.specialization)];
+        if (theirPicks.some((p) => p === undefined)) {
+          return json(res, 400, { error: 'invalid', field: 'opponent' });
+        }
+        const [a, w, sp] = theirPicks as (string | null)[];
+        opponent = { id: them.ownerId, name: them.name };
+        theirs = {
+          dice: null,
+          attribute: a ?? null,
+          with: w ?? null,
+          specialty: sp ?? null,
+          hunger: null,
+        };
+        if (!a && !w) return json(res, 400, { error: 'invalid', field: 'opponent' });
+      } else {
+        // An NPC: a number of dice, and its Attribute (half the pool) for ties.
+        if (!isInt(opp.dice, 0, 30)) return json(res, 400, { error: 'invalid', field: 'opponent' });
+        const tie = num(opp.attribute, 0, 15, null);
+        if (tie === undefined) return json(res, 400, { error: 'invalid', field: 'opponent' });
+        npcName = str(opp.name, 60)?.replace(/\s+/g, ' ').trim() || null;
+        theirs = {
+          dice: opp.dice,
+          attribute: tie === null ? null : String(tie),
+          with: null,
+          specialty: null,
+          hunger: null,
+        };
+      }
+      if (deps.canPost && !(await deps.canPost(channelId))) {
+        return json(res, 409, { error: 'cannot post' });
+      }
+      const done = contestRoll(
+        ctx,
+        locale,
+        { guildId: character.guildId, channelId },
+        { id: me.userId, name: character.name },
+        {
+          mine: { dice: null, ...(mine as Omit<ContestInput['mine'], 'dice'>) },
+          opponent,
+          theirs,
+          reason: reason?.replace(/\s+/g, ' ').trim() || null,
+          npcName,
+        },
+      );
+      if ('refuse' in done) return refused(done);
+      return post(done.message, done.shown(character.name));
+    }
+    return json(res, 404, { error: 'not found' });
+  }
+
   return async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     // Only cloudflared reaches this port, and it passes on the visitor's address.
     const forwarded = req.headers['cf-connecting-ip'];
@@ -2597,9 +2895,23 @@ export function createPanelHandler(deps: PanelDeps) {
     }
 
     const rollPath =
-      /^\/api\/(characters|chronicles)\/(\d{1,12})\/(roll|roll-options|surge-end)$/.exec(path);
+      /^\/api\/(characters|chronicles)\/(\d{1,12})\/(roll|roll-options|surge-end|frenzy|prolonged|contest|opponents)$/.exec(
+        path,
+      );
     if (rollPath) {
       const [, kind, idText, sub] = rollPath;
+      if (['frenzy', 'prolonged', 'contest', 'opponents'].includes(sub!)) {
+        if (kind !== 'characters') return json(res, 404, { error: 'not found' });
+        return moreRollsApi(
+          req,
+          res,
+          me,
+          method,
+          url,
+          Number(idText),
+          sub as 'frenzy' | 'prolonged' | 'contest' | 'opponents',
+        );
+      }
       return rollApi(
         req,
         res,

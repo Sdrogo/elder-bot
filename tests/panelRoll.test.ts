@@ -341,4 +341,72 @@ describe('rolls from the panel', () => {
     expect((await user.post(`/api/characters/${character.id}/surge-end`, {})).status).toBe(204);
     expect(store.campaign.getSurges(character.id)).toEqual({});
   });
+
+  it('rolls Frenzy, a prolonged task and a contest from "Altri tiri"', async () => {
+    const { character, chronicle } = setUp();
+    const rival = store.campaign.createCharacter({
+      guildId: 'g',
+      ownerId: '222',
+      name: 'Rivale',
+      clan: 'brujah',
+      values: newCharacter({ tier: 'neonate', stamina: 3, composure: 3, resolve: 2 }),
+      sheet: { data: brujah(), approvals: [] },
+    });
+    if (typeof rival !== 'object') throw new Error('setup');
+    store.campaign.join(chronicle.id, rival.id);
+    const user = await asUser();
+    const base = `/api/characters/${character.id}`;
+
+    // Frenzy: Composure + Resolve, capped at Humanity, no buttons.
+    const frenzy = await user.post(`${base}/frenzy`, { type: 'rage', difficulty: 2 });
+    expect(frenzy.status).toBe(200);
+    const fr = (await frenzy.json()) as { roll: { label: string }; resisted: boolean };
+    expect(fr.roll.label).toContain('Rage Frenzy');
+    expect(fr.resisted).toBe(true);
+    expect(posted.at(-1)!.message.components).toEqual([]);
+    expect((await user.post(`${base}/frenzy`, { type: 'rage' })).status).toBe(422);
+
+    // Prolonged: start, roll the bar's pool, then the task is over.
+    expect(((await (await user.get(`${base}/prolonged`)).json()) as { task: null }).task).toBe(
+      null,
+    );
+    const start = await user.post(`${base}/prolonged`, {
+      action: 'start',
+      name: 'Cassaforte',
+      target: 3,
+      tests: 3,
+    });
+    expect(start.status).toBe(200);
+    const rolled = await user.post(`${base}/prolonged`, {
+      action: 'roll',
+      attribute: 'attr:dexterity',
+      with: 'skill:fighting',
+    });
+    expect(rolled.status).toBe(200);
+    const pr = (await rolled.json()) as { status: string; progress: { successes: number } };
+    expect(pr.status).toBe('completed');
+    expect(pr.progress.successes).toBe(5);
+
+    // Contest against another player's sheet, then against an NPC.
+    const opponents = (await (
+      await user.get(`${base}/opponents?character=${rival.id}&attribute=attr:strength`)
+    ).json()) as { players: { id: number }[]; options: { second: { value: string }[] } };
+    expect(opponents.players.map((p) => p.id)).toEqual([rival.id]);
+    expect(opponents.options.second.length).toBeGreaterThan(0);
+    const vsPlayer = await user.post(`${base}/contest`, {
+      attribute: 'attr:strength',
+      with: 'skill:fighting',
+      opponent: { character: rival.id, attribute: 'attr:strength', with: 'skill:athletics' },
+    });
+    expect(vsPlayer.status).toBe(200);
+    const cp = (await vsPlayer.json()) as { roll: { sides: { who: string }[] } };
+    expect(cp.roll.sides.map((x) => x.who)).toEqual(['Nico', 'Rivale']);
+    const vsNpc = await user.post(`${base}/contest`, {
+      attribute: 'attr:strength',
+      with: 'skill:fighting',
+      opponent: { name: 'Sceriffo', dice: 2, attribute: 1 },
+    });
+    expect(vsNpc.status).toBe(200);
+    expect(posted.at(-1)!.message.embeds[0]!.toJSON().title).toContain('Sceriffo');
+  });
 });

@@ -19,10 +19,10 @@ import {
 } from './sheetRoll.js';
 import { COLORS, TERMS, formatDice } from '../ui/format.js';
 import { hungerDice } from '../game/character.js';
-import { rollerHunger } from './campaignShared.js';
 import { showRoll } from '../game/shownRoll.js';
 import { hungerOption, where } from './shared.js';
-import type { Command } from './types.js';
+import type { Command, Context } from './types.js';
+import type { ShownRoll } from '../state/stage.js';
 
 const NAMES: SheetOptionNames = {
   attribute: 'attribute',
@@ -130,169 +130,227 @@ export const contest: Command = {
   },
 
   async execute(interaction, ctx) {
-    const { store, roller } = ctx;
-    const locale = localeFor(interaction, store);
-    const me = interaction.user;
-    const opponentUser = interaction.options.getUser('opponent');
-    const place = { guildId: interaction.guildId, channelId: interaction.channelId };
-    const refuse = (key: MessageKey, params: Record<string, string | number> = {}) =>
-      interaction.reply({ content: t(locale, key, params), flags: MessageFlags.Ephemeral });
+    const locale = localeFor(interaction, ctx.store);
     const opt = (name: string) => interaction.options.getString(name);
-
-    // My pool: a number, or Attribute + trait from my sheet (with a Blood Surge if I buy one).
-    const myDiceOption = interaction.options.getInteger('dice');
-    let mySheet: SheetSide | undefined;
-    if (
-      wantsSheet(
-        opt('attribute'),
-        opt('with'),
-        opt('surge') ?? opt('surge_bonus') ?? opt('specialization'),
-      )
-    ) {
-      if (myDiceOption !== null) return void (await refuse('sheetRoll.mixed'));
-      const side = rollFromSheet(
-        ctx,
-        locale,
-        place,
-        me.id,
-        me.id,
-        {
+    const opponentUser = interaction.options.getUser('opponent');
+    const done = contestRoll(
+      ctx,
+      locale,
+      { guildId: interaction.guildId, channelId: interaction.channelId },
+      { id: interaction.user.id, name: interaction.user.displayName },
+      {
+        mine: {
+          dice: interaction.options.getInteger('dice'),
           attribute: opt('attribute'),
           with: opt('with'),
           specialty: opt('specialization'),
           surge: opt('surge'),
           surgeBonus: opt('surge_bonus'),
         },
-        NAMES,
-      );
-      if ('refuse' in side) return void (await refuse(side.refuse, side.params));
-      mySheet = side;
-    } else if (myDiceOption === null) {
-      return void (await refuse('sheetRoll.contest.needPool'));
-    }
-
-    // The opponent's pool: a number, or Attribute + trait from the opposing player's sheet.
-    const theirDiceOption = interaction.options.getInteger('opponent_dice');
-    let theirSheet: SheetSide | undefined;
-    if (
-      wantsSheet(opt('opponent_attribute'), opt('opponent_with'), opt('opponent_specialization'))
-    ) {
-      if (theirDiceOption !== null) return void (await refuse('sheetRoll.mixed'));
-      if (!opponentUser) return void (await refuse('sheetRoll.contest.needOpponent'));
-      const side = rollFromSheet(
-        ctx,
-        locale,
-        place,
-        opponentUser.id,
-        me.id,
-        {
+        opponent: opponentUser ? { id: opponentUser.id, name: opponentUser.displayName } : null,
+        theirs: {
+          dice: interaction.options.getInteger('opponent_dice'),
           attribute: opt('opponent_attribute'),
           with: opt('opponent_with'),
           specialty: opt('opponent_specialization'),
+          hunger: interaction.options.getInteger('opponent_hunger'),
         },
-        OPPONENT,
-      );
-      if ('refuse' in side) return void (await refuse(side.refuse, side.params));
-      theirSheet = side;
-    } else if (theirDiceOption === null) {
-      return void (await refuse('sheetRoll.contest.needOpponentPool'));
-    }
-
-    const myDice = mySheet?.pool.dice ?? myDiceOption!;
-    const theirDice = theirSheet?.pool.dice ?? theirDiceOption!;
-
-    // Hunger dice not typed come from each player's character at this channel's Chronicle.
-    const myHunger = rollerHunger(interaction, ctx, locale, 'hunger', mySheet?.character).hunger;
-    const givenTheirHunger = interaction.options.getInteger('opponent_hunger');
-    const theirCharacter =
-      theirSheet?.character ??
-      (opponentUser
-        ? store.campaign.activeCharacter(interaction.channelId, opponentUser.id)
-        : undefined);
-    const theirHunger =
-      givenTheirHunger ?? (theirCharacter ? hungerDice(theirCharacter.values) : 0);
-
-    const mine: Side = {
-      name: me.displayName,
-      pool: myDice,
-      result: rollSide(myDice, myHunger, roller),
-      player: true,
-      ...(mySheet ? { recipe: recipe(mySheet.pool) } : {}),
-    };
-    const theirs: Side = {
-      name: opponentUser?.displayName ?? t(locale, 'contest.opponent'),
-      pool: theirDice,
-      result: rollSide(theirDice, theirHunger, roller),
-      player: opponentUser !== null || givenTheirHunger !== null,
-      ...(theirSheet ? { recipe: recipe(theirSheet.pool) } : {}),
-    };
-
-    const outcome = resolveContest(
-      {
-        successes: mine.result.successes,
-        attribute: mySheet ? tieOf(mySheet) : tieNumber(opt('attribute')),
-      },
-      {
-        successes: theirs.result.successes,
-        attribute: theirSheet ? tieOf(theirSheet) : tieNumber(opt('opponent_attribute')),
+        reason: opt('reason'),
       },
     );
-
-    const title = t(locale, 'contest.title', { a: mine.name, b: theirs.name });
-    const reason = interaction.options.getString('reason');
-    const embed = new EmbedBuilder()
-      .setTitle(reason ? `${title}: ${reason}` : title)
-      .setColor(outcome.winner === 'tie' ? COLORS.neutral : COLORS.success)
-      .addFields(field(locale, mine), field(locale, theirs), {
-        name: t(locale, 'contest.result'),
-        value: describe(
-          locale,
-          outcome,
-          mine.name,
-          theirs.name,
-          Math.abs(mine.result.successes - theirs.result.successes),
-        ),
+    if ('refuse' in done) {
+      await interaction.reply({
+        content: t(locale, done.refuse, done.params ?? {}),
+        flags: MessageFlags.Ephemeral,
       });
+      return;
+    }
+    await interaction.reply(done.message);
+    showRoll(ctx.store, where(interaction), done.shown);
+  },
+};
 
-    const notes: string[] = [];
-    for (const [side, key] of [
-      [mine, 'a'],
-      [theirs, 'b'],
-    ] as const) {
-      if (!side.player) continue;
-      const lost = outcome.winner !== 'tie' && outcome.winner !== key;
-      if (side.result.successes === 0) notes.push(`${side.name}: **${TERMS.painful}**`);
-      if (side.result.hungerOnes > 0 && lost) notes.push(`${side.name}: **${TERMS.bestial}**`);
-      if (side.result.hungerOnes > 0 && outcome.winner === 'tie') {
-        notes.push(`${side.name}: ${t(locale, 'contest.bestialIfLost')}`);
-      }
+export interface ContestInput {
+  mine: {
+    dice: number | null;
+    attribute: string | null;
+    with: string | null;
+    specialty: string | null;
+    surge: string | null;
+    surgeBonus: string | null;
+  };
+  /** A player at the table; none for an NPC, whose pool is a number. */
+  opponent: { id: string; name: string } | null;
+  theirs: {
+    dice: number | null;
+    attribute: string | null;
+    with: string | null;
+    specialty: string | null;
+    hunger: number | null;
+  };
+  reason: string | null;
+  /** The NPC's name, when the opponent is not a player. */
+  npcName?: string | null;
+}
+
+/**
+ * A contested test (p. 95), for /elder contest and the web panel: each side's pool from a sheet
+ * or a number, both rolled, the winner, ties and consequences, and the message to post.
+ */
+export function contestRoll(
+  ctx: Context,
+  locale: Locale,
+  place: { guildId: string | null; channelId: string },
+  me: { id: string; name: string },
+  input: ContestInput,
+):
+  | { refuse: MessageKey; params?: Record<string, string | number> }
+  | {
+      message: { embeds: EmbedBuilder[]; components: ActionRowBuilder<ButtonBuilder>[] };
+      shown: (who: string) => Omit<ShownRoll, 'at'>;
+    } {
+  const { store, roller } = ctx;
+  const { mine: my, theirs: their, opponent: opponentUser } = input;
+
+  // My pool: a number, or Attribute + trait from my sheet (with a Blood Surge if I buy one).
+  let mySheet: SheetSide | undefined;
+  if (wantsSheet(my.attribute, my.with, my.surge ?? my.surgeBonus ?? my.specialty)) {
+    if (my.dice !== null) return { refuse: 'sheetRoll.mixed' };
+    const side = rollFromSheet(
+      ctx,
+      locale,
+      place,
+      me.id,
+      me.id,
+      {
+        attribute: my.attribute,
+        with: my.with,
+        specialty: my.specialty,
+        surge: my.surge,
+        surgeBonus: my.surgeBonus,
+      },
+      NAMES,
+    );
+    if ('refuse' in side) return side;
+    mySheet = side;
+  } else if (my.dice === null) {
+    return { refuse: 'sheetRoll.contest.needPool' };
+  }
+
+  // The opponent's pool: a number, or Attribute + trait from the opposing player's sheet.
+  let theirSheet: SheetSide | undefined;
+  if (wantsSheet(their.attribute, their.with, their.specialty)) {
+    if (their.dice !== null) return { refuse: 'sheetRoll.mixed' };
+    if (!opponentUser) return { refuse: 'sheetRoll.contest.needOpponent' };
+    const side = rollFromSheet(
+      ctx,
+      locale,
+      place,
+      opponentUser.id,
+      me.id,
+      { attribute: their.attribute, with: their.with, specialty: their.specialty },
+      OPPONENT,
+    );
+    if ('refuse' in side) return side;
+    theirSheet = side;
+  } else if (their.dice === null) {
+    return { refuse: 'sheetRoll.contest.needOpponentPool' };
+  }
+
+  const myDice = mySheet?.pool.dice ?? my.dice!;
+  const theirDice = theirSheet?.pool.dice ?? their.dice!;
+
+  // Hunger dice come from each player's character at this channel's Chronicle.
+  const myCharacter =
+    mySheet?.character ?? store.campaign.playedCharacter(place.guildId, place.channelId, me.id);
+  const myHunger = myCharacter ? hungerDice(myCharacter.values) : 0;
+  const theirCharacter =
+    theirSheet?.character ??
+    (opponentUser ? store.campaign.activeCharacter(place.channelId, opponentUser.id) : undefined);
+  const theirHunger = their.hunger ?? (theirCharacter ? hungerDice(theirCharacter.values) : 0);
+
+  const mine: Side = {
+    name: me.name,
+    pool: myDice,
+    result: rollSide(myDice, myHunger, roller),
+    player: true,
+    ...(mySheet ? { recipe: recipe(mySheet.pool) } : {}),
+  };
+  const theirs: Side = {
+    name: opponentUser?.name ?? input.npcName ?? t(locale, 'contest.opponent'),
+    pool: theirDice,
+    result: rollSide(theirDice, theirHunger, roller),
+    player: opponentUser !== null || their.hunger !== null,
+    ...(theirSheet ? { recipe: recipe(theirSheet.pool) } : {}),
+  };
+
+  const outcome = resolveContest(
+    {
+      successes: mine.result.successes,
+      attribute: mySheet ? tieOf(mySheet) : tieNumber(my.attribute),
+    },
+    {
+      successes: theirs.result.successes,
+      attribute: theirSheet ? tieOf(theirSheet) : tieNumber(their.attribute),
+    },
+  );
+
+  const title = t(locale, 'contest.title', { a: mine.name, b: theirs.name });
+  const reason = input.reason;
+  const embed = new EmbedBuilder()
+    .setTitle(reason ? `${title}: ${reason}` : title)
+    .setColor(outcome.winner === 'tie' ? COLORS.neutral : COLORS.success)
+    .addFields(field(locale, mine), field(locale, theirs), {
+      name: t(locale, 'contest.result'),
+      value: describe(
+        locale,
+        outcome,
+        mine.name,
+        theirs.name,
+        Math.abs(mine.result.successes - theirs.result.successes),
+      ),
+    });
+
+  const notes: string[] = [];
+  for (const [side, key] of [
+    [mine, 'a'],
+    [theirs, 'b'],
+  ] as const) {
+    if (!side.player) continue;
+    const lost = outcome.winner !== 'tie' && outcome.winner !== key;
+    if (side.result.successes === 0) notes.push(`${side.name}: **${TERMS.painful}**`);
+    if (side.result.hungerOnes > 0 && lost) notes.push(`${side.name}: **${TERMS.bestial}**`);
+    if (side.result.hungerOnes > 0 && outcome.winner === 'tie') {
+      notes.push(`${side.name}: ${t(locale, 'contest.bestialIfLost')}`);
     }
-    if (notes.length)
-      embed.addFields({ name: t(locale, 'contest.consequences'), value: notes.join('\n') });
-    // Blood Surge, Impairment and the like, after the recipe each side already shows.
-    for (const [side, sheet] of [
-      [mine, mySheet],
-      [theirs, theirSheet],
-    ] as const) {
-      const extra = sheet?.notes.slice(1) ?? [];
-      if (extra.length) {
-        embed.addFields({
-          name: side.name,
-          value: extra
-            .map((n) => n.value)
-            .join('\n')
-            .slice(0, 1024),
-        });
-      }
+  }
+  if (notes.length)
+    embed.addFields({ name: t(locale, 'contest.consequences'), value: notes.join('\n') });
+  // Blood Surge, Impairment and the like, after the recipe each side already shows.
+  for (const [side, sheet] of [
+    [mine, mySheet],
+    [theirs, theirSheet],
+  ] as const) {
+    const extra = sheet?.notes.slice(1) ?? [];
+    if (extra.length) {
+      embed.addFields({
+        name: side.name,
+        value: extra
+          .map((n) => n.value)
+          .join('\n')
+          .slice(0, 1024),
+      });
     }
-    const buttons = mySheet ? surgeEndButton(locale, mySheet) : [];
-    await interaction.reply({
+  }
+  const buttons = mySheet ? surgeEndButton(locale, mySheet) : [];
+  return {
+    message: {
       embeds: [embed],
       components: buttons.length
         ? [new ActionRowBuilder<ButtonBuilder>().addComponents(buttons)]
         : [],
-    });
-    showRoll(store, where(interaction), (who) => {
+    },
+    shown: (who) => {
       const side = (s: Side, name: string) => ({
         who: name,
         normal: s.result.dice,
@@ -307,9 +365,9 @@ export const contest: Command = {
         outcome: winner ? `Vince ${winner}` : 'Pareggio',
         tone: winner ? 'win' : 'neutral',
       };
-    });
-  },
-};
+    },
+  };
+}
 
 function field(locale: Locale, side: Side) {
   const { result } = side;

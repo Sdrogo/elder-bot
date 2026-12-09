@@ -1228,3 +1228,99 @@ body.with-roll-bar main {
   outline: 2px solid #fff;
   transform: translateY(-3px);
 }
+
+.roll-add {
+  display: inline-grid;
+  place-items: center;
+}
+
+.roll-add .d10 {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.chip.surge {
+  background: #4a1019;
+  border-color: var(--blood);
+  color: #f3b7c0;
+}
+
+.roll-more {
+  position: relative;
+}
+
+.roll-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  display: grid;
+  min-width: 260px;
+  padding: 6px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px #000a;
+  z-index: 2;
+}
+
+.roll-menu[hidden] {
+  display: none;
+}
+
+.roll-menu-item {
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.roll-menu-item:hover,
+.roll-menu-item:focus-visible {
+  background: var(--blood-soft);
+}
+
+.roll-other {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.roll-other[hidden] {
+  display: none;
+}
+
+.roll-other > .button {
+  justify-self: end;
+}
+
+.roll-other-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.roll-other p {
+  margin: 0;
+}
+
+.roll-task {
+  font-weight: 600;
+}
+
+.roll-side {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 8px;
+}
