@@ -1,6 +1,7 @@
 /* global document, window, location, navigator */
 // The panel's navigation, the same on every page: Characters, Storyteller and (for Storytellers)
-// Ex Libris. On a wide screen it sits in the top bar; on a phone it is a bar at the bottom.
+// the OBS scene and Ex Libris. On a wide screen it sits in the top bar; on a phone it is a bar
+// at the bottom.
 
 (() => {
   const it = navigator.language?.toLowerCase().startsWith('it');
@@ -8,21 +9,25 @@
     ? {
         characters: 'Personaggi',
         storyteller: 'Narratore',
+        scene: 'Scena OBS',
         exlibris: 'Ex Libris',
         label: 'Sezioni',
       }
     : {
         characters: 'Characters',
         storyteller: 'Storyteller',
+        scene: 'OBS scene',
         exlibris: 'Ex Libris',
         label: 'Sections',
       };
 
-  // Small line icons, drawn here so the bar needs no files: a person, an open book, a scroll.
+  // Small line icons, drawn here so the bar needs no files: a person, an open book, a screen, a
+  // scroll.
   const ICONS = {
     characters: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/>',
     storyteller:
       '<path d="M3 5c3-1 6-1 9 1v14c-3-2-6-2-9-1z"/><path d="M21 5c-3-1-6-1-9 1v14c3-2 6-2 9-1z"/>',
+    scene: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>',
     exlibris:
       '<path d="M6 3h11v15a3 3 0 0 1-3 3H6z"/><path d="M9 8h5M9 12h5"/><path d="M17 18h3a3 3 0 0 1-3 3"/>',
   };
@@ -39,7 +44,10 @@
   function current() {
     const page = document.body.dataset.page;
     if (page === 'exlibris') return 'exlibris';
-    if (page === 'panel') return location.hash === '#narratore' ? 'storyteller' : 'characters';
+    if (page === 'panel') {
+      if (location.hash === '#narratore') return 'storyteller';
+      if (location.hash === '#scena') return 'scene';
+    }
     return 'characters';
   }
 
@@ -51,6 +59,8 @@
     const items = [
       ['characters', '/#personaggi'],
       ['storyteller', '/#narratore'],
+      // Scene and Ex Libris are for Storytellers.
+      ...(storyteller() || current() === 'scene' ? [['scene', '/#scena']] : []),
       ...(storyteller() || current() === 'exlibris' ? [['exlibris', '/exlibris']] : []),
     ];
     const here = current();
