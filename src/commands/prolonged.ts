@@ -12,8 +12,11 @@ import {
   PROLONGED_TESTS,
   addProlongedTest,
   startProlonged,
+  type ProlongedStatus,
   type ProlongedTask,
 } from '../dice/prolonged.js';
+import type { DieRoller } from '../dice/roller.js';
+import type { ShownRoll } from '../state/stage.js';
 import { performRoll } from '../game/roll.js';
 import { resultOf, showRoll } from '../game/shownRoll.js';
 import { choice, described, localeFor, t, type Locale } from '../i18n/index.js';
@@ -74,16 +77,13 @@ export const prolonged: Command = {
     const current = store.getProlonged(channelId, userId);
 
     if (sub === 'start') {
-      const task = startProlonged(
-        interaction.options.getString('name', true),
-        interaction.options.getInteger('target', true),
-        interaction.options.getInteger('tests', true),
+      await interaction.reply(
+        prolongedStart(store, locale, channelId, userId, interaction.user.displayName, {
+          name: interaction.options.getString('name', true),
+          target: interaction.options.getInteger('target', true),
+          tests: interaction.options.getInteger('tests', true),
+        }),
       );
-      store.saveProlonged(channelId, userId, task);
-      await interaction.reply({
-        embeds: [taskEmbed(locale, task, interaction.user.displayName)],
-        components: [cancelRow(locale, userId)],
-      });
       return;
     }
 
@@ -95,76 +95,124 @@ export const prolonged: Command = {
       return;
     }
 
-    const response = performRoll(
-      {
-        channelId,
-        userId,
-        dice: interaction.options.getInteger('dice', true),
-        difficulty: 0,
-        modifier: interaction.options.getInteger('bonus') ?? 0,
-        hunger: rollerHunger(interaction, { store }, locale).hunger,
-        takeHalf: false,
-        retry: false,
-      },
-      { roller },
-    );
-    if (response.kind !== 'rolled') {
-      await interaction.reply({
-        content: t(locale, 'prolonged.noDice'),
-        flags: MessageFlags.Ephemeral,
-      });
+    const done = prolongedRoll(store, locale, channelId, userId, interaction.user.displayName, {
+      dice: interaction.options.getInteger('dice', true),
+      bonus: interaction.options.getInteger('bonus') ?? 0,
+      hunger: rollerHunger(interaction, { store }, locale).hunger,
+      ...(roller ? { roller } : {}),
+    });
+    if ('refuse' in done) {
+      await interaction.reply({ content: t(locale, done.refuse), flags: MessageFlags.Ephemeral });
       return;
     }
+    await interaction.reply(done.message);
+    showRoll(store, where(interaction), done.shown);
+  },
+};
 
-    const { result } = response;
-    // Each roll only adds successes; a roll with none is a painful failure (bestial too with a
-    // Hunger 1), and either ends the task (p. 112).
-    const disaster = result.outcome === 'painful-failure';
-    const { task, status } = addProlongedTest(current, result.successes, { disaster });
-    if (status === 'ongoing') store.saveProlonged(channelId, userId, task);
-    else store.deleteProlonged(channelId, userId);
+/** Starts a player's prolonged task at a table, for /elder prolonged and the web panel. */
+export function prolongedStart(
+  store: Context['store'],
+  locale: Locale,
+  channelId: string,
+  userId: string,
+  player: string,
+  input: { name: string; target: number; tests: number },
+) {
+  const task = startProlonged(input.name, input.target, input.tests);
+  store.saveProlonged(channelId, userId, task);
+  return {
+    embeds: [taskEmbed(locale, task, player)],
+    components: [cancelRow(locale, userId)],
+    task,
+  };
+}
 
-    const embed = taskEmbed(locale, task, interaction.user.displayName).addFields({
-      name: 'Pool',
-      value: formatPool(locale, response.request, response.pool),
+/** One test of the player's prolonged task (p. 112): successes add up, a disaster ends it. */
+export function prolongedRoll(
+  store: Context['store'],
+  locale: Locale,
+  channelId: string,
+  userId: string,
+  player: string,
+  input: { dice: number; bonus: number; hunger: number; roller?: DieRoller },
+):
+  | { refuse: 'prolonged.none' | 'prolonged.noDice' }
+  | {
+      message: { embeds: EmbedBuilder[]; components: ActionRowBuilder<ButtonBuilder>[] };
+      task: ProlongedTask;
+      status: ProlongedStatus;
+      shown: (who: string) => Omit<ShownRoll, 'at'>;
+    } {
+  const current = store.getProlonged(channelId, userId);
+  if (!current) return { refuse: 'prolonged.none' };
+  const response = performRoll(
+    {
+      channelId,
+      userId,
+      dice: input.dice,
+      difficulty: 0,
+      modifier: input.bonus,
+      hunger: input.hunger,
+      takeHalf: false,
+      retry: false,
+    },
+    input.roller ? { roller: input.roller } : {},
+  );
+  if (response.kind !== 'rolled') return { refuse: 'prolonged.noDice' };
+
+  const { result } = response;
+  // Each roll only adds successes; a roll with none is a painful failure (bestial too with a
+  // Hunger 1), and either ends the task (p. 112).
+  const disaster = result.outcome === 'painful-failure';
+  const { task, status } = addProlongedTest(current, result.successes, { disaster });
+  if (status === 'ongoing') store.saveProlonged(channelId, userId, task);
+  else store.deleteProlonged(channelId, userId);
+
+  const embed = taskEmbed(locale, task, player).addFields({
+    name: 'Pool',
+    value: formatPool(locale, response.request, response.pool),
+  });
+  if (result.dice.length) {
+    embed.addFields({
+      name: t(locale, 'roll.field.dice'),
+      value: formatDice(result.dice),
+      inline: true,
     });
-    if (result.dice.length) {
-      embed.addFields({
-        name: t(locale, 'roll.field.dice'),
-        value: formatDice(result.dice),
-        inline: true,
-      });
-    }
-    if (result.hunger.length) {
-      embed.addFields({ name: TERMS.hunger, value: formatDice(result.hunger), inline: true });
-    }
-    embed.addFields(
-      { name: t(locale, 'roll.field.outcome'), value: outcomeLine(locale, result) },
-      ...consequenceFields(locale, result),
-    );
-    if (disaster) {
-      embed.setColor(result.bestial ? COLORS.bestial : COLORS.painful).setFooter({
-        text: t(locale, 'prolonged.disaster'),
-      });
-    } else if (status === 'completed') {
-      embed.setColor(COLORS.success).setFooter({ text: t(locale, 'prolonged.completed') });
-    } else if (status === 'failed') {
-      embed.setColor(COLORS.painful).setFooter({ text: t(locale, 'prolonged.failed') });
-    }
-    await interaction.reply({
+  }
+  if (result.hunger.length) {
+    embed.addFields({ name: TERMS.hunger, value: formatDice(result.hunger), inline: true });
+  }
+  embed.addFields(
+    { name: t(locale, 'roll.field.outcome'), value: outcomeLine(locale, result) },
+    ...consequenceFields(locale, result),
+  );
+  if (disaster) {
+    embed.setColor(result.bestial ? COLORS.bestial : COLORS.painful).setFooter({
+      text: t(locale, 'prolonged.disaster'),
+    });
+  } else if (status === 'completed') {
+    embed.setColor(COLORS.success).setFooter({ text: t(locale, 'prolonged.completed') });
+  } else if (status === 'failed') {
+    embed.setColor(COLORS.painful).setFooter({ text: t(locale, 'prolonged.failed') });
+  }
+  return {
+    message: {
       embeds: [embed],
       components: status === 'ongoing' ? [cancelRow(locale, userId)] : [],
-    });
-    showRoll(store, where(interaction), (who) => {
+    },
+    task,
+    status,
+    shown: (who) => {
       const shown = resultOf(result);
       return {
         label: `${task.name} · ${task.successes}/${task.target}`,
         sides: [{ who, normal: result.dice, hunger: result.hunger, successes: result.successes }],
         ...(shown.tone === 'neutral' ? { outcome: '', tone: 'neutral' as const } : shown),
       };
-    });
-  },
-};
+    },
+  };
+}
 
 const CANCEL_PREFIX = 'pl:cancel:';
 

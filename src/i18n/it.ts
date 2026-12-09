@@ -179,6 +179,8 @@ export const it: Messages = {
   'sheetRoll.pool': 'Pool',
   'sheetRoll.mixed':
     'Usa `dice` oppure le opzioni della scheda (`attribute`, `with`, `surge`), non entrambi.',
+  'panelRoll.noChannel':
+    'Questa Cronaca non ha ancora un canale del tavolo: il Narratore lo sceglie sul pannello, poi si potrà lanciare da qui.',
   'sheetRoll.needPool':
     'Indica la pool: `dice`, oppure `attribute` + `with` dalla scheda del personaggio.',
   'sheetRoll.npc':

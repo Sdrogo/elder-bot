@@ -90,6 +90,29 @@ import {
 import { MASQUERADE_BOXES, type Store } from '../state/store.js';
 import { LANGUAGE_NAMES, LOCALES, isLocale, t } from '../i18n/index.js';
 import { authorizeUrl, identify, type Fetch, type OAuthApp } from './discord.js';
+import {
+  actionsOf,
+  panelBargain,
+  panelWillpower,
+  refusal,
+  rollForCharacter,
+  rollForStoryteller,
+  rollOptions,
+  chronicleLocale,
+  type PanelRoll,
+  type PanelRollState,
+  PANEL_NAMES,
+} from '../commands/panelRoll.js';
+import { FRENZY_TYPES, frenzyTest, type FrenzyType } from '../commands/frenzy.js';
+import { prolongedRoll, prolongedStart } from '../commands/prolonged.js';
+import { contestRoll, type ContestInput } from '../commands/contest.js';
+import { rollFromSheet } from '../commands/sheetRoll.js';
+import { PROLONGED_TARGETS, PROLONGED_TESTS } from '../dice/prolonged.js';
+import { claimRollStep, releaseRollStep } from '../interactions/rollButtons.js';
+import { WILLPOWER_REROLL } from '../game/roll.js';
+import { shownTest } from '../game/shownRoll.js';
+import type { DieRoller } from '../dice/roller.js';
+import type { RollMessage } from '../ui/format.js';
 
 // The web panel: "Log in with Discord", then each user sees their own characters and Chronicles.
 // It listens inside the container only; cloudflared is the one way in from the Internet.
@@ -158,6 +181,7 @@ const STATIC_FILES: Record<string, string> = {
   '/wizard.js': 'text/javascript; charset=utf-8',
   '/wizard.css': 'text/css; charset=utf-8',
   '/scheda.js': 'text/javascript; charset=utf-8',
+  '/roll.js': 'text/javascript; charset=utf-8',
   '/exlibris.js': 'text/javascript; charset=utf-8',
 };
 
@@ -220,6 +244,18 @@ export interface PanelDeps {
   channelsOf?: (guildId: string, userId: string) => Promise<Guild[]>;
   /** A member's name on a server, or undefined when they are not on it. */
   memberName?: (guildId: string, userId: string) => Promise<string | undefined>;
+  /** Whether the bot can post in a channel; checked before a roll spends any Vitae. */
+  canPost?: (channelId: string) => Promise<boolean>;
+  /** Posts a roll in a channel; resolves to the message's link and id. Without it, no panel rolls. */
+  postRoll?: (channelId: string, message: RollMessage) => Promise<{ url: string; id: string }>;
+  /** Changes a posted roll: a Willpower reroll, Beast's Bargain asked, Try again taken. */
+  editRoll?: (
+    channelId: string,
+    messageId: string,
+    message: Partial<RollMessage> & { components: RollMessage['components'] },
+  ) => Promise<void>;
+  /** The dice, replaceable in tests. */
+  roller?: DieRoller;
 }
 
 export interface Guild {
@@ -1858,6 +1894,712 @@ export function createPanelHandler(deps: PanelDeps) {
     return json(res, 404, { error: 'not found' });
   }
 
+  /**
+   * Rolls from the panel, posted in the Chronicle's table channel like /elder roll.
+   * GET /api/characters/:id/roll-options?attribute&with&surge: the choices of the roll bar.
+   * POST /api/characters/:id/roll {attribute, with, specialization, surge, surge_bonus,
+   * difficulty, bonus, reason}: the owner rolls from the sheet.
+   * POST /api/chronicles/:id/roll {dice, npc, difficulty, bonus, reason}: the Storyteller's
+   * free roll.
+   */
+  async function rollApi(
+    req: IncomingMessage,
+    res: ServerResponse,
+    me: WebSession,
+    method: string,
+    url: URL,
+    kind: 'characters' | 'chronicles',
+    id: number,
+    sub: 'roll' | 'roll-options' | 'surge-end',
+  ) {
+    const { campaign } = store;
+    const ctx = { store, ...(deps.roller ? { roller: deps.roller } : {}) };
+    const character = kind === 'characters' ? campaign.getCharacter(id) : undefined;
+    // Only the owner rolls a character: the buttons on the roll answer to them alone.
+    if (kind === 'characters' && (!character || character.ownerId !== me.userId)) {
+      return json(res, 404, { error: 'not found' });
+    }
+    const chronicle =
+      kind === 'chronicles'
+        ? campaign.getChronicle(id)
+        : character!.chronicleId === undefined
+          ? undefined
+          : campaign.getChronicle(character!.chronicleId);
+    if (kind === 'chronicles' && (!chronicle || chronicle.storytellerId !== me.userId)) {
+      return json(res, 404, { error: 'not found' });
+    }
+    const where = chronicle
+      ? {
+          chronicle: chronicle.name,
+          channel: Boolean(chronicle.channelId),
+          ...(chronicle.channelId
+            ? {}
+            : { reason: refusal(chronicleLocale(chronicle), { refuse: 'panelRoll.noChannel' }) }),
+        }
+      : null;
+
+    if (sub === 'roll-options') {
+      if (method !== 'GET' || kind !== 'characters') return json(res, 404, { error: 'not found' });
+      const options = rollOptions(
+        ctx,
+        character!,
+        {
+          attribute: url.searchParams.get('attribute'),
+          with: url.searchParams.get('with'),
+          specialty: url.searchParams.get('specialization'),
+          surge: url.searchParams.get('surge'),
+        },
+        chronicle ? chronicleLocale(chronicle) : 'en',
+      );
+      if (!options) return json(res, 409, { error: 'no sheet' });
+      return json(res, 200, { ...options, table: where, enabled: Boolean(deps.postRoll) });
+    }
+
+    if (method !== 'POST') return json(res, 404, { error: 'not found' });
+    const text = await readBody(req);
+    if (text === undefined) return json(res, 413, { error: 'body too large' });
+    if (!trustedChange(req, me)) return json(res, 403, { error: 'forbidden' });
+    if (!limiter.allow(`change:${me.userId}`, RATE_LIMIT)) {
+      return json(res, 429, { error: 'too many requests' });
+    }
+    if (sub === 'surge-end') {
+      // The "End Blood Surge" button of the roll message, from the sheet.
+      if (kind !== 'characters') return json(res, 404, { error: 'not found' });
+      campaign.clearSurges(character!.id);
+      return send(res, 204, '');
+    }
+    const body = parseObject(text);
+    if (!body) return json(res, 400, { error: 'invalid body' });
+    if (!deps.postRoll) return json(res, 503, { error: 'unavailable' });
+    if (!chronicle) return json(res, 409, { error: 'no chronicle' });
+    if (!chronicle.channelId) {
+      return json(res, 409, { error: 'no channel', message: where!.reason });
+    }
+    const optional = (v: unknown, max = 100) =>
+      v === undefined || v === null || v === ''
+        ? null
+        : typeof v === 'string' && v.length <= max
+          ? v
+          : undefined;
+    const number = (v: unknown, min: number, max: number) =>
+      v === undefined || v === null || v === '' ? 0 : isInt(v, min, max) ? v : undefined;
+    const difficulty = number(body.difficulty, 0, 15);
+    const bonus = number(body.bonus, -10, 10);
+    const reason = optional(body.reason);
+    if (difficulty === undefined) return json(res, 400, { error: 'invalid', field: 'difficulty' });
+    if (bonus === undefined) return json(res, 400, { error: 'invalid', field: 'bonus' });
+    if (reason === undefined) return json(res, 400, { error: 'invalid', field: 'reason' });
+    const cleanReason = reason?.replace(/\s+/g, ' ').trim() || null;
+
+    // The channel is checked first: a Blood Surge spends Vitae before the dice are rolled.
+    if (deps.canPost && !(await deps.canPost(chronicle.channelId))) {
+      return json(res, 409, { error: 'cannot post' });
+    }
+
+    let rolled:
+      | PanelRoll
+      | {
+          refuse: Parameters<typeof refusal>[1]['refuse'];
+          params?: Record<string, string | number>;
+        };
+    let who: string;
+    if (kind === 'characters') {
+      const picks: Record<string, string | null> = {};
+      for (const [key, field] of [
+        ['attribute', 'attribute'],
+        ['with', 'with'],
+        ['specialty', 'specialization'],
+        ['surge', 'surge'],
+        ['surgeBonus', 'surge_bonus'],
+      ] as const) {
+        const value = optional(body[field], 80);
+        if (value === undefined) return json(res, 400, { error: 'invalid', field });
+        picks[key] = value;
+      }
+      // A power alone is enough (Power test): it brings its own Attribute.
+      if (!picks.attribute && !picks.with) {
+        return json(res, 400, { error: 'invalid', field: 'attribute' });
+      }
+      rolled = rollForCharacter(ctx, character!, chronicle, {
+        attribute: picks.attribute ?? null,
+        with: picks.with ?? null,
+        specialty: picks.specialty ?? null,
+        surge: picks.surge ?? null,
+        surgeBonus: picks.surgeBonus ?? null,
+        difficulty,
+        bonus,
+        reason: cleanReason,
+      });
+      who = character!.name;
+    } else {
+      if (!isInt(body.dice, 0, 30)) return json(res, 400, { error: 'invalid', field: 'dice' });
+      if (body.npc !== undefined && typeof body.npc !== 'boolean') {
+        return json(res, 400, { error: 'invalid', field: 'npc' });
+      }
+      const name = (await deps.memberName?.(chronicle.guildId, me.userId)) ?? me.name;
+      rolled = rollForStoryteller(ctx, chronicle, me.userId, name, {
+        dice: body.dice,
+        npc: body.npc === true,
+        difficulty,
+        bonus,
+        reason: cleanReason,
+      });
+      who = name;
+    }
+    if ('refuse' in rolled) {
+      return json(res, 422, {
+        error: 'refused',
+        message: refusal(chronicleLocale(chronicle), rolled),
+      });
+    }
+    return finishRoll(
+      res,
+      chronicle,
+      rolled,
+      who,
+      kind === 'characters'
+        ? {
+            ownerId: me.userId,
+            characterId: character!.id,
+            picks: {
+              attribute: optional(body.attribute, 80) ?? null,
+              with: optional(body.with, 80) ?? null,
+            },
+            reason: cleanReason,
+          }
+        : undefined,
+    );
+  }
+
+  /**
+   * Posts a panel roll, puts it on the overlay and answers the browser with the dice and the
+   * steps the roll still offers. A character's roll is kept for those steps (Willpower,
+   * Beast's Bargain, Try again); the Storyteller's free rolls keep theirs on Discord.
+   */
+  async function finishRoll(
+    res: ServerResponse,
+    chronicle: Chronicle,
+    rolled: PanelRoll,
+    who: string,
+    owner?: {
+      ownerId: string;
+      characterId: number;
+      picks: PanelRollState['picks'];
+      reason: string | null;
+    },
+  ) {
+    let posted: { url: string; id: string };
+    try {
+      posted = await deps.postRoll!(rolled.channelId, rolled.message);
+    } catch (error) {
+      console.error('Tiro dal pannello non inviato:', (error as Error).message);
+      return json(res, 502, { error: 'not posted' });
+    }
+    const shown = rolled.shown(who);
+    recordShown(chronicle.id, shown);
+    if (!owner || rolled.response.kind !== 'rolled') {
+      return json(res, 200, { roll: shown, link: posted.url });
+    }
+    const actions = actionsOf(rolled.response);
+    const token = randomBytes(16).toString('base64url');
+    rememberRoll(token, {
+      ownerId: owner.ownerId,
+      characterId: owner.characterId,
+      chronicleId: chronicle.id,
+      guildId: chronicle.guildId,
+      channelId: rolled.channelId,
+      messageId: posted.id,
+      locale: chronicleLocale(chronicle),
+      label: shown.label,
+      title: rolled.message.embeds[0]!.toJSON().title ?? shown.label,
+      who,
+      request: rolled.response.request,
+      faces: { normal: rolled.response.result.dice, hunger: rolled.response.result.hunger },
+      embed: rolled.message.embeds[0]!.toJSON(),
+      picks: owner.picks,
+      reason: owner.reason,
+      actions,
+    });
+    return json(res, 200, {
+      roll: shown,
+      link: posted.url,
+      token,
+      actions,
+      ...autoWin(rolled.response),
+    });
+  }
+
+  function recordShown(chronicleId: number, shown: Parameters<typeof store.stage.recordRoll>[1]) {
+    try {
+      store.stage.recordRoll(chronicleId, shown);
+    } catch (error) {
+      // The roll on Discord matters more than the overlay.
+      console.error('Tiro non salvato per l’overlay:', (error as Error).message);
+    }
+  }
+
+  /** Automatic win (p. 94): a pool of twice the Difficulty or more; the Storyteller may grant it. */
+  function autoWin(response: PanelRoll['response']) {
+    const { request, pool } = response;
+    return request.difficulty && pool.total >= 2 * request.difficulty ? { automaticWin: true } : {};
+  }
+
+  /** Panel rolls whose next steps can still be taken, newest last; kept in memory for 3 hours. */
+  const panelRolls = new Map<string, PanelRollState & { reason: string | null; at: number }>();
+  const PANEL_ROLL_MS = 3 * 60 * 60_000;
+  function rememberRoll(token: string, state: PanelRollState & { reason: string | null }) {
+    const cutoff = now() - PANEL_ROLL_MS;
+    for (const [key, value] of panelRolls) {
+      if (value.at < cutoff || panelRolls.size > 2000) panelRolls.delete(key);
+      else break;
+    }
+    panelRolls.set(token, { ...state, at: now() });
+  }
+
+  /**
+   * POST /api/rolls/:token/willpower {dice?: number[]} (none: up to 3 failures),
+   * …/bargain, …/retry {attribute, with, specialization, reason}: the steps of a panel roll,
+   * the same as its buttons on Discord, which they keep in step with.
+   */
+  async function rollStepApi(
+    req: IncomingMessage,
+    res: ServerResponse,
+    me: WebSession,
+    method: string,
+    token: string,
+    step: 'willpower' | 'bargain' | 'retry',
+  ) {
+    if (method !== 'POST') return json(res, 404, { error: 'not found' });
+    const text = await readBody(req);
+    if (text === undefined) return json(res, 413, { error: 'body too large' });
+    if (!trustedChange(req, me)) return json(res, 403, { error: 'forbidden' });
+    if (!limiter.allow(`change:${me.userId}`, RATE_LIMIT)) {
+      return json(res, 429, { error: 'too many requests' });
+    }
+    const body = text.trim() ? parseObject(text) : {};
+    if (!body) return json(res, 400, { error: 'invalid body' });
+    const state = panelRolls.get(token);
+    if (!state || state.ownerId !== me.userId || state.at < now() - PANEL_ROLL_MS) {
+      return json(res, 404, { error: 'not found' });
+    }
+    if (!deps.postRoll || !deps.editRoll) return json(res, 503, { error: 'unavailable' });
+    const ctx = { store, ...(deps.roller ? { roller: deps.roller } : {}) };
+    const refused = (r: {
+      refuse: Parameters<typeof refusal>[1]['refuse'];
+      params?: Record<string, string | number>;
+    }) => json(res, 422, { error: 'refused', message: refusal(state.locale, r) });
+    const used = () =>
+      json(res, 409, { error: 'used', message: t(state.locale, 'button.alreadyUsed') });
+    const edit = async (message: Parameters<NonNullable<PanelDeps['editRoll']>>[2]) => {
+      try {
+        await deps.editRoll!(state.channelId, state.messageId, message);
+      } catch (error) {
+        console.error('Messaggio del tiro non aggiornato:', (error as Error).message);
+      }
+    };
+
+    if (step === 'willpower') {
+      if (!state.actions.willpower) return used();
+      let picked: number[] | 'auto' = 'auto';
+      if (body.dice !== undefined) {
+        const dice = body.dice;
+        if (
+          !Array.isArray(dice) ||
+          !dice.length ||
+          dice.length > WILLPOWER_REROLL ||
+          !dice.every((i) => isInt(i, 0, state.faces.normal.length - 1))
+        ) {
+          return json(res, 400, { error: 'invalid', field: 'dice' });
+        }
+        picked = dice as number[];
+      }
+      if (!claimRollStep(state.messageId, 'willpower')) {
+        state.actions.willpower = false;
+        return used();
+      }
+      const done = panelWillpower(ctx, state, picked);
+      if ('refuse' in done) {
+        releaseRollStep(state.messageId, 'willpower');
+        return refused(done);
+      }
+      await edit({ content: done.message.content ?? '', ...done.message });
+      const shown = shownTest(state.who, done.label, done.response);
+      recordShown(state.chronicleId, shown);
+      Object.assign(state, {
+        request: done.response.request,
+        faces: { normal: done.response.result.dice, hunger: done.response.result.hunger },
+        embed: done.message.embeds[0]!.toJSON(),
+        actions: actionsOf(done.response),
+      });
+      return json(res, 200, {
+        roll: shown,
+        rerolled: done.response.rerolled,
+        token,
+        actions: state.actions,
+        ...autoWin(done.response),
+      });
+    }
+
+    if (step === 'bargain') {
+      if (!state.actions.bargain || !claimRollStep(state.messageId, 'bargain')) {
+        state.actions.bargain = false;
+        return used();
+      }
+      await edit(panelBargain(state));
+      state.actions = { ...state.actions, bargain: false, retry: false, willpower: false };
+      return json(res, 200, { token, actions: state.actions, bargain: 'asked' });
+    }
+
+    // Try again (p. 98): another Attribute or Skill, Difficulty +1, a failure is painful.
+    if (!state.actions.retry) return used();
+    const pick = (v: unknown) =>
+      v === undefined || v === null || v === ''
+        ? null
+        : typeof v === 'string' && v.length <= 80
+          ? v
+          : undefined;
+    const attribute = pick(body.attribute);
+    const second = pick(body.with);
+    const specialty = pick(body.specialization);
+    if (attribute === undefined || second === undefined || specialty === undefined) {
+      return json(res, 400, { error: 'invalid body' });
+    }
+    if (!attribute && !second) return json(res, 400, { error: 'invalid', field: 'attribute' });
+    if (attribute === state.picks.attribute && second === state.picks.with) {
+      return json(res, 422, { error: 'same pool' });
+    }
+    const character = store.campaign.getCharacter(state.characterId);
+    const chronicle = store.campaign.getChronicle(state.chronicleId);
+    if (!character || character.ownerId !== me.userId || !chronicle?.channelId) {
+      return json(res, 404, { error: 'not found' });
+    }
+    if (deps.canPost && !(await deps.canPost(chronicle.channelId))) {
+      return json(res, 409, { error: 'cannot post' });
+    }
+    if (!claimRollStep(state.messageId, 'retry')) {
+      state.actions.retry = false;
+      return used();
+    }
+    const rolled = rollForCharacter(ctx, character, chronicle, {
+      attribute,
+      with: second,
+      specialty,
+      surge: null,
+      surgeBonus: null,
+      difficulty: state.request.difficulty + 1,
+      bonus: state.request.modifier,
+      reason: state.reason,
+      retry: true,
+      retryOf: state.label,
+    });
+    if ('refuse' in rolled) {
+      releaseRollStep(state.messageId, 'retry');
+      return refused(rolled);
+    }
+    // Only one second attempt: the first roll loses its buttons, as on Discord.
+    state.actions = { willpower: false, failed: 0, bargain: false, retry: false };
+    await edit({ components: [] });
+    panelRolls.delete(token);
+    return finishRoll(res, chronicle, rolled, character.name, {
+      ownerId: me.userId,
+      characterId: character.id,
+      picks: { attribute, with: second },
+      reason: state.reason,
+    });
+  }
+
+  /**
+   * The other tests of a character, from the roll bar's "Altri tiri":
+   * POST …/frenzy {type, difficulty?, bonus?}: resisting frenzy (Self-Control, capped at Humanity).
+   * GET …/prolonged: the task running at the table; POST …/prolonged {action: start|roll|cancel}.
+   * GET …/opponents?character&attribute&with: the other characters of the Chronicle and,
+   * for the one picked, the choices of their sheet. POST …/contest: a contested test.
+   */
+  async function moreRollsApi(
+    req: IncomingMessage,
+    res: ServerResponse,
+    me: WebSession,
+    method: string,
+    url: URL,
+    id: number,
+    sub: 'frenzy' | 'prolonged' | 'contest' | 'opponents',
+  ) {
+    const { campaign } = store;
+    const ctx = { store, ...(deps.roller ? { roller: deps.roller } : {}) };
+    const character = campaign.getCharacter(id);
+    if (!character || character.ownerId !== me.userId)
+      return json(res, 404, { error: 'not found' });
+    const chronicle =
+      character.chronicleId === undefined
+        ? undefined
+        : campaign.getChronicle(character.chronicleId);
+    const channelId = chronicle?.channelId;
+    const locale = chronicle ? chronicleLocale(chronicle) : 'en';
+    const others = () =>
+      chronicle ? campaign.members(chronicle.id).filter((c) => c.ownerId !== me.userId) : [];
+
+    if (method === 'GET') {
+      if (sub === 'prolonged') {
+        const task = channelId ? store.getProlonged(channelId, me.userId) : undefined;
+        return json(res, 200, { task: task ?? null });
+      }
+      if (sub !== 'opponents') return json(res, 404, { error: 'not found' });
+      const list = others();
+      const pickedId = Number(url.searchParams.get('character'));
+      const picked = list.find((c) => c.id === pickedId);
+      const options = picked
+        ? rollOptions(
+            ctx,
+            picked,
+            {
+              attribute: url.searchParams.get('attribute'),
+              with: url.searchParams.get('with'),
+              specialty: url.searchParams.get('specialization'),
+              surge: null,
+            },
+            locale,
+          )
+        : undefined;
+      return json(res, 200, {
+        players: list.map((c) => ({ id: c.id, name: c.name, sheet: c.hasSheet })),
+        ...(options
+          ? {
+              options: {
+                attributes: options.attributes,
+                second: options.second,
+                specialties: options.specialties,
+                ...(options.pool ? { pool: options.pool } : {}),
+              },
+            }
+          : {}),
+      });
+    }
+
+    if (method !== 'POST') return json(res, 404, { error: 'not found' });
+    const text = await readBody(req);
+    if (text === undefined) return json(res, 413, { error: 'body too large' });
+    if (!trustedChange(req, me)) return json(res, 403, { error: 'forbidden' });
+    if (!limiter.allow(`change:${me.userId}`, RATE_LIMIT)) {
+      return json(res, 429, { error: 'too many requests' });
+    }
+    const body = text.trim() ? parseObject(text) : {};
+    if (!body) return json(res, 400, { error: 'invalid body' });
+    if (!deps.postRoll) return json(res, 503, { error: 'unavailable' });
+    if (!chronicle) return json(res, 409, { error: 'no chronicle' });
+    if (!channelId) {
+      return json(res, 409, {
+        error: 'no channel',
+        message: refusal(locale, { refuse: 'panelRoll.noChannel' }),
+      });
+    }
+    const str = (v: unknown, max = 80) =>
+      v === undefined || v === null || v === ''
+        ? null
+        : typeof v === 'string' && v.length <= max
+          ? v
+          : undefined;
+    const num = (v: unknown, min: number, max: number, fallback: number | null = 0) =>
+      v === undefined || v === null || v === '' ? fallback : isInt(v, min, max) ? v : undefined;
+    const bonus = num(body.bonus, -10, 10) ?? 0;
+    if (bonus === undefined) return json(res, 400, { error: 'invalid', field: 'bonus' });
+    const refused = (r: {
+      refuse: Parameters<typeof refusal>[1]['refuse'];
+      params?: Record<string, string | number>;
+    }) => json(res, 422, { error: 'refused', message: refusal(locale, r) });
+    // Rolling from this sheet makes it the one played, as a roll from the bar does.
+    if (campaign.activeCharacter(channelId, me.userId)?.id !== character.id) {
+      campaign.selectCharacter(character.id, me.userId);
+    }
+    const post = async (
+      message: Parameters<NonNullable<PanelDeps['postRoll']>>[1],
+      shown?: Parameters<typeof store.stage.recordRoll>[1],
+      extra: Record<string, unknown> = {},
+    ) => {
+      if (deps.canPost && !(await deps.canPost(channelId))) {
+        return json(res, 409, { error: 'cannot post' });
+      }
+      let posted: { url: string; id: string };
+      try {
+        posted = await deps.postRoll!(channelId, message);
+      } catch (error) {
+        console.error('Tiro dal pannello non inviato:', (error as Error).message);
+        return json(res, 502, { error: 'not posted' });
+      }
+      if (shown) recordShown(chronicle.id, shown);
+      return json(res, 200, { ...(shown ? { roll: shown } : {}), link: posted.url, ...extra });
+    };
+
+    if (sub === 'frenzy') {
+      if (!(FRENZY_TYPES as readonly unknown[]).includes(body.type)) {
+        return json(res, 400, { error: 'invalid', field: 'type' });
+      }
+      const type = body.type as FrenzyType;
+      const hunger = hungerDice(character.values);
+      const given = num(body.difficulty, 1, 15, null);
+      if (given === undefined) return json(res, 400, { error: 'invalid', field: 'difficulty' });
+      // A hunger frenzy's Difficulty is the Hunger dice; the others come from the Storyteller.
+      const difficulty = given ?? (type === 'hunger' ? hunger : null);
+      if (!difficulty) {
+        return refused({
+          refuse: type === 'hunger' ? 'frenzy.error.noHunger' : 'frenzy.error.difficulty',
+        });
+      }
+      if (deps.canPost && !(await deps.canPost(channelId))) {
+        return json(res, 409, { error: 'cannot post' });
+      }
+      const done = frenzyTest({
+        locale,
+        channelId,
+        userId: me.userId,
+        who: character.name,
+        type,
+        dice: character.values.composure + character.values.resolve,
+        humanity: character.values.humanity,
+        hunger,
+        difficulty,
+        bonus,
+        ...(ctx.roller ? { roller: ctx.roller } : {}),
+      });
+      return post(done.message, shownTest(character.name, done.label, done.response), {
+        resisted: done.won,
+      });
+    }
+
+    if (sub === 'prolonged') {
+      if (body.action === 'cancel') {
+        store.deleteProlonged(channelId, me.userId);
+        return json(res, 200, { task: null });
+      }
+      if (body.action === 'start') {
+        const name = str(body.name, 80)?.replace(/\s+/g, ' ').trim();
+        if (!name) return json(res, 400, { error: 'invalid', field: 'name' });
+        if (!(PROLONGED_TARGETS as readonly unknown[]).includes(body.target)) {
+          return json(res, 400, { error: 'invalid', field: 'target' });
+        }
+        if (!(PROLONGED_TESTS as readonly unknown[]).includes(body.tests)) {
+          return json(res, 400, { error: 'invalid', field: 'tests' });
+        }
+        if (deps.canPost && !(await deps.canPost(channelId))) {
+          return json(res, 409, { error: 'cannot post' });
+        }
+        const started = prolongedStart(store, locale, channelId, me.userId, character.name, {
+          name,
+          target: body.target as number,
+          tests: body.tests as number,
+        });
+        return post({ embeds: started.embeds, components: started.components }, undefined, {
+          task: started.task,
+        });
+      }
+      if (body.action !== 'roll') return json(res, 400, { error: 'invalid', field: 'action' });
+      if (!store.getProlonged(channelId, me.userId)) return refused({ refuse: 'prolonged.none' });
+      const picks = [str(body.attribute), str(body.with), str(body.specialization)];
+      if (picks.some((p) => p === undefined)) return json(res, 400, { error: 'invalid body' });
+      const [attribute, second, specialty] = picks as (string | null)[];
+      if (!attribute && !second) return json(res, 400, { error: 'invalid', field: 'attribute' });
+      // The pool comes from the sheet, Blood Surges running included; none is bought here.
+      const side = rollFromSheet(
+        ctx,
+        locale,
+        { guildId: character.guildId, channelId },
+        me.userId,
+        me.userId,
+        { attribute: attribute ?? null, with: second ?? null, specialty: specialty ?? null },
+        PANEL_NAMES,
+      );
+      if ('refuse' in side) return refused(side);
+      if (deps.canPost && !(await deps.canPost(channelId))) {
+        return json(res, 409, { error: 'cannot post' });
+      }
+      const done = prolongedRoll(store, locale, channelId, me.userId, character.name, {
+        dice: side.pool.dice,
+        bonus,
+        hunger: hungerDice(side.character.values),
+        ...(ctx.roller ? { roller: ctx.roller } : {}),
+      });
+      if ('refuse' in done) return refused(done);
+      return post(done.message, done.shown(character.name), {
+        task: done.status === 'ongoing' ? done.task : null,
+        status: done.status,
+        progress: done.task,
+      });
+    }
+
+    if (sub === 'contest') {
+      const mine = {
+        attribute: str(body.attribute),
+        with: str(body.with),
+        specialty: str(body.specialization),
+        surge: str(body.surge),
+        surgeBonus: str(body.surge_bonus),
+      };
+      if (Object.values(mine).some((v) => v === undefined)) {
+        return json(res, 400, { error: 'invalid body' });
+      }
+      if (!mine.attribute && !mine.with) {
+        return json(res, 400, { error: 'invalid', field: 'attribute' });
+      }
+      const reason = str(body.reason, 100);
+      if (reason === undefined) return json(res, 400, { error: 'invalid', field: 'reason' });
+      const opp = isRecord(body.opponent) ? body.opponent : undefined;
+      if (!opp) return json(res, 400, { error: 'invalid', field: 'opponent' });
+      let opponent: { id: string; name: string } | null = null;
+      let theirs: ContestInput['theirs'];
+      let npcName: string | null = null;
+      if (opp.character !== undefined) {
+        // Another player's character in this Chronicle, from their sheet.
+        const them = others().find((c) => c.id === opp.character);
+        if (!them) return json(res, 400, { error: 'invalid', field: 'opponent' });
+        const theirPicks = [str(opp.attribute), str(opp.with), str(opp.specialization)];
+        if (theirPicks.some((p) => p === undefined)) {
+          return json(res, 400, { error: 'invalid', field: 'opponent' });
+        }
+        const [a, w, sp] = theirPicks as (string | null)[];
+        opponent = { id: them.ownerId, name: them.name };
+        theirs = {
+          dice: null,
+          attribute: a ?? null,
+          with: w ?? null,
+          specialty: sp ?? null,
+          hunger: null,
+        };
+        if (!a && !w) return json(res, 400, { error: 'invalid', field: 'opponent' });
+      } else {
+        // An NPC: a number of dice, and its Attribute (half the pool) for ties.
+        if (!isInt(opp.dice, 0, 30)) return json(res, 400, { error: 'invalid', field: 'opponent' });
+        const tie = num(opp.attribute, 0, 15, null);
+        if (tie === undefined) return json(res, 400, { error: 'invalid', field: 'opponent' });
+        npcName = str(opp.name, 60)?.replace(/\s+/g, ' ').trim() || null;
+        theirs = {
+          dice: opp.dice,
+          attribute: tie === null ? null : String(tie),
+          with: null,
+          specialty: null,
+          hunger: null,
+        };
+      }
+      if (deps.canPost && !(await deps.canPost(channelId))) {
+        return json(res, 409, { error: 'cannot post' });
+      }
+      const done = contestRoll(
+        ctx,
+        locale,
+        { guildId: character.guildId, channelId },
+        { id: me.userId, name: character.name },
+        {
+          mine: { dice: null, ...(mine as Omit<ContestInput['mine'], 'dice'>) },
+          opponent,
+          theirs,
+          reason: reason?.replace(/\s+/g, ' ').trim() || null,
+          npcName,
+        },
+      );
+      if ('refuse' in done) return refused(done);
+      return post(done.message, done.shown(character.name));
+    }
+    return json(res, 404, { error: 'not found' });
+  }
+
   return async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     // Only cloudflared reaches this port, and it passes on the visitor's address.
     const forwarded = req.headers['cf-connecting-ip'];
@@ -2150,6 +2892,48 @@ export function createPanelHandler(deps: PanelDeps) {
 
     const portraitPath = /^\/api\/characters\/(\d{1,12})\/portrait$/.exec(path);
     if (portraitPath) return portraitApi(req, res, me, method, Number(portraitPath[1]));
+
+    const stepPath = /^\/api\/rolls\/([A-Za-z0-9_-]{22})\/(willpower|bargain|retry)$/.exec(path);
+    if (stepPath) {
+      return rollStepApi(
+        req,
+        res,
+        me,
+        method,
+        stepPath[1]!,
+        stepPath[2] as 'willpower' | 'bargain' | 'retry',
+      );
+    }
+
+    const rollPath =
+      /^\/api\/(characters|chronicles)\/(\d{1,12})\/(roll|roll-options|surge-end|frenzy|prolonged|contest|opponents)$/.exec(
+        path,
+      );
+    if (rollPath) {
+      const [, kind, idText, sub] = rollPath;
+      if (['frenzy', 'prolonged', 'contest', 'opponents'].includes(sub!)) {
+        if (kind !== 'characters') return json(res, 404, { error: 'not found' });
+        return moreRollsApi(
+          req,
+          res,
+          me,
+          method,
+          url,
+          Number(idText),
+          sub as 'frenzy' | 'prolonged' | 'contest' | 'opponents',
+        );
+      }
+      return rollApi(
+        req,
+        res,
+        me,
+        method,
+        url,
+        kind as 'characters' | 'chronicles',
+        Number(idText),
+        sub as 'roll' | 'roll-options' | 'surge-end',
+      );
+    }
 
     const sheetPath =
       /^\/api\/characters\/(\d{1,12})\/(sheet|approval|edit|spend|request|answer|cancel|refund)$/.exec(

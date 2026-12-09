@@ -1,6 +1,7 @@
 import { MessageFlags, SlashCommandBuilder } from 'discord.js';
 import { performRoll } from '../game/roll.js';
-import { described, localeFor, t } from '../i18n/index.js';
+import { described, localeFor, t, type Locale } from '../i18n/index.js';
+import type { DieRoller } from '../dice/roller.js';
 import { rollMessage } from '../ui/format.js';
 import { showRoll, shownTest } from '../game/shownRoll.js';
 import { rollerHunger } from './campaignShared.js';
@@ -8,7 +9,7 @@ import { hungerOption, where } from './shared.js';
 import type { Command } from './types.js';
 
 export const FRENZY_TYPES = ['hunger', 'rage', 'fear', 'clan'] as const;
-type FrenzyType = (typeof FRENZY_TYPES)[number];
+export type FrenzyType = (typeof FRENZY_TYPES)[number];
 
 // Frenzy types are game terms: the same in every language.
 const FRENZY_NAMES: Record<FrenzyType, string> = {
@@ -77,46 +78,77 @@ export const frenzy: Command = {
       return;
     }
 
-    const modifier = interaction.options.getInteger('bonus') ?? 0;
-    // The cap applies to the final pool, bonuses included.
-    const pool = Math.max(0, dice + modifier);
-    const capped = Math.min(pool, humanity);
-    const response = performRoll(
-      {
-        channelId: interaction.channelId,
-        userId: interaction.user.id,
-        dice: capped,
-        difficulty,
-        modifier: 0,
-        hunger,
-        takeHalf: false,
-        retry: false,
-      },
-      { roller: ctx.roller },
-    );
-    const won =
-      response.kind === 'rolled'
-        ? response.result.outcome === 'success'
-        : response.kind === 'half' && response.won === true;
-    const painful = response.kind === 'rolled' && response.result.outcome === 'painful-failure';
-    const name = FRENZY_NAMES[type];
-    const notes = [];
-    if (capped < pool) {
-      notes.push({ name: 'Humanity', value: t(locale, 'frenzy.capped', { pool, humanity }) });
-    }
-    notes.push({
-      name,
-      value: won
-        ? t(locale, 'frenzy.resisted')
-        : t(locale, painful ? 'frenzy.painful' : 'frenzy.suffered', { frenzy: name }),
+    const { message, response, label } = frenzyTest({
+      locale,
+      channelId: interaction.channelId,
+      userId: interaction.user.id,
+      who: interaction.user.displayName,
+      type,
+      dice,
+      humanity,
+      hunger,
+      difficulty,
+      bonus: interaction.options.getInteger('bonus') ?? 0,
+      ...(ctx.roller ? { roller: ctx.roller } : {}),
     });
-    const title = `${interaction.user.displayName}: ${t(locale, 'frenzy.title', { frenzy: name })}`;
-    const message = rollMessage(locale, response, title, notes);
-    // Resisting frenzy is its own call: no bargain, no second attempt, no reroll buttons.
-    message.components = [];
     await interaction.reply(message);
-    showRoll(ctx.store, where(interaction), (who) =>
-      shownTest(who, t(locale, 'frenzy.title', { frenzy: name }), response),
-    );
+    showRoll(ctx.store, where(interaction), (who) => shownTest(who, label, response));
   },
 };
+
+/**
+ * The Self-Control test itself, for /elder frenzy and the web panel: the pool capped at the
+ * Humanity rank (bonuses included), the outcome and the message without buttons.
+ */
+export function frenzyTest(input: {
+  locale: Locale;
+  channelId: string;
+  userId: string;
+  who: string;
+  type: FrenzyType;
+  dice: number;
+  humanity: number;
+  hunger: number;
+  difficulty: number;
+  bonus: number;
+  roller?: DieRoller;
+}) {
+  const { locale, humanity, hunger, difficulty } = input;
+  // The cap applies to the final pool, bonuses included.
+  const pool = Math.max(0, input.dice + input.bonus);
+  const capped = Math.min(pool, humanity);
+  const response = performRoll(
+    {
+      channelId: input.channelId,
+      userId: input.userId,
+      dice: capped,
+      difficulty,
+      modifier: 0,
+      hunger,
+      takeHalf: false,
+      retry: false,
+    },
+    input.roller ? { roller: input.roller } : {},
+  );
+  const won =
+    response.kind === 'rolled'
+      ? response.result.outcome === 'success'
+      : response.kind === 'half' && response.won === true;
+  const painful = response.kind === 'rolled' && response.result.outcome === 'painful-failure';
+  const name = FRENZY_NAMES[input.type];
+  const notes = [];
+  if (capped < pool) {
+    notes.push({ name: 'Humanity', value: t(locale, 'frenzy.capped', { pool, humanity }) });
+  }
+  notes.push({
+    name,
+    value: won
+      ? t(locale, 'frenzy.resisted')
+      : t(locale, painful ? 'frenzy.painful' : 'frenzy.suffered', { frenzy: name }),
+  });
+  const label = t(locale, 'frenzy.title', { frenzy: name });
+  const message = rollMessage(locale, response, `${input.who}: ${label}`, notes);
+  // Resisting frenzy is its own call: no bargain, no second attempt, no reroll buttons.
+  message.components = [];
+  return { message, response, label, won };
+}

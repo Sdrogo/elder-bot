@@ -155,6 +155,10 @@ Serve un dominio gestito da Cloudflare (piano gratuito). Poi:
 4. **Avvio**: `docker compose up -d --build`, poi `docker compose run --rm elder-bot node dist/deploy-commands.js` per il comando `/elder panel`. Nei log deve comparire "Pannello in ascolto sulla porta 8080", e `docker compose logs cloudflared` deve dire "Registered tunnel connection".
 5. **Prova**: apri `https://elder.tuodominio.it`, premi "Accedi con Discord" e autorizza. Su Discord, `/elder panel` dà il link a chiunque.
 
+### Tiri dalla scheda
+
+Sulla scheda del proprio PG (`/scheda`) ogni Attributo, Skill, Disciplina, potere e lifepath ha un piccolo dado: un clic lo mette nel tiro. Il primo Attributo è quello della pool, il tratto successivo si somma; un potere da solo è un Power test con il suo Attributo. In basso compare la barra del tiro con la pool contata dal bot (Impairment e Blood Surge compresi), la Hunger dalla Vitae, la **Difficulty** (vuota = tiro aperto), bonus/malus, specializzazione, Blood Surge (chiede conferma prima di spendere Vitae) e motivo. "Lancia" fa lo stesso tiro di `/elder roll`: il bot lo scrive nel canale del tavolo della Cronaca, con i soliti pulsanti (Willpower, Beast's Bargain, Try again) che rispondono solo al giocatore, e lo mette nel riquadro tiri dell'overlay. Serve che la Cronaca abbia un canale del tavolo e che il bot possa scriverci (e incorporare link). Sotto il risultato ci sono gli stessi passi dei pulsanti su Discord, e cambiano anche il messaggio: Willpower (rilancia i falliti o scegli fino a 3 dadi normali), Beast's Bargain (il Narratore risponde su Discord) e Try again (scegli un altro Attributo o un'altra Skill, Difficulty +1, nuovo messaggio). Ogni passo vale una volta, che lo prendi sul pannello o su Discord. La barra mostra i Blood Surge attivi con il pulsante per terminarli. Lancia solo il proprietario del PG; il Narratore ha un tiro libero a numero di dadi (`POST /api/chronicles/:id/roll`, anche per NPC), ancora senza pulsante nel pannello.
+
 ### Overlay di OBS dal bot
 
 Nel pannello, sezione **Overlay di OBS** (visibile a chi è Narratore di almeno una Cronaca):

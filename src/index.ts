@@ -123,6 +123,31 @@ const panel = config.panel
             .sort((a, b) => a!.rawPosition - b!.rawPosition)
             .map((ch) => ({ id: ch!.id, name: `#${ch!.name}` }));
         },
+        // Rolls from the panel go to the Chronicle's table channel, as the bot.
+        canPost: async (channelId) => {
+          const channel = await client.channels.fetch(channelId).catch(() => null);
+          if (!channel || !channel.isTextBased() || channel.isDMBased()) return false;
+          const me = channel.guild.members.me ?? (await channel.guild.members.fetchMe());
+          return channel
+            .permissionsFor(me)
+            .has([
+              PermissionFlagsBits.ViewChannel,
+              PermissionFlagsBits.SendMessages,
+              PermissionFlagsBits.EmbedLinks,
+            ]);
+        },
+        postRoll: async (channelId, message) => {
+          const channel = await client.channels.fetch(channelId);
+          if (!channel?.isSendable()) throw new Error('canale non disponibile');
+          const sent = await channel.send(message);
+          return { url: sent.url, id: sent.id };
+        },
+        editRoll: async (channelId, messageId, message) => {
+          const channel = await client.channels.fetch(channelId);
+          if (!channel?.isTextBased()) throw new Error('canale non disponibile');
+          const sent = await channel.messages.fetch(messageId);
+          await sent.edit(message);
+        },
         memberName: async (guildId, userId) => {
           const guild = client.guilds.cache.get(guildId);
           const member = await guild?.members

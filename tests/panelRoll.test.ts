@@ -1,0 +1,412 @@
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { newCharacter } from '../src/game/character.js';
+import { Store } from '../src/state/store.js';
+import type { RollMessage } from '../src/ui/format.js';
+import { createPanelHandler } from '../src/web/server.js';
+import { brujah } from './fixtures/sheets.js';
+
+// Rolls from the web panel: posted in the Chronicle's table channel, shown on the overlay.
+
+const PUBLIC = 'https://elder.example.com';
+
+let store: Store;
+let server: Server;
+let base: string;
+let posted: { channelId: string; message: RollMessage }[];
+let postable: boolean;
+let edited: { channelId: string; messageId: string; message: unknown }[];
+let faces: number[];
+let rolls: number;
+
+const fakeDiscord: typeof fetch = async (input) => {
+  const url = String(input);
+  if (url.endsWith('/oauth2/token'))
+    return Response.json({ access_token: 'at', token_type: 'Bearer' });
+  if (url.endsWith('/users/@me')) {
+    return Response.json({ id: '111', username: 'andrea', global_name: 'Andrea' });
+  }
+  return new Response('', { status: 404 });
+};
+
+beforeEach(async () => {
+  made = 0;
+  posted = [];
+  edited = [];
+  faces = [7];
+  rolls = 0;
+  postable = true;
+  store = new Store(':memory:');
+  const handle = createPanelHandler({
+    store,
+    publicUrl: PUBLIC,
+    clientId: '42',
+    clientSecret: 'shh',
+    fetchFn: fakeDiscord,
+    guildsOf: async () => [{ id: 'g', name: 'Tavolo' }],
+    memberName: async (_guild, id) => `Utente ${id}`,
+    canPost: async () => postable,
+    postRoll: async (channelId, message) => {
+      posted.push({ channelId, message });
+      return {
+        url: `https://discord.com/channels/g/${channelId}/${posted.length}`,
+        id: `m${posted.length}`,
+      };
+    },
+    editRoll: async (channelId, messageId, message) => {
+      edited.push({ channelId, messageId, message });
+    },
+    // Every die shows faces[] in turn (7 by default: one success each).
+    roller: () => faces[rolls++ % faces.length]!,
+  });
+  server = createServer((req, res) => void handle(req, res));
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+
+afterEach(async () => {
+  await new Promise((resolve) => server.close(resolve));
+  store.close();
+});
+
+async function asUser() {
+  const start = await fetch(base + '/login', { redirect: 'manual' });
+  const stateCookie = start.headers.get('set-cookie')!.split(';')[0]!;
+  const state = new URL(start.headers.get('location')!).searchParams.get('state')!;
+  const back = await fetch(`${base}/callback?code=good&state=${state}`, {
+    redirect: 'manual',
+    headers: { cookie: stateCookie },
+  });
+  const cookie = back.headers
+    .getSetCookie()
+    .find((c) => c.startsWith('elder_session='))!
+    .split(';')[0]!;
+  const me = (await (await fetch(base + '/api/me', { headers: { cookie } })).json()) as {
+    csrf: string;
+  };
+  return {
+    get: (path: string) => fetch(base + path, { headers: { cookie } }),
+    post: (path: string, body: unknown) =>
+      fetch(base + path, {
+        method: 'POST',
+        headers: {
+          cookie,
+          'content-type': 'application/json',
+          'x-csrf-token': me.csrf,
+          origin: PUBLIC,
+        },
+        body: JSON.stringify(body),
+      }),
+  };
+}
+
+/** A Brujah with a full sheet owned by 111, in a Chronicle run by `storyteller`. */
+let made = 0;
+function setUp({ channel = true, storyteller = '999', owner = '111' } = {}) {
+  made += 1;
+  const c = store.campaign.createCharacter({
+    guildId: 'g',
+    ownerId: owner,
+    name: made === 1 ? 'Nico' : `Nico ${made}`,
+    clan: 'brujah',
+    values: {
+      ...newCharacter({ tier: 'neonate', stamina: 3, composure: 3, resolve: 2 }),
+      vitae: 8,
+    },
+    sheet: { data: brujah(), approvals: [] },
+  });
+  const ch = store.campaign.createChronicle({
+    guildId: 'g',
+    storytellerId: storyteller,
+    name: `Roma ${made}`,
+    sect: 'camarilla',
+  });
+  if (typeof c !== 'object' || typeof ch !== 'object') throw new Error('setup');
+  store.campaign.join(ch.id, c.id);
+  if (channel) store.campaign.bindChannel(ch.id, made === 1 ? 'table' : `table${made}`);
+  return { character: c, chronicle: ch };
+}
+
+describe('rolls from the panel', () => {
+  it('rolls from the sheet into the table channel and onto the overlay', async () => {
+    const { character, chronicle } = setUp();
+    const user = await asUser();
+    const res = await user.post(`/api/characters/${character.id}/roll`, {
+      attribute: 'attr:dexterity',
+      with: 'skill:fighting',
+      difficulty: 3,
+      reason: 'Colpo al volto',
+    });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { roll: { label: string; tone: string }; link: string };
+    expect(body.link).toContain('/table/');
+    expect(body.roll.label).toBe('Colpo al volto');
+    expect(body.roll.tone).toBe('win');
+    expect(posted).toHaveLength(1);
+    expect(posted[0]!.channelId).toBe('table');
+    const embed = posted[0]!.message.embeds[0]!.toJSON();
+    expect(embed.title).toBe('Nico: Colpo al volto');
+    const fields = embed.fields!.map((f) => f.value).join('\n');
+    expect(fields).toContain('Dexterity 3 + Fighting 2 = 5');
+    // Willpower and the other buttons stay on the message, for the owner to press.
+    expect(JSON.stringify(posted[0]!.message.components)).toContain('Willpower');
+    expect(store.stage.lastRoll(chronicle.id)?.label).toBe('Colpo al volto');
+  });
+
+  it('spends Vitae on a Blood Surge, but only when the roll can be posted', async () => {
+    const { character } = setUp();
+    const user = await asUser();
+    const roll = {
+      attribute: 'attr:strength',
+      with: 'skill:fighting',
+      surge: 'attr:strength',
+      surge_bonus: '1',
+    };
+    postable = false;
+    expect((await user.post(`/api/characters/${character.id}/roll`, roll)).status).toBe(409);
+    expect(store.campaign.getCharacter(character.id)!.values.vitae).toBe(8);
+    postable = true;
+    expect((await user.post(`/api/characters/${character.id}/roll`, roll)).status).toBe(200);
+    expect(store.campaign.getCharacter(character.id)!.values.vitae).toBe(7);
+  });
+
+  it('lists the choices of the roll bar', async () => {
+    const { character } = setUp();
+    const user = await asUser();
+    const res = await user.get(
+      `/api/characters/${character.id}/roll-options?attribute=attr:dexterity&with=skill:fighting`,
+    );
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      attributes: { value: string }[];
+      second: { value: string }[];
+      table: { channel: boolean };
+      enabled: boolean;
+      pool: unknown;
+    };
+    expect(body.attributes.map((a) => a.value)).toContain('attr:dexterity');
+    expect(body.second.map((a) => a.value)).toContain('skill:fighting');
+    expect(body.table.channel).toBe(true);
+    expect(body.pool).toEqual({ recipe: 'Dexterity 3 + Fighting 2 = 5', dice: 5 });
+    expect((await fetch(base + '/roll.js')).status).toBe(200);
+    expect(body.enabled).toBe(true);
+  });
+
+  it('refuses without a table channel, an invalid pool or a character of someone else', async () => {
+    const { character } = setUp({ channel: false });
+    const user = await asUser();
+    const noChannel = await user.post(`/api/characters/${character.id}/roll`, {
+      attribute: 'attr:dexterity',
+      with: 'skill:fighting',
+    });
+    expect(noChannel.status).toBe(409);
+    expect(((await noChannel.json()) as { message: string }).message).toContain('table channel');
+
+    const other = setUp({ owner: '222' });
+    expect(
+      (await user.post(`/api/characters/${other.character.id}/roll`, { attribute: 'attr:wits' }))
+        .status,
+    ).toBe(404);
+
+    const mine = setUp();
+    const bad = await user.post(`/api/characters/${mine.character.id}/roll`, {
+      attribute: 'attr:dexterity',
+      with: 'attr:dexterity',
+    });
+    expect(bad.status).toBe(422);
+    expect(
+      (
+        await user.post(`/api/characters/${mine.character.id}/roll`, {
+          attribute: 'attr:dexterity',
+          difficulty: 99,
+        })
+      ).status,
+    ).toBe(400);
+    expect(posted).toHaveLength(0);
+  });
+
+  it('lets the Storyteller roll free dice for an NPC, in their own Chronicle only', async () => {
+    const { chronicle } = setUp({ storyteller: '111' });
+    const user = await asUser();
+    const res = await user.post(`/api/chronicles/${chronicle.id}/roll`, {
+      dice: 4,
+      npc: true,
+      difficulty: 2,
+      reason: 'Sceriffo',
+    });
+    expect(res.status).toBe(200);
+    const embed = posted[0]!.message.embeds[0]!.toJSON();
+    expect(embed.title).toBe('Utente 111: Sceriffo');
+    // NPCs get no Willpower button.
+    expect(JSON.stringify(posted[0]!.message.components)).not.toContain('Willpower');
+
+    const other = setUp({ storyteller: '999' });
+    expect(
+      (await user.post(`/api/chronicles/${other.chronicle.id}/roll`, { dice: 4 })).status,
+    ).toBe(404);
+  });
+
+  it('takes the Discord buttons’ steps on the panel: Willpower, Bargain, Try again', async () => {
+    const { character, chronicle } = setUp();
+    const user = await asUser();
+    // Five failures: a plain failure against Difficulty 3, with Hunger 0 (full Vitae).
+    store.campaign.setTrack(character.id, 'vitae', 8, '111');
+    faces = [2];
+    const first = await user.post(`/api/characters/${character.id}/roll`, {
+      attribute: 'attr:dexterity',
+      with: 'skill:fighting',
+      difficulty: 3,
+    });
+    const roll = (await first.json()) as {
+      token: string;
+      actions: { willpower: boolean; failed: number; bargain: boolean; retry: boolean };
+    };
+    expect(roll.actions).toMatchObject({ willpower: true, failed: 3, retry: true });
+
+    // Willpower: three failures rerolled, 1 Willpower spent, the Discord message edited.
+    faces = [8];
+    const before = store.campaign.getCharacter(character.id)!.values.willpower;
+    const wp = await user.post(`/api/rolls/${roll.token}/willpower`, {});
+    expect(wp.status).toBe(200);
+    const wpBody = (await wp.json()) as {
+      rerolled: [number, number][];
+      actions: { willpower: boolean };
+      roll: { sides: { successes: number }[] };
+    };
+    expect(wpBody.rerolled).toHaveLength(3);
+    expect(wpBody.roll.sides[0]!.successes).toBe(3);
+    expect(wpBody.actions.willpower).toBe(false);
+    expect(store.campaign.getCharacter(character.id)!.values.willpower).toBe(before - 1);
+    expect(edited[0]).toMatchObject({ channelId: 'table', messageId: 'm1' });
+    expect(store.stage.lastRoll(chronicle.id)?.label).toContain('Willpower');
+    // Once per roll, here or on Discord.
+    expect((await user.post(`/api/rolls/${roll.token}/willpower`, {})).status).toBe(409);
+
+    // A plain failure (one success, not none): Beast's Bargain is asked, the Storyteller
+    // answers on Discord.
+    faces = [7, 2, 2, 2, 2];
+    rolls = 0;
+    const second = (await (
+      await user.post(`/api/characters/${character.id}/roll`, {
+        attribute: 'attr:dexterity',
+        with: 'skill:fighting',
+        difficulty: 3,
+      })
+    ).json()) as { token: string };
+    expect((await user.post(`/api/rolls/${second.token}/bargain`, {})).status).toBe(200);
+    expect(JSON.stringify(edited.at(-1)!.message)).toContain('bargain-yes');
+
+    // Try again: another pool, Difficulty +1, posted as a new message; the first loses its buttons.
+    const third = (await (
+      await user.post(`/api/characters/${character.id}/roll`, {
+        attribute: 'attr:dexterity',
+        with: 'skill:fighting',
+        difficulty: 3,
+      })
+    ).json()) as { token: string };
+    const same = await user.post(`/api/rolls/${third.token}/retry`, {
+      attribute: 'attr:dexterity',
+      with: 'skill:fighting',
+    });
+    expect(same.status).toBe(422);
+    faces = [9];
+    const retry = await user.post(`/api/rolls/${third.token}/retry`, {
+      attribute: 'attr:strength',
+      with: 'skill:fighting',
+    });
+    expect(retry.status).toBe(200);
+    const retried = (await retry.json()) as {
+      roll: { difficulty: number; label: string };
+      actions: { retry: boolean; bargain: boolean };
+    };
+    expect(retried.roll.difficulty).toBe(4);
+    expect(retried.roll.label).toContain('Try again');
+    expect(retried.actions).toMatchObject({ retry: false, bargain: false });
+    expect(edited.at(-1)!.message).toEqual({ components: [] });
+    expect(posted.at(-1)!.message.embeds[0]!.toJSON().title).toContain('(Try again)');
+    expect(
+      (await user.post(`/api/rolls/${third.token}/retry`, { attribute: 'attr:wits' })).status,
+    ).toBe(404);
+  });
+
+  it('ends a Blood Surge from the sheet and lists the running ones', async () => {
+    const { character } = setUp();
+    const user = await asUser();
+    store.campaign.setSurges(character.id, { 'attr:strength': 1 });
+    const options = (await (
+      await user.get(`/api/characters/${character.id}/roll-options`)
+    ).json()) as { activeSurges: string[] };
+    expect(options.activeSurges).toEqual(['Strength +1']);
+    expect((await user.post(`/api/characters/${character.id}/surge-end`, {})).status).toBe(204);
+    expect(store.campaign.getSurges(character.id)).toEqual({});
+  });
+
+  it('rolls Frenzy, a prolonged task and a contest from "Altri tiri"', async () => {
+    const { character, chronicle } = setUp();
+    const rival = store.campaign.createCharacter({
+      guildId: 'g',
+      ownerId: '222',
+      name: 'Rivale',
+      clan: 'brujah',
+      values: newCharacter({ tier: 'neonate', stamina: 3, composure: 3, resolve: 2 }),
+      sheet: { data: brujah(), approvals: [] },
+    });
+    if (typeof rival !== 'object') throw new Error('setup');
+    store.campaign.join(chronicle.id, rival.id);
+    const user = await asUser();
+    const base = `/api/characters/${character.id}`;
+
+    // Frenzy: Composure + Resolve, capped at Humanity, no buttons.
+    const frenzy = await user.post(`${base}/frenzy`, { type: 'rage', difficulty: 2 });
+    expect(frenzy.status).toBe(200);
+    const fr = (await frenzy.json()) as { roll: { label: string }; resisted: boolean };
+    expect(fr.roll.label).toContain('Rage Frenzy');
+    expect(fr.resisted).toBe(true);
+    expect(posted.at(-1)!.message.components).toEqual([]);
+    expect((await user.post(`${base}/frenzy`, { type: 'rage' })).status).toBe(422);
+
+    // Prolonged: start, roll the bar's pool, then the task is over.
+    expect(((await (await user.get(`${base}/prolonged`)).json()) as { task: null }).task).toBe(
+      null,
+    );
+    const start = await user.post(`${base}/prolonged`, {
+      action: 'start',
+      name: 'Cassaforte',
+      target: 3,
+      tests: 3,
+    });
+    expect(start.status).toBe(200);
+    const rolled = await user.post(`${base}/prolonged`, {
+      action: 'roll',
+      attribute: 'attr:dexterity',
+      with: 'skill:fighting',
+    });
+    expect(rolled.status).toBe(200);
+    const pr = (await rolled.json()) as { status: string; progress: { successes: number } };
+    expect(pr.status).toBe('completed');
+    expect(pr.progress.successes).toBe(5);
+
+    // Contest against another player's sheet, then against an NPC.
+    const opponents = (await (
+      await user.get(`${base}/opponents?character=${rival.id}&attribute=attr:strength`)
+    ).json()) as { players: { id: number }[]; options: { second: { value: string }[] } };
+    expect(opponents.players.map((p) => p.id)).toEqual([rival.id]);
+    expect(opponents.options.second.length).toBeGreaterThan(0);
+    const vsPlayer = await user.post(`${base}/contest`, {
+      attribute: 'attr:strength',
+      with: 'skill:fighting',
+      opponent: { character: rival.id, attribute: 'attr:strength', with: 'skill:athletics' },
+    });
+    expect(vsPlayer.status).toBe(200);
+    const cp = (await vsPlayer.json()) as { roll: { sides: { who: string }[] } };
+    expect(cp.roll.sides.map((x) => x.who)).toEqual(['Nico', 'Rivale']);
+    const vsNpc = await user.post(`${base}/contest`, {
+      attribute: 'attr:strength',
+      with: 'skill:fighting',
+      opponent: { name: 'Sceriffo', dice: 2, attribute: 1 },
+    });
+    expect(vsNpc.status).toBe(200);
+    expect(posted.at(-1)!.message.embeds[0]!.toJSON().title).toContain('Sceriffo');
+  });
+});

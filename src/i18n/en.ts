@@ -176,6 +176,8 @@ export const en = {
   'sheetRoll.pool': 'Pool',
   'sheetRoll.mixed':
     'Use either `dice` or the sheet options (`attribute`, `with`, `surge`), not both.',
+  'panelRoll.noChannel':
+    'This Chronicle has no table channel yet: the Storyteller picks it on the panel, then rolls can be made from here.',
   'sheetRoll.needPool': 'Give the pool: `dice`, or `attribute` + `with` from your character sheet.',
   'sheetRoll.npc': 'NPC rolls use `dice`: the sheet options are for player characters.',
   'sheetRoll.noCharacter':
