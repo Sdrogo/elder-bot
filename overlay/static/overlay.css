@@ -886,7 +886,8 @@ body {
   min-height: 60%;
 }
 .roll-history > .roll.doc {
-  flex: 0 1 auto;
+  /* Never squeezed out by the rolls below it (with many rolls it shrank to nothing). */
+  flex: none;
   height: 75%;
   max-height: 75%;
 }
