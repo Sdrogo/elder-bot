@@ -153,6 +153,7 @@ const STREAM_TICK_MS = 1000;
 
 const STATIC_FILES: Record<string, string> = {
   '/app.js': 'text/javascript; charset=utf-8',
+  '/nav.js': 'text/javascript; charset=utf-8',
   '/panel.css': 'text/css; charset=utf-8',
   '/wizard.js': 'text/javascript; charset=utf-8',
   '/wizard.css': 'text/css; charset=utf-8',
@@ -1987,6 +1988,16 @@ export function createPanelHandler(deps: PanelDeps) {
       for (const guildId of new Set(runs.filter((c) => c.channelId).map((c) => c.guildId))) {
         for (const ch of await channelsFor(guildId, me.userId)) channelNames.set(ch.id, ch.name);
       }
+      // On a Chronicle's cards the Storyteller sees whose each character is: after a hand-over the
+      // character leaves the old owner's list, and here it shows the new player's name.
+      const memberView = async (c: Character) => ({
+        ...view(c),
+        player: c.ownerId === me.userId ? null : ((await nameOn(c.guildId, c.ownerId)) ?? null),
+      });
+      const chronicleCards = new Map<number, Awaited<ReturnType<typeof memberView>>[]>();
+      for (const c of runs) {
+        chronicleCards.set(c.id, await Promise.all(campaign.members(c.id).map(memberView)));
+      }
       return json(res, 200, {
         user: { id: me.userId, name: me.name },
         csrf: me.csrf,
@@ -2005,7 +2016,7 @@ export function createPanelHandler(deps: PanelDeps) {
           channelName: c.channelId ? (channelNames.get(c.channelId) ?? c.channelId) : null,
           locale: c.locale ?? '',
           live: campaign.liveChronicle(c.guildId, c.storytellerId)?.id === c.id,
-          characters: campaign.members(c.id).map(view),
+          characters: chronicleCards.get(c.id) ?? [],
         })),
         guilds: await guildsFor(me.userId),
         overlayKey: store.overlayKeys.createdAt(me.userId) ?? null,
