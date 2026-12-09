@@ -179,6 +179,11 @@ const TEXT = {
     'characters.yours': 'tuo',
     'give.done': '{name} è passato a {to}: ora è nei suoi personaggi, non più nei tuoi.',
     more: 'Altre azioni',
+    'characters.allTrackers': 'Tutti i tracciati',
+    'characters.lessTrackers': 'Nascondi tracciati',
+    'chronicles.settings': 'Impostazioni Cronaca',
+    'nav.scene': 'Scena OBS',
+    'scene.empty': 'La scena di OBS è per i Narratori: crea prima una Cronaca.',
     'nav.characters': 'Personaggi',
     'nav.storyteller': 'Narratore',
     'give.to': 'A chi',
@@ -362,6 +367,11 @@ const TEXT = {
     'characters.yours': 'yours',
     'give.done': '{name} now belongs to {to}: it is in their characters, no longer in yours.',
     more: 'More actions',
+    'characters.allTrackers': 'All trackers',
+    'characters.lessTrackers': 'Hide trackers',
+    'chronicles.settings': 'Chronicle settings',
+    'nav.scene': 'OBS scene',
+    'scene.empty': 'The OBS scene is for Storytellers: make a Chronicle first.',
     'nav.characters': 'Characters',
     'nav.storyteller': 'Storyteller',
     'give.to': 'To',
@@ -1128,6 +1138,104 @@ function xpForm(ch, onDone) {
   return box;
 }
 
+/** One number with − and + around it, for the Storyteller's table of characters. */
+function miniStepper(c, key, label, value) {
+  const box = el('span', 'mini-step');
+  const step = (delta) => () =>
+    change('POST', `/api/characters/${c.id}/track`, { track: key, delta });
+  const minus = button('−', step(-1), 'step');
+  const plus = button('+', step(1), 'step');
+  minus.setAttribute('aria-label', `${c.name}: ${label} −1`);
+  plus.setAttribute('aria-label', `${c.name}: ${label} +1`);
+  box.append(minus, el('strong', '', value), plus);
+  return box;
+}
+
+/** Rows of the table whose full trackers are open: they stay open after a change. */
+const openRows = new Set();
+
+/**
+ * The characters of a Chronicle as a table: one row each, the main trackers with − and + right
+ * there, the rest (Baneful, Violations, Impairment, sheet, order) a tap away.
+ */
+function characterTable(ch) {
+  const table = el('div', 'pc-table');
+  const head = el('div', 'pc-row pc-head');
+  head.append(el('span', '', ''));
+  for (const name of ['Health', 'Willpower', 'Vitae', 'Hunger', 'Humanity']) {
+    head.append(el('span', '', name));
+  }
+  head.append(el('span', '', ''));
+  table.append(head);
+  const path = `/api/chronicles/${ch.id}`;
+  for (const c of ch.characters) {
+    const row = el('div', 'pc-row');
+    const who = el('div', 'pc-name');
+    const name = el('strong', '', c.name);
+    if (c.pending) name.append(el('span', 'badge', tr('characters.pending')));
+    who.append(
+      name,
+      el(
+        'span',
+        'quiet',
+        `${c.clan} · ${c.player ? `${tr('characters.player')} ${c.player}` : tr('characters.yours')}`,
+      ),
+    );
+    const cell = (label, node) => {
+      const d = el('div', 'pc-cell');
+      d.append(el('span', 'pc-label', label), node);
+      return d;
+    };
+    const h = c.health;
+    const hunger = el('strong', 'hunger', String(c.hunger));
+    const key = `${ch.id}:${c.id}`;
+    const more = [];
+    if (c.sheet) {
+      const sheet = el('a', 'button', tr('characters.sheet'));
+      sheet.href = `/scheda?id=${c.id}`;
+      more.push(sheet);
+    }
+    more.push(
+      button(
+        openRows.has(key) ? tr('characters.lessTrackers') : tr('characters.allTrackers'),
+        () => {
+          if (openRows.has(key)) openRows.delete(key);
+          else openRows.add(key);
+          loadPanel();
+        },
+      ),
+      button(tr('up'), () => change('POST', `${path}/move`, { character: c.id, delta: -1 })),
+      button(tr('down'), () => change('POST', `${path}/move`, { character: c.id, delta: 1 })),
+      confirmButton(tr('remove'), () => change('POST', `${path}/remove`, { character: c.id })),
+    );
+    row.append(
+      who,
+      cell('Health', miniStepper(c, 'health', 'Health', `${h.current}/${h.max}`)),
+      cell(
+        'Willpower',
+        miniStepper(c, 'willpower', 'Willpower', `${c.willpower.current}/${c.willpower.max}`),
+      ),
+      cell('Vitae', miniStepper(c, 'vitae', 'Vitae', `${c.vitae.current}/${c.vitae.max}`)),
+      cell('Hunger', hunger),
+      cell('Humanity', miniStepper(c, 'humanity', 'Humanity', String(c.humanity.rank))),
+      moreMenu(`${c.name}: ${tr('more')}`, more),
+    );
+    table.append(row);
+    if (openRows.has(key)) {
+      // The full trackers, as on the character's card.
+      const full = el('div', 'pc-full');
+      full.append(
+        track(c, 'Baneful', '', String(h.baneful), 'baneful'),
+        track(c, 'Violations', '', String(c.humanity.violations), 'violations'),
+        impairBox(c, ch),
+      );
+      if (c.editable) full.append(camBox(c), portraitBox(c));
+      table.append(full);
+    }
+  }
+  return table;
+}
+
 function chronicleBlock(ch) {
   const path = `/api/chronicles/${ch.id}`;
   const block = el('div', ch.live ? 'chronicle live' : 'chronicle');
@@ -1135,12 +1243,6 @@ function chronicleBlock(ch) {
   if (ch.live) title.append(el('span', 'badge', tr('live')));
   const tools = el('div', 'actions');
   if (!ch.live) tools.append(button(tr('goLive'), () => change('POST', `${path}/live`), 'primary'));
-  tools.append(
-    button(tr('edit'), () => {
-      const form = chronicleForm(ch, () => form.replaceWith(tools));
-      tools.replaceWith(form);
-    }),
-  );
   if (ch.characters.length) {
     tools.append(
       button(tr('xp.give'), () => {
@@ -1156,12 +1258,19 @@ function chronicleBlock(ch) {
       }),
     );
   }
+  // Settings and the rare, heavy actions go under ⋯.
   tools.append(
-    button(tr('chronicles.transfer'), () => {
-      const form = recipientForm(ch.guild, `${path}/transfer`, () => form.replaceWith(tools));
-      tools.replaceWith(form);
-    }),
-    confirmButton(tr('chronicles.archive'), () => change('POST', `${path}/archive`)),
+    moreMenu(`${ch.name}: ${tr('more')}`, [
+      button(tr('chronicles.settings'), () => {
+        const form = chronicleForm(ch, () => form.replaceWith(tools));
+        tools.replaceWith(form);
+      }),
+      button(tr('chronicles.transfer'), () => {
+        const form = recipientForm(ch.guild, `${path}/transfer`, () => form.replaceWith(tools));
+        tools.replaceWith(form);
+      }),
+      confirmButton(tr('chronicles.archive'), () => change('POST', `${path}/archive`)),
+    ]),
   );
   const masquerade = el('div', 'track masquerade');
   const step = (delta) => () => change('POST', `${path}/masquerade`, { delta });
@@ -1171,21 +1280,67 @@ function chronicleBlock(ch) {
   minus.setAttribute('aria-label', 'Masquerade −1');
   plus.setAttribute('aria-label', 'Masquerade +1');
   value.append(minus, el('strong', '', `${ch.masquerade}/10`), plus);
-  masquerade.append(
-    el('span', 'label', 'Masquerade'),
-    el('span', 'boxes', boxes(ch.masquerade, 10 - ch.masquerade)),
-    value,
-  );
+  masquerade.append(el('span', 'label', 'Masquerade'), value);
   const meta = [
     ch.sect,
     ch.tier ?? tr('chronicles.anyTier'),
-    ch.channelName ?? tr('chronicles.noChannel'),
+    ch.channelName ? `#${ch.channelName}` : tr('chronicles.noChannel'),
   ].join(' · ');
   block.append(title, el('div', 'meta', meta), masquerade, tools);
-  const cards = el('div', 'cards');
-  cards.append(...ch.characters.map((c) => characterCard(c, ch)));
-  block.append(ch.characters.length ? cards : el('p', 'empty', tr('noMembers')));
+  block.append(ch.characters.length ? characterTable(ch) : el('p', 'empty', tr('noMembers')));
   return block;
+}
+
+/** The Chronicle the Storyteller is looking at: the one picked last, else the one on air. */
+function pickedChronicle() {
+  let id;
+  try {
+    id = Number(window.localStorage.getItem('elder.chronicle'));
+  } catch {
+    id = 0;
+  }
+  return (
+    me.chronicles.find((c) => c.id === id) ?? me.chronicles.find((c) => c.live) ?? me.chronicles[0]
+  );
+}
+
+/** One Chronicle at a time, with a row of names to switch between them. */
+function chronicleView() {
+  const picked = pickedChronicle();
+  if (!picked) return [];
+  const nodes = [];
+  if (me.chronicles.length > 1) {
+    const chips = el('div', 'chronicle-picker');
+    chips.setAttribute('role', 'tablist');
+    for (const ch of me.chronicles) {
+      const chip = button(ch.name, () => {
+        try {
+          window.localStorage.setItem('elder.chronicle', String(ch.id));
+        } catch {
+          // No storage: the pick lasts until the next reload.
+        }
+        document.getElementById('chronicles').replaceChildren(...chronicleViewFor(ch));
+      });
+      chip.className = 'chip';
+      chip.setAttribute('role', 'tab');
+      chip.setAttribute('aria-selected', String(ch.id === picked.id));
+      if (ch.live) chip.append(el('span', 'badge', tr('live')));
+      chips.append(chip);
+    }
+    nodes.push(chips);
+  }
+  nodes.push(chronicleBlock(picked));
+  return nodes;
+}
+
+/** The view with another Chronicle picked, without asking the server again. */
+function chronicleViewFor(ch) {
+  try {
+    window.localStorage.setItem('elder.chronicle', String(ch.id));
+  } catch {
+    // Kept in memory only.
+  }
+  return chronicleView();
 }
 
 /** A read-only field with a copy button, for the overlay address and key. */
@@ -1663,16 +1818,17 @@ async function loadPanel() {
     // No storage: the nav just keeps its default.
   }
   window.ELDER_NAV?.refresh();
-  document.getElementById('chronicles').replaceChildren(...me.chronicles.map(chronicleBlock));
+  document.getElementById('chronicles').replaceChildren(...chronicleView());
   // The OBS overlay is for Storytellers; a player only needs their webcam link, on the card.
   const overlay = document.getElementById('overlay');
   if (me.overlay) overlay.replaceChildren(overlayBox());
   else overlay.replaceChildren();
+  document.getElementById('scene-empty').hidden = !!me.overlay;
   await loadDrafts();
 }
 
-/** The home has two views, picked by the address (#personaggi, #narratore) and the nav bar. */
-const VIEWS = ['personaggi', 'narratore'];
+/** The home's views, picked by the address (#personaggi, #narratore, #scena) and the nav bar. */
+const VIEWS = ['personaggi', 'narratore', 'scena'];
 function showView() {
   const wanted = location.hash.slice(1);
   const view = VIEWS.includes(wanted) ? wanted : 'personaggi';
