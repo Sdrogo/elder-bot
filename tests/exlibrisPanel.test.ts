@@ -395,10 +395,12 @@ describe('Ex Libris link on the panel', () => {
         description: 'Testo semplice',
         playedBy: null,
         playedByLabel: 'Played by',
+        visibility: 'master',
+        visibilityLabel: 'Master only',
       });
       expect(view.document?.imageTag).toHaveLength(12);
-      // The scene never learns who may see the Document, or the signed link.
-      expect(JSON.stringify(view)).not.toMatch(/visibility|X-Amz|files\.exlibris/);
+      // The scene never gets the signed link.
+      expect(JSON.stringify(view)).not.toMatch(/X-Amz|files\.exlibris/);
       const list = (await (await send('GET', '/api/exlibris/onair')).json()) as {
         onAir: Record<string, { name: string }>;
       };
@@ -409,7 +411,10 @@ describe('Ex Libris link on the panel', () => {
       const { send, chronicle } = await onAir();
       store['db'].prepare('UPDATE chronicles SET locale = ? WHERE id = ?').run('it', chronicle.id);
       await show(send, chronicle.slug);
-      expect(overlayView(store, '111').document?.playedByLabel).toBe('Giocato da');
+      expect(overlayView(store, '111').document).toMatchObject({
+        playedByLabel: 'Giocato da',
+        visibilityLabel: 'Solo Master',
+      });
     });
 
     it('serves the image only with a view key, and only for the Chronicle on air', async () => {

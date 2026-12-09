@@ -343,7 +343,7 @@ describe('Document on air', () => {
     s.stage.showDocument(c.id, card, { image: PNG, type: 'image/png' });
     const doc = s.stage.document(c.id)!;
     expect(doc).toMatchObject({ name: 'Lucrezia', playedBy: 'Marco' });
-    expect(doc).not.toHaveProperty('visibility');
+    expect(doc.visibility).toBe('master');
     expect(doc.imageTag).toHaveLength(12);
     expect(s.stage.documentImage(c.id)?.image.equals(PNG)).toBe(true);
     s.stage.showDocument(c.id, { ...card, name: 'Altro' });

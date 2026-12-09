@@ -1,4 +1,4 @@
-/* global window, document, EventSource, Image, URL, URLSearchParams, setTimeout */
+/* global window, document, EventSource, Image, URL, URLSearchParams, getComputedStyle, setTimeout */
 // OBS Browser Source. /scena draws every frame on one fixed page (1920×1080 or 2560×1440),
 // with the background, each player's webcam and the last roll; /frame?pg=<id> (or
 // ?pg=storyteller, or ?pg=tiro for the roll box alone) draws one frame that fills the source.
@@ -292,26 +292,52 @@ function renderDocument(doc, before) {
     img.src = documentImageUrl(doc);
     box.append(img);
   }
+  if (doc.visibilityLabel) box.append(el('span', 'doc-badge', doc.visibilityLabel));
   const body = el('div', 'doc-body', el('div', 'doc-name', doc.name));
   if (doc.subtitle) body.append(el('div', 'doc-sub', doc.subtitle));
   if (doc.tags.length) {
     const tags = el('div', 'doc-tags');
-    for (const t of doc.tags) tags.append(el('span', t.main ? 'doc-tag main' : 'doc-tag', t.name));
+    for (const t of doc.tags) tags.append(el('span', '', `#${t.name.replace(/\s+/g, '')}`));
     body.append(tags);
   }
   if (doc.description) body.append(el('div', 'doc-desc', doc.description));
-  if (doc.playedBy) body.append(el('div', 'doc-by', `${doc.playedByLabel} ${doc.playedBy}`));
+  if (doc.playedBy) body.append(el('div', 'doc-by', `${doc.playedByLabel}: ${doc.playedBy}`));
   box.append(body);
   return box;
 }
 
-/** A card in a small box gives up its description, then its Tags, before it overflows. */
+/**
+ * Fits a card to its box: the description takes the room left between the Tags and "Played
+ * by" and ends in "…"; a box too small for that drops the description, the Tags, the subtitle.
+ */
 function fitDocuments() {
   for (const body of root.querySelectorAll('.doc-body')) {
-    body.classList.remove('c3', 'c1', 'no-desc', 'no-tags');
-    for (const step of ['c3', 'c1', 'no-desc', 'no-tags']) {
+    body.classList.remove('no-desc', 'no-tags', 'no-sub');
+    const desc = body.querySelector('.doc-desc');
+    for (const step of ['', 'no-desc', 'no-tags', 'no-sub']) {
+      if (step) body.classList.add(step);
+      if (desc && !step) {
+        // Lines that fit in the space the other parts leave.
+        desc.style.webkitLineClamp = '';
+        desc.style.maxHeight = '';
+        const others = [...body.children].filter((c) => c !== desc && c.offsetParent !== null);
+        const gap = parseFloat(getComputedStyle(body).rowGap) || 0;
+        const used = others.reduce((n, c) => n + c.offsetHeight + gap, 0);
+        const free =
+          body.clientHeight -
+          parseFloat(getComputedStyle(body).paddingTop) -
+          parseFloat(getComputedStyle(body).paddingBottom) -
+          used;
+        const line = parseFloat(getComputedStyle(desc).lineHeight) || 1;
+        const lines = Math.floor(free / line);
+        if (lines >= 2) {
+          desc.style.webkitLineClamp = String(lines);
+          desc.style.maxHeight = `${lines * line}px`;
+          break;
+        }
+        continue;
+      }
       if (body.scrollHeight <= body.clientHeight + 1) break;
-      body.classList.add(step);
     }
   }
 }
@@ -388,6 +414,7 @@ function renderScene(state) {
       // A box taller than a strip shows the last rolls one under the other.
       slot.classList.add('custom');
       if (rollRect.w / k < 620) slot.classList.add('narrow');
+      if (rollRect.w < rollRect.h * 0.9) slot.classList.add('portrait');
       const tall = rollRect.h > rollRect.w * 0.3;
       const rolls = state.rolls || [];
       if (tall && (rolls.length || state.document)) {

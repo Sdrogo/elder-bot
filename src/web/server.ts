@@ -338,7 +338,14 @@ function shownDocument(store: Store, chronicle: Chronicle) {
   const doc = store.stage.document(chronicle.id);
   if (!doc) return undefined;
   const locale = isLocale(chronicle.locale) ? chronicle.locale : 'en';
-  return { ...doc, playedByLabel: t(locale, 'exlibris.playedBy') };
+  const visibility = (
+    ['room', 'master', 'private', 'selective'].includes(doc.visibility) ? doc.visibility : 'room'
+  ) as 'room' | 'master' | 'private' | 'selective';
+  return {
+    ...doc,
+    playedByLabel: t(locale, 'exlibris.playedBy'),
+    visibilityLabel: t(locale, `exlibris.vis.${visibility}`),
+  };
 }
 
 /**

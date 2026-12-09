@@ -128,6 +128,8 @@ export interface ShownDocument {
   at: number;
   name: string;
   subtitle: string | null;
+  /** Who may see the Document in Ex Libris: room, master, private or selective. */
+  visibility: string;
   tags: { name: string; main: boolean }[];
   /** Plain text, at most 1000 characters. */
   description: string;
@@ -137,7 +139,7 @@ export interface ShownDocument {
 }
 
 /** What the panel hands over: the card without the time and the image tag, which the stage adds. */
-export type DocumentCardInput = Omit<ShownDocument, 'at' | 'imageTag'> & { visibility: string };
+export type DocumentCardInput = Omit<ShownDocument, 'at' | 'imageTag'>;
 
 /** VDO.Ninja stream ids: unguessable, letters and digits only (VDO.Ninja changes others). */
 export function newCamId(): string {
@@ -450,7 +452,7 @@ export class Stage {
 
   // The Document from Ex Libris on air, one per Chronicle.
 
-  /** Puts a Document on air, in place of the one before. `visibility` is not kept: the scene never needs it. */
+  /** Puts a Document on air, in place of the one before. */
   showDocument(
     chronicleId: number,
     card: DocumentCardInput,
@@ -459,6 +461,7 @@ export class Stage {
     const shown = {
       name: card.name,
       subtitle: card.subtitle,
+      visibility: card.visibility,
       tags: card.tags,
       description: card.description,
       playedBy: card.playedBy,
