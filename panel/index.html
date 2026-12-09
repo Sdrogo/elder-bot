@@ -5,10 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>ElderBot</title>
-    <link rel="stylesheet" href="/panel.css?v=58" />
+    <link rel="stylesheet" href="/panel.css?v=59" />
     <script src="/overlay/static/common.js?v=43" defer></script>
     <script src="/overlay/static/icons.js?v=40" defer></script>
-    <script src="/app.js?v=55" defer></script>
+    <script src="/nav.js?v=1" defer></script>
+    <script src="/app.js?v=56" defer></script>
   </head>
   <body data-page="panel">
     <header class="top">
@@ -18,7 +19,7 @@
     </header>
     <main>
       <p class="notice" id="notice" role="status" hidden></p>
-      <section>
+      <section data-view="personaggi">
         <div class="section-head">
           <h2 data-t="characters.title">I miei personaggi</h2>
           <div class="head-actions">
@@ -40,7 +41,7 @@
         </p>
         <div class="cards" id="characters"></div>
       </section>
-      <section id="chronicles-section">
+      <section id="chronicles-section" data-view="narratore">
         <div class="section-head">
           <h2 data-t="chronicles.title">Le mie Cronache</h2>
           <div class="head-actions">

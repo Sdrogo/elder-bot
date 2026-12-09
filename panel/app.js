@@ -172,7 +172,15 @@ const TEXT = {
     'chronicles.ended': 'Sessione chiusa: i compiti prolungati in corso sono stati annullati.',
     'chronicles.archive': 'Archivia',
     'chronicles.transfer': 'Cedi la Cronaca',
-    'characters.give': 'Cedi',
+    'characters.give': 'Cedi a un altro giocatore…',
+    'characters.trackers': 'Tracciati',
+    'characters.details': 'Dettagli',
+    'characters.player': 'di',
+    'characters.yours': 'tuo',
+    'give.done': '{name} è passato a {to}: ora è nei suoi personaggi, non più nei tuoi.',
+    more: 'Altre azioni',
+    'nav.characters': 'Personaggi',
+    'nav.storyteller': 'Narratore',
     'give.to': 'A chi',
     'give.other': 'Altro utente (ID Discord)…',
     'give.id': 'ID Discord',
@@ -347,7 +355,15 @@ const TEXT = {
     'chronicles.ended': 'Session ended: prolonged tasks still open were cancelled.',
     'chronicles.archive': 'Archive',
     'chronicles.transfer': 'Hand over the Chronicle',
-    'characters.give': 'Give away',
+    'characters.give': 'Give to another player…',
+    'characters.trackers': 'Trackers',
+    'characters.details': 'Details',
+    'characters.player': 'played by',
+    'characters.yours': 'yours',
+    'give.done': '{name} now belongs to {to}: it is in their characters, no longer in yours.',
+    more: 'More actions',
+    'nav.characters': 'Characters',
+    'nav.storyteller': 'Storyteller',
     'give.to': 'To',
     'give.other': 'Another user (Discord ID)…',
     'give.id': 'Discord ID',
@@ -540,14 +556,61 @@ function characterForm(c, onDone) {
   return form;
 }
 
+/** Cards whose trackers are open: they stay open when the panel draws itself again. */
+const openTrackers = new Set();
+
+/** A "⋯" button that opens a short list of the less common actions. */
+function moreMenu(label, items) {
+  const menu = el('details', 'more');
+  const summary = el('summary', 'button', '⋯');
+  summary.setAttribute('aria-label', label);
+  summary.title = label;
+  const list = el('div', 'more-list');
+  list.append(...items);
+  menu.append(summary, list);
+  return menu;
+}
+
 function characterCard(c, chronicle) {
   const card = el('article', 'card');
   const title = el('h3', '', c.name);
   if (c.pending) title.append(el('span', 'badge', tr('characters.pending')));
   card.append(title);
-  card.append(el('div', 'meta', `${c.clan} · ${c.tier} · ${c.chronicle ?? tr('noChronicle')}`));
+  const meta = [c.clan, c.tier];
+  // On a Chronicle the Storyteller sees whose character it is; in the own list, which Chronicle.
+  if (chronicle)
+    meta.push(c.player ? `${tr('characters.player')} ${c.player}` : tr('characters.yours'));
+  else meta.push(c.chronicle ?? tr('noChronicle'));
+  card.append(el('div', 'meta', meta.join(' · ')));
+
+  // The numbers at a glance; the − and + live under "Trackers".
   const h = c.health;
-  card.append(
+  const summary = el('div', 'summary');
+  const stat = (label, value, className = '') => {
+    const s = el('span', className);
+    s.append(el('span', 'quiet', `${label} `), el('strong', '', value));
+    return s;
+  };
+  summary.append(
+    stat('Health', `${h.current}/${h.max}`),
+    stat('Willpower', `${c.willpower.current}/${c.willpower.max}`),
+    stat('Vitae', `${c.vitae.current}/${c.vitae.max}`),
+    stat('Hunger', c.hunger, 'hunger'),
+    stat('Humanity', c.humanity.rank),
+  );
+  card.append(summary);
+
+  const key = `${chronicle?.id ?? 'mine'}:${c.id}`;
+  const trackers = el('details', 'trackers');
+  trackers.open = openTrackers.has(key);
+  trackers.addEventListener('toggle', () => {
+    if (trackers.open) openTrackers.add(key);
+    else openTrackers.delete(key);
+  });
+  trackers.append(
+    el('summary', '', c.editable ? tr('characters.trackers') : tr('characters.details')),
+  );
+  trackers.append(
     track(
       c,
       'Health',
@@ -566,7 +629,7 @@ function characterCard(c, chronicle) {
   );
   const hunger = track(c, 'Hunger', '', `${c.hunger}/5`);
   hunger.querySelector('strong').className = 'hunger';
-  card.append(
+  trackers.append(
     hunger,
     track(
       c,
@@ -577,7 +640,7 @@ function characterCard(c, chronicle) {
     ),
   );
   const hu = c.humanity;
-  card.append(
+  trackers.append(
     track(
       c,
       'Humanity',
@@ -587,13 +650,26 @@ function characterCard(c, chronicle) {
     ),
     track(c, 'Violations', '', String(hu.violations), 'violations'),
   );
+  trackers.append(impairBox(c, chronicle));
+  if (c.editable) trackers.append(camBox(c), portraitBox(c));
+  card.append(trackers);
 
-  card.append(impairBox(c, chronicle));
-  if (c.editable) card.append(camBox(c), portraitBox(c));
-
+  // One main button (the sheet, or what the character needs next); the rest under ⋯.
   const actions = el('div', 'actions');
+  const more = [];
+  if (c.sheet && c.editable) {
+    const sheet = el('a', 'button primary', tr('characters.sheet'));
+    sheet.href = `/scheda?id=${c.id}`;
+    actions.append(sheet);
+  }
+  if (c.owned && !c.sheet && c.tierId !== 'ghoul') {
+    // Characters made before the wizard have trackers only: the wizard can fill in the rest.
+    const complete = el('a', 'button', tr('characters.complete'));
+    complete.href = `/crea?personaggio=${c.id}`;
+    actions.append(complete);
+  }
   if (c.editable) {
-    actions.append(
+    more.push(
       button(tr('edit'), async () => {
         if (c.sheet) {
           // A full sheet changes in the wizard, where every rule is checked again.
@@ -610,43 +686,26 @@ function characterCard(c, chronicle) {
         actions.replaceWith(form);
       }),
     );
-    if (c.sheet) {
-      const sheet = el('a', 'button', tr('characters.sheet'));
-      sheet.href = `/scheda?id=${c.id}`;
-      actions.append(sheet);
-    }
-    if (c.owned && !c.sheet && c.tierId !== 'ghoul') {
-      // Characters made before the wizard have trackers only: the wizard can fill in the rest.
-      const complete = el('a', 'button', tr('characters.complete'));
-      complete.href = `/crea?personaggio=${c.id}`;
-      actions.append(complete);
-    }
-    if (c.owned) {
-      actions.append(
-        button(tr('characters.give'), () => {
-          const url = `/api/characters/${c.id}/give`;
-          const form = recipientForm(c.guild, url, () => form.replaceWith(actions));
-          actions.replaceWith(form);
-        }),
-        confirmButton(tr('delete'), () => change('DELETE', `/api/characters/${c.id}`)),
-      );
-    }
   }
   if (chronicle) {
     // The Storyteller's view: scene order (also the overlay's) and removal from the Chronicle.
     const path = `/api/chronicles/${chronicle.id}`;
-    const up = button('↑', () => change('POST', `${path}/move`, { character: c.id, delta: -1 }));
-    const down = button('↓', () => change('POST', `${path}/move`, { character: c.id, delta: 1 }));
-    up.title = tr('up');
-    down.title = tr('down');
-    up.setAttribute('aria-label', `${c.name}: ${tr('up')}`);
-    down.setAttribute('aria-label', `${c.name}: ${tr('down')}`);
-    actions.append(
-      up,
-      down,
+    more.push(
+      button(tr('up'), () => change('POST', `${path}/move`, { character: c.id, delta: -1 })),
+      button(tr('down'), () => change('POST', `${path}/move`, { character: c.id, delta: 1 })),
       confirmButton(tr('remove'), () => change('POST', `${path}/remove`, { character: c.id })),
     );
+  } else if (c.owned) {
+    more.push(
+      button(tr('characters.give'), () => {
+        const url = `/api/characters/${c.id}/give`;
+        const form = recipientForm(c.guild, url, () => form.replaceWith(actions), c.name);
+        actions.replaceWith(form);
+      }),
+      confirmButton(tr('delete'), () => change('DELETE', `/api/characters/${c.id}`)),
+    );
   }
+  if (more.length) actions.append(moreMenu(`${c.name}: ${tr('more')}`, more));
   if (actions.childElementCount) card.append(actions);
   return card;
 }
@@ -807,7 +866,7 @@ async function choicesOf(guild, kind) {
 }
 
 /** Picks someone on the server (or types their Discord ID) and hands something over to them. */
-function recipientForm(guild, url, onDone) {
+function recipientForm(guild, url, onDone, given) {
   const form = el('form', 'sheet-form');
   const pick = select('pick', [{ id: '', name: '…' }], '');
   const id = el('input');
@@ -846,7 +905,16 @@ function recipientForm(guild, url, onDone) {
     submit.disabled = true;
     const ok = await change('POST', url, { to });
     submit.disabled = false;
-    if (ok) onDone();
+    if (ok) {
+      onDone();
+      // The panel was drawn again without it: say where it went.
+      if (given)
+        notify(
+          tr('give.done')
+            .replace('{name}', given)
+            .replace('{to}', pick.selectedOptions[0]?.textContent ?? to),
+        );
+    }
   });
   return form;
 }
@@ -1584,10 +1652,17 @@ async function loadPanel() {
   document.getElementById('user').textContent = me.user.name;
 
   const list = document.getElementById('characters');
-  list.replaceChildren(...me.characters.map(characterCard));
+  list.replaceChildren(...me.characters.map((c) => characterCard(c)));
   document.getElementById('characters-empty').hidden = me.characters.length > 0;
 
   document.getElementById('chronicles-empty').hidden = me.chronicles.length > 0;
+  // The nav bar on the other pages shows Ex Libris only to Storytellers.
+  try {
+    window.localStorage.setItem('elder.storyteller', me.chronicles.length ? '1' : '');
+  } catch {
+    // No storage: the nav just keeps its default.
+  }
+  window.ELDER_NAV?.refresh();
   document.getElementById('chronicles').replaceChildren(...me.chronicles.map(chronicleBlock));
   // The OBS overlay is for Storytellers; a player only needs their webcam link, on the card.
   const overlay = document.getElementById('overlay');
@@ -1596,7 +1671,26 @@ async function loadPanel() {
   await loadDrafts();
 }
 
+/** The home has two views, picked by the address (#personaggi, #narratore) and the nav bar. */
+const VIEWS = ['personaggi', 'narratore'];
+function showView() {
+  const wanted = location.hash.slice(1);
+  const view = VIEWS.includes(wanted) ? wanted : 'personaggi';
+  for (const section of document.querySelectorAll('[data-view]')) {
+    section.hidden = section.dataset.view !== view;
+  }
+}
+
 function setUpPanel() {
+  showView();
+  window.addEventListener('hashchange', showView);
+  // A "⋯" menu closes when you tap elsewhere or pick one of its actions.
+  document.addEventListener('click', (event) => {
+    for (const menu of document.querySelectorAll('details.more[open]')) {
+      const inside = menu.contains(event.target);
+      if (!inside || event.target.closest('.more-list button:not(.danger)')) menu.open = false;
+    }
+  });
   document.getElementById('logout').addEventListener('click', async () => {
     await fetch('/logout', { method: 'POST', headers: { 'X-CSRF-Token': me.csrf } });
     location.href = '/';

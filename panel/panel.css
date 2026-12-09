@@ -14,6 +14,11 @@
   box-sizing: border-box;
 }
 
+/* Hidden means hidden, also on elements that set their own display (form fields). */
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   background: var(--bg);
@@ -924,4 +929,161 @@ a.button.primary {
   .ex-side .ex-chip {
     display: none;
   }
+}
+
+/* The navigation (nav.js): links in the top bar, a bar at the bottom on a phone. */
+.main-nav {
+  display: flex;
+  gap: 4px;
+}
+
+.main-nav a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  color: var(--quiet);
+  text-decoration: none;
+}
+
+.main-nav a:hover {
+  color: var(--text);
+}
+
+.main-nav a[aria-current='page'] {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 var(--blood);
+}
+
+.main-nav svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The nav replaces the old "← Panel" buttons. */
+body.with-nav .top #back,
+body.with-nav .top > a.button[href='/'] {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .main-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    justify-content: space-around;
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+  }
+
+  .main-nav a {
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 12px;
+    padding: 6px 4px;
+  }
+
+  .main-nav a[aria-current='page'] {
+    background: none;
+    box-shadow: none;
+  }
+
+  .main-nav a[aria-current='page'] svg {
+    stroke: #ff8a9a;
+  }
+
+  body.with-nav {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+
+  /* The sheet's roll bar sits above the nav bar. */
+  body.with-nav .roll-bar {
+    bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Character cards: the numbers at a glance, trackers and the rest one tap away. */
+.card .summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+
+.card .summary .quiet {
+  color: var(--quiet);
+  font-size: 12px;
+}
+
+.card .summary .hunger strong {
+  color: #ff8a9a;
+}
+
+.card details.trackers > summary {
+  cursor: pointer;
+  color: var(--quiet);
+  font-size: 13px;
+  margin: 4px 0;
+}
+
+.card details.trackers[open] > summary {
+  margin-bottom: 8px;
+}
+
+a.button.primary {
+  background: var(--blood);
+  border-color: var(--blood);
+  font-weight: 600;
+}
+
+details.more {
+  position: relative;
+  display: inline-block;
+}
+
+details.more > summary {
+  list-style: none;
+  min-width: 38px;
+  text-align: center;
+}
+
+details.more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.more-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 20;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px #000a;
+}
+
+.more-list button {
+  text-align: left;
+  border-color: transparent;
+}
+
+.actions details.more {
+  margin-left: auto;
 }
