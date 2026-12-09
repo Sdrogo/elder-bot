@@ -14,6 +14,52 @@ let base: string;
 let exlibrisCalls: { url: string; auth: string | undefined }[];
 let exlibrisStatus: number;
 
+const ROOM = '11111111-1111-4111-8111-111111111111';
+const TAG = '22222222-2222-4222-8222-222222222222';
+const DOC = '33333333-3333-4333-8333-333333333333';
+const ROOMS = [
+  {
+    id: ROOM,
+    name: 'Le notti di Roma',
+    image_url: 'https://files.exlibris.world/r.webp?X-Amz-Signature=s',
+    role: 'master',
+  },
+  { id: 'not-a-uuid', name: 'Rotta', image_url: null, role: 'player' },
+  {
+    id: '44444444-4444-4444-8444-444444444444',
+    name: 'Altra',
+    image_url: 'https://evil.example/x.png',
+    role: 'player',
+  },
+];
+const TAGS = [{ id: TAG, name: 'PNG', category: 'Tipo', main: true }];
+const DOCUMENTS = {
+  total: 2,
+  items: [
+    {
+      id: DOC,
+      room_id: ROOM,
+      name: 'Lucrezia Borgia',
+      subtitle: 'Principe di Roma',
+      visibility: 'master',
+      tags: TAGS,
+      description: 'Testo semplice',
+      description_truncated: false,
+      played_by: null,
+      images: [
+        {
+          id: DOC,
+          url: 'https://files.exlibris.world/a.webp?X-Amz-Signature=s',
+          is_favorite: true,
+        },
+        { id: DOC, url: 'https://evil.example/b.webp', is_favorite: false },
+      ],
+    },
+    { id: 'bad', name: 'Senza uuid', visibility: 'room' },
+    { id: DOC, room_id: ROOM, name: 'Visibilità strana', visibility: 'everyone' },
+  ],
+};
+
 const fakeDiscord: typeof fetch = async (input) => {
   const url = String(input);
   if (url.endsWith('/oauth2/token'))
@@ -28,6 +74,10 @@ const fakeExLibris: typeof fetch = async (input, init) => {
     auth: (init?.headers as Record<string, string>).Authorization,
   });
   if (exlibrisStatus !== 200) return new Response('{}', { status: exlibrisStatus });
+  const path = new URL(String(input)).pathname;
+  if (path === '/bot/v1/rooms') return Response.json(ROOMS);
+  if (path.endsWith('/tags')) return Response.json(TAGS);
+  if (path.endsWith('/documents')) return Response.json(DOCUMENTS);
   return Response.json({ id: 'acc-1', display_name: 'Andrea' });
 };
 
@@ -168,5 +218,132 @@ describe('Ex Libris link on the panel', () => {
     exlibrisStatus = 200;
     await send('PUT', '/api/exlibris/key', { key: KEY });
     for (const spy of spies) expect(JSON.stringify(spy.mock.calls)).not.toContain(KEY);
+  });
+
+  describe('browsing', () => {
+    const linked = async () => {
+      const send = await asUser();
+      await send('PUT', '/api/exlibris/key', { key: KEY });
+      exlibrisCalls.length = 0;
+      return send;
+    };
+
+    it('needs a linked account and a Storyteller', async () => {
+      const player = await asUser(false);
+      expect((await player('GET', '/api/exlibris/rooms')).status).toBe(403);
+      const send = await asUser();
+      expect((await send('GET', '/api/exlibris/rooms')).status).toBe(409);
+    });
+
+    it('lists the Rooms, drops odd ones and file links from other hosts, and caches a minute', async () => {
+      const send = await linked();
+      const body = (await (await send('GET', '/api/exlibris/rooms')).json()) as {
+        rooms: { id: string; imageUrl: string | null }[];
+        last: object;
+      };
+      expect(body.rooms.map((r) => r.id)).toEqual([ROOM, '44444444-4444-4444-8444-444444444444']);
+      expect(body.rooms[0]!.imageUrl).toContain('files.exlibris.world');
+      expect(body.rooms[1]!.imageUrl).toBeNull();
+      await send('GET', '/api/exlibris/rooms');
+      expect(exlibrisCalls).toHaveLength(1);
+    });
+
+    it('passes the search on to Ex Libris and cleans the Documents', async () => {
+      const send = await linked();
+      const res = await send(
+        'GET',
+        `/api/exlibris/rooms/${ROOM}/documents?q=%20luc%20&tag=${TAG}&limit=24&offset=48`,
+      );
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as {
+        total: number;
+        items: { name: string; images: { url: string }[]; visibility: string }[];
+      };
+      expect(exlibrisCalls[0]!.url).toBe(
+        `${API}/bot/v1/rooms/${ROOM}/documents?limit=24&offset=48&q=luc&tag=${TAG}`,
+      );
+      expect(body.items.map((d) => d.name)).toEqual(['Lucrezia Borgia']);
+      expect(body.items[0]!.visibility).toBe('master');
+      expect(body.items[0]!.images.map((i) => i.url)).toEqual([
+        'https://files.exlibris.world/a.webp?X-Amz-Signature=s',
+      ]);
+    });
+
+    it('reads the Tags of a Room', async () => {
+      const send = await linked();
+      const body = (await (await send('GET', `/api/exlibris/rooms/${ROOM}/tags`)).json()) as {
+        tags: { name: string }[];
+      };
+      expect(body.tags).toEqual([{ id: TAG, name: 'PNG', category: 'Tipo', main: true }]);
+    });
+
+    it('refuses bad ids and limits before calling Ex Libris', async () => {
+      const send = await linked();
+      for (const path of [
+        '/api/exlibris/rooms/x/documents',
+        '/api/exlibris/rooms/x/tags',
+        `/api/exlibris/rooms/${ROOM}/documents?tag=x`,
+        `/api/exlibris/rooms/${ROOM}/documents?limit=101`,
+        `/api/exlibris/rooms/${ROOM}/documents?limit=0`,
+        `/api/exlibris/rooms/${ROOM}/documents?offset=-1`,
+        `/api/exlibris/rooms/${ROOM}/documents?q=${'a'.repeat(101)}`,
+      ]) {
+        expect((await send('GET', path)).status, path).toBe(400);
+      }
+      expect(exlibrisCalls).toHaveLength(0);
+    });
+
+    it('turns Ex Libris failures into answers the page understands', async () => {
+      const send = await linked();
+      exlibrisStatus = 404;
+      expect((await send('GET', `/api/exlibris/rooms/${ROOM}/tags`)).status).toBe(404);
+      exlibrisStatus = 429;
+      expect((await send('GET', `/api/exlibris/rooms/${ROOM}/tags`)).status).toBe(429);
+      exlibrisStatus = 500;
+      expect((await send('GET', `/api/exlibris/rooms/${ROOM}/tags`)).status).toBe(502);
+      exlibrisStatus = 401;
+      expect((await send('GET', `/api/exlibris/rooms/${ROOM}/tags`)).status).toBe(409);
+      expect(await (await send('GET', '/api/exlibris')).json()).toMatchObject({ state: 'invalid' });
+      // Once refused, the bot stops sending the key.
+      exlibrisCalls.length = 0;
+      expect((await send('GET', '/api/exlibris/rooms')).status).toBe(409);
+      expect(exlibrisCalls).toHaveLength(0);
+    });
+
+    it('remembers the Room of each Chronicle', async () => {
+      const send = await linked();
+      const slug = store.campaign.chroniclesRunBy('111')[0]!.slug;
+      expect(
+        (await send('POST', '/api/exlibris/room', { chronicle: slug, room_id: ROOM })).status,
+      ).toBe(204);
+      const body = (await (await send('GET', '/api/exlibris/rooms')).json()) as {
+        last: Record<string, string>;
+      };
+      expect(body.last).toEqual({ [slug]: ROOM });
+      expect(
+        (await send('POST', '/api/exlibris/room', { chronicle: 'nope', room_id: ROOM })).status,
+      ).toBe(400);
+      expect(
+        (await send('POST', '/api/exlibris/room', { chronicle: slug, room_id: 'x' })).status,
+      ).toBe(400);
+      expect(
+        (await send('POST', '/api/exlibris/room', { chronicle: slug, room_id: ROOM }, 'wrong'))
+          .status,
+      ).toBe(403);
+      // Unlinking forgets it.
+      await send('DELETE', '/api/exlibris/key');
+      expect(store.exlibris.rooms('111').size).toBe(0);
+    });
+
+    it('lets the Ex Libris page, and only it, load images from the file hosts', async () => {
+      const cookie = await login();
+      const page = await fetch(base + '/exlibris', { headers: { cookie } });
+      const csp = page.headers.get('content-security-policy')!;
+      expect(csp).toContain(
+        "img-src 'self' https://files.exlibris.world https://files-staging.exlibris.world",
+      );
+      const other = await fetch(base + '/', { headers: { cookie } });
+      expect(other.headers.get('content-security-policy')).not.toContain('exlibris');
+    });
   });
 });

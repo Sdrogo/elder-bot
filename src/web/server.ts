@@ -5,6 +5,7 @@ import {
   DEFAULT_API_URL,
   type Fetch as ExLibrisFetch,
 } from '../exlibris/client.js';
+import { FILE_HOSTS, UUID, cleanDocuments, cleanRooms, cleanTags } from '../exlibris/shapes.js';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
@@ -167,6 +168,12 @@ export function versionImports(code: string, version: string): string {
     return `${head}${quote}${spec}?v=${version}${quote}`;
   });
 }
+
+/** The Ex Libris page also shows thumbnails straight from Ex Libris's file hosts (signed links). */
+const EXLIBRIS_CSP =
+  "default-src 'none'; script-src 'self'; style-src 'self'; " +
+  `img-src 'self' ${FILE_HOSTS.map((h) => `https://${h}`).join(' ')}; ` +
+  "connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'";
 
 const SECURITY_HEADERS = {
   'Content-Security-Policy':
@@ -1117,8 +1124,8 @@ export function createPanelHandler(deps: PanelDeps) {
     return json(res, 200, { approvals });
   }
 
-  async function page(res: ServerResponse, file: string) {
-    send(res, 200, await readFile(join(staticDir, file)), 'text/html; charset=utf-8');
+  async function page(res: ServerResponse, file: string, headers: Record<string, string> = {}) {
+    send(res, 200, await readFile(join(staticDir, file)), 'text/html; charset=utf-8', headers);
   }
 
   /** Reads a request body, refusing anything larger than MAX_BODY (undefined). */
@@ -1626,6 +1633,118 @@ export function createPanelHandler(deps: PanelDeps) {
     return json(res, 200, { ok: true, value: updated?.values[track] });
   }
 
+  const roomCache = new Map<string, { at: number; rooms: ReturnType<typeof cleanRooms> }>();
+
+  /** Asks Ex Libris as this Storyteller; answers the panel itself on failure. */
+  async function exlibrisGet(
+    res: ServerResponse,
+    userId: string,
+    path: string,
+  ): Promise<unknown | undefined> {
+    const key = store.exlibris.keyOf(userId, exlibris.apiUrl);
+    if (!key) {
+      json(res, 409, { error: 'not linked' });
+      return undefined;
+    }
+    if (!limiter.allow(`exlibris-api:${userId}`, 100)) {
+      json(res, 429, { error: 'too many requests' });
+      return undefined;
+    }
+    try {
+      return await exlibris.get(path, key);
+    } catch (error) {
+      if (!(error instanceof ExLibrisFailure)) throw error;
+      if (error.kind === 'invalid_key') {
+        store.exlibris.markInvalid(userId);
+        roomCache.delete(userId);
+        json(res, 409, { error: 'invalid key' });
+      } else if (error.kind === 'not_found') json(res, 404, { error: 'not found' });
+      else if (error.kind === 'rate_limited') {
+        json(res, 429, { error: 'rate limited', retryAfter: error.retryAfter });
+      } else json(res, 502, { error: 'unavailable' });
+      return undefined;
+    }
+  }
+
+  async function exlibrisBrowse(
+    req: IncomingMessage,
+    res: ServerResponse,
+    url: URL,
+    me: WebSession,
+  ) {
+    const path = url.pathname;
+    const method = req.method ?? 'GET';
+    const { campaign } = store;
+
+    if (method === 'GET' && path === '/api/exlibris/rooms') {
+      const cached = roomCache.get(me.userId);
+      let rooms = cached && now() - cached.at < 60_000 ? cached.rooms : undefined;
+      if (!rooms) {
+        const body = await exlibrisGet(res, me.userId, '/rooms');
+        if (body === undefined) return;
+        rooms = cleanRooms(body);
+        if (roomCache.size > 1000) roomCache.clear();
+        roomCache.set(me.userId, { at: now(), rooms });
+      }
+      // The last Room of each Chronicle, by its id in the panel.
+      const last: Record<string, string> = {};
+      for (const c of campaign.chroniclesRunBy(me.userId)) {
+        const room = store.exlibris.rooms(me.userId).get(c.id);
+        if (room) last[c.slug] = room;
+      }
+      return json(res, 200, { rooms, last });
+    }
+
+    const room = /^\/api\/exlibris\/rooms\/([^/]+)\/(tags|documents)$/.exec(path);
+    if (method === 'GET' && room) {
+      const roomId = room[1]!;
+      if (!UUID.test(roomId)) return json(res, 400, { error: 'bad room' });
+      if (room[2] === 'tags') {
+        const body = await exlibrisGet(res, me.userId, `/rooms/${roomId}/tags`);
+        if (body === undefined) return;
+        return json(res, 200, { tags: cleanTags(body) });
+      }
+      const q = url.searchParams.get('q') ?? '';
+      const tag = url.searchParams.get('tag');
+      const limit = url.searchParams.has('limit') ? Number(url.searchParams.get('limit')) : 24;
+      const offset = url.searchParams.has('offset') ? Number(url.searchParams.get('offset')) : 0;
+      if (
+        q.length > 100 ||
+        (tag !== null && !UUID.test(tag)) ||
+        !Number.isInteger(limit) ||
+        limit < 1 ||
+        limit > 100 ||
+        !Number.isInteger(offset) ||
+        offset < 0 ||
+        offset > 100_000
+      ) {
+        return json(res, 400, { error: 'bad query' });
+      }
+      const query = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+      if (q.trim()) query.set('q', q.trim());
+      if (tag) query.set('tag', tag);
+      const body = await exlibrisGet(res, me.userId, `/rooms/${roomId}/documents?${query}`);
+      if (body === undefined) return;
+      return json(res, 200, cleanDocuments(body));
+    }
+
+    // The Room to open next time for a Chronicle: {chronicle: slug, room_id}.
+    if (method === 'POST' && path === '/api/exlibris/room') {
+      const text = await readBody(req);
+      if (text === undefined) return json(res, 413, { error: 'body too large' });
+      if (!trustedChange(req, me)) return json(res, 403, { error: 'forbidden' });
+      const body = parseObject(text);
+      const chronicle = campaign.chroniclesRunBy(me.userId).find((c) => c.slug === body?.chronicle);
+      if (!chronicle || typeof body?.room_id !== 'string' || !UUID.test(body.room_id)) {
+        return json(res, 400, { error: 'bad request' });
+      }
+      store.exlibris.setRoom(me.userId, chronicle.id, body.room_id);
+      return send(res, 204, '');
+    }
+
+    return json(res, 404, { error: 'not found' });
+  }
+
   return async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     // Only cloudflared reaches this port, and it passes on the visitor's address.
     const forwarded = req.headers['cf-connecting-ip'];
@@ -1663,7 +1782,9 @@ export function createPanelHandler(deps: PanelDeps) {
     }
 
     if (method === 'GET' && path === '/exlibris') {
-      return session(req) ? page(res, 'exlibris.html') : redirect(res, '/', []);
+      return session(req)
+        ? page(res, 'exlibris.html', { 'Content-Security-Policy': EXLIBRIS_CSP })
+        : redirect(res, '/', []);
     }
 
     if (method === 'GET' && path === '/login') {
@@ -1843,6 +1964,7 @@ export function createPanelHandler(deps: PanelDeps) {
       }
       if (method === 'DELETE') {
         store.exlibris.unlink(me.userId);
+        roomCache.delete(me.userId);
         return send(res, 204, '');
       }
       if (!limiter.allow(`exlibris-link:${me.userId}`, 10)) {
@@ -1854,6 +1976,7 @@ export function createPanelHandler(deps: PanelDeps) {
       try {
         const account = await exlibris.me(key);
         store.exlibris.link(me.userId, exlibris.apiUrl, key, account);
+        roomCache.delete(me.userId);
       } catch (error) {
         if (!(error instanceof ExLibrisFailure)) throw error;
         if (error.kind === 'invalid_key') return json(res, 422, { error: 'invalid key' });
@@ -1863,6 +1986,16 @@ export function createPanelHandler(deps: PanelDeps) {
         return json(res, 502, { error: 'unavailable' });
       }
       return json(res, 200, store.exlibris.state(me.userId, exlibris.apiUrl));
+    }
+
+    // Ex Libris browsing (Storytellers, linked account): the bot asks Ex Libris with the stored
+    // key and passes on only the checked fields. Rooms are kept a minute: the key is limited
+    // to 120 calls a minute, and the Room list rarely changes.
+    if (path.startsWith('/api/exlibris/') && path !== '/api/exlibris/key') {
+      if (!store.campaign.chroniclesRunBy(me.userId).length) {
+        return json(res, 403, { error: 'storytellers only' });
+      }
+      return exlibrisBrowse(req, res, url, me);
     }
 
     // Every change below: a JSON body, the CSRF token and the panel's own origin.
