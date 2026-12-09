@@ -42,6 +42,7 @@ const TEXT = {
     'error.invalid': 'Controlla i campi: qualcosa non va.',
     'error.change': 'Modifica non riuscita. Ricarica la pagina e riprova.',
     'chronicles.new': 'Nuova Cronaca',
+    'exlibris.link': 'Ex Libris',
     'chronicles.tier': 'Livello di gioco',
     'chronicles.anyTier': 'qualsiasi livello',
     'error.tier':
@@ -219,6 +220,7 @@ const TEXT = {
     'error.invalid': 'Check the fields: something is wrong.',
     'error.change': 'The change failed. Reload the page and try again.',
     'chronicles.new': 'New Chronicle',
+    'exlibris.link': 'Ex Libris',
     'chronicles.tier': 'Tier of play',
     'chronicles.anyTier': 'any tier',
     'error.tier': 'The tier does not match: characters in a Chronicle must have its tier of play.',
