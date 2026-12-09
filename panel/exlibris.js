@@ -1,4 +1,4 @@
-/* global document, fetch, location, navigator, Option, URLSearchParams, setTimeout, clearTimeout */
+/* global document, fetch, location, navigator, Option, URLSearchParams, setTimeout, clearTimeout, setInterval, clearInterval */
 // The Storyteller's Ex Libris account: paste the key, link, unlink. The key goes to the bot
 // once and is never shown again. Every text goes in with textContent.
 
@@ -41,6 +41,15 @@ const TEXT = {
     'vis.selective': 'Selettivo',
     reconnect: 'Ex Libris non accetta più la chiave: incollane una nuova qui sotto.',
     notLinked: 'Prima collega il tuo account Ex Libris.',
+    show: 'Mostra in onda',
+    hide: 'Togli',
+    onAir: 'In onda',
+    onAirNone: 'Niente in onda: la scena mostra l’ultimo tiro.',
+    onAirHint: 'Un nuovo tiro toglie la card.',
+    confirmShow: 'Non visibile ai Player: mostrare?',
+    shown: 'In onda.',
+    hidden: 'Tolto dall’onda.',
+    imageFailed: 'In onda, ma senza immagine: Ex Libris non l’ha data in tempo.',
     'error.not found': 'Non trovato: la Room o il Documento non sono più visibili per te.',
   },
   en: {
@@ -80,6 +89,15 @@ const TEXT = {
     'vis.selective': 'Selective',
     reconnect: 'Ex Libris no longer accepts the key: paste a new one below.',
     notLinked: 'Link your Ex Libris account first.',
+    show: 'Show on air',
+    hide: 'Remove',
+    onAir: 'On air',
+    onAirNone: 'Nothing on air: the scene shows the last roll.',
+    onAirHint: 'A new roll takes the card off.',
+    confirmShow: 'Not visible to Players: show it?',
+    shown: 'On air.',
+    hidden: 'Taken off air.',
+    imageFailed: 'On air, but without its image: Ex Libris did not deliver it in time.',
     'error.not found': 'Not found: the Room or Document is no longer visible to you.',
   },
 };
@@ -177,7 +195,7 @@ function chips(tags) {
 }
 
 /** One Document as a card: favourite image, name, subtitle, Tags, a short description. */
-function documentCard(d) {
+function documentCard(d, onShow) {
   const card = el('article', 'card ex-card');
   const favourite = d.images.find((i) => i.favorite) ?? d.images[0];
   if (favourite) {
@@ -198,6 +216,25 @@ function documentCard(d) {
     card.append(el('p', 'ex-description', text));
   }
   if (d.playedBy) card.append(el('p', 'note', `${tr('playedBy')} ${d.playedBy}`));
+  // A Document the Players can't all see needs a second press: the Discord audience would see it.
+  let armed = false;
+  const go = el('button', 'primary', tr('show'));
+  go.type = 'button';
+  go.addEventListener('click', async () => {
+    if (d.visibility !== 'room' && !armed) {
+      armed = true;
+      go.textContent = tr('confirmShow');
+      return;
+    }
+    armed = false;
+    go.textContent = tr('show');
+    go.disabled = true;
+    await onShow(d);
+    go.disabled = false;
+  });
+  const actions = el('div', 'actions');
+  actions.append(go);
+  card.append(actions);
   return card;
 }
 
@@ -236,6 +273,7 @@ async function browse(root) {
       chronicle = chronicleSelect.value;
       pickRoom();
       reloadRoom();
+      refreshOnAir();
     });
     bar.append(field(tr('chronicle'), chronicleSelect));
   }
@@ -244,12 +282,80 @@ async function browse(root) {
     const wanted = data.last[chronicle];
     roomSelect.value = data.rooms.some((r) => r.id === wanted) ? wanted : data.rooms[0].id;
   };
+  const onAirBox = el('div', 'ex-onair');
   const grid = el('div', 'cards ex-grid');
   const status = el('p', 'note');
   const moreButton = el('button', '', tr('more'));
   moreButton.type = 'button';
   bar.append(field(tr('rooms'), roomSelect), field('Tag', tagSelect), search);
+  box.prepend(onAirBox);
   box.append(bar, status, grid, moreButton);
+
+  /** What is on air for the chosen Chronicle, and the button that takes it off. */
+  async function refreshOnAir() {
+    const result = await fetch('/api/exlibris/onair', { credentials: 'same-origin' })
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null);
+    if (!result) return;
+    const current = result.onAir[chronicle];
+    onAirBox.replaceChildren();
+    if (!current) {
+      onAirBox.append(el('p', 'note', tr('onAirNone')));
+      return;
+    }
+    const title = current.subtitle ? `${current.name} · ${current.subtitle}` : current.name;
+    const out = el('button', '', tr('hide'));
+    out.type = 'button';
+    out.addEventListener('click', async () => {
+      const response = await fetch(
+        `/api/exlibris/show?chronicle=${encodeURIComponent(chronicle)}`,
+        {
+          method: 'DELETE',
+          credentials: 'same-origin',
+          headers: { 'X-CSRF-Token': me.csrf },
+        },
+      );
+      if (response.ok) notify(tr('hidden'));
+      refreshOnAir();
+    });
+    onAirBox.append(
+      el('strong', '', `${tr('onAir')}: ${title}`),
+      el('span', 'note', ` ${tr('onAirHint')} `),
+      out,
+    );
+  }
+
+  async function showOnAir(d) {
+    const response = await fetch('/api/exlibris/show', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf },
+      body: JSON.stringify({ chronicle, room_id: roomSelect.value, document_id: d.id }),
+    });
+    if (response.status === 401) {
+      location.href = '/';
+      return;
+    }
+    if (response.status === 409) {
+      await show();
+      return;
+    }
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      const key = `error.${data.error}`;
+      notify(tr(key) === key ? tr('error') : tr(key));
+      return;
+    }
+    const data = await response.json();
+    notify(data.imageFailed ? tr('imageFailed') : tr('shown'));
+    refreshOnAir();
+  }
+
+  // A new roll takes the card off by itself: look again every few seconds while the page is open.
+  const poll = setInterval(() => {
+    if (!document.body.contains(box)) clearInterval(poll);
+    else if (!document.hidden) refreshOnAir();
+  }, 5000);
 
   let shown = 0;
   let round = 0;
@@ -272,7 +378,7 @@ async function browse(root) {
       status.textContent = '';
       return;
     }
-    for (const d of result.items) grid.append(documentCard(d));
+    for (const d of result.items) grid.append(documentCard(d, showOnAir));
     shown += result.items.length;
     status.textContent = shown ? tr('count', shown, result.total) : tr('none');
     moreButton.hidden = shown >= result.total || !result.items.length;
@@ -305,6 +411,7 @@ async function browse(root) {
   moreButton.addEventListener('click', () => fetchPage(true));
   pickRoom();
   reloadRoom();
+  refreshOnAir();
 }
 
 async function show(message) {

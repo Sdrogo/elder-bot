@@ -320,3 +320,40 @@ describe('saved layouts', () => {
     expect(rolls[9]!.label).toBe('Tiro 2');
   });
 });
+
+describe('Document on air', () => {
+  it('is kept per Chronicle with its image, replaced by the next one and cleared by a roll', () => {
+    const s = new Store(':memory:');
+    const made = s.campaign.createChronicle({
+      guildId: 'g',
+      storytellerId: '1',
+      name: 'Roma',
+      sect: 'camarilla',
+    });
+    if (typeof made !== 'object') throw new Error(made);
+    const c = made;
+    const card = {
+      name: 'Lucrezia',
+      subtitle: null,
+      visibility: 'master',
+      tags: [{ name: 'PNG', main: true }],
+      description: 'Testo',
+      playedBy: 'Marco',
+    };
+    s.stage.showDocument(c.id, card, { image: PNG, type: 'image/png' });
+    const doc = s.stage.document(c.id)!;
+    expect(doc).toMatchObject({ name: 'Lucrezia', playedBy: 'Marco' });
+    expect(doc).not.toHaveProperty('visibility');
+    expect(doc.imageTag).toHaveLength(12);
+    expect(s.stage.documentImage(c.id)?.image.equals(PNG)).toBe(true);
+    s.stage.showDocument(c.id, { ...card, name: 'Altro' });
+    expect(s.stage.document(c.id)).toMatchObject({ name: 'Altro', imageTag: null });
+    expect(s.stage.documentImage(c.id)).toBeUndefined();
+    expect(s.stage.hideDocument(c.id)).toBe(true);
+    expect(s.stage.hideDocument(c.id)).toBe(false);
+    s.stage.showDocument(c.id, card);
+    s.stage.recordRoll(c.id, { label: 'x', sides: [], outcome: '', tone: 'neutral' });
+    expect(s.stage.document(c.id)).toBeUndefined();
+    s.close();
+  });
+});

@@ -124,6 +124,7 @@ export const it: Messages = {
   'cmd.masquerade.description':
     'Il Masquerade Tracker di questo tavolo, con i pulsanti per il Narratore',
   'masquerade.title': 'Masquerade Tracker',
+  'exlibris.playedBy': 'Giocato da',
   'masquerade.threat.title': 'Threat test della Masquerade',
   'willpower.pick': 'Scegli fino a {max} dadi da ritirare (−1 Willpower)',
   'willpower.option': 'Dado {n}: {face}',

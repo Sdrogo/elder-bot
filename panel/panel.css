@@ -732,3 +732,19 @@ a.button.primary {
 .ex-grid {
   margin-bottom: 12px;
 }
+
+.ex-onair {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.ex-onair p {
+  margin: 0;
+}

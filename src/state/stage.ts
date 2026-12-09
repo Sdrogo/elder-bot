@@ -120,6 +120,25 @@ export interface ShownRoll {
   tone: 'win' | 'critical' | 'fail' | 'bestial' | 'neutral';
 }
 
+/**
+ * A Document from Ex Libris on air in the roll box: a snapshot taken when the Storyteller
+ * shows it, with its image downloaded once. It leaves when the next roll comes.
+ */
+export interface ShownDocument {
+  at: number;
+  name: string;
+  subtitle: string | null;
+  tags: { name: string; main: boolean }[];
+  /** Plain text, at most 1000 characters. */
+  description: string;
+  playedBy: string | null;
+  /** Changes with the image; none when the Document has no (usable) image. */
+  imageTag: string | null;
+}
+
+/** What the panel hands over: the card without the time and the image tag, which the stage adds. */
+export type DocumentCardInput = Omit<ShownDocument, 'at' | 'imageTag'> & { visibility: string };
+
 /** VDO.Ninja stream ids: unguessable, letters and digits only (VDO.Ninja changes others). */
 export function newCamId(): string {
   return 'elder' + randomBytes(10).toString('hex');
@@ -162,6 +181,10 @@ export class Stage {
         chronicle_id INTEGER NOT NULL REFERENCES chronicles (id) ON DELETE CASCADE,
         roll TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS roll_history_chronicle ON roll_history (chronicle_id, id);
+      CREATE TABLE IF NOT EXISTS stage_document (
+        chronicle_id INTEGER PRIMARY KEY REFERENCES chronicles (id) ON DELETE CASCADE,
+        shown_at INTEGER NOT NULL, card TEXT NOT NULL,
+        image BLOB, image_type TEXT, image_tag TEXT);
       CREATE TABLE IF NOT EXISTS stage_layouts (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         user_id TEXT NOT NULL, name TEXT NOT NULL, items TEXT NOT NULL,
@@ -392,7 +415,13 @@ export class Stage {
   // The last roll of each Chronicle.
 
   recordRoll(chronicleId: number, roll: Omit<ShownRoll, 'at'>): void {
+    this.db.transaction(() => this.recordRollNow(chronicleId, roll))();
+  }
+
+  private recordRollNow(chronicleId: number, roll: Omit<ShownRoll, 'at'>): void {
     const at = this.now();
+    // A new roll takes the roll box back from the Document on air.
+    this.hideDocument(chronicleId);
     this.db
       .prepare(
         `INSERT INTO chronicle_rolls (chronicle_id, roll, at) VALUES (?, ?, ?)
@@ -417,6 +446,62 @@ export class Stage {
       .prepare('SELECT roll FROM roll_history WHERE chronicle_id = ? ORDER BY id DESC LIMIT ?')
       .all(chronicleId, ROLL_HISTORY) as { roll: string }[];
     return rows.map((r) => JSON.parse(r.roll) as ShownRoll);
+  }
+
+  // The Document from Ex Libris on air, one per Chronicle.
+
+  /** Puts a Document on air, in place of the one before. `visibility` is not kept: the scene never needs it. */
+  showDocument(
+    chronicleId: number,
+    card: DocumentCardInput,
+    image?: { image: Buffer; type: BackgroundType },
+  ): void {
+    const shown = {
+      name: card.name,
+      subtitle: card.subtitle,
+      tags: card.tags,
+      description: card.description,
+      playedBy: card.playedBy,
+    };
+    this.db
+      .prepare(
+        `INSERT INTO stage_document (chronicle_id, shown_at, card, image, image_type, image_tag)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT (chronicle_id) DO UPDATE SET shown_at = excluded.shown_at, card = excluded.card,
+           image = excluded.image, image_type = excluded.image_type, image_tag = excluded.image_tag`,
+      )
+      .run(
+        chronicleId,
+        this.now(),
+        JSON.stringify(shown),
+        image?.image ?? null,
+        image?.type ?? null,
+        image ? imageTag(image.image) : null,
+      );
+  }
+
+  /** Takes the Document off air; true if there was one. */
+  hideDocument(chronicleId: number): boolean {
+    return (
+      this.db.prepare('DELETE FROM stage_document WHERE chronicle_id = ?').run(chronicleId)
+        .changes > 0
+    );
+  }
+
+  document(chronicleId: number): ShownDocument | undefined {
+    const row = this.db
+      .prepare('SELECT shown_at, card, image_tag FROM stage_document WHERE chronicle_id = ?')
+      .get(chronicleId) as { shown_at: number; card: string; image_tag: string | null } | undefined;
+    if (!row) return undefined;
+    const card = JSON.parse(row.card) as Omit<ShownDocument, 'at' | 'imageTag'>;
+    return { ...card, at: row.shown_at, imageTag: row.image_tag };
+  }
+
+  documentImage(chronicleId: number): { image: Buffer; type: string } | undefined {
+    const row = this.db
+      .prepare('SELECT image, image_type FROM stage_document WHERE chronicle_id = ?')
+      .get(chronicleId) as { image: Buffer | null; image_type: string | null } | undefined;
+    return row?.image && row.image_type ? { image: row.image, type: row.image_type } : undefined;
   }
 
   lastRoll(chronicleId: number): ShownRoll | undefined {

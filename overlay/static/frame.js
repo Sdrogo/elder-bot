@@ -273,6 +273,49 @@ function renderRoll(roll, before) {
   return box;
 }
 
+/** The address of the Document image on the bot, new whenever the image changes. */
+const documentImageUrl = (d) => {
+  const query = view ? `${view}&t=${d.imageTag}` : `?t=${d.imageTag}`;
+  return new URL(`document-image${query}`, window.location.href).href;
+};
+
+/**
+ * A Document from Ex Libris in the roll box's place: favourite image (whole, not cropped),
+ * name, subtitle, Tags, a short description and "Played by". Everything is text, never HTML.
+ */
+function renderDocument(doc, before) {
+  const box = el('div', 'roll doc');
+  if (!before || before.at !== doc.at) box.classList.add('new');
+  if (doc.imageTag) {
+    const img = el('img', 'doc-img');
+    img.alt = '';
+    img.src = documentImageUrl(doc);
+    box.append(img);
+  }
+  const body = el('div', 'doc-body', el('div', 'doc-name', doc.name));
+  if (doc.subtitle) body.append(el('div', 'doc-sub', doc.subtitle));
+  if (doc.tags.length) {
+    const tags = el('div', 'doc-tags');
+    for (const t of doc.tags) tags.append(el('span', t.main ? 'doc-tag main' : 'doc-tag', t.name));
+    body.append(tags);
+  }
+  if (doc.description) body.append(el('div', 'doc-desc', doc.description));
+  if (doc.playedBy) body.append(el('div', 'doc-by', `${doc.playedByLabel} ${doc.playedBy}`));
+  box.append(body);
+  return box;
+}
+
+/** A card in a small box gives up its description, then its Tags, before it overflows. */
+function fitDocuments() {
+  for (const body of root.querySelectorAll('.doc-body')) {
+    body.classList.remove('c3', 'c1', 'no-desc', 'no-tags');
+    for (const step of ['c3', 'c1', 'no-desc', 'no-tags']) {
+      if (body.scrollHeight <= body.clientHeight + 1) break;
+      body.classList.add(step);
+    }
+  }
+}
+
 function place(node, r) {
   node.style.left = `${r.x}px`;
   node.style.top = `${r.y}px`;
@@ -297,6 +340,13 @@ function renderBackground(stage) {
   const query = view ? `${view}&t=${tag}` : `?t=${tag}`;
   img.src = new URL(`background${query}`, window.location.href).href;
   bg.replaceChildren(img);
+}
+
+/** The roll box's content: the Document on air, or else the last roll. */
+function rollOrDocument(state) {
+  return state.document
+    ? renderDocument(state.document, prev && prev.document)
+    : renderRoll(state.roll, prev && prev.roll);
 }
 
 function renderScene(state) {
@@ -339,12 +389,15 @@ function renderScene(state) {
       slot.classList.add('custom');
       if (rollRect.w / k < 620) slot.classList.add('narrow');
       const tall = rollRect.h > rollRect.w * 0.3;
-      if (tall && state.rolls && state.rolls.length) {
+      const rolls = state.rolls || [];
+      if (tall && (rolls.length || state.document)) {
+        // The Document on top, the last rolls going on below it.
         const list = el('div', 'roll-history');
-        state.rolls.forEach((r, i) => list.append(renderRoll(r, i === 0 ? prev && prev.roll : r)));
+        if (state.document) list.append(renderDocument(state.document, prev && prev.document));
+        rolls.forEach((r, i) => list.append(renderRoll(r, i === 0 ? prev && prev.roll : r)));
         slot.append(list);
-      } else slot.append(renderRoll(state.roll, prev && prev.roll));
-    } else slot.append(renderRoll(state.roll, prev && prev.roll));
+      } else slot.append(rollOrDocument(state));
+    } else slot.append(rollOrDocument(state));
     nodes.push(place(slot, rollRect));
   }
   root.replaceChildren(...nodes);
@@ -420,7 +473,7 @@ function render(state) {
     const cam = state.stage && state.stage.cam;
     root.replaceChildren(renderStoryteller(state.chronicle, prev && prev.chronicle, cam));
   } else if (pg === 'tiro') {
-    root.replaceChildren(el('div', 'roll-alone', renderRoll(state.roll, prev && prev.roll)));
+    root.replaceChildren(el('div', 'roll-alone', rollOrDocument(state)));
   } else {
     const c = state.characters.find((x) => x.id === pg);
     if (!c) {
@@ -436,11 +489,14 @@ function render(state) {
   for (const cl of root.querySelectorAll('.plate .cl')) {
     if (cl.scrollWidth > cl.clientWidth + 1) cl.hidden = true;
   }
+  fitDocuments();
   placeCams();
   prev = state;
 }
 
 window.addEventListener('resize', placeCams);
+// Web fonts change the text's size: look again at what fits once they are in.
+if (document.fonts) document.fonts.ready.then(fitDocuments);
 
 // EventSource reconnects by itself if the overlay program or the bot restarts.
 new EventSource(`events${view}`).onmessage = (e) => render(JSON.parse(e.data));

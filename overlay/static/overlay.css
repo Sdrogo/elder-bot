@@ -765,6 +765,115 @@ body {
 .roll.fail .outcome {
   color: var(--fg);
 }
+/* A Document from Ex Libris in the roll box: image on the left, text on the right. */
+.roll.doc {
+  display: flex;
+  align-items: stretch;
+  gap: 1cqw;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  --tone: var(--gold);
+}
+.roll-slot:not(.custom) > .roll.doc {
+  height: 100%;
+}
+.roll-slot > .roll.doc {
+  flex: 1;
+}
+.doc-img {
+  flex: 0 0 auto;
+  align-self: center;
+  max-width: 34%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 0.3cqw;
+}
+.doc-body {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0.2cqw;
+}
+.doc-body > * {
+  flex: none;
+}
+.doc-name {
+  font-family: var(--display);
+  font-size: 1.5cqw;
+  line-height: 1.1;
+  color: var(--gold);
+}
+.doc-sub {
+  font-size: 1cqw;
+  line-height: 1.1;
+  color: var(--muted);
+}
+.doc-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3cqw;
+  max-height: 1.5cqw;
+  overflow: hidden;
+}
+.doc-tag {
+  border: 0.07cqw solid var(--edge);
+  border-radius: 1cqw;
+  padding: 0 0.6cqw;
+  font-size: 0.8cqw;
+  line-height: 1.3;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.doc-tag.main {
+  border-color: var(--gold);
+  color: var(--fg);
+}
+.doc-desc {
+  font-size: 0.9cqw;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 8;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.doc-body.c3 .doc-desc {
+  -webkit-line-clamp: 3;
+}
+.doc-body.c1 .doc-desc {
+  -webkit-line-clamp: 1;
+}
+.doc-body.no-desc .doc-desc,
+.doc-body.no-tags .doc-tags {
+  display: none;
+}
+.doc-by {
+  font-size: 0.8cqw;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+/* Narrow or tall boxes: the image above, the text under it. */
+.roll-slot.narrow .roll.doc,
+.roll-history > .roll.doc {
+  flex-direction: column;
+}
+.roll-slot.narrow .doc-img,
+.roll-history > .roll.doc .doc-img {
+  max-width: 100%;
+  max-height: 55%;
+  min-height: 0;
+}
+.roll-history > .roll.doc {
+  flex: 0 1 auto;
+  max-height: 75%;
+}
 @keyframes rollin {
   0% {
     opacity: 0;

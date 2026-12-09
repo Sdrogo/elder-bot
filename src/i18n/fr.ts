@@ -126,6 +126,7 @@ export const fr: Messages = {
   'cmd.masquerade.description':
     'Le Masquerade Tracker de cette table, avec des boutons pour le Conteur',
   'masquerade.title': 'Masquerade Tracker',
+  'exlibris.playedBy': 'Joué par',
   'masquerade.threat.title': 'Threat test de la Masquerade',
   'willpower.pick': "Choisis jusqu'à {max} dés à relancer (−1 Willpower)",
   'willpower.option': 'Dé {n} : {face}',

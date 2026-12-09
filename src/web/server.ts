@@ -5,7 +5,15 @@ import {
   DEFAULT_API_URL,
   type Fetch as ExLibrisFetch,
 } from '../exlibris/client.js';
-import { FILE_HOSTS, UUID, cleanDocuments, cleanRooms, cleanTags } from '../exlibris/shapes.js';
+import { downloadImage } from '../exlibris/image.js';
+import {
+  FILE_HOSTS,
+  UUID,
+  cleanCard,
+  cleanDocuments,
+  cleanRooms,
+  cleanTags,
+} from '../exlibris/shapes.js';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
@@ -80,7 +88,7 @@ import {
   isResolution,
 } from '../state/stage.js';
 import { MASQUERADE_BOXES, type Store } from '../state/store.js';
-import { LANGUAGE_NAMES, LOCALES, isLocale } from '../i18n/index.js';
+import { LANGUAGE_NAMES, LOCALES, isLocale, t } from '../i18n/index.js';
 import { authorizeUrl, identify, type Fetch, type OAuthApp } from './discord.js';
 
 // The web panel: "Log in with Discord", then each user sees their own characters and Chronicles.
@@ -325,6 +333,14 @@ export function characterView(
   };
 }
 
+/** The Document on air for a Chronicle, with "Played by" in the Chronicle's language. */
+function shownDocument(store: Store, chronicle: Chronicle) {
+  const doc = store.stage.document(chronicle.id);
+  if (!doc) return undefined;
+  const locale = isLocale(chronicle.locale) ? chronicle.locale : 'en';
+  return { ...doc, playedByLabel: t(locale, 'exlibris.playedBy') };
+}
+
 /**
  * What the OBS overlay gets: the Storyteller's Chronicle on air, with its characters in the
  * overlay's own shape. Character ids are slugs of their names, unique within the Chronicle,
@@ -353,6 +369,8 @@ export function overlayView(store: Store, userId: string) {
       custom: custom ? { name: custom.name, items: custom.items } : null,
     },
     roll: (live && store.stage.lastRoll(live.id)) ?? null,
+    // A Document from Ex Libris in the roll box's place, until the next roll.
+    document: (live && shownDocument(store, live)) ?? null,
     // The last rolls, newest first, for a roll box taller than it is wide.
     rolls: custom && live ? store.stage.recentRolls(live.id) : [],
     chronicle: live
@@ -522,6 +540,16 @@ export function createPanelHandler(deps: PanelDeps) {
         : undefined;
       const image = member && store.stage.portrait(member.c.id);
       if (!image) return json(res, 404, { error: 'no portrait' });
+      return sendFile(req, res, image.image, image.type, headers);
+    }
+    if (name === 'document-image') {
+      // The image of the Document on air in the Chronicle on air, nothing else.
+      const { campaign } = store;
+      const live = campaign
+        .chroniclesRunBy(userId)
+        .find((c) => campaign.liveChronicle(c.guildId, c.storytellerId)?.id === c.id);
+      const image = live && store.stage.documentImage(live.id);
+      if (!image) return json(res, 404, { error: 'no image' });
       return sendFile(req, res, image.image, image.type, headers);
     }
     if (name === 'background') {
@@ -1555,7 +1583,12 @@ export function createPanelHandler(deps: PanelDeps) {
 
     if (
       method !== 'POST' ||
-      !['/api/overlay/adjust', '/api/overlay/live', '/api/overlay/layout'].includes(path)
+      ![
+        '/api/overlay/adjust',
+        '/api/overlay/live',
+        '/api/overlay/layout',
+        '/api/overlay/document/hide',
+      ].includes(path)
     ) {
       return json(res, 404, { error: 'not found' });
     }
@@ -1578,6 +1611,13 @@ export function createPanelHandler(deps: PanelDeps) {
       if (!target) return json(res, 404, { error: 'no Chronicle with that id' });
       campaign.setLive(target.id);
       return json(res, 200, { ok: true });
+    }
+
+    if (path === '/api/overlay/document/hide') {
+      // Stream Deck: takes the Ex Libris Document off the roll box of the Chronicle on air.
+      const onAir = runs.find((c) => campaign.liveChronicle(c.guildId, userId)?.id === c.id);
+      if (!onAir) return json(res, 409, { error: 'no Chronicle on air' });
+      return json(res, 200, { ok: true, hidden: store.stage.hideDocument(onAir.id) });
     }
 
     if (path === '/api/overlay/layout') {
@@ -1726,6 +1766,71 @@ export function createPanelHandler(deps: PanelDeps) {
       const body = await exlibrisGet(res, me.userId, `/rooms/${roomId}/documents?${query}`);
       if (body === undefined) return;
       return json(res, 200, cleanDocuments(body));
+    }
+
+    // What is on air now, per Chronicle: the panel asks again every few seconds, because a new
+    // roll takes the Document off.
+    if (method === 'GET' && path === '/api/exlibris/onair') {
+      const onAir: Record<string, { name: string; subtitle: string | null; at: number }> = {};
+      for (const c of campaign.chroniclesRunBy(me.userId)) {
+        const doc = store.stage.document(c.id);
+        if (doc) onAir[c.slug] = { name: doc.name, subtitle: doc.subtitle, at: doc.at };
+      }
+      return json(res, 200, { onAir });
+    }
+
+    // Puts a Document on air. The bot reads it again from Ex Libris with the Storyteller's key,
+    // so Ex Libris decides what they may show and the browser can't send made-up cards.
+    if (method === 'POST' && path === '/api/exlibris/show') {
+      const text = await readBody(req);
+      if (text === undefined) return json(res, 413, { error: 'body too large' });
+      if (!trustedChange(req, me)) return json(res, 403, { error: 'forbidden' });
+      const body = parseObject(text);
+      const chronicle = campaign.chroniclesRunBy(me.userId).find((c) => c.slug === body?.chronicle);
+      const roomId = body?.room_id;
+      const documentId = body?.document_id;
+      if (
+        !chronicle ||
+        typeof roomId !== 'string' ||
+        !UUID.test(roomId) ||
+        typeof documentId !== 'string' ||
+        !UUID.test(documentId)
+      ) {
+        return json(res, 400, { error: 'bad request' });
+      }
+      const found = await exlibrisGet(res, me.userId, `/rooms/${roomId}/documents/${documentId}`);
+      if (found === undefined) return;
+      const card = cleanCard(found);
+      if (!card || card.id.toLowerCase() !== documentId.toLowerCase()) {
+        return json(res, 502, { error: 'unavailable' });
+      }
+      const favourite = card.images.find((i) => i.favorite) ?? card.images[0];
+      const image = favourite ? await downloadImage(favourite.url, deps.exlibrisFetch) : undefined;
+      store.stage.showDocument(
+        chronicle.id,
+        {
+          name: card.name,
+          subtitle: card.subtitle,
+          visibility: card.visibility,
+          tags: card.tags.map((t) => ({ name: t.name, main: t.main })),
+          description: card.description,
+          playedBy: card.playedBy,
+        },
+        image,
+      );
+      // imageFailed: the Document has an image that could not be fetched; it goes on air without.
+      return json(res, 200, { ok: true, imageFailed: Boolean(favourite) && !image });
+    }
+
+    if (method === 'DELETE' && path === '/api/exlibris/show') {
+      if ((await readBody(req)) === undefined) return json(res, 413, { error: 'body too large' });
+      if (!trustedChange(req, me)) return json(res, 403, { error: 'forbidden' });
+      const chronicle = campaign
+        .chroniclesRunBy(me.userId)
+        .find((c) => c.slug === url.searchParams.get('chronicle'));
+      if (!chronicle) return json(res, 400, { error: 'bad request' });
+      store.stage.hideDocument(chronicle.id);
+      return send(res, 204, '');
     }
 
     // The Room to open next time for a Chronicle: {chronicle: slug, room_id}.

@@ -6,6 +6,8 @@ export type Fetch = typeof fetch;
 
 export const DEFAULT_API_URL = 'https://api.exlibris.world';
 const TIMEOUT_MS = 10_000;
+/** Shown when the account has no display name. */
+export const FALLBACK_NAME = 'Account Ex Libris';
 const MAX_RESPONSE = 2 * 1024 * 1024;
 
 /** Keys are `exl_` + 43 base64url characters; the API accepts up to 64 in all. */
@@ -87,9 +89,14 @@ export class ExLibrisClient {
   async me(key: string): Promise<Account> {
     const body = await this.get('/me', key);
     const o = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
-    if (typeof o.id !== 'string' || typeof o.display_name !== 'string') {
+    // display_name is null when the user never set a name in Ex Libris.
+    if (
+      typeof o.id !== 'string' ||
+      (o.display_name !== null && typeof o.display_name !== 'string')
+    ) {
       throw new ExLibrisFailure('unavailable');
     }
-    return { id: o.id, name: o.display_name.slice(0, 80) };
+    const name = o.display_name?.trim().slice(0, 80);
+    return { id: o.id, name: name || FALLBACK_NAME };
   }
 }

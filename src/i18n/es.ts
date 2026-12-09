@@ -125,6 +125,7 @@ export const es: Messages = {
     'La Dificultad del frenesí de hambre son tus dados de Hunger: indica `hunger` (al menos 1) o una `difficulty`.',
   'cmd.masquerade.description': 'El Masquerade Tracker de esta mesa, con botones para el Narrador',
   'masquerade.title': 'Masquerade Tracker',
+  'exlibris.playedBy': 'Interpretado por',
   'masquerade.threat.title': 'Threat test de la Masquerade',
   'willpower.pick': 'Elige hasta {max} dados para repetir (−1 Willpower)',
   'willpower.option': 'Dado {n}: {face}',

@@ -190,6 +190,10 @@ See [Characters and Chronicles](#characters-and-chronicles).
 
 The link to the web panel, only for you.
 
+#### Ex Libris cards on air
+
+A Storyteller who uses [Ex Libris](https://exlibris.world) can link their account on the panel's Ex Libris page (the key is made on Ex Libris's Account page; the bot keeps it encrypted and never shows it again). From there you pick a Room, search or filter by Tag, and press **Show on air** on a Document: its card (favourite image, name, subtitle, Tags, a short description, "Played by") takes the place of the last roll in the OBS roll box. It leaves when the next roll comes, or when you press **Remove** (or a Stream Deck key calls `/api/overlay/document/hide`). A Document that Players can't all see is marked _Master only_, _Private_ or _Selective_, and asks for a second press before it goes on air.
+
 ## Languages
 
 The bot speaks English, Italian, Spanish, French and German. By default it answers each player in their own Discord language, and English for any other language. Command descriptions in the Discord menu follow your Discord language too; command and option names stay in English.

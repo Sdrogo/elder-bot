@@ -88,6 +88,17 @@ describe('Ex Libris client', () => {
     expect(init!.method).toBe('GET');
   });
 
+  it('accepts an account with no display name', async () => {
+    for (const display_name of [null, '', '   ']) {
+      const account = await new ExLibrisClient(API, reply(200, { id: 'a1', display_name })).me(KEY);
+      expect(account).toEqual({ id: 'a1', name: 'Account Ex Libris' });
+    }
+    const error = await new ExLibrisClient(API, reply(200, { id: 'a1', display_name: 5 }))
+      .me(KEY)
+      .catch((e) => e);
+    expect((error as ExLibrisFailure).kind).toBe('unavailable');
+  });
+
   it.each([
     [401, 'invalid_key'],
     [404, 'not_found'],
