@@ -28,6 +28,9 @@ export class ExLibrisLinks {
         display_name TEXT NOT NULL,
         status TEXT NOT NULL DEFAULT 'ok',
         linked_at INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS exlibris_rooms (
+        user_id TEXT NOT NULL, chronicle_id INTEGER NOT NULL, room_id TEXT NOT NULL,
+        PRIMARY KEY (user_id, chronicle_id));
     `);
   }
 
@@ -82,5 +85,23 @@ export class ExLibrisLinks {
 
   unlink(userId: string): void {
     this.db.prepare('DELETE FROM exlibris_links WHERE user_id = ?').run(userId);
+    this.db.prepare('DELETE FROM exlibris_rooms WHERE user_id = ?').run(userId);
+  }
+
+  /** The last Room chosen for each of the user's Chronicles: chronicle id to Room id. */
+  rooms(userId: string): Map<number, string> {
+    const rows = this.db
+      .prepare('SELECT chronicle_id, room_id FROM exlibris_rooms WHERE user_id = ?')
+      .all(userId) as { chronicle_id: number; room_id: string }[];
+    return new Map(rows.map((r) => [r.chronicle_id, r.room_id]));
+  }
+
+  setRoom(userId: string, chronicleId: number, roomId: string): void {
+    this.db
+      .prepare(
+        `INSERT INTO exlibris_rooms (user_id, chronicle_id, room_id) VALUES (?, ?, ?)
+         ON CONFLICT (user_id, chronicle_id) DO UPDATE SET room_id = excluded.room_id`,
+      )
+      .run(userId, chronicleId, roomId);
   }
 }
