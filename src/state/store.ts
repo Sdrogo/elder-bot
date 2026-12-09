@@ -7,6 +7,8 @@ import { Drafts } from './drafts.js';
 import { OverlayKeys, ViewKeys } from './overlayKeys.js';
 import { WebSessions } from './sessions.js';
 import { Stage } from './stage.js';
+import { ExLibrisLinks } from './exlibris.js';
+import { SecretBox, loadSecretKey } from './secretBox.js';
 
 /** The Masquerade Tracker has 10 boxes. */
 export const MASQUERADE_BOXES = 10;
@@ -27,10 +29,13 @@ export class Store {
   readonly viewKeys: ViewKeys;
   /** Webcams, scene settings and last rolls for the OBS scene. */
   readonly stage: Stage;
+  /** Storytellers' Ex Libris keys, encrypted. */
+  readonly exlibris: ExLibrisLinks;
   /** Character sheets in progress from the panel's creation wizard. */
   readonly drafts: Drafts;
 
-  constructor(path: string) {
+  /** `secret`: EXLIBRIS_SECRET, if the encryption key should come from the environment. */
+  constructor(path: string, options: { secret?: string } = {}) {
     if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
     this.db = new Database(path);
     this.db.pragma('journal_mode = WAL');
@@ -51,6 +56,7 @@ export class Store {
     this.overlayKeys = new OverlayKeys(this.db);
     this.viewKeys = new ViewKeys(this.db);
     this.stage = new Stage(this.db);
+    this.exlibris = new ExLibrisLinks(this.db, new SecretBox(loadSecretKey(path, options.secret)));
     this.drafts = new Drafts(this.db);
   }
 

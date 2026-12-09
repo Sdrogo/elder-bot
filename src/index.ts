@@ -27,7 +27,7 @@ import { startPanel } from './web/server.js';
 
 const config = loadConfig();
 const ctx: Context = {
-  store: new Store(config.databasePath),
+  store: new Store(config.databasePath, config.secret ? { secret: config.secret } : {}),
   ...(config.panel ? { panelUrl: config.panel.url } : {}),
 };
 const byName = new Map(commands.map((c) => [c.data.name, c]));
@@ -88,6 +88,7 @@ const panel = config.panel
         publicUrl: config.panel.url,
         clientId: config.clientId,
         clientSecret: config.panel.clientSecret,
+        exlibrisApiUrl: config.exlibrisApiUrl,
         // One REST call per server the bot is on; no privileged intent needed.
         guildsOf: async (userId) => {
           const guilds = [];

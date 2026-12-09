@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { parseApiUrl } from './exlibris/client.js';
 
 export interface Config {
   token: string;
@@ -7,6 +8,10 @@ export interface Config {
   databasePath: string;
   /** The web panel, when PANEL_URL and DISCORD_CLIENT_SECRET are both set. */
   panel?: PanelConfig;
+  /** The Ex Libris API the panel links Storytellers' accounts to. */
+  exlibrisApiUrl: string;
+  /** Encryption key for stored Ex Libris keys; by default one is generated beside the database. */
+  secret?: string;
 }
 
 export interface PanelConfig {
@@ -43,5 +48,7 @@ export function loadConfig(): Config {
     guildId: process.env.DISCORD_GUILD_ID?.trim() || undefined,
     databasePath: process.env.DATABASE_PATH?.trim() || './data/elder-bot.db',
     panel: panelConfig(clientId),
+    exlibrisApiUrl: parseApiUrl(process.env.EXLIBRIS_API_URL),
+    secret: process.env.EXLIBRIS_SECRET?.trim() || undefined,
   };
 }

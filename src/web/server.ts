@@ -1,3 +1,10 @@
+import {
+  ExLibrisClient,
+  ExLibrisFailure,
+  looksLikeKey,
+  DEFAULT_API_URL,
+  type Fetch as ExLibrisFetch,
+} from '../exlibris/client.js';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
@@ -141,6 +148,7 @@ const STATIC_FILES: Record<string, string> = {
   '/wizard.js': 'text/javascript; charset=utf-8',
   '/wizard.css': 'text/css; charset=utf-8',
   '/scheda.js': 'text/javascript; charset=utf-8',
+  '/exlibris.js': 'text/javascript; charset=utf-8',
 };
 
 /**
@@ -177,6 +185,9 @@ export interface PanelDeps {
   clientId: string;
   clientSecret: string;
   fetchFn?: Fetch;
+  /** The Ex Libris API (EXLIBRIS_API_URL) and its fetch, replaceable in tests. */
+  exlibrisApiUrl?: string;
+  exlibrisFetch?: ExLibrisFetch;
   staticDir?: string;
   overlayDir?: string;
   symbolsDir?: string;
@@ -431,6 +442,7 @@ export function createPanelHandler(deps: PanelDeps) {
   };
   const limiter = new RateLimiter(now);
   const { store } = deps;
+  const exlibris = new ExLibrisClient(deps.exlibrisApiUrl ?? DEFAULT_API_URL, deps.exlibrisFetch);
   const overlayDir = deps.overlayDir ?? OVERLAY_DIR;
   const symbolsDir = deps.symbolsDir ?? SYMBOLS_DIR;
   const gameDir = deps.gameDir ?? GAME_DIR;
@@ -1650,6 +1662,10 @@ export function createPanelHandler(deps: PanelDeps) {
       return session(req) ? page(res, 'scheda.html') : redirect(res, '/', []);
     }
 
+    if (method === 'GET' && path === '/exlibris') {
+      return session(req) ? page(res, 'exlibris.html') : redirect(res, '/', []);
+    }
+
     if (method === 'GET' && path === '/login') {
       if (!limiter.allow(`login:${ip}`, LOGIN_LIMIT)) return send(res, 429, 'Too many requests');
       const state = randomBytes(24).toString('base64url');
@@ -1807,6 +1823,46 @@ export function createPanelHandler(deps: PanelDeps) {
           ? await channelsFor(guildId, me.userId)
           : await peopleFor(guildId, me.userId);
       return json(res, 200, { [guildPath[2]!]: list });
+    }
+
+    // Ex Libris account (Storytellers only): GET the state, PUT the key, DELETE it. The key is
+    // checked against Ex Libris before it is kept, and no answer ever contains it.
+    if (path === '/api/exlibris' && method === 'GET') {
+      if (!store.campaign.chroniclesRunBy(me.userId).length) {
+        return json(res, 403, { error: 'storytellers only' });
+      }
+      return json(res, 200, store.exlibris.state(me.userId, exlibris.apiUrl));
+    }
+
+    if (path === '/api/exlibris/key' && (method === 'PUT' || method === 'DELETE')) {
+      const text = await readBody(req);
+      if (text === undefined) return json(res, 413, { error: 'body too large' });
+      if (!trustedChange(req, me)) return json(res, 403, { error: 'forbidden' });
+      if (!store.campaign.chroniclesRunBy(me.userId).length) {
+        return json(res, 403, { error: 'storytellers only' });
+      }
+      if (method === 'DELETE') {
+        store.exlibris.unlink(me.userId);
+        return send(res, 204, '');
+      }
+      if (!limiter.allow(`exlibris-link:${me.userId}`, 10)) {
+        return json(res, 429, { error: 'too many requests' });
+      }
+      const body = parseObject(text);
+      const key = typeof body?.key === 'string' ? body.key.trim() : undefined;
+      if (!looksLikeKey(key)) return json(res, 400, { error: 'bad key' });
+      try {
+        const account = await exlibris.me(key);
+        store.exlibris.link(me.userId, exlibris.apiUrl, key, account);
+      } catch (error) {
+        if (!(error instanceof ExLibrisFailure)) throw error;
+        if (error.kind === 'invalid_key') return json(res, 422, { error: 'invalid key' });
+        if (error.kind === 'rate_limited') {
+          return json(res, 429, { error: 'rate limited', retryAfter: error.retryAfter });
+        }
+        return json(res, 502, { error: 'unavailable' });
+      }
+      return json(res, 200, store.exlibris.state(me.userId, exlibris.apiUrl));
     }
 
     // Every change below: a JSON body, the CSRF token and the panel's own origin.

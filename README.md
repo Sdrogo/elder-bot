@@ -171,6 +171,10 @@ Se il VPS non risponde le cornici si fermano sugli ultimi valori e si riprendono
 
 Il login chiede a Discord solo il permesso `identify` (ID e nome). La sessione è un cookie `HttpOnly` e `Secure` che dura 30 giorni; nel database c'è solo la sua impronta. Ogni modifica richiede un token anti-CSRF, e i tentativi di login sono limitati a 10 al minuto per indirizzo. Per togliere il pannello basta svuotare `PANEL_URL` e `COMPOSE_PROFILES` e rifare `docker compose up -d`.
 
+### Ex Libris
+
+Il Narratore può collegare il suo account [Ex Libris](https://exlibris.world) dalla pagina **Ex Libris** del pannello (link nella sezione Cronache): crea la chiave nella pagina Account di Ex Libris, incollala e premi _Collega_. Il bot la controlla con `GET /bot/v1/me`, mostra il tuo nome e la tiene **cifrata** (AES-256-GCM); non viene mai mostrata di nuovo, scritta nei log o passata da Discord, e _Scollega_ la dimentica. La chiave di cifratura è generata al primo avvio in `secret.key`, accanto al database nel volume dei dati (permessi 0600): il backup del solo database non contiene chiavi leggibili, ma **copia anche `secret.key` se vuoi poter ripristinare i collegamenti** (altrimenti basta incollare di nuovo le chiavi). In alternativa imposta `EXLIBRIS_SECRET` nel `.env` (almeno 16 caratteri). `EXLIBRIS_API_URL` sceglie l'API: di base `https://api.exlibris.world`, per provare `https://api-staging.exlibris.world` (le chiavi di staging non valgono in produzione; cambiando indirizzo i collegamenti vecchi risultano scollegati).
+
 ## Termini e privacy
 
 [Termini di servizio](TERMS.md) · [Informativa sulla privacy](PRIVACY.md)

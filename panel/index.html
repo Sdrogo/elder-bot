@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>ElderBot</title>
-    <link rel="stylesheet" href="/panel.css?v=47" />
+    <link rel="stylesheet" href="/panel.css?v=55" />
     <script src="/overlay/static/common.js?v=43" defer></script>
     <script src="/overlay/static/icons.js?v=40" defer></script>
-    <script src="/app.js?v=47" defer></script>
+    <script src="/app.js?v=55" defer></script>
   </head>
   <body data-page="panel">
     <header class="top">
@@ -43,7 +43,10 @@
       <section id="chronicles-section">
         <div class="section-head">
           <h2 data-t="chronicles.title">Le mie Cronache</h2>
-          <button id="new-chronicle" type="button" data-t="chronicles.new">Nuova Cronaca</button>
+          <div class="head-actions">
+            <a class="button" href="/exlibris" data-t="exlibris.link">Ex Libris</a>
+            <button id="new-chronicle" type="button" data-t="chronicles.new">Nuova Cronaca</button>
+          </div>
         </div>
         <div id="new-chronicle-slot"></div>
         <p class="empty" id="chronicles-empty" data-t="chronicles.empty" hidden>
