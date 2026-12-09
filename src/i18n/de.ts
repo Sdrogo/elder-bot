@@ -129,6 +129,11 @@ export const de: Messages = {
   'cmd.masquerade.description':
     'Der Masquerade Tracker dieses Tisches, mit Knöpfen für den Spielleiter',
   'masquerade.title': 'Masquerade Tracker',
+  'exlibris.playedBy': 'Gespielt von',
+  'exlibris.vis.room': 'Raum',
+  'exlibris.vis.master': 'Nur Master',
+  'exlibris.vis.private': 'Privat',
+  'exlibris.vis.selective': 'Selektiv',
   'masquerade.threat.title': 'Threat test der Maskerade',
   'willpower.pick': 'Wähle bis zu {max} Würfel zum Neuwurf (−1 Willpower)',
   'willpower.option': 'Würfel {n}: {face}',

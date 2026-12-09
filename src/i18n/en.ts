@@ -122,6 +122,11 @@ export const en = {
   'cmd.masquerade.description':
     'The Masquerade Tracker of this table, with buttons for the Storyteller',
   'masquerade.title': 'Masquerade Tracker',
+  'exlibris.playedBy': 'Played by',
+  'exlibris.vis.room': 'Room',
+  'exlibris.vis.master': 'Master only',
+  'exlibris.vis.private': 'Private',
+  'exlibris.vis.selective': 'Selective',
   'masquerade.threat.title': 'Masquerade threat test',
   'willpower.pick': 'Pick up to {max} dice to reroll (−1 Willpower)',
   'willpower.option': 'Die {n}: {face}',

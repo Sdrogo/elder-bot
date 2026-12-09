@@ -2,7 +2,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Store } from '../src/state/store.js';
-import { createPanelHandler } from '../src/web/server.js';
+import { createPanelHandler, overlayView } from '../src/web/server.js';
 
 const PUBLIC = 'https://elder.example.com';
 const API = 'https://api.exlibris.world';
@@ -68,7 +68,22 @@ const fakeDiscord: typeof fetch = async (input) => {
   return new Response('', { status: 404 });
 };
 
+const WEBP = Buffer.concat([
+  Buffer.from('RIFF'),
+  Buffer.alloc(4),
+  Buffer.from('WEBPVP8 '),
+  Buffer.alloc(20),
+]);
+let fileResponse: () => Response = () => new Response(WEBP, { status: 200 });
+
 const fakeExLibris: typeof fetch = async (input, init) => {
+  if (new URL(String(input)).hostname.startsWith('files')) {
+    exlibrisCalls.push({
+      url: String(input),
+      auth: (init?.headers as Record<string, string>).Authorization,
+    });
+    return fileResponse();
+  }
   exlibrisCalls.push({
     url: String(input),
     auth: (init?.headers as Record<string, string>).Authorization,
@@ -78,12 +93,14 @@ const fakeExLibris: typeof fetch = async (input, init) => {
   if (path === '/bot/v1/rooms') return Response.json(ROOMS);
   if (path.endsWith('/tags')) return Response.json(TAGS);
   if (path.endsWith('/documents')) return Response.json(DOCUMENTS);
+  if (path.includes('/documents/')) return Response.json(DOCUMENTS.items[0]);
   return Response.json({ id: 'acc-1', display_name: 'Andrea' });
 };
 
 beforeEach(async () => {
   exlibrisCalls = [];
   exlibrisStatus = 200;
+  fileResponse = () => new Response(WEBP, { status: 200 });
   store = new Store(':memory:');
   const handle = createPanelHandler({
     store,
@@ -344,6 +361,144 @@ describe('Ex Libris link on the panel', () => {
       );
       const other = await fetch(base + '/', { headers: { cookie } });
       expect(other.headers.get('content-security-policy')).not.toContain('exlibris');
+    });
+  });
+
+  describe('on air', () => {
+    const onAir = async () => {
+      const send = await asUser();
+      await send('PUT', '/api/exlibris/key', { key: KEY });
+      const chronicle = store.campaign.chroniclesRunBy('111')[0]!;
+      store.campaign.setLive(chronicle.id);
+      exlibrisCalls.length = 0;
+      return { send, chronicle };
+    };
+    const show = (send: Awaited<ReturnType<typeof asUser>>, chronicle: string, extra = {}) =>
+      send('POST', '/api/exlibris/show', { chronicle, room_id: ROOM, document_id: DOC, ...extra });
+
+    it('reads the Document again from Ex Libris, downloads the image once and puts it on air', async () => {
+      const { send, chronicle } = await onAir();
+      const res = await show(send, chronicle.slug);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ ok: true, imageFailed: false });
+      // One call with the key for the Document, one signed download with no key at all.
+      expect(exlibrisCalls.map((c) => c.url)).toEqual([
+        `${API}/bot/v1/rooms/${ROOM}/documents/${DOC}`,
+        'https://files.exlibris.world/a.webp?X-Amz-Signature=s',
+      ]);
+      expect(exlibrisCalls[0]!.auth).toBe(`Bearer ${KEY}`);
+      expect(exlibrisCalls[1]!.auth).toBeUndefined();
+      const view = overlayView(store, '111');
+      expect(view.document).toMatchObject({
+        name: 'Lucrezia Borgia',
+        subtitle: 'Principe di Roma',
+        description: 'Testo semplice',
+        playedBy: null,
+        playedByLabel: 'Played by',
+        visibility: 'master',
+        visibilityLabel: 'Master only',
+      });
+      expect(view.document?.imageTag).toHaveLength(12);
+      // The scene never gets the signed link.
+      expect(JSON.stringify(view)).not.toMatch(/X-Amz|files\.exlibris/);
+      const list = (await (await send('GET', '/api/exlibris/onair')).json()) as {
+        onAir: Record<string, { name: string }>;
+      };
+      expect(list.onAir[chronicle.slug]!.name).toBe('Lucrezia Borgia');
+    });
+
+    it('says "Played by" in the language of the Chronicle', async () => {
+      const { send, chronicle } = await onAir();
+      store['db'].prepare('UPDATE chronicles SET locale = ? WHERE id = ?').run('it', chronicle.id);
+      await show(send, chronicle.slug);
+      expect(overlayView(store, '111').document).toMatchObject({
+        playedByLabel: 'Giocato da',
+        visibilityLabel: 'Solo Master',
+      });
+    });
+
+    it('serves the image only with a view key, and only for the Chronicle on air', async () => {
+      const { send, chronicle } = await onAir();
+      await show(send, chronicle.slug);
+      const v = store.viewKeys.get('111');
+      const ok = await fetch(`${base}/overlay/document-image?v=${v}`);
+      expect(ok.status).toBe(200);
+      expect(ok.headers.get('content-type')).toBe('image/webp');
+      expect(ok.headers.get('x-content-type-options')).toBe('nosniff');
+      expect(Buffer.from(await ok.arrayBuffer()).equals(WEBP)).toBe(true);
+      expect((await fetch(`${base}/overlay/document-image`)).status).toBe(401);
+      expect((await fetch(`${base}/overlay/document-image?v=elv_nope`)).status).toBe(401);
+      await send('DELETE', `/api/exlibris/show?chronicle=${chronicle.slug}`);
+      expect((await fetch(`${base}/overlay/document-image?v=${v}`)).status).toBe(404);
+    });
+
+    it('goes on air without the image when it can not be downloaded', async () => {
+      const { send, chronicle } = await onAir();
+      fileResponse = () =>
+        new Response('<html>', { status: 200, headers: { 'content-type': 'image/png' } });
+      const res = await show(send, chronicle.slug);
+      expect(await res.json()).toEqual({ ok: true, imageFailed: true });
+      expect(overlayView(store, '111').document).toMatchObject({
+        name: 'Lucrezia Borgia',
+        imageTag: null,
+      });
+    });
+
+    it('is taken off by a new roll, by the panel and by the Stream Deck', async () => {
+      const { send, chronicle } = await onAir();
+      const roll = { label: 'Test', sides: [], outcome: '', tone: 'neutral' as const };
+      await show(send, chronicle.slug);
+      store.stage.recordRoll(chronicle.id, roll);
+      expect(overlayView(store, '111').document).toBeNull();
+      expect(overlayView(store, '111').roll).toMatchObject({ label: 'Test' });
+
+      await show(send, chronicle.slug);
+      expect((await send('DELETE', `/api/exlibris/show?chronicle=${chronicle.slug}`)).status).toBe(
+        204,
+      );
+      expect(overlayView(store, '111').document).toBeNull();
+
+      await show(send, chronicle.slug);
+      const key = store.overlayKeys.create('111');
+      const hide = (headers: Record<string, string>) =>
+        fetch(`${base}/api/overlay/document/hide`, { method: 'POST', headers });
+      expect((await hide({})).status).toBe(401);
+      expect((await hide({ 'x-elder-token': key, origin: PUBLIC })).status).toBe(403);
+      const done = await hide({ 'x-elder-token': key });
+      expect(await done.json()).toEqual({ ok: true, hidden: true });
+      expect(overlayView(store, '111').document).toBeNull();
+      expect(await (await hide({ 'x-elder-token': key })).json()).toEqual({
+        ok: true,
+        hidden: false,
+      });
+    });
+
+    it('refuses what Ex Libris refuses, and made-up requests', async () => {
+      const { send, chronicle } = await onAir();
+      exlibrisStatus = 404;
+      expect((await show(send, chronicle.slug)).status).toBe(404);
+      exlibrisStatus = 200;
+      expect((await show(send, 'nope')).status).toBe(400);
+      expect((await show(send, chronicle.slug, { room_id: 'x' })).status).toBe(400);
+      expect(
+        (await show(send, chronicle.slug, { document_id: '55555555-5555-4555-8555-555555555555' }))
+          .status,
+      ).toBe(502);
+      expect(
+        (
+          await send(
+            'POST',
+            '/api/exlibris/show',
+            { chronicle: chronicle.slug, room_id: ROOM, document_id: DOC },
+            'wrong',
+          )
+        ).status,
+      ).toBe(403);
+      expect(
+        (await send('DELETE', `/api/exlibris/show?chronicle=${chronicle.slug}`, undefined, 'wrong'))
+          .status,
+      ).toBe(403);
+      expect(overlayView(store, '111').document).toBeNull();
     });
   });
 });
