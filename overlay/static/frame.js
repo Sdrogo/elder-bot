@@ -1,4 +1,4 @@
-/* global window, document, EventSource, Image, URL, URLSearchParams, getComputedStyle, setTimeout,
+/* global window, document, EventSource, Image, URL, URLSearchParams, getComputedStyle, setTimeout, ResizeObserver,
    clearTimeout, setInterval, clearInterval */
 // OBS Browser Source. /scena draws every frame on one fixed page (1920×1080 or 2560×1440),
 // with the background, each player's webcam and the last roll; /frame?pg=<id> (or
@@ -62,7 +62,7 @@ function symbol(key, frame) {
     const img = new Image();
     img.onload = () => {
       symbolOk.set(key, true);
-      frame.querySelectorAll('.sym').forEach((s) => (s.hidden = false));
+      frame.querySelectorAll('.sym, .medal').forEach((s) => (s.hidden = false));
     };
     img.onerror = () => symbolOk.set(key, false);
     img.src = symbolUrl(key);
@@ -225,6 +225,14 @@ function renderCharacter(c, before) {
     frame.append(face);
   }
   toast(frame, changes(before, c)[0]);
+  frame.frameOf = (state) => ({
+    look: (c.frame && c.frame.look) || tableLook(state),
+    who: {
+      clanHue: (CLANS[c.clan] || CLANS.caitiff).hue,
+      sect: state.chronicle && state.chronicle.sect,
+      own: c.frame && c.frame.color,
+    },
+  });
   return frame;
 }
 
@@ -246,6 +254,10 @@ function renderStoryteller(chronicle, before, cam) {
   const masqTrack = el('div', 'trk', el('span', '', 'Masquerade'), bar);
   masqTrack.append(el('span', 'mv', `${chronicle.masquerade}/10`));
   frame.append(el('i', 'pp'), plate, el('div', 'rail', masqTrack));
+  frame.frameOf = (state) => ({
+    look: tableLook(state),
+    who: { clanHue: '#c9a45c', sect: chronicle.sect, own: null },
+  });
   if (before && before.masquerade !== chronicle.masquerade) {
     const d = chronicle.masquerade - before.masquerade;
     toast(frame, `Masquerade ${d > 0 ? '+' : '−'}${Math.abs(d)} · ${chronicle.masquerade}/10`);
@@ -651,6 +663,10 @@ function finish() {
   }
 }
 
+/** The frame's shape for its webcam and portrait (corners of the theme); none without one. */
+const camClip = (frame, r) =>
+  frame.camPath && r.w > 0 && r.h > 0 ? `path('${frame.camPath(r.w, r.h)}')` : '';
+
 const frameRect = (frame) => {
   const r = frame.getBoundingClientRect();
   return { x: r.left + window.scrollX, y: r.top + window.scrollY, w: r.width, h: r.height };
@@ -699,6 +715,7 @@ function placeCams() {
       crop = null;
     }
     portraitBackground(img, src, crop, 'cam', r.h > 0 ? r.w / r.h : 16 / 9);
+    img.style.clipPath = camClip(frame, r);
   }
   if (showCams) {
     for (const frame of root.querySelectorAll('.frame[data-cam]')) {
@@ -713,7 +730,9 @@ function placeCams() {
         camFrames.set(id, iframe);
         cams.append(iframe);
       }
-      place(iframe, frameRect(frame));
+      const r = frameRect(frame);
+      place(iframe, r);
+      iframe.style.clipPath = camClip(frame, r);
       iframe.style.opacity = alphaOf(frame);
     }
   }
@@ -816,9 +835,46 @@ function draw(state) {
   for (const cl of root.querySelectorAll('.plate .cl')) {
     if (cl.scrollWidth > cl.clientWidth + 1) cl.hidden = true;
   }
+  dressFrames(state);
   fitDocuments();
   placeCams();
   prev = state;
+}
+
+// Themes of the frames (frames.js), from the panel. The panel's preview sends a look being
+// changed, shown here in place of the one on the table until the preview closes.
+let previewLook = null;
+const tableLook = (state) => previewLook || (state.stage && state.stage.frame) || null;
+let lastState = null;
+const frameSizes = new ResizeObserver((entries) => {
+  // A frame changed size (a layout sliding, the Browser Source resized): draw it again.
+  for (const entry of entries) dressOne(entry.target);
+  placeCams();
+});
+function dressOne(frame) {
+  if (!lastState || !frame.frameOf || !frame.isConnected) return;
+  const { look, who } = frame.frameOf(lastState);
+  if (look && window.ELDER.frames) window.ELDER.frames.dressFrame(frame, look, who);
+}
+function dressFrames(state) {
+  lastState = state;
+  frameSizes.disconnect();
+  for (const frame of root.querySelectorAll('.frame')) {
+    dressOne(frame);
+    frameSizes.observe(frame);
+  }
+}
+if (params.get('anteprima') === '1') {
+  window.addEventListener('message', (event) => {
+    if (event.origin !== window.location.origin) return;
+    const data = event.data;
+    if (!data || data.type !== 'elder-frame-look') return;
+    previewLook = data.look || null;
+    if (lastState) {
+      dressFrames(lastState);
+      placeCams();
+    }
+  });
 }
 
 // The Starting and Pause screens: they cover the whole scene, background aside, with a

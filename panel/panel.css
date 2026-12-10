@@ -2336,3 +2336,161 @@ button.small {
 .look-end[hidden] {
   display: none;
 }
+
+/* Cornici: the frame themes, with the live scene as preview. */
+.frames-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.frames-preview {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #000;
+}
+
+.frames-preview iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 0;
+  /* The same scheme as the scene's page, so the iframe stays see-through over the black. */
+  color-scheme: light;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.frames-title {
+  margin: 8px 0 0;
+}
+
+.frames-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.frames-card {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  text-align: left;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--text);
+}
+
+.frames-card[aria-pressed='true'] {
+  border-color: var(--blood);
+  box-shadow: 0 0 0 1px var(--blood);
+}
+
+.frames-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.frames-card-head .badge {
+  margin-left: 0;
+  white-space: nowrap;
+}
+
+.frames-card .note {
+  margin: 0;
+  font-size: 12px;
+}
+
+.frame-sketch {
+  width: 100%;
+  aspect-ratio: 160 / 112;
+  border-radius: 6px;
+  background: #0b0a0c;
+}
+
+.frames-editor details.slots {
+  display: grid;
+  gap: 8px;
+}
+
+.frames-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: end;
+}
+
+.frames-row .field input[type='number'] {
+  width: 5em;
+}
+
+.frames-editor .seg {
+  flex-wrap: wrap;
+}
+
+.frames-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.frames-colors input[type='color'],
+.frames-person input[type='color'] {
+  width: 44px;
+  height: 36px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.frames-actions {
+  flex-wrap: wrap;
+}
+
+.frames-save {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.frames-save input {
+  min-width: 12em;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+
+.frames-people {
+  display: grid;
+  gap: 6px;
+}
+
+.frames-person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+
+.frames-who {
+  flex: 1 1 10em;
+  display: grid;
+}
+
+.frames-who .note {
+  margin: 0;
+}

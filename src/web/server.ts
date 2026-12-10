@@ -53,6 +53,15 @@ import {
   type CharacterValues,
   type Clan,
 } from '../game/character.js';
+import {
+  FRAME_PRESETS,
+  FRAME_THEMES,
+  cleanFrameName,
+  isFrameColor,
+  parseFrameLook,
+  parseFrameRef,
+  type FrameRef,
+} from '../state/frames.js';
 import { decodeImpairKey, impairedCategories, type ImpairKey } from '../game/sheetPool.js';
 import {
   CHRONICLE_TIERS,
@@ -177,6 +186,7 @@ const OVERLAY_FILES: Record<string, string> = {
   'common.js': 'text/javascript; charset=utf-8',
   'icons.js': 'text/javascript; charset=utf-8',
   'frame.js': 'text/javascript; charset=utf-8',
+  'frames.js': 'text/javascript; charset=utf-8',
   'overlay.css': 'text/css; charset=utf-8',
 };
 const SYMBOLS = new Set<string>([...CLANS, ...SECTS.filter((s) => s !== 'none')]);
@@ -187,7 +197,8 @@ const OVERLAY_CSP =
   "font-src https://fonts.gstatic.com; img-src 'self' https://i.scdn.co; connect-src 'self'; base-uri 'none'; " +
   // Each player's webcam comes from VDO.Ninja in a frame of its own.
   'frame-src https://vdo.ninja; ' +
-  "form-action 'none'; frame-ancestors 'none'";
+  // The panel shows the scene as a live preview while the Storyteller changes the frames.
+  "form-action 'none'; frame-ancestors 'self'";
 
 /** Open live streams to OBS: in all, and for one view key. */
 const MAX_STREAMS = 64;
@@ -234,6 +245,8 @@ const SECURITY_HEADERS = {
     // Google Fonts only for the preview of the OBS screens, which use the same fonts.
     "default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; " +
     "font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self'; " +
+    // The OBS scene's own page, as a live preview of the frames.
+    "frame-src 'self'; " +
     "form-action 'self' https://discord.com; frame-ancestors 'none'; base-uri 'none'",
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
@@ -417,6 +430,16 @@ function shownDocument(store: Store, chronicle: Chronicle) {
  * overlay's own shape. Character ids are slugs of their names, unique within the Chronicle,
  * because OBS Browser Sources and Stream Deck keys use them (`?pg=lucrezia`).
  */
+/** The ready frame themes by the names the panel shows, for the Stream Deck's ?tema=. */
+const FRAME_THEME_NAMES: Record<(typeof FRAME_THEMES)[number], string> = {
+  passe: 'Passe-partout',
+  elysium: 'Elysium',
+  reliq: 'Reliquiario',
+  filo: 'Filo',
+  neon: 'Neon',
+  vitae: 'Vitae',
+};
+
 /** The automatic layouts by the names the panel shows, in Italian and English. */
 const PRESET_NAMES: Record<string, Layout> = {
   griglia: 'grid',
@@ -452,6 +475,8 @@ export function overlayView(store: Store, userId: string) {
       // A saved layout from the editor, in cells of the grid; null for the automatic one.
       grid: GRID,
       custom: custom ? { name: custom.name, items: custom.items } : null,
+      // How the frames look: the theme on the table (characters may have their own below).
+      frame: store.frames.lookOf(userId, store.frames.onAir(userId)) ?? FRAME_PRESETS.passe,
     },
     // The Starting or Pause screen over the whole scene, with its countdown; null for none.
     screen: screenView(store, userId),
@@ -480,8 +505,18 @@ export function overlayView(store: Store, userId: string) {
         cam: store.stage.camOf(c.id) ?? null,
         portrait: store.stage.portraitTag(c.id) ?? null,
         portraitCrop: store.stage.portraitInfo(c.id)?.crop ?? null,
+        frame: characterFrameView(store, userId, c.id),
       };
     }),
+  };
+}
+
+/** A character's own frame on the scene: a theme in place of the table's, and their colour. */
+function characterFrameView(store: Store, storytellerId: string, characterId: number) {
+  const own = store.frames.character(characterId);
+  return {
+    look: own.theme ? (store.frames.lookOf(storytellerId, own.theme) ?? null) : null,
+    color: own.color,
   };
 }
 
@@ -1432,6 +1467,34 @@ export function createPanelHandler(deps: PanelDeps) {
     return json(res, 200, { ok: true, crop });
   }
 
+  /** What the panel's Frames tab needs. */
+  function framesPanel(userId: string) {
+    const { campaign } = store;
+    const runs = campaign.chroniclesRunBy(userId);
+    const live = runs.find((c) => campaign.liveChronicle(c.guildId, c.storytellerId)?.id === c.id);
+    return {
+      themes: FRAME_THEMES,
+      presets: FRAME_PRESETS,
+      saved: store.frames.saved(userId),
+      onAir: store.frames.onAir(userId),
+      characters: live
+        ? campaign.members(live.id).map((c) => ({
+            id: c.id,
+            name: c.name,
+            clan: c.clan,
+            ...store.frames.character(c.id),
+          }))
+        : [],
+    };
+  }
+
+  /** The characters whose frame this Storyteller may change: those in their Chronicles. */
+  function storytellerOf(userId: string, characterId: number): boolean {
+    const c = store.campaign.getCharacter(characterId);
+    if (!c || c.chronicleId === undefined) return false;
+    return store.campaign.getChronicle(c.chronicleId)?.storytellerId === userId;
+  }
+
   /** The Storyteller's scene: size, layout, roll box, their webcam and the background. */
   async function stageChange(
     req: IncomingMessage,
@@ -1456,7 +1519,7 @@ export function createPanelHandler(deps: PanelDeps) {
         screen: store.stage.screen(me.userId)?.kind ?? null,
       });
     }
-    if (idText !== undefined && action !== 'layouts') {
+    if (idText !== undefined && action !== 'layouts' && action !== 'frame-themes') {
       return json(res, 404, { error: 'not found' });
     }
     const data = await readBytes(req, isBackground ? MAX_BACKGROUND : MAX_BODY);
@@ -1507,6 +1570,11 @@ export function createPanelHandler(deps: PanelDeps) {
         ? ok()
         : json(res, 404, { error: 'not found' });
     }
+    if (action === 'frame-themes' && method === 'DELETE' && idText !== undefined) {
+      return store.frames.remove(me.userId, Number(idText))
+        ? ok()
+        : json(res, 404, { error: 'not found' });
+    }
     if (method !== 'POST' || idText !== undefined) return json(res, 404, { error: 'not found' });
     const body = parseObject(data.toString('utf8'));
     if (!body) return json(res, 400, { error: 'invalid body' });
@@ -1527,6 +1595,55 @@ export function createPanelHandler(deps: PanelDeps) {
       if (saved === 'missing') return json(res, 404, { error: 'not found' });
       if (typeof saved === 'string') return json(res, 409, { error: saved });
       return json(res, 200, { layout: saved });
+    }
+    if (action === 'frame-themes') {
+      // POST /api/stage/frame-themes {id?, name, look, use?}: a new own theme, or changes to
+      // one; with use: true it also goes on the table.
+      const name = cleanFrameName(body.name);
+      const look = parseFrameLook(body.look);
+      if (!name) return json(res, 400, { error: 'invalid', field: 'name' });
+      if (!look) return json(res, 400, { error: 'invalid', field: 'look' });
+      if (body.id !== undefined && !isInt(body.id, 1, Number.MAX_SAFE_INTEGER)) {
+        return json(res, 400, { error: 'invalid', field: 'id' });
+      }
+      const saved = store.frames.save(me.userId, {
+        ...(body.id !== undefined ? { id: body.id } : {}),
+        name,
+        look,
+      });
+      if (saved === 'missing') return json(res, 404, { error: 'not found' });
+      if (typeof saved === 'string') return json(res, 409, { error: saved });
+      if (body.use === true) store.frames.use(me.userId, `saved:${saved.id}`);
+      return json(res, 200, { theme: saved });
+    }
+    if (action === 'frame') {
+      // POST /api/stage/frame {theme}: a ready theme ('neon') or an own one ('saved:3') on the
+      // table.
+      const ref = parseFrameRef(body.theme);
+      if (!ref) return json(res, 400, { error: 'invalid', field: 'theme' });
+      return store.frames.use(me.userId, ref) ? ok() : json(res, 404, { error: 'not found' });
+    }
+    if (action === 'frame-character') {
+      // POST /api/stage/frame-character {id, theme?, color?}: a character's own theme and
+      // colour; null for the table's theme and the clan's colour.
+      if (!isInt(body.id, 1, Number.MAX_SAFE_INTEGER) || !storytellerOf(me.userId, body.id)) {
+        return json(res, 404, { error: 'not found' });
+      }
+      const patch: { theme?: FrameRef | null; color?: string | null } = {};
+      if (body.theme !== undefined) {
+        const ref = body.theme === null ? null : parseFrameRef(body.theme);
+        if (ref === undefined || (ref !== null && !store.frames.lookOf(me.userId, ref))) {
+          return json(res, 400, { error: 'invalid', field: 'theme' });
+        }
+        patch.theme = ref;
+      }
+      if (body.color !== undefined) {
+        if (body.color !== null && !isFrameColor(body.color)) {
+          return json(res, 400, { error: 'invalid', field: 'color' });
+        }
+        patch.color = body.color === null ? null : (body.color as string).toLowerCase();
+      }
+      return json(res, 200, { ok: true, frame: store.frames.setCharacter(body.id, patch) });
     }
     if (action === 'screen-style') {
       // POST /api/stage/screen-style {font?, text?, accent?, place?, size?, dim?, chronicle?}
@@ -1932,6 +2049,7 @@ export function createPanelHandler(deps: PanelDeps) {
         '/api/overlay/layout',
         '/api/overlay/document/hide',
         '/api/overlay/screen',
+        '/api/overlay/frames',
       ].includes(path)
     ) {
       return json(res, 404, { error: 'not found' });
@@ -1974,6 +2092,38 @@ export function createPanelHandler(deps: PanelDeps) {
         ...(body.title !== undefined ? { title: body.title } : {}),
       });
       return json(res, answer.status, answer.body);
+    }
+
+    if (path === '/api/overlay/frames') {
+      // Stream Deck: ?tema=Neon (a ready theme's or an own theme's name, or its id) puts that
+      // theme on the table; ?step=1 (or -1) goes to the next (or previous) one.
+      const order: FrameRef[] = [
+        ...FRAME_THEMES,
+        ...store.frames.saved(userId).map((t) => `saved:${t.id}` as const),
+      ];
+      const wanted = body.tema ?? body.theme ?? body.name;
+      let ref: FrameRef | undefined;
+      if (typeof wanted === 'string') {
+        const key = wanted.trim().toLowerCase();
+        const own = store.frames.saved(userId).find((t) => t.name.toLowerCase() === key);
+        ref =
+          (own ? (`saved:${own.id}` as const) : undefined) ??
+          parseFrameRef(key) ??
+          FRAME_THEMES.find((t) => FRAME_THEME_NAMES[t].toLowerCase() === key);
+        if (!ref || !store.frames.lookOf(userId, ref)) {
+          return json(res, 404, { error: 'no frame theme with that name' });
+        }
+      } else if (body.step !== undefined) {
+        const step = Number(body.step);
+        if (!Number.isInteger(step)) return json(res, 400, { error: 'bad step' });
+        const from = order.indexOf(store.frames.onAir(userId));
+        const n = order.length;
+        ref = order[(((Math.max(0, from) + step) % n) + n) % n];
+      } else {
+        return json(res, 400, { error: 'tema or step needed' });
+      }
+      store.frames.use(userId, ref!);
+      return json(res, 200, { ok: true, theme: ref });
     }
 
     if (path === '/api/overlay/layout') {
@@ -3132,6 +3282,9 @@ export function createPanelHandler(deps: PanelDeps) {
               screenStyle: store.stage.screenStyle(me.userId),
               screenImages: store.stage.screenImageTags(me.userId),
               grid: GRID,
+              // The frames around the webcams: ready themes, own ones, the one on the table and
+              // each character's own, for the characters of the Chronicle on air.
+              frames: framesPanel(me.userId),
               resolutions: Object.keys(RESOLUTIONS),
               backgroundTypes: BACKGROUND_TYPES,
             }
@@ -3340,7 +3493,7 @@ export function createPanelHandler(deps: PanelDeps) {
     if (draftPath) return draftsApi(req, res, me, method, draftPath[1], draftPath[2]);
 
     const stagePath =
-      /^\/api\/stage(?:\/(cam|background|layouts|layout|order|onair|screen|screen-style|screen-image-starting|screen-image-pause))?(?:\/(\d{1,12}))?$/.exec(
+      /^\/api\/stage(?:\/(cam|background|layouts|layout|order|onair|screen|screen-style|screen-image-starting|screen-image-pause|frame|frame-themes|frame-character))?(?:\/(\d{1,12}))?$/.exec(
         path,
       );
     if (stagePath) return stageChange(req, res, me, stagePath[1], stagePath[2]);

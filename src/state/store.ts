@@ -7,6 +7,7 @@ import { Drafts } from './drafts.js';
 import { OverlayKeys, ViewKeys } from './overlayKeys.js';
 import { WebSessions } from './sessions.js';
 import { Stage } from './stage.js';
+import { FrameLooks } from './frames.js';
 import { ExLibrisLinks } from './exlibris.js';
 import { SpotifyLinks } from './spotify.js';
 import { SecretBox, loadSecretKey } from './secretBox.js';
@@ -30,6 +31,8 @@ export class Store {
   readonly viewKeys: ViewKeys;
   /** Webcams, scene settings and last rolls for the OBS scene. */
   readonly stage: Stage;
+  /** How the frames around the webcams look: themes, the one on air, each character's own. */
+  readonly frames: FrameLooks;
   /** Storytellers' Ex Libris keys, encrypted. */
   readonly exlibris: ExLibrisLinks;
   /** Storytellers' Spotify connections (refresh token encrypted) and the track on air. */
@@ -59,6 +62,7 @@ export class Store {
     this.overlayKeys = new OverlayKeys(this.db);
     this.viewKeys = new ViewKeys(this.db);
     this.stage = new Stage(this.db);
+    this.frames = new FrameLooks(this.db);
     const box = new SecretBox(loadSecretKey(path, options.secret));
     this.exlibris = new ExLibrisLinks(this.db, box);
     this.spotify = new SpotifyLinks(this.db, box);
