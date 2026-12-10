@@ -39,6 +39,14 @@ const cams = document.getElementById('cams');
 const bg = document.getElementById('bg');
 /** One iframe per webcam, never moved in the page: moving an iframe reloads the video. */
 const camFrames = new Map();
+/**
+ * Where each webcam ends up while a slide runs (by stream id). The iframe is laid out once at
+ * that size and moved and scaled with a transform: resizing an iframe every frame makes
+ * VDO.Ninja re-layout and re-scale its video, the jumpy "scale down/up" look. ?camscale=0
+ * goes back to resizing the iframe itself.
+ */
+const camTargets = new Map();
+const smoothCams = params.get('camscale') !== '0';
 /** The portraits behind the webcams, by address: they show when a webcam is off or missing. */
 const portraitImgs = new Map();
 
@@ -534,6 +542,17 @@ function slide(nodes, ms) {
     else node.style.opacity = '0';
   });
   root.replaceChildren(...ghosts, ...nodes);
+  // The webcams' final sizes: the frames measured once at their new places.
+  camTargets.clear();
+  const starts = nodes.map(rectOf);
+  nodes.forEach((node, i) => place(node, targets[i]));
+  for (const cam of root.querySelectorAll('.frame[data-cam]')) {
+    const r = frameRect(cam);
+    camTargets.set(cam.dataset.cam, { x: 0, y: 0, w: r.w, h: r.h });
+  }
+  nodes.forEach((node, i) => {
+    if (before.get(node.dataset.key)) place(node, starts[i]);
+  });
   void root.offsetWidth; // the start positions take effect before the transition is set
   const props = ['left', 'top', 'width', 'height', 'opacity'];
   const transition = props.map((p) => `${p} ${ms}ms ${EASE}`).join(', ');
@@ -554,6 +573,7 @@ function slide(nodes, ms) {
       node.style.transition = '';
       node.style.opacity = '';
     }
+    camTargets.clear();
     fitDocuments();
     placeCams();
     finish();
@@ -709,11 +729,34 @@ const frameRect = (frame) => {
  * transparent while a webcam is off, so the portrait shows through. Webcams and portraits
  * no longer on air are closed.
  */
+function setAlpha(node, a) {
+  (node.classList.contains('camwrap') ? node.firstChild : node).style.opacity = a;
+}
+
+/**
+ * The webcam's iframe sits in a wrapper that has the frame's rectangle and shape. The iframe
+ * keeps the size `base` and is scaled (a transform, done by the compositor) to cover it.
+ */
+function placeCam(wrap, r, base, clip) {
+  const iframe = wrap.firstChild;
+  place(wrap, r);
+  wrap.style.clipPath = clip;
+  if (!base || (base.w === r.w && base.h === r.h)) {
+    place(iframe, { x: 0, y: 0, w: r.w, h: r.h });
+    iframe.style.transform = '';
+    return;
+  }
+  const s = Math.max(r.w / base.w, r.h / base.h);
+  place(iframe, { x: 0, y: 0, w: base.w, h: base.h });
+  iframe.style.transformOrigin = '0 0';
+  iframe.style.transform = `translate(${(r.w - base.w * s) / 2}px, ${(r.h - base.h * s) / 2}px) scale(${s})`;
+}
+
 function placeCams() {
   // During a cross fade the webcams stay where they were until they have faded out.
   if (camsHeld) {
     const a = camFade ? camFade() : 1;
-    for (const node of cams.children) node.style.opacity = String(a);
+    for (const node of cams.children) setAlpha(node, String(a));
     return;
   }
   // Each webcam and portrait is as see-through as its frame: a frame fading out (it left the
@@ -753,24 +796,25 @@ function placeCams() {
     for (const frame of root.querySelectorAll('.frame[data-cam]')) {
       const id = frame.dataset.cam;
       seen.add(id);
-      let iframe = camFrames.get(id);
-      if (!iframe) {
-        iframe = el('iframe', 'cam');
+      let wrap = camFrames.get(id);
+      if (!wrap) {
+        wrap = el('div', 'camwrap');
+        const iframe = el('iframe', 'cam');
         iframe.src = camUrl(id);
         iframe.allow = 'autoplay';
         iframe.setAttribute('scrolling', 'no');
-        camFrames.set(id, iframe);
-        cams.append(iframe);
+        wrap.append(iframe);
+        camFrames.set(id, wrap);
+        cams.append(wrap);
       }
       const r = frameRect(frame);
-      place(iframe, r);
-      iframe.style.clipPath = camClip(frame, r);
-      iframe.style.opacity = alphaOf(frame);
+      placeCam(wrap, r, smoothCams ? camTargets.get(id) : null, camClip(frame, r));
+      wrap.firstChild.style.opacity = alphaOf(frame);
     }
   }
-  for (const [id, iframe] of camFrames) {
+  for (const [id, wrap] of camFrames) {
     if (!seen.has(id)) {
-      iframe.remove();
+      wrap.remove();
       camFrames.delete(id);
     }
   }
