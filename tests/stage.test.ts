@@ -407,6 +407,44 @@ describe('saved layouts', () => {
     expect(store.stage.screen('111')).toBeUndefined();
   });
 
+  it('let the Storyteller style the screens and give each its own image', async () => {
+    chronicle();
+    const { send } = await panel();
+    expect(store.stage.screenStyle('111').font).toBe('fell');
+    const style = (body: unknown) => send('POST', '/api/stage/screen-style', body);
+    expect(
+      (await style({ font: 'cinzel', text: '#FFAA00', place: 'bottom-left', dim: 80 })).status,
+    ).toBe(200);
+    expect(store.stage.screenStyle('111')).toMatchObject({
+      font: 'cinzel',
+      text: '#ffaa00',
+      place: 'bottom-left',
+      dim: 80,
+      accent: '#c9a45c',
+    });
+    // One field at a time keeps the others.
+    expect((await style({ chronicle: false })).status).toBe(200);
+    expect(store.stage.screenStyle('111')).toMatchObject({ font: 'cinzel', chronicle: false });
+    for (const bad of [{ font: 'comic' }, { text: 'red' }, { size: 500 }, { place: 'middle' }]) {
+      expect((await style(bad)).status).toBe(400);
+    }
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
+      'base64',
+    );
+    const put = await send('PUT', '/api/stage/screen-image-pause', png, 'image/png');
+    expect(put.status).toBe(200);
+    expect(store.stage.screenImageTags('111').pause).toBeTruthy();
+    store.stage.showScreen('111', 'pause', 5, null);
+    const view = overlayView(store, '111').screen;
+    expect(view?.style.font).toBe('cinzel');
+    expect(view?.image).toBe(store.stage.screenImageTags('111').pause);
+    store.stage.showScreen('111', 'starting', 5, null);
+    expect(overlayView(store, '111').screen?.image).toBeNull();
+    expect((await send('DELETE', '/api/stage/screen-image-pause')).status).toBe(200);
+    expect(store.stage.screenImageTags('111').pause).toBeUndefined();
+  });
+
   it('hide the automatic layouts the Storyteller does not use', async () => {
     chronicle();
     const { send } = await panel();

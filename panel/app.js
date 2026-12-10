@@ -154,6 +154,26 @@ const TEXT = {
     'deck.screenPause': 'Pausa (5 min)',
     'deck.screenPlus': 'Schermata: +5 min',
     'deck.screenOff': 'Torna alla scena',
+    'deck.chronicle': 'In onda la Cronaca',
+    'look.title': 'Aspetto delle schermate',
+    'look.font': 'Font',
+    'look.text': 'Colore del testo',
+    'look.accent': 'Colore di accento',
+    'look.place': 'Disposizione',
+    'look.center': 'Al centro',
+    'look.bottom': 'In basso al centro',
+    'look.bottom-left': 'In basso a sinistra',
+    'look.bottom-right': 'In basso a destra',
+    'look.top-left': 'In alto a sinistra',
+    'look.top-right': 'In alto a destra',
+    'look.size': 'Dimensione del testo',
+    'look.dim': 'Scurimento dello sfondo',
+    'look.chronicle': 'Mostra il nome della Cronaca',
+    'look.images': 'Immagine di sfondo',
+    'look.own': 'immagine sua',
+    'look.scene': 'sfondo della scena',
+    'look.upload': 'Carica',
+    'look.remove': 'Togli',
     'deck.title': 'Stream Deck: un tasto per ogni layout',
     'deck.how':
       'Su ogni tasto usa un plugin che invia richieste HTTP (per esempio "API Ninja" o "Web Requests" dallo Stream Deck Store): metodo POST, l’indirizzo del layout qui sotto e un header X-Elder-Token uguale alla chiave dello Stream Deck. Aggiungi &ms=1500 per dare a quel tasto una durata diversa, &ms=0 per un cambio immediato.',
@@ -429,6 +449,26 @@ const TEXT = {
     'deck.screenPause': 'Break (5 min)',
     'deck.screenPlus': 'Screen: +5 min',
     'deck.screenOff': 'Back to the scene',
+    'deck.chronicle': 'Chronicle on air',
+    'look.title': 'How the screens look',
+    'look.font': 'Font',
+    'look.text': 'Text colour',
+    'look.accent': 'Accent colour',
+    'look.place': 'Layout',
+    'look.center': 'Centre',
+    'look.bottom': 'Bottom centre',
+    'look.bottom-left': 'Bottom left',
+    'look.bottom-right': 'Bottom right',
+    'look.top-left': 'Top left',
+    'look.top-right': 'Top right',
+    'look.size': 'Text size',
+    'look.dim': 'Background darkening',
+    'look.chronicle': "Show the Chronicle's name",
+    'look.images': 'Background image',
+    'look.own': 'its own image',
+    'look.scene': 'scene background',
+    'look.upload': 'Upload',
+    'look.remove': 'Remove',
     'deck.title': 'Stream Deck: one key per layout',
     'deck.how':
       'On each key use a plugin that sends HTTP requests (for example "API Ninja" or "Web Requests" from the Stream Deck Store): POST, the layout address below and an X-Elder-Token header equal to the Stream Deck key. Add &ms=1500 to give that key its own duration, &ms=0 for an instant change.',
@@ -2079,6 +2119,7 @@ function screenBox(pages) {
       for (const other of kindButtons) other.classList.toggle('on', other === b);
       minutes.value = id === 'pause' ? '5' : '10';
       placeholder();
+      box.querySelector('.screen-look')?.redraw();
     });
     b.classList.toggle('on', kind === id);
     return b;
@@ -2119,8 +2160,188 @@ function screenBox(pages) {
     field(tr('screen.words'), words),
     show,
     el('p', 'note', tr('screen.note')),
+    screenLook(pages, () => kind),
   );
   return box;
+}
+
+const SCREEN_FONTS = {
+  fell: ['IM Fell English', "'IM Fell English SC', Georgia, serif"],
+  cinzel: ['Cinzel', "'Cinzel', Georgia, serif"],
+  cormorant: ['Cormorant', "'Cormorant SC', Georgia, serif"],
+  playfair: ['Playfair Display', "'Playfair Display SC', Georgia, serif"],
+  pirata: ['Pirata One', "'Pirata One', Georgia, serif"],
+  barlow: ['Barlow Condensed', "'Barlow Condensed', 'Arial Narrow', sans-serif"],
+  oswald: ['Oswald', "'Oswald', 'Arial Narrow', sans-serif"],
+};
+const SCREEN_PLACES = ['center', 'bottom', 'bottom-left', 'bottom-right', 'top-left', 'top-right'];
+
+/**
+ * How the screens look: font, colours, place, size, darkening, the Chronicle's name and an
+ * image of their own, with a small picture of the result. Each change is saved at once.
+ */
+function screenLook(pages, kindNow) {
+  const look = { ...pages.screenStyle };
+  const images = { ...(pages.screenImages ?? {}) };
+  const wrap = el('details', 'slots screen-look');
+  wrap.append(el('summary', '', tr('look.title')));
+
+  // The picture: a 16:9 box drawn with the overlay's own classes.
+  const picture = el('div', 'look-preview');
+  const img = el('img');
+  img.alt = '';
+  const shade = el('div', 'look-shade');
+  const words = el('div', 'look-box');
+  const chron = el('div', 'look-chron');
+  const rule = el('div', 'look-rule');
+  const title = el('div', 'look-title');
+  const count = el('div', 'look-count', '09:42');
+  words.append(chron, rule, title, count);
+  picture.append(img, shade, words);
+  const viewKey = encodeURIComponent(pages.viewKey ?? '');
+  const draw = () => {
+    const kind = kindNow();
+    const own = images[kind];
+    const scene = pages.stage.background;
+    img.hidden = !own && !scene;
+    if (own) img.src = `/overlay/screen-image?v=${viewKey}&kind=${kind}&t=${own}`;
+    else if (scene) img.src = `/overlay/background?v=${viewKey}&t=${scene}`;
+    picture.className = `look-preview at-${look.place}${img.hidden ? ' solid' : ''}`;
+    picture.style.setProperty('--scr-text', look.text);
+    picture.style.setProperty('--scr-accent', look.accent);
+    picture.style.setProperty('--scr-font', SCREEN_FONTS[look.font]?.[1] ?? '');
+    picture.style.setProperty('--scr-size', String(look.size / 100));
+    picture.style.setProperty('--scr-dim', `${look.dim}%`);
+    chron.textContent = (me.chronicles ?? []).find((c) => c.live)?.name ?? 'Cronaca';
+    chron.hidden = !look.chronicle;
+    title.textContent = tr(kind === 'pause' ? 'screen.wordsPause' : 'screen.wordsStarting');
+  };
+  const save = async (patch) => {
+    Object.assign(look, patch);
+    draw();
+    if (!(await quietPost('/api/stage/screen-style', patch))) notify(tr('error.change'));
+  };
+
+  const font = el('select');
+  for (const [id, [name, family]] of Object.entries(SCREEN_FONTS)) {
+    const option = el('option', '', name);
+    option.value = id;
+    option.style.fontFamily = family;
+    font.append(option);
+  }
+  font.value = look.font;
+  font.addEventListener('change', () => save({ font: font.value }));
+
+  const color = (key) => {
+    const input = el('input');
+    input.type = 'color';
+    input.value = look[key];
+    input.addEventListener('input', () => {
+      look[key] = input.value;
+      draw();
+    });
+    input.addEventListener('change', () => save({ [key]: input.value }));
+    return input;
+  };
+  const colors = el('div', 'look-colors');
+  const textColor = field(tr('look.text'), color('text'));
+  const accentColor = field(tr('look.accent'), color('accent'));
+  colors.append(textColor, accentColor);
+
+  const place = el('select');
+  for (const id of SCREEN_PLACES) {
+    const option = el('option', '', tr(`look.${id}`));
+    option.value = id;
+    place.append(option);
+  }
+  place.value = look.place;
+  place.addEventListener('change', () => save({ place: place.value }));
+
+  const slider = (key, min, max, step) => {
+    const input = el('input');
+    input.type = 'range';
+    input.min = String(min);
+    input.max = String(max);
+    input.step = String(step);
+    input.value = String(look[key]);
+    const out = el('output', '', `${look[key]}%`);
+    input.addEventListener('input', () => {
+      look[key] = Number(input.value);
+      out.textContent = `${input.value}%`;
+      draw();
+    });
+    input.addEventListener('change', () => save({ [key]: Number(input.value) }));
+    const row = el('div', 'range');
+    row.append(input, out);
+    return row;
+  };
+
+  const chronicle = el('input');
+  chronicle.type = 'checkbox';
+  chronicle.checked = look.chronicle;
+  chronicle.addEventListener('change', () => save({ chronicle: chronicle.checked }));
+  const check = el('label', 'check');
+  check.append(chronicle, el('span', '', tr('look.chronicle')));
+
+  // An image for each screen; without one the scene's background shows.
+  const imageRow = (kind) => {
+    const file = el('input');
+    file.type = 'file';
+    file.accept = pages.backgroundTypes.join(',');
+    file.hidden = true;
+    file.addEventListener('change', async () => {
+      const image = file.files?.[0];
+      if (!image) return;
+      if (image.size > 8 * 1024 * 1024) return notify(tr('stage.tooBig'));
+      const response = await fetch(`/api/stage/screen-image-${kind}`, {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': image.type || 'application/octet-stream',
+          'X-CSRF-Token': me.csrf,
+        },
+        body: image,
+      });
+      if (!response.ok)
+        return notify(tr(response.status === 415 ? 'stage.badImage' : 'error.change'));
+      await loadPanel();
+    });
+    const row = el('div', 'actions');
+    row.append(
+      el(
+        'span',
+        'look-kind',
+        `${tr(`screen.${kind}`)}: ${tr(images[kind] ? 'look.own' : 'look.scene')}`,
+      ),
+      button(tr('look.upload'), () => file.click(), 'small'),
+      file,
+    );
+    if (images[kind]) {
+      row.append(
+        confirmButton(tr('look.remove'), () => change('DELETE', `/api/stage/screen-image-${kind}`)),
+      );
+    }
+    return row;
+  };
+
+  wrap.append(
+    picture,
+    field(tr('look.font'), font),
+    colors,
+    field(tr('look.place'), place),
+    field(tr('look.size'), slider('size', 50, 160, 5)),
+    field(tr('look.dim'), slider('dim', 0, 95, 5)),
+    check,
+    el('h5', '', tr('look.images')),
+    imageRow('starting'),
+    imageRow('pause'),
+    el('p', 'note', tr('stage.backgroundNote')),
+  );
+  // The picture follows the screen picked above.
+  wrap.addEventListener('toggle', draw);
+  draw();
+  wrap.redraw = draw;
+  return wrap;
 }
 
 function transitionBox(pages, layouts) {
@@ -2368,6 +2589,15 @@ function onAirPane(pages) {
     deck.append(
       copyField(tr('deck.next'), `${url}?step=1`),
       copyField(tr('deck.prev'), `${url}?step=-1`),
+    );
+  }
+  // One key per Chronicle puts it on air.
+  for (const c of pages.chronicles ?? []) {
+    deck.append(
+      copyField(
+        `${tr('deck.chronicle')}: ${c.name}`,
+        `${location.origin}/api/overlay/live?cronaca=${encodeURIComponent(c.slug)}`,
+      ),
     );
   }
   const screenUrl = `${location.origin}/api/overlay/screen`;

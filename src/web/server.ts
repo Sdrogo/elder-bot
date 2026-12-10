@@ -92,6 +92,7 @@ import {
   isTransition,
   isTransitionMs,
   isScreenKind,
+  parseScreenStyle,
   SCREEN_MINUTES,
   SCREEN_TITLE_MAX,
   TRANSITION_MS,
@@ -219,7 +220,9 @@ const EXLIBRIS_CSP =
 
 const SECURITY_HEADERS = {
   'Content-Security-Policy':
-    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; " +
+    // Google Fonts only for the preview of the OBS screens, which use the same fonts.
+    "default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; " +
+    "font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self'; " +
     "form-action 'self' https://discord.com; frame-ancestors 'none'; base-uri 'none'",
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
@@ -438,7 +441,7 @@ export function overlayView(store: Store, userId: string) {
       custom: custom ? { name: custom.name, items: custom.items } : null,
     },
     // The Starting or Pause screen over the whole scene, with its countdown; null for none.
-    screen: store.stage.screen(userId) ?? null,
+    screen: screenView(store, userId),
     roll: (live && store.stage.lastRoll(live.id)) ?? null,
     // A Document from Ex Libris in the roll box's place, until the next roll.
     document: (live && shownDocument(store, live)) ?? null,
@@ -464,6 +467,17 @@ export function overlayView(store: Store, userId: string) {
         portraitCrop: store.stage.portraitInfo(c.id)?.crop ?? null,
       };
     }),
+  };
+}
+
+/** The screen on air for the overlay: what it says, how it looks and its own image's tag. */
+function screenView(store: Store, userId: string) {
+  const screen = store.stage.screen(userId);
+  if (!screen) return null;
+  return {
+    ...screen,
+    style: store.stage.screenStyle(userId),
+    image: store.stage.screenImageTags(userId)[screen.kind] ?? null,
   };
 }
 
@@ -623,6 +637,12 @@ export function createPanelHandler(deps: PanelDeps) {
       const image = live && store.stage.documentImage(live.id);
       if (!image) return json(res, 404, { error: 'no image' });
       return sendFile(req, res, image.image, image.type, headers);
+    }
+    if (name === 'screen-image') {
+      const kind = url.searchParams.get('kind');
+      const found = isScreenKind(kind) ? store.stage.screenImage(userId, kind) : undefined;
+      if (!found) return json(res, 404, { error: 'no image' });
+      return sendFile(req, res, found.image, found.type, headers);
     }
     if (name === 'background') {
       const found = store.stage.background(userId);
@@ -1328,7 +1348,10 @@ export function createPanelHandler(deps: PanelDeps) {
     idText?: string,
   ) {
     const method = req.method ?? 'GET';
-    const isBackground = action === 'background';
+    const screenImageKind = action?.startsWith('screen-image-')
+      ? action.slice('screen-image-'.length)
+      : undefined;
+    const isBackground = action === 'background' || screenImageKind !== undefined;
     if (action === 'onair') {
       // GET /api/stage/onair: the layout on the scene, for the panel to notice a change made
       // from the Stream Deck. Cheap, so the panel can ask every couple of seconds.
@@ -1356,6 +1379,19 @@ export function createPanelHandler(deps: PanelDeps) {
     const { stage } = store;
     const ok = () => json(res, 200, { ok: true });
 
+    if (screenImageKind !== undefined) {
+      // PUT/DELETE /api/stage/screen-image-starting (or -pause): that screen's own background.
+      if (!isScreenKind(screenImageKind)) return json(res, 404, { error: 'not found' });
+      if (method === 'DELETE') {
+        stage.removeScreenImage(me.userId, screenImageKind);
+        return ok();
+      }
+      if (method !== 'PUT') return json(res, 404, { error: 'not found' });
+      const type = imageType(data);
+      if (!type) return json(res, 415, { error: 'PNG, JPEG or WebP only' });
+      stage.setScreenImage(me.userId, screenImageKind, data, type);
+      return ok();
+    }
     if (isBackground) {
       if (method === 'DELETE') {
         stage.removeBackground(me.userId);
@@ -1398,6 +1434,13 @@ export function createPanelHandler(deps: PanelDeps) {
       if (saved === 'missing') return json(res, 404, { error: 'not found' });
       if (typeof saved === 'string') return json(res, 409, { error: saved });
       return json(res, 200, { layout: saved });
+    }
+    if (action === 'screen-style') {
+      // POST /api/stage/screen-style {font?, text?, accent?, place?, size?, dim?, chronicle?}
+      const style = parseScreenStyle(body, stage.screenStyle(me.userId));
+      if (!style) return json(res, 400, { error: 'invalid' });
+      stage.setScreenStyle(me.userId, style);
+      return json(res, 200, { ok: true, style });
     }
     if (action === 'screen') {
       // POST /api/stage/screen {kind, minutes?, title?}: the Starting or Pause screen;
@@ -2965,6 +3008,8 @@ export function createPanelHandler(deps: PanelDeps) {
         overlay: runs.length
           ? {
               viewKey: store.viewKeys.get(me.userId),
+              // The Chronicles that can go on air, for the Stream Deck's keys.
+              chronicles: overlayView(store, me.userId).chronicles,
               characters: overlayView(store, me.userId).characters.map((c) => ({
                 id: c.id,
                 name: c.name,
@@ -2983,6 +3028,8 @@ export function createPanelHandler(deps: PanelDeps) {
               saved: store.stage.layouts(me.userId),
               activeLayout: stage.activeLayout ?? null,
               screen: store.stage.screen(me.userId) ?? null,
+              screenStyle: store.stage.screenStyle(me.userId),
+              screenImages: store.stage.screenImageTags(me.userId),
               grid: GRID,
               resolutions: Object.keys(RESOLUTIONS),
               backgroundTypes: BACKGROUND_TYPES,
@@ -3089,7 +3136,7 @@ export function createPanelHandler(deps: PanelDeps) {
     if (draftPath) return draftsApi(req, res, me, method, draftPath[1], draftPath[2]);
 
     const stagePath =
-      /^\/api\/stage(?:\/(cam|background|layouts|layout|order|onair|screen))?(?:\/(\d{1,12}))?$/.exec(
+      /^\/api\/stage(?:\/(cam|background|layouts|layout|order|onair|screen|screen-style|screen-image-starting|screen-image-pause))?(?:\/(\d{1,12}))?$/.exec(
         path,
       );
     if (stagePath) return stageChange(req, res, me, stagePath[1], stagePath[2]);

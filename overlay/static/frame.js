@@ -724,6 +724,15 @@ const SCREEN_WORDS = {
   pause: { title: 'Pausa', done: 'Si riparte!' },
 };
 const SCREEN_FADE_MS = 700;
+const SCREEN_FONTS = {
+  fell: "'IM Fell English SC', Georgia, serif",
+  cinzel: "'Cinzel', Georgia, serif",
+  cormorant: "'Cormorant SC', Georgia, serif",
+  playfair: "'Playfair Display SC', Georgia, serif",
+  pirata: "'Pirata One', Georgia, serif",
+  barlow: "'Barlow Condensed', 'Arial Narrow', sans-serif",
+  oswald: "'Oswald', 'Arial Narrow', sans-serif",
+};
 let screenNow = null;
 let screenNode = null;
 let screenTimer = null;
@@ -761,6 +770,7 @@ function renderScreen(state) {
   const same = JSON.stringify(next) === JSON.stringify(screenNow);
   const chronicle = state.chronicle ? state.chronicle.name : '';
   const look = `${chronicle}|${Boolean(state.stage && state.stage.background)}`;
+  // Only the clock changes between two equal states: nothing to redraw.
   if (same && (!screenNode || screenNode.dataset.look === look)) return;
   screenNow = next;
   if (!next) {
@@ -780,7 +790,11 @@ function renderScreen(state) {
   if (!screenNode) {
     screenNode = el('div', 'screen');
     screenNode.id = 'screen';
+    const picture = el('img', 'scr-img');
+    picture.alt = '';
     screenNode.append(
+      picture,
+      el('div', 'scr-shade'),
       el(
         'div',
         'scr-box',
@@ -798,9 +812,30 @@ function renderScreen(state) {
     clearTimeout(screenHide);
     screenHide = setTimeout(() => document.body.classList.add('screen-on'), SCREEN_FADE_MS);
   }
-  // Without a background image the page is see-through in OBS: the screen then covers it all.
-  const solid = !(state.stage && state.stage.background);
-  screenNode.className = `screen in ${next.kind}${solid ? ' solid' : ''}`;
+  // The screen's own image, or else the scene's background through it. Without either the
+  // page is see-through in OBS: the screen then covers it all.
+  const style = next.style || {};
+  const own = next.image
+    ? new URL(
+        `screen-image${view ? `${view}&` : '?'}kind=${next.kind}&t=${next.image}`,
+        window.location.href,
+      ).href
+    : '';
+  const solid = !own && !(state.stage && state.stage.background);
+  screenNode.className = `screen in ${next.kind} at-${style.place || 'center'}${solid ? ' solid' : ''}${own ? ' own' : ''}`;
+  const css = screenNode.style;
+  css.setProperty('--scr-text', style.text || '#ece6dc');
+  css.setProperty('--scr-accent', style.accent || '#c9a45c');
+  css.setProperty('--scr-font', SCREEN_FONTS[style.font] || SCREEN_FONTS.fell);
+  css.setProperty('--scr-size', String((style.size || 100) / 100));
+  css.setProperty('--scr-dim', `${style.dim ?? 55}%`);
+  const picture = screenNode.querySelector('.scr-img');
+  if (own && picture.dataset.src !== own) {
+    picture.dataset.src = own;
+    picture.src = own;
+  }
+  picture.hidden = !own;
+  screenNode.querySelector('.scr-chron').hidden = style.chronicle === false;
   screenNode.dataset.look = look;
   screenNode.querySelector('.scr-chron').textContent = chronicle;
   screenNode.querySelector('.scr-title').textContent = next.title || words.title;

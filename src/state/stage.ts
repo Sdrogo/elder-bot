@@ -242,6 +242,93 @@ export const SCREEN_MINUTES = { min: 0, max: 180 } as const;
 /** The screen's own words: 1–60 visible characters. */
 export const SCREEN_TITLE_MAX = 60;
 
+/** The fonts a screen can use: all from Google Fonts, which the overlay page may load. */
+export const SCREEN_FONTS = [
+  'fell',
+  'cinzel',
+  'cormorant',
+  'playfair',
+  'pirata',
+  'barlow',
+  'oswald',
+] as const;
+export type ScreenFont = (typeof SCREEN_FONTS)[number];
+/** Where the words sit on the screen. */
+export const SCREEN_PLACES = [
+  'center',
+  'bottom',
+  'bottom-left',
+  'bottom-right',
+  'top-left',
+  'top-right',
+] as const;
+export type ScreenPlace = (typeof SCREEN_PLACES)[number];
+
+/** How the Starting and Pause screens look; the same for both. */
+export interface ScreenStyle {
+  font: ScreenFont;
+  /** Title and countdown. */
+  text: string;
+  /** The Chronicle's name, the line and the words at zero. */
+  accent: string;
+  place: ScreenPlace;
+  /** Size of the words, in % of the usual one. */
+  size: number;
+  /** How much the background image is darkened, in %. */
+  dim: number;
+  /** Whether the Chronicle's name shows above the title. */
+  chronicle: boolean;
+}
+export const SCREEN_STYLE_DEFAULT: ScreenStyle = {
+  font: 'fell',
+  text: '#ece6dc',
+  accent: '#c9a45c',
+  place: 'center',
+  size: 100,
+  dim: 55,
+  chronicle: true,
+};
+const isColor = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+const isIntIn = (v: unknown, min: number, max: number): v is number =>
+  Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
+
+/**
+ * A screen style from untrusted input, on top of `base`; undefined when a field is wrong.
+ * Missing fields keep the base's.
+ */
+export function parseScreenStyle(
+  v: Record<string, unknown>,
+  base: ScreenStyle = SCREEN_STYLE_DEFAULT,
+): ScreenStyle | undefined {
+  const next = { ...base };
+  if (v.font !== undefined) {
+    if (!SCREEN_FONTS.includes(v.font as ScreenFont)) return undefined;
+    next.font = v.font as ScreenFont;
+  }
+  if (v.place !== undefined) {
+    if (!SCREEN_PLACES.includes(v.place as ScreenPlace)) return undefined;
+    next.place = v.place as ScreenPlace;
+  }
+  for (const key of ['text', 'accent'] as const) {
+    if (v[key] === undefined) continue;
+    if (!isColor(v[key])) return undefined;
+    next[key] = (v[key] as string).toLowerCase();
+  }
+  if (v.size !== undefined) {
+    if (!isIntIn(v.size, 50, 160)) return undefined;
+    next.size = v.size;
+  }
+  if (v.dim !== undefined) {
+    if (!isIntIn(v.dim, 0, 95)) return undefined;
+    next.dim = v.dim;
+  }
+  if (v.chronicle !== undefined) {
+    if (typeof v.chronicle !== 'boolean') return undefined;
+    next.chronicle = v.chronicle;
+  }
+  return next;
+}
+
 export interface StageScreen {
   kind: ScreenKind;
   /** When the countdown ends, in ms since 1970; null without a countdown. */
@@ -269,6 +356,12 @@ export class Stage {
         user_id TEXT PRIMARY KEY,
         resolution TEXT NOT NULL, layout TEXT NOT NULL, roll_box INTEGER NOT NULL,
         cam TEXT, background BLOB, background_type TEXT, background_tag TEXT);
+      CREATE TABLE IF NOT EXISTS screen_looks (
+        user_id TEXT PRIMARY KEY, style TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS screen_images (
+        user_id TEXT NOT NULL, kind TEXT NOT NULL,
+        image BLOB NOT NULL, type TEXT NOT NULL, tag TEXT NOT NULL,
+        PRIMARY KEY (user_id, kind));
       CREATE TABLE IF NOT EXISTS character_portraits (
         character_id INTEGER PRIMARY KEY REFERENCES characters (id) ON DELETE CASCADE,
         image BLOB NOT NULL, type TEXT NOT NULL, tag TEXT NOT NULL);
@@ -543,6 +636,62 @@ export class Stage {
       .prepare('UPDATE stage_settings SET screen_until = ? WHERE user_id = ?')
       .run(until, userId);
     return { ...now, until };
+  }
+
+  /** How the screens look: the saved style, with defaults for what it lacks. */
+  screenStyle(userId: string): ScreenStyle {
+    const row = this.db.prepare('SELECT style FROM screen_looks WHERE user_id = ?').get(userId) as
+      { style: string } | undefined;
+    if (!row) return { ...SCREEN_STYLE_DEFAULT };
+    try {
+      const saved: unknown = JSON.parse(row.style);
+      if (saved && typeof saved === 'object') {
+        return parseScreenStyle(saved as Record<string, unknown>) ?? { ...SCREEN_STYLE_DEFAULT };
+      }
+    } catch {
+      // A broken row: the defaults.
+    }
+    return { ...SCREEN_STYLE_DEFAULT };
+  }
+
+  setScreenStyle(userId: string, style: ScreenStyle): void {
+    this.db
+      .prepare(
+        `INSERT INTO screen_looks (user_id, style) VALUES (?, ?)
+         ON CONFLICT (user_id) DO UPDATE SET style = excluded.style`,
+      )
+      .run(userId, JSON.stringify(style));
+  }
+
+  /** The background image of one screen; the scene's own shows when it has none. */
+  setScreenImage(userId: string, kind: ScreenKind, image: Buffer, type: BackgroundType): void {
+    this.db
+      .prepare(
+        `INSERT INTO screen_images (user_id, kind, image, type, tag) VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT (user_id, kind) DO UPDATE SET image = excluded.image,
+           type = excluded.type, tag = excluded.tag`,
+      )
+      .run(userId, kind, image, type, imageTag(image));
+  }
+
+  screenImage(userId: string, kind: ScreenKind): { image: Buffer; type: string } | undefined {
+    return this.db
+      .prepare('SELECT image, type FROM screen_images WHERE user_id = ? AND kind = ?')
+      .get(userId, kind) as { image: Buffer; type: string } | undefined;
+  }
+
+  /** The tags of the screens' images, which change with them. */
+  screenImageTags(userId: string): Partial<Record<ScreenKind, string>> {
+    const rows = this.db
+      .prepare('SELECT kind, tag FROM screen_images WHERE user_id = ?')
+      .all(userId) as { kind: string; tag: string }[];
+    const tags: Partial<Record<ScreenKind, string>> = {};
+    for (const r of rows) if (isScreenKind(r.kind)) tags[r.kind] = r.tag;
+    return tags;
+  }
+
+  removeScreenImage(userId: string, kind: ScreenKind): void {
+    this.db.prepare('DELETE FROM screen_images WHERE user_id = ? AND kind = ?').run(userId, kind);
   }
 
   /** Back to the scene. */
