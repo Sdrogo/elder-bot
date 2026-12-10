@@ -156,6 +156,9 @@ export const es: Messages = {
   'impair.none': '{name} ya no está Impaired por el Narrador.',
   'impair.nothingToRemove': '{name} no tiene Impairment del Narrador que terminar.',
   'opt.invite.chronicle': 'La Crónica (por defecto: la que se juega en este canal)',
+  'cmd.table.description': 'Fija este canal como la mesa de una Crónica',
+  'opt.table.chronicle': 'La Crónica (por defecto: la que diriges)',
+  'table.bound': 'Este canal es ahora la mesa de **{chronicle}**.',
   'cmd.invite.description': 'Invita a un jugador a traer un personaje a una Crónica',
   'opt.invite.player': 'El jugador',
   'campaign.guildOnly':
