@@ -1324,6 +1324,13 @@ export function createPanelHandler(deps: PanelDeps) {
   ) {
     const method = req.method ?? 'GET';
     const isBackground = action === 'background';
+    if (action === 'onair') {
+      // GET /api/stage/onair: the layout on the scene, for the panel to notice a change made
+      // from the Stream Deck. Cheap, so the panel can ask every couple of seconds.
+      if (method !== 'GET' || idText !== undefined) return json(res, 404, { error: 'not found' });
+      const now = store.stage.settings(me.userId);
+      return json(res, 200, { layout: now.layout, active: now.activeLayout ?? null });
+    }
     if (idText !== undefined && action !== 'layouts') {
       return json(res, 404, { error: 'not found' });
     }
@@ -1382,6 +1389,15 @@ export function createPanelHandler(deps: PanelDeps) {
       if (saved === 'missing') return json(res, 404, { error: 'not found' });
       if (typeof saved === 'string') return json(res, 409, { error: saved });
       return json(res, 200, { layout: saved });
+    }
+    if (action === 'order') {
+      // POST /api/stage/order {id, delta}: a saved layout one place earlier (-1) or later (+1).
+      if (!isInt(body.id, 1, Number.MAX_SAFE_INTEGER) || !isInt(body.delta, -10, 10)) {
+        return json(res, 400, { error: 'invalid' });
+      }
+      return stage.moveLayout(me.userId, body.id, body.delta)
+        ? ok()
+        : json(res, 404, { error: 'not found' });
     }
     if (action === 'layout') {
       // POST /api/stage/layout {id}: that saved layout on the scene; {id: null} the automatic one.
@@ -2977,9 +2993,10 @@ export function createPanelHandler(deps: PanelDeps) {
     const draftPath = /^\/api\/drafts(?:\/(\d{1,12})(?:\/(create))?)?$/.exec(path);
     if (draftPath) return draftsApi(req, res, me, method, draftPath[1], draftPath[2]);
 
-    const stagePath = /^\/api\/stage(?:\/(cam|background|layouts|layout))?(?:\/(\d{1,12}))?$/.exec(
-      path,
-    );
+    const stagePath =
+      /^\/api\/stage(?:\/(cam|background|layouts|layout|order|onair))?(?:\/(\d{1,12}))?$/.exec(
+        path,
+      );
     if (stagePath) return stageChange(req, res, me, stagePath[1], stagePath[2]);
 
     const portraitPath = /^\/api\/characters\/(\d{1,12})\/portrait(\/crop)?$/.exec(path);

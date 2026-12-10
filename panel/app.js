@@ -1,4 +1,4 @@
-/* global document, window, fetch, Event, FormData, location, navigator, setTimeout, URLSearchParams, createImageBitmap, EventSource */
+/* global document, window, fetch, Event, FormData, location, navigator, setTimeout, URLSearchParams, createImageBitmap, setInterval, clearInterval */
 // ElderBot web panel. No framework: the page asks /api/me and draws the cards.
 // Names come from users, so every text goes in with textContent, never as HTML.
 
@@ -2076,10 +2076,13 @@ function onAirPane(pages) {
   const layouts = [];
   const keys = [];
 
-  const card = (name, sub, items, live, actions) => {
+  const card = (name, sub, items, live, actions, order) => {
     const node = el('div', `lay${live ? ' air' : ''}`);
     const title = el('h5', '', name);
-    if (live) title.append(el('span', 'tag', tr('onair.live')));
+    const end = el('span', 'lay-end');
+    if (live) end.append(el('span', 'tag', tr('onair.live')));
+    if (order) end.append(order);
+    if (end.childElementCount) title.append(end);
     node.append(layoutThumb(items, grid), title, el('div', 'sub', sub));
     const row = el('div', 'actions');
     row.append(...actions);
@@ -2117,7 +2120,22 @@ function onAirPane(pages) {
       );
     }
   }
-  for (const l of saved) {
+  // Your layouts can be put in order: the cards here and the Stream Deck's next/previous.
+  const mover = (l, i) => {
+    const box = el('span', 'order');
+    const move = (delta) => () => change('POST', '/api/stage/order', { id: l.id, delta });
+    const earlier = button('◀', move(-1), 'small');
+    const later = button('▶', move(1), 'small');
+    earlier.setAttribute('aria-label', `${l.name}: ${tr('up')}`);
+    later.setAttribute('aria-label', `${l.name}: ${tr('down')}`);
+    earlier.title = tr('up');
+    later.title = tr('down');
+    earlier.disabled = i === 0;
+    later.disabled = i === saved.length - 1;
+    box.append(earlier, later);
+    return box;
+  };
+  for (const [i, l] of saved.entries()) {
     const live = pages.activeLayout === l.id;
     layouts.push({ items: l.items, live });
     keys.push([l.name, `name=${encodeURIComponent(l.name)}`]);
@@ -2140,6 +2158,7 @@ function onAirPane(pages) {
             return loadPanel();
           }),
         ],
+        saved.length > 1 ? mover(l, i) : null,
       ),
     );
   }
@@ -2770,42 +2789,40 @@ function showView() {
 }
 
 /**
- * While the OBS scene page is open, it listens to the same stream as the scene in OBS, so a
- * layout put on the scene from the Stream Deck shows up on the "In onda" tab without a reload.
+ * While the OBS scene page is open, the panel asks every couple of seconds which layout is on
+ * the scene, so a change from the Stream Deck shows up on "In onda" without a reload. A short
+ * request rather than a live stream: it needs no stream slot and gets through any proxy.
  */
-let sceneStream = null;
-let sceneStreamUrl = '';
+let scenePoll = null;
+let sceneAsking = false;
 let sceneStale = false;
 
-/** The layout on air as the panel last drew it: the saved one's name, and the automatic one. */
-function panelLayoutSign() {
-  const pages = me?.overlay;
-  if (!pages) return '';
-  const saved = (pages.saved ?? []).find((l) => l.id === pages.activeLayout);
-  return `${saved?.name ?? ''}|${pages.stage.layout}`;
+function syncSceneStream() {
+  const open = location.hash === '#scena' && !!me?.overlay;
+  if (open && !scenePoll) scenePoll = setInterval(checkOnAir, 2000);
+  if (!open && scenePoll) {
+    clearInterval(scenePoll);
+    scenePoll = null;
+  }
 }
 
-function syncSceneStream() {
-  const open = location.hash === '#scena' && me?.overlay?.viewKey;
-  const url = open ? `/overlay/events?v=${encodeURIComponent(me.overlay.viewKey)}` : '';
-  if (url === sceneStreamUrl) return;
-  sceneStream?.close();
-  sceneStream = null;
-  sceneStreamUrl = url;
-  if (!url) return;
-  sceneStream = new EventSource(url);
-  sceneStream.onmessage = (event) => {
-    let stage;
-    try {
-      stage = JSON.parse(event.data).stage;
-    } catch {
-      return;
-    }
-    if (!stage || `${stage.custom?.name ?? ''}|${stage.layout}` === panelLayoutSign()) return;
+async function checkOnAir() {
+  if (document.hidden || sceneAsking || !me?.overlay) return;
+  sceneAsking = true;
+  try {
+    const response = await fetch('/api/stage/onair', { credentials: 'same-origin' });
+    if (!response.ok) return;
+    const { layout, active } = await response.json();
+    const pages = me.overlay;
+    if (layout === pages.stage.layout && active === (pages.activeLayout ?? null)) return;
     // Redraw at once on "In onda"; elsewhere (the editor may hold unsaved typing) later.
-    if (sceneTab === 'onair') loadPanel();
+    if (sceneTab === 'onair') await loadPanel();
     else sceneStale = true;
-  };
+  } catch {
+    // Offline for a moment: the next round asks again.
+  } finally {
+    sceneAsking = false;
+  }
 }
 
 function setUpPanel() {
