@@ -797,6 +797,8 @@ function draw(state) {
   } else if (pg === 'storyteller') {
     const cam = state.stage && state.stage.cam;
     root.replaceChildren(renderStoryteller(state.chronicle, prev && prev.chronicle, cam));
+  } else if (pg === 'musica') {
+    root.replaceChildren();
   } else if (pg === 'tiro') {
     root.replaceChildren(el('div', 'roll-alone', rollOrDocument(state)));
   } else {
@@ -984,6 +986,113 @@ function renderScreen(state) {
   tickScreen();
 }
 
+// Now playing: the Storyteller's Spotify track in a box over the scene (or alone, with
+// ?pg=musica). It sits outside #root, so layout changes don't touch it; the bar runs by itself
+// from the start time the bot works out, corrected by the bot's clock (event "time").
+const MUSIC_SHOWN_MS = 8000;
+const MUSIC_FADE_MS = 350;
+let clockSkew = 0;
+let musicNode = null;
+let musicTrackId = null;
+let musicLastId = null;
+let musicUntil = 0;
+let musicShowTimer = null;
+let musicBarTimer = null;
+let musicNow = null;
+
+function musicBox() {
+  const host = document.querySelector('.virt');
+  if (!musicNode) {
+    musicNode = el('div', 'np');
+    musicNode.id = 'music';
+    const cover = el('img', 'np-cover');
+    cover.alt = '';
+    const bar = el('div', 'np-bar', el('i'));
+    musicNode.append(
+      cover,
+      el(
+        'div',
+        'np-text',
+        el('div', 'np-kicker', 'Ora in riproduzione'),
+        el('div', 'np-title'),
+        el('div', 'np-artist'),
+        bar,
+      ),
+    );
+    host.append(musicNode);
+  }
+  return musicNode;
+}
+
+function tickMusic() {
+  const t = musicNow && musicNow.track;
+  if (!musicNode || !t || !t.startedAt || !t.durationMs) return;
+  const elapsed = Date.now() + clockSkew - t.startedAt;
+  const done = Math.min(1, Math.max(0, elapsed / t.durationMs));
+  const fill = musicNode.querySelector('.np-bar i');
+  fill.style.width = `${(done * 100).toFixed(1)}%`;
+}
+
+function renderMusic(state) {
+  if (!sceneMode && pg !== 'musica') return;
+  musicNow = state.music || null;
+  const m = musicNow;
+  const t = m && m.track;
+  const alone = pg === 'musica';
+  // Nothing to show: no connection, nothing playing (a pause hides the box), the Starting and
+  // Pause screens (if asked), or no Chronicle on air.
+  const hidden =
+    !m ||
+    !t ||
+    !t.startedAt ||
+    (!alone && (!state.chronicle || (m.settings.hideOnScreens && state.screen)));
+  if (hidden) {
+    if (musicNode) musicNode.classList.remove('on');
+    musicLastId = t ? musicLastId : null;
+    clearInterval(musicBarTimer);
+    musicBarTimer = null;
+    return;
+  }
+  const node = musicBox();
+  const set = m.settings;
+  const place = alone ? 'tl' : set.position;
+  node.className = `np ${set.style} pos-${place}${alone ? ' alone' : ''}${node.classList.contains('on') ? ' on' : ''}`;
+  node.classList.toggle('no-bar', !set.progress);
+  // "Only at a new track": the box stays a few seconds, then goes.
+  let visible = true;
+  if (set.mode === 'change' && !alone) {
+    if (t.id !== musicLastId) musicUntil = Date.now() + MUSIC_SHOWN_MS;
+    visible = Date.now() < musicUntil;
+    clearTimeout(musicShowTimer);
+    if (visible)
+      musicShowTimer = setTimeout(() => musicNow && renderMusic(state), MUSIC_SHOWN_MS + 50);
+  }
+  const fill = () => {
+    node.querySelector('.np-title').textContent = t.title;
+    node.querySelector('.np-artist').textContent = t.artist;
+    const cover = node.querySelector('.np-cover');
+    cover.hidden = !t.cover;
+    if (t.cover && cover.getAttribute('src') !== t.cover) cover.src = t.cover;
+    musicTrackId = t.id;
+    tickMusic();
+  };
+  if (musicTrackId !== t.id && node.classList.contains('on')) {
+    // A new track while the box is up: out, change the words, back in.
+    node.classList.remove('on');
+    setTimeout(() => {
+      fill();
+      if (musicNow && musicNow.track && musicNow.track.id === t.id) node.classList.add('on');
+    }, MUSIC_FADE_MS);
+  } else {
+    fill();
+    // One frame in the page before the class, so the fade runs.
+    node.getBoundingClientRect();
+    node.classList.toggle('on', visible);
+  }
+  musicLastId = t.id;
+  musicBarTimer ??= setInterval(tickMusic, 500);
+}
+
 window.addEventListener('resize', placeCams);
 // Web fonts change the text's size: look again at what fits once they are in.
 if (document.fonts) document.fonts.ready.then(fitDocuments);
@@ -996,8 +1105,14 @@ events.addEventListener('version', (e) => {
   if (build && build !== e.data) window.location.reload();
   build = e.data;
 });
+// The bot's clock, so the progress bar is right even if this PC's clock is not.
+events.addEventListener('time', (e) => {
+  const ms = Number(e.data);
+  if (Number.isFinite(ms)) clockSkew = ms - Date.now();
+});
 events.onmessage = (e) => {
   const state = JSON.parse(e.data);
   renderScreen(state);
   render(state);
+  renderMusic(state);
 };

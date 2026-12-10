@@ -8,6 +8,7 @@ import { OverlayKeys, ViewKeys } from './overlayKeys.js';
 import { WebSessions } from './sessions.js';
 import { Stage } from './stage.js';
 import { ExLibrisLinks } from './exlibris.js';
+import { SpotifyLinks } from './spotify.js';
 import { SecretBox, loadSecretKey } from './secretBox.js';
 
 /** The Masquerade Tracker has 10 boxes. */
@@ -31,6 +32,8 @@ export class Store {
   readonly stage: Stage;
   /** Storytellers' Ex Libris keys, encrypted. */
   readonly exlibris: ExLibrisLinks;
+  /** Storytellers' Spotify connections (refresh token encrypted) and the track on air. */
+  readonly spotify: SpotifyLinks;
   /** Character sheets in progress from the panel's creation wizard. */
   readonly drafts: Drafts;
 
@@ -56,7 +59,9 @@ export class Store {
     this.overlayKeys = new OverlayKeys(this.db);
     this.viewKeys = new ViewKeys(this.db);
     this.stage = new Stage(this.db);
-    this.exlibris = new ExLibrisLinks(this.db, new SecretBox(loadSecretKey(path, options.secret)));
+    const box = new SecretBox(loadSecretKey(path, options.secret));
+    this.exlibris = new ExLibrisLinks(this.db, box);
+    this.spotify = new SpotifyLinks(this.db, box);
     this.drafts = new Drafts(this.db);
   }
 

@@ -122,6 +122,45 @@ const TEXT = {
     'scene.tab.editor': 'Editor',
     'scene.tab.scene': 'Scena',
     'scene.tab.links': 'Indirizzi',
+    'scene.tab.music': 'Musica',
+    'music.title': 'Ora in riproduzione (Spotify)',
+    'music.intro':
+      'Mostra nella scena il brano che stai ascoltando su Spotify. Ogni Narratore usa la propria app Spotify: nessun segreto da condividere, serve solo il suo Client ID.',
+    'music.step1': '1. Crea l’app su developer.spotify.com',
+    'music.step1Hint':
+      'Dashboard, Create app. Come Redirect URI inserisci l’indirizzo qui sotto e scegli “Web API”. In Users and Access aggiungi la tua email di Spotify. Poi copia il Client ID (non serve il Client Secret).',
+    'music.redirect': 'Redirect URI da inserire nell’app',
+    'music.clientId': 'Client ID',
+    'music.saveId': 'Salva il Client ID',
+    'music.badId': 'Il Client ID è fatto di 32 caratteri (cifre e lettere a–f).',
+    'music.step2': '2. Collega il tuo account',
+    'music.connect': 'Collega Spotify',
+    'music.reconnect': 'Collega di nuovo',
+    'music.connected': 'Collegato. La scena mostra il brano mentre suona.',
+    'music.invalid':
+      'Spotify ha rifiutato il collegamento (account non autorizzato nell’app o permesso revocato). Collega di nuovo.',
+    'music.okNow': 'Spotify collegato.',
+    'music.failedNow':
+      'Il collegamento a Spotify non è riuscito. Controlla Redirect URI e Client ID.',
+    'music.step3': '3. Aspetto',
+    'music.style': 'Stile',
+    'music.style.card': 'Scheda con copertina',
+    'music.style.strip': 'Striscia sottile',
+    'music.position': 'Posizione',
+    'music.pos.tl': 'In alto a sinistra',
+    'music.pos.tc': 'In alto al centro',
+    'music.pos.tr': 'In alto a destra',
+    'music.pos.bl': 'In basso a sinistra',
+    'music.pos.bc': 'In basso al centro',
+    'music.pos.br': 'In basso a destra',
+    'music.mode': 'Quando mostrarlo',
+    'music.mode.always': 'Sempre, mentre suona',
+    'music.mode.change': 'Solo per qualche secondo a ogni cambio brano',
+    'music.progress': 'Barra di avanzamento',
+    'music.hideScreens': 'Nascondi nelle schermate Starting e Pausa',
+    'music.disconnect': 'Scollega e dimentica tutto',
+    'music.privacy':
+      'Il bot chiede a Spotify solo di leggere il brano in corso. Il permesso di accesso è cifrato sulla VPS e non viene mai mostrato; “Scollega” lo cancella. Per un riquadro a sé in OBS usa l’indirizzo con ?pg=musica.',
     'onair.title': 'Layout in scena',
     'onair.hint':
       'Tocca un layout per metterlo in scena. Lo stesso cambio si fa dallo Stream Deck.',
@@ -451,6 +490,44 @@ const TEXT = {
     'scene.tab.editor': 'Editor',
     'scene.tab.scene': 'Scene',
     'scene.tab.links': 'Addresses',
+    'scene.tab.music': 'Music',
+    'music.title': 'Now playing (Spotify)',
+    'music.intro':
+      'Shows the track you are listening to on Spotify in the scene. Each Storyteller uses their own Spotify app: no secret to share, only its Client ID.',
+    'music.step1': '1. Create the app on developer.spotify.com',
+    'music.step1Hint':
+      'Dashboard, Create app. Use the address below as Redirect URI and pick “Web API”. Under Users and Access add your Spotify email. Then copy the Client ID (the Client Secret is not needed).',
+    'music.redirect': 'Redirect URI to put in the app',
+    'music.clientId': 'Client ID',
+    'music.saveId': 'Save the Client ID',
+    'music.badId': 'A Client ID is 32 characters (digits and letters a–f).',
+    'music.step2': '2. Connect your account',
+    'music.connect': 'Connect Spotify',
+    'music.reconnect': 'Connect again',
+    'music.connected': 'Connected. The scene shows the track while it plays.',
+    'music.invalid':
+      'Spotify refused the connection (account not allowed in the app, or permission revoked). Connect again.',
+    'music.okNow': 'Spotify connected.',
+    'music.failedNow': 'Connecting to Spotify failed. Check the Redirect URI and the Client ID.',
+    'music.step3': '3. Look',
+    'music.style': 'Style',
+    'music.style.card': 'Card with cover',
+    'music.style.strip': 'Thin strip',
+    'music.position': 'Position',
+    'music.pos.tl': 'Top left',
+    'music.pos.tc': 'Top centre',
+    'music.pos.tr': 'Top right',
+    'music.pos.bl': 'Bottom left',
+    'music.pos.bc': 'Bottom centre',
+    'music.pos.br': 'Bottom right',
+    'music.mode': 'When to show it',
+    'music.mode.always': 'Always, while it plays',
+    'music.mode.change': 'A few seconds at each new track',
+    'music.progress': 'Progress bar',
+    'music.hideScreens': 'Hide on the Starting and Pause screens',
+    'music.disconnect': 'Disconnect and forget everything',
+    'music.privacy':
+      'The bot only asks Spotify to read the current track. The access permission is encrypted on the VPS and never shown; “Disconnect” deletes it. For a Browser Source of its own in OBS use the address with ?pg=musica.',
     'onair.title': 'Layout on the scene',
     'onair.hint': 'Pick a layout to put it on the scene. The Stream Deck changes it the same way.',
     'onair.live': 'On air',
@@ -2028,6 +2105,7 @@ let layoutDraft = null;
 
 /** The tab of the OBS scene page that was open, and the frames ticked in the editor. */
 let sceneTab = 'onair';
+let musicSeen = false;
 let picked = new Set();
 
 const boxesOverlap = (a, b) =>
@@ -3279,6 +3357,123 @@ function stageBox(pages) {
   return box;
 }
 
+/** The tab "Musica": the Storyteller's own Spotify app and how the box looks in the scene. */
+function musicPane() {
+  const pane = el('div', 'scene-pane music-pane');
+  const body = el('div', 'music-body');
+  pane.append(el('h4', '', tr('music.title')), el('p', 'note', tr('music.intro')), body);
+  const call = async (method, data) => {
+    const response = await fetch('/api/spotify', {
+      method,
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf },
+      body: data === undefined ? undefined : JSON.stringify(data),
+    });
+    if (response.status === 401) {
+      location.href = '/';
+      return null;
+    }
+    if (!response.ok) {
+      notify(tr(response.status === 400 ? 'music.badId' : 'error.change'));
+      return null;
+    }
+    return response.json();
+  };
+  const draw = (st) => {
+    const out = [];
+    const flash = new URLSearchParams(location.search).get('spotify');
+    if (flash)
+      out.push(
+        el(
+          'p',
+          flash === 'ok' ? 'note' : 'error',
+          tr(flash === 'ok' ? 'music.okNow' : 'music.failedNow'),
+        ),
+      );
+    // 1. the app
+    out.push(el('h4', '', tr('music.step1')), el('p', 'note', tr('music.step1Hint')));
+    out.push(copyField(tr('music.redirect'), st.redirectUri));
+    const id = el('input');
+    id.name = 'clientId';
+    id.value = st.clientId ?? '';
+    id.maxLength = 32;
+    id.autocomplete = 'off';
+    id.spellcheck = false;
+    out.push(field(tr('music.clientId'), id));
+    const idRow = el('div', 'actions');
+    idRow.append(
+      button(tr('music.saveId'), async () => {
+        const next = await call('PUT', { clientId: id.value.trim() });
+        if (next) draw(next);
+      }),
+    );
+    out.push(idRow);
+    if (st.state === 'none') return body.replaceChildren(...out);
+    // 2. the account
+    out.push(el('h4', '', tr('music.step2')));
+    if (st.state === 'ok') out.push(el('p', 'note', tr('music.connected')));
+    if (st.state === 'invalid') out.push(el('p', 'error', tr('music.invalid')));
+    const link = el(
+      'a',
+      'button primary',
+      tr(st.state === 'id' ? 'music.connect' : 'music.reconnect'),
+    );
+    link.href = '/spotify/connect';
+    const acts = el('div', 'actions');
+    acts.append(link);
+    if (st.state !== 'id') {
+      acts.append(
+        confirmButton(tr('music.disconnect'), async () => {
+          const next = await call('DELETE');
+          if (next) draw(next);
+        }),
+      );
+    }
+    out.push(acts);
+    // 3. the look
+    if (st.state === 'ok') {
+      const s = st.settings;
+      const save = async (patch) => {
+        const next = await call('POST', patch);
+        if (next) st.settings = next.settings;
+      };
+      const pick = (name, ids, key) => {
+        const sel = select(
+          name,
+          ids.map((v) => ({ id: v, name: tr(`music.${name}.${v}`) })),
+          s[key],
+        );
+        sel.addEventListener('change', () => save({ [key]: sel.value }));
+        return sel;
+      };
+      out.push(
+        el('h4', '', tr('music.step3')),
+        field(tr('music.style'), pick('style', ['card', 'strip'], 'style')),
+        field(tr('music.position'), pick('pos', ['tl', 'tc', 'tr', 'bl', 'bc', 'br'], 'position')),
+        field(tr('music.mode'), pick('mode', ['always', 'change'], 'mode')),
+      );
+      for (const [key, label] of [
+        ['progress', 'music.progress'],
+        ['hideOnScreens', 'music.hideScreens'],
+      ]) {
+        const box = el('input');
+        box.type = 'checkbox';
+        box.checked = s[key];
+        box.addEventListener('change', () => save({ [key]: box.checked }));
+        const row = el('label', 'check');
+        row.append(box, el('span', '', tr(label)));
+        out.push(row);
+      }
+    }
+    out.push(el('p', 'note', tr('music.privacy')));
+    body.replaceChildren(...out);
+  };
+  fetch('/api/spotify', { credentials: 'same-origin' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((st) => st && draw(st));
+  return pane;
+}
+
 /** The tab "Indirizzi": the OBS addresses and the Stream Deck's key. */
 function linksPane(newKey) {
   const pane = el('div', 'scene-pane');
@@ -3369,7 +3564,12 @@ function overlayBox(newKey) {
   const pages = me.overlay;
   // A new Stream Deck key is shown once, on the tab where it is made.
   if (newKey) sceneTab = 'links';
-  const tabs = pages ? ['onair', 'editor', 'scene', 'links'] : ['links'];
+  // Back from Spotify's login: open the Music tab.
+  if (new URLSearchParams(location.search).has('spotify') && !musicSeen) {
+    musicSeen = true;
+    sceneTab = 'music';
+  }
+  const tabs = pages ? ['onair', 'editor', 'scene', 'music', 'links'] : ['links'];
   if (!tabs.includes(sceneTab)) sceneTab = tabs[0];
   const body = el('div', 'scene-body');
   const bar = el('div', 'seg');
@@ -3378,6 +3578,7 @@ function overlayBox(newKey) {
     onair: () => onAirPane(pages),
     editor: () => editorPane(pages),
     scene: () => stageBox(pages),
+    music: () => musicPane(),
     links: () => linksPane(newKey),
   };
   const buttons = new Map();
