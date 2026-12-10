@@ -421,11 +421,6 @@ a.button.primary {
 }
 
 /* Layout editor: the scene in small, 16:9, with its 32 × 18 grid. */
-.layout-editor .editor summary {
-  cursor: pointer;
-  color: var(--quiet);
-  margin: 0.5rem 0;
-}
 .grid-canvas {
   position: relative;
   width: 100%;
@@ -472,13 +467,6 @@ a.button.primary {
   cursor: nwse-resize;
   background: linear-gradient(135deg, transparent 50%, var(--text) 50%);
 }
-.layout-editor .toggles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  font-size: 13px;
-}
-
 /* The Storyteller's XP award: characters by reasons, then one-character awards. */
 .xp-award {
   background: var(--card);
@@ -1216,5 +1204,339 @@ details.more > summary::-webkit-details-marker {
     display: inline;
     color: var(--quiet);
     font-size: 12px;
+  }
+}
+
+/* The OBS scene page: tabs (In onda, Editor, Scena, Indirizzi) and what is in them. */
+.overlay-box.scene-app {
+  max-width: 1040px;
+}
+
+.scene-app .seg {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  overflow-x: auto;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.scene-app .seg button {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--quiet);
+  white-space: nowrap;
+}
+
+.scene-app .seg button.on {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 var(--blood);
+}
+
+.scene-body,
+.scene-pane {
+  display: grid;
+  gap: 8px;
+}
+
+.scene-body {
+  margin-top: 6px;
+}
+
+/* In onda: one card per layout, with its picture. */
+.lay-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 4px 0 8px;
+}
+
+.lay {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 8px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.lay.air {
+  border-color: #3fae4a;
+  box-shadow: 0 0 0 1px #3fae4a55;
+}
+
+.lay.new {
+  place-items: center;
+  min-height: 120px;
+  border-style: dashed;
+}
+
+.lay h5 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.lay .tag {
+  font-size: 11px;
+  font-weight: 400;
+  color: #3fae4a;
+  border: 1px solid #3fae4a;
+  border-radius: 99px;
+  padding: 0 7px;
+}
+
+.lay .sub {
+  font-size: 12px;
+  color: var(--quiet);
+}
+
+.lay .actions {
+  margin-top: 2px;
+}
+
+.lay .actions button {
+  flex: 1;
+}
+
+.grid-canvas.thumb {
+  margin: 0;
+  pointer-events: none;
+}
+
+.grid-canvas.thumb .cell-box {
+  cursor: default;
+}
+
+/* Editor: the canvas and the list of frames side by side, the tools under the list. */
+.editor-head {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(120px, 1.4fr) 9em;
+  gap: 8px;
+  align-items: end;
+}
+
+.editor-head select,
+.editor-head input {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.editor-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(360px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.center-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  border-left: 1px dashed #c9a45c99;
+  pointer-events: none;
+}
+
+.cell-box.picked {
+  box-shadow: 0 0 0 2px #ece6ee;
+}
+
+.frames {
+  display: grid;
+  gap: 6px;
+}
+
+.frow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(4, 3.2em) auto;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 8px;
+  font-size: 13px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.frow.head {
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  font-size: 11px;
+  color: var(--quiet);
+  text-align: center;
+}
+
+.frow.head span:last-child {
+  width: 5.5em;
+}
+
+.frow .nm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.frow .nm input {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+}
+
+.frow .dot {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 3px;
+  background: #e0454b;
+}
+
+.frow.st .dot {
+  background: #c9a45c;
+}
+
+.frow.roll .dot {
+  background: #3fae4a;
+}
+
+.frow .num {
+  display: grid;
+  min-width: 0;
+}
+
+.frow .num span {
+  display: none;
+  font-size: 10px;
+  color: var(--quiet);
+  text-align: center;
+}
+
+.frow input[type='number'] {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 4px 2px;
+  text-align: center;
+  font: inherit;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.frow.off {
+  opacity: 0.5;
+}
+
+.frow .fnote {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #e0b04a;
+}
+
+button.small {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.tools {
+  margin-top: 8px;
+}
+
+.tools .note {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* Save, Save and put on the scene, Delete: always in reach, above the phone's nav bar. */
+.savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 0 4px;
+  background: linear-gradient(transparent, var(--card) 35%);
+}
+
+.savebar .push {
+  margin-left: auto;
+}
+
+@media (max-width: 760px) {
+  .editor-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .editor-head {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .editor-head .field {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .savebar {
+    bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+
+  /* The name and the Hide button on one line, the four numbers under them. */
+  .frow {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .frow .nm {
+    grid-column: 1 / 4;
+  }
+
+  .frow > button {
+    grid-column: 4;
+    order: 1;
+    justify-self: end;
+  }
+
+  .frow > .num {
+    order: 2;
+  }
+
+  .frow .num span {
+    display: block;
+  }
+
+  .frow .fnote {
+    order: 3;
+  }
+
+  .frow.head {
+    display: none;
+  }
+
+  .lay-grid {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   }
 }

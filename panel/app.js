@@ -73,7 +73,6 @@ const TEXT = {
     'portrait.bad': 'Immagine non valida: usa PNG, JPEG o WebP.',
     'stage.title': 'Scena',
     'stage.resolution': 'Risoluzione',
-    'stage.layout': 'Disposizione',
     'stage.rollBox': 'Riquadro con l’ultimo tiro in basso',
     'stage.background': 'Sfondo',
     'stage.upload': 'Carica sfondo',
@@ -87,28 +86,54 @@ const TEXT = {
     'layout.grid': 'Griglia: tutte le cornici uguali',
     'layout.stage': 'Palco: Narratore grande in alto, giocatori sotto',
     'layout.sides': 'Ai lati: giocatori a sinistra e a destra, Narratore al centro',
-    'editor.title': 'Layout personalizzati',
-    'editor.onAir': 'Layout in scena',
-    'editor.auto': 'Automatico (la disposizione qui sopra)',
     'editor.edit': 'Editor del layout',
-    'editor.which': 'Layout da modificare',
     'editor.new': 'Nuovo layout',
     'editor.name': 'Nome',
     'editor.players': 'Cornici dei giocatori',
     'editor.startFrom': 'Parti da',
     'editor.note':
-      'Trascina un riquadro per spostarlo e l’angolo in basso a destra per ridimensionarlo: tutto si aggancia alla griglia di 32 × 18 caselle. Le cornici dei giocatori seguono l’ordine della Cronaca; il riquadro dei tiri, se è più alto che largo, mostra gli ultimi tiri uno sotto l’altro. I riquadri rossi si sovrappongono.',
+      'Trascina un riquadro per spostarlo e l’angolo in basso a destra per ridimensionarlo, oppure scrivi i numeri a lato (comodo sul telefono): tutto si aggancia alla griglia di 32 × 18 caselle. La linea tratteggiata è il centro. Le cornici dei giocatori seguono l’ordine della Cronaca; il riquadro dei tiri, se è più alto che largo, mostra gli ultimi tiri uno sotto l’altro. I riquadri rossi si sovrappongono.',
+    'scene.tab.onair': 'In onda',
+    'scene.tab.editor': 'Editor',
+    'scene.tab.scene': 'Scena',
+    'scene.tab.links': 'Indirizzi',
+    'onair.title': 'Layout in scena',
+    'onair.hint':
+      'Tocca un layout per metterlo in scena. Lo stesso cambio si fa dallo Stream Deck.',
+    'onair.live': 'In onda',
+    'onair.use': 'Metti in scena',
+    'onair.edit': 'Modifica',
+    'onair.new': '+ Nuovo layout',
+    'onair.mine': 'Tuo layout',
+    'editor.frames': 'cornici',
+    'editor.frame': 'Cornice',
+    'editor.show': 'Mostra',
+    'editor.hideBtn': 'Nascondi',
+    'editor.pick': 'Seleziona',
+    'editor.tools': 'Strumenti',
+    'editor.toolsNote':
+      'Spunta le cornici su cui lavorare: Centra ne vuole una, Allinea due, Distribuisci tre.',
+    'editor.center': 'Centra',
+    'editor.mirror': 'Specchia il layout',
+    'editor.alignLeft': 'Allinea a sinistra',
+    'editor.alignRight': 'Allinea a destra',
+    'editor.alignTop': 'Allinea in alto',
+    'editor.alignBottom': 'Allinea in basso',
+    'editor.distX': 'Distribuisci in orizzontale',
+    'editor.distY': 'Distribuisci in verticale',
+    'editor.offCentre': 'Non centrata: {left} a sinistra, {right} a destra (caselle).',
+    'editor.which': 'Layout da modificare',
+    'editor.axisW': 'L',
+    'editor.axisH': 'A',
     'editor.storyteller': 'Narratore',
     'editor.player': 'Giocatore',
     'editor.roll': 'Tiri',
-    'editor.hide': 'nascosto',
     'editor.save': 'Salva',
     'editor.saveUse': 'Salva e metti in scena',
     'editor.delete': 'Elimina layout',
     'editor.streamDeck':
       'Stream Deck: con la chiave di modifica (header X-Elder-Token), POST a {url}?name=<nome> mette in scena quel layout, ?step=1 passa al successivo, ?step=-1 al precedente, ?auto=1 torna a quello automatico.',
     'overlay.roll': 'Solo il riquadro dei tiri',
-    'overlay.title': 'Overlay di OBS',
     'overlay.pages':
       'Browser Source di OBS: le cornici della Cronaca in onda, aggiornate a ogni modifica. Imposta la Browser Source della scena intera alla risoluzione scelta qui sotto.',
     'overlay.scene': 'Scena intera',
@@ -263,7 +288,6 @@ const TEXT = {
     'portrait.bad': 'Invalid image: use PNG, JPEG or WebP.',
     'stage.title': 'Scene',
     'stage.resolution': 'Resolution',
-    'stage.layout': 'Layout',
     'stage.rollBox': 'Box with the last roll at the bottom',
     'stage.background': 'Background',
     'stage.upload': 'Upload background',
@@ -276,28 +300,53 @@ const TEXT = {
     'layout.grid': 'Grid: all frames alike',
     'layout.stage': 'Stage: Storyteller large on top, players below',
     'layout.sides': 'Sides: players left and right, Storyteller in the middle',
-    'editor.title': 'Custom layouts',
-    'editor.onAir': 'Layout on the scene',
-    'editor.auto': 'Automatic (the layout above)',
     'editor.edit': 'Layout editor',
-    'editor.which': 'Layout to edit',
     'editor.new': 'New layout',
     'editor.name': 'Name',
     'editor.players': 'Player frames',
     'editor.startFrom': 'Start from',
     'editor.note':
-      'Drag a box to move it and its bottom-right corner to resize it: everything snaps to the 32 × 18 grid. Player frames follow the Chronicle order; a roll box taller than it is wide shows the last rolls one under the other. Red boxes overlap.',
+      'Drag a box to move it and its bottom-right corner to resize it, or type the numbers beside it (handy on a phone): everything snaps to the 32 × 18 grid. The dashed line is the center. Player frames follow the Chronicle order; a roll box taller than it is wide shows the last rolls one under the other. Red boxes overlap.',
+    'scene.tab.onair': 'On air',
+    'scene.tab.editor': 'Editor',
+    'scene.tab.scene': 'Scene',
+    'scene.tab.links': 'Addresses',
+    'onair.title': 'Layout on the scene',
+    'onair.hint': 'Pick a layout to put it on the scene. The Stream Deck changes it the same way.',
+    'onair.live': 'On air',
+    'onair.use': 'Put on the scene',
+    'onair.edit': 'Edit',
+    'onair.new': '+ New layout',
+    'onair.mine': 'Your layout',
+    'editor.frames': 'frames',
+    'editor.frame': 'Frame',
+    'editor.show': 'Show',
+    'editor.hideBtn': 'Hide',
+    'editor.pick': 'Select',
+    'editor.tools': 'Tools',
+    'editor.toolsNote':
+      'Tick the frames to work on: Center needs one, Align two, Distribute three.',
+    'editor.center': 'Center',
+    'editor.mirror': 'Mirror the layout',
+    'editor.alignLeft': 'Align left',
+    'editor.alignRight': 'Align right',
+    'editor.alignTop': 'Align top',
+    'editor.alignBottom': 'Align bottom',
+    'editor.distX': 'Distribute horizontally',
+    'editor.distY': 'Distribute vertically',
+    'editor.offCentre': 'Not centered: {left} on the left, {right} on the right (cells).',
+    'editor.which': 'Layout to edit',
+    'editor.axisW': 'W',
+    'editor.axisH': 'H',
     'editor.storyteller': 'Storyteller',
     'editor.player': 'Player',
     'editor.roll': 'Rolls',
-    'editor.hide': 'hidden',
     'editor.save': 'Save',
     'editor.saveUse': 'Save and put on the scene',
     'editor.delete': 'Delete layout',
     'editor.streamDeck':
       'Stream Deck: with the edit key (X-Elder-Token header), POST to {url}?name=<name> puts that layout on the scene, ?step=1 goes to the next, ?step=-1 to the previous, ?auto=1 back to the automatic one.',
     'overlay.roll': 'Roll box only',
-    'overlay.title': 'OBS overlay',
     'overlay.pages':
       'OBS Browser Sources: the frames of the Chronicle on air, updated on every change. Set the whole-scene Browser Source to the resolution chosen below.',
     'overlay.scene': 'Whole scene',
@@ -1364,38 +1413,156 @@ function copyField(label, value) {
  */
 let layoutDraft = null;
 
+/** The tab of the OBS scene page that was open, and the frames ticked in the editor. */
+let sceneTab = 'onair';
+let picked = new Set();
+
 const boxesOverlap = (a, b) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-/** Saved layouts for OBS: the one on the scene, and an editor on a 32 × 18 grid. */
-function layoutEditor(pages) {
+/** Puts a box of the grid on a canvas, in percent. */
+function placeBox(node, b, grid) {
+  node.style.left = `${(b.x / grid.cols) * 100}%`;
+  node.style.top = `${(b.y / grid.rows) * 100}%`;
+  node.style.width = `${(b.w / grid.cols) * 100}%`;
+  node.style.height = `${(b.h / grid.rows) * 100}%`;
+}
+
+/** A layout in small: the scene as a 16:9 canvas with its frames drawn as boxes. */
+function layoutThumb(items, grid) {
+  const canvas = el('div', 'grid-canvas thumb');
+  canvas.style.setProperty('--cols', String(grid.cols));
+  canvas.style.setProperty('--rows', String(grid.rows));
+  const add = (b, cls) => {
+    if (!b || b.hidden) return;
+    const node = el('div', `cell-box ${cls}`);
+    placeBox(node, b, grid);
+    canvas.append(node);
+  };
+  for (const b of items.players) add(b, '');
+  add(items.storyteller, 'st');
+  add(items.roll, 'roll');
+  return canvas;
+}
+
+/** A change that doesn't draw the panel again; true if the server accepted it. */
+async function quietPost(url, body) {
+  const response = await fetch(url, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf },
+    body: JSON.stringify(body),
+  });
+  return response.ok;
+}
+
+/** The tab "In onda": every layout as a card with its picture; one tap puts it on the scene. */
+function onAirPane(pages) {
   const E = window.ELDER;
   const grid = pages.grid ?? { cols: 32, rows: 18 };
   const saved = pages.saved ?? [];
-  const box = el('div', 'stage-box layout-editor');
-  box.append(el('h4', '', tr('editor.title')));
+  const pane = el('div', 'scene-pane');
+  pane.append(el('p', 'note', tr('onair.hint')));
+  const cards = el('div', 'lay-grid');
+  const players = Math.max(1, Math.min(12, pages.characters.length || 4));
 
-  // Which layout is on the scene; the Stream Deck changes the same setting.
-  const onAir = select(
-    'active',
-    [
-      { id: '', name: tr('editor.auto') },
-      ...saved.map((l) => ({ id: String(l.id), name: l.name })),
-    ],
-    pages.activeLayout ? String(pages.activeLayout) : '',
+  const card = (name, sub, items, live, actions) => {
+    const node = el('div', `lay${live ? ' air' : ''}`);
+    const title = el('h5', '', name);
+    if (live) title.append(el('span', 'tag', tr('onair.live')));
+    node.append(layoutThumb(items, grid), title, el('div', 'sub', sub));
+    const row = el('div', 'actions');
+    row.append(...actions);
+    node.append(row);
+    return node;
+  };
+
+  // The automatic layouts first: they fit any number of players.
+  if (E?.presetItems) {
+    for (const id of pages.layouts) {
+      const live = !pages.activeLayout && pages.stage.layout === id;
+      const [name, ...rest] = tr(`layout.${id}`).split(':');
+      const text = rest.join(':').trim();
+      cards.append(
+        card(
+          name,
+          text.charAt(0).toUpperCase() + text.slice(1),
+          E.presetItems(players, id, grid),
+          live,
+          [
+            button(
+              live ? tr('onair.live') : tr('onair.use'),
+              async () => {
+                if (pages.activeLayout && !(await quietPost('/api/stage/layout', { id: null }))) {
+                  return notify(tr('error.change'));
+                }
+                return change('POST', '/api/stage', { layout: id });
+              },
+              live ? '' : 'primary',
+            ),
+          ],
+        ),
+      );
+    }
+  }
+  for (const l of saved) {
+    const live = pages.activeLayout === l.id;
+    cards.append(
+      card(
+        l.name,
+        `${tr('onair.mine')} · ${l.items.players.length} ${tr('editor.frames')}`,
+        l.items,
+        live,
+        [
+          button(
+            live ? tr('onair.live') : tr('onair.use'),
+            () => change('POST', '/api/stage/layout', { id: l.id }),
+            live ? '' : 'primary',
+          ),
+          button(tr('onair.edit'), () => {
+            layoutDraft = { id: l.id, name: l.name, items: JSON.parse(JSON.stringify(l.items)) };
+            picked = new Set();
+            sceneTab = 'editor';
+            return loadPanel();
+          }),
+        ],
+      ),
+    );
+  }
+  const add = el('div', 'lay new');
+  add.append(
+    button(tr('onair.new'), () => {
+      layoutDraft = null;
+      picked = new Set();
+      sceneTab = 'editor';
+      return loadPanel();
+    }),
   );
-  onAir.addEventListener('change', () =>
-    change('POST', '/api/stage/layout', { id: onAir.value ? Number(onAir.value) : null }),
-  );
-  box.append(
-    field(tr('editor.onAir'), onAir),
+  cards.append(add);
+  pane.append(cards);
+
+  const deck = el('details', 'slots');
+  deck.append(
+    el('summary', '', 'Stream Deck'),
     el(
       'p',
       'note',
       tr('editor.streamDeck').replace('{url}', `${location.origin}/api/overlay/layout`),
     ),
   );
-  if (!E?.presetItems) return box;
+  pane.append(deck);
+  return pane;
+}
+
+const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
+
+/** The tab "Editor": the scene in big, a row of numbers per frame, and tools for symmetry. */
+function editorPane(pages) {
+  const E = window.ELDER;
+  const grid = pages.grid ?? { cols: 32, rows: 18 };
+  const saved = pages.saved ?? [];
+  const pane = el('div', 'scene-pane');
+  if (!E?.presetItems) return pane;
 
   const defaultPlayers = Math.max(1, Math.min(12, pages.characters.length || 4));
   const fresh = (players = defaultPlayers) => ({
@@ -1410,24 +1577,25 @@ function layoutEditor(pages) {
   layoutDraft ??= fresh();
   const draft = layoutDraft;
 
-  const details = el('details', 'editor');
-  details.open = true;
-  details.append(el('summary', '', tr('editor.edit')));
-
+  // Which layout, its name, how many player frames.
   const which = select(
     'which',
     [{ id: '', name: tr('editor.new') }, ...saved.map((l) => ({ id: String(l.id), name: l.name }))],
     draft.id === undefined ? '' : String(draft.id),
   );
+  which.setAttribute('aria-label', tr('editor.which'));
   which.addEventListener('change', () => {
     const found = saved.find((l) => String(l.id) === which.value);
     layoutDraft = found
       ? { id: found.id, name: found.name, items: JSON.parse(JSON.stringify(found.items)) }
       : fresh();
+    picked = new Set();
     loadPanel();
   });
   const name = el('input');
   name.maxLength = 32;
+  name.placeholder = tr('editor.name');
+  name.setAttribute('aria-label', tr('editor.name'));
   name.value = draft.name;
   name.addEventListener('input', () => (draft.name = name.value));
   const players = el('input');
@@ -1436,18 +1604,18 @@ function layoutEditor(pages) {
   players.max = '12';
   players.value = String(draft.items.players.length);
   players.addEventListener('change', () => {
-    const n = Math.max(0, Math.min(12, Number(players.value) || 0));
+    const n = clamp(Math.trunc(Number(players.value)) || 0, 0, 12);
     const list = draft.items.players;
     // New frames start in the top-left corner, small, ready to be dragged into place.
     while (list.length < n) list.push({ x: 0, y: 0, w: 6, h: 4 });
     list.length = n;
+    for (const key of [...picked])
+      if (key.startsWith('p') && Number(key.slice(1)) >= n) picked.delete(key);
     draw();
   });
-  details.append(
-    field(tr('editor.which'), which),
-    field(tr('editor.name'), name),
-    field(tr('editor.players'), players),
-  );
+  const head = el('div', 'editor-head');
+  head.append(which, name, field(tr('editor.players'), players));
+  pane.append(head);
 
   const presets = el('div', 'actions');
   presets.append(el('span', 'note', tr('editor.startFrom')));
@@ -1459,56 +1627,160 @@ function layoutEditor(pages) {
       }),
     );
   }
-  details.append(presets, el('p', 'note', tr('editor.note')));
 
-  // The scene in small: a 16:9 box with the grid drawn on it, the frames as boxes.
+  // Canvas and list: side by side on a wide screen, one above the other on a phone.
   const canvas = el('div', 'grid-canvas');
   canvas.style.setProperty('--cols', String(grid.cols));
   canvas.style.setProperty('--rows', String(grid.rows));
-  const toggles = el('div', 'toggles');
-  details.append(canvas, toggles);
+  const list = el('div', 'frames');
+  const tools = el('div', 'actions tools');
+  const split = el('div', 'editor-split');
+  const left = el('div');
+  left.append(canvas, el('p', 'note', tr('editor.note')), presets);
+  const right = el('div');
+  const axes = el('div', 'frow head');
+  for (const text of ['', 'X', 'Y', tr('editor.axisW'), tr('editor.axisH'), '']) {
+    axes.append(el('span', '', text));
+  }
+  right.append(axes, list, tools);
+  split.append(left, right);
+  pane.append(split);
 
   const entries = () => [
-    ...draft.items.players.map((b, i) => ({ b, label: `${tr('editor.player')} ${i + 1}` })),
-    { b: draft.items.storyteller, label: tr('editor.storyteller'), cls: 'st' },
-    { b: draft.items.roll, label: tr('editor.roll'), cls: 'roll' },
+    ...draft.items.players.map((b, i) => ({
+      key: `p${i}`,
+      b,
+      label: `${tr('editor.player')} ${i + 1}`,
+    })),
+    { key: 'st', b: draft.items.storyteller, label: tr('editor.storyteller'), cls: 'st' },
+    { key: 'roll', b: draft.items.roll, label: tr('editor.roll'), cls: 'roll' },
   ];
 
+  /** Keeps a box inside the grid, at least two cells each way. */
+  const fit = (b) => {
+    b.w = clamp(Math.round(b.w), 2, grid.cols);
+    b.h = clamp(Math.round(b.h), 2, grid.rows);
+    b.x = clamp(Math.round(b.x), 0, grid.cols - b.w);
+    b.y = clamp(Math.round(b.y), 0, grid.rows - b.h);
+  };
+  const chosen = () => entries().filter((e) => picked.has(e.key) && !e.b.hidden);
+
+  const tool = (text, minimum, run) => {
+    const b = button(text, () => {
+      const group = chosen().map((e) => e.b);
+      run(group);
+      for (const box of group) fit(box);
+      draw();
+    });
+    b.disabled = chosen().length < minimum;
+    return b;
+  };
+
   function draw() {
-    canvas.replaceChildren();
-    toggles.replaceChildren();
-    const list = entries();
-    for (const entry of list) {
+    canvas.replaceChildren(el('div', 'center-line'));
+    list.replaceChildren();
+    tools.replaceChildren();
+    const all = entries();
+    for (const entry of all) {
       const { b } = entry;
-      const hide = el('input');
-      hide.type = 'checkbox';
-      hide.checked = !!b.hidden;
-      hide.addEventListener('change', () => {
-        if (hide.checked) b.hidden = true;
-        else delete b.hidden;
+      const row = el('div', `frow ${entry.cls ?? ''}${b.hidden ? ' off' : ''}`);
+      const pick = el('input');
+      pick.type = 'checkbox';
+      pick.checked = picked.has(entry.key);
+      pick.setAttribute('aria-label', `${tr('editor.pick')}: ${entry.label}`);
+      pick.addEventListener('change', () => {
+        if (pick.checked) picked.add(entry.key);
+        else picked.delete(entry.key);
         draw();
       });
-      const t = el('label', 'check');
-      t.append(hide, el('span', '', `${entry.label} · ${tr('editor.hide')}`));
-      toggles.append(t);
+      const label = el('label', 'nm');
+      label.append(pick, el('span', 'dot'), el('span', '', entry.label));
+      row.append(label);
+      for (const [prop, axis] of [
+        ['x', 'X'],
+        ['y', 'Y'],
+        ['w', tr('editor.axisW')],
+        ['h', tr('editor.axisH')],
+      ]) {
+        const input = el('input');
+        input.type = 'number';
+        input.inputMode = 'numeric';
+        input.value = String(b[prop]);
+        input.setAttribute('aria-label', `${entry.label} ${axis}`);
+        input.addEventListener('change', () => {
+          b[prop] = Number(input.value) || 0;
+          fit(b);
+          draw();
+        });
+        // The letter above the number only shows on a phone, where the list has no header.
+        const cell = el('label', 'num');
+        cell.append(el('span', '', axis), input);
+        row.append(cell);
+      }
+      const hide = button(b.hidden ? tr('editor.show') : tr('editor.hideBtn'), () => {
+        if (b.hidden) delete b.hidden;
+        else b.hidden = true;
+        draw();
+      });
+      hide.classList.add('small');
+      row.append(hide);
+      // A box one cell off the middle is almost always a slip, not a choice.
+      const gap = E.gaps(b, grid.cols);
+      if (!b.hidden && Math.abs(gap.left - gap.right) === 1) {
+        const note = el('div', 'fnote');
+        note.append(
+          el(
+            'span',
+            '',
+            tr('editor.offCentre')
+              .replace('{left}', String(gap.left))
+              .replace('{right}', String(gap.right)),
+          ),
+          button(
+            tr('editor.center'),
+            () => {
+              Object.assign(b, E.centred(b, grid.cols));
+              fit(b);
+              draw();
+            },
+            'small',
+          ),
+        );
+        row.append(note);
+      }
+      list.append(row);
       if (b.hidden) continue;
       const node = el('div', `cell-box ${entry.cls ?? ''}`, entry.label);
-      const overlap = list.some((o) => o !== entry && !o.b.hidden && boxesOverlap(o.b, b));
+      if (picked.has(entry.key)) node.classList.add('picked');
+      const overlap = all.some((o) => o !== entry && !o.b.hidden && boxesOverlap(o.b, b));
       if (overlap) node.classList.add('overlap');
-      position(node, b);
+      placeBox(node, b, grid);
       const handle = el('span', 'resize');
       node.append(handle);
       drag(node, node, b, false);
       drag(handle, node, b, true);
       canvas.append(node);
     }
-  }
 
-  function position(node, b) {
-    node.style.left = `${(b.x / grid.cols) * 100}%`;
-    node.style.top = `${(b.y / grid.rows) * 100}%`;
-    node.style.width = `${(b.w / grid.cols) * 100}%`;
-    node.style.height = `${(b.h / grid.rows) * 100}%`;
+    tools.append(
+      tool(tr('editor.center'), 1, (group) => {
+        for (const b of group) Object.assign(b, E.centred(b, grid.cols));
+      }),
+      tool(tr('editor.alignLeft'), 2, (group) => E.align(group, 'left')),
+      tool(tr('editor.alignRight'), 2, (group) => E.align(group, 'right')),
+      tool(tr('editor.alignTop'), 2, (group) => E.align(group, 'top')),
+      tool(tr('editor.alignBottom'), 2, (group) => E.align(group, 'bottom')),
+      tool(tr('editor.distX'), 3, (group) => E.distribute(group, 'x')),
+      tool(tr('editor.distY'), 3, (group) => E.distribute(group, 'y')),
+      button(tr('editor.mirror'), () => {
+        E.mirror(
+          entries().map((e) => e.b),
+          grid.cols,
+        );
+        draw();
+      }),
+    );
+    tools.append(el('p', 'note', tr('editor.toolsNote')));
   }
 
   /**
@@ -1534,7 +1806,7 @@ function layoutEditor(pages) {
           b.x = Math.max(0, Math.min(grid.cols - b.w, start.x + dx));
           b.y = Math.max(0, Math.min(grid.rows - b.h, start.y + dy));
         }
-        position(node, b);
+        placeBox(node, b, grid);
       };
       const up = () => {
         draw();
@@ -1567,30 +1839,29 @@ function layoutEditor(pages) {
     if (use) return change('POST', '/api/stage/layout', { id: data.layout.id });
     return loadPanel();
   };
-  const actions = el('div', 'actions');
-  actions.append(
+  const bar = el('div', 'savebar');
+  bar.append(
     button(tr('editor.save'), () => save(false)),
-    button(tr('editor.saveUse'), () => save(true)),
+    button(tr('editor.saveUse'), () => save(true), 'primary'),
   );
   if (draft.id !== undefined) {
-    actions.append(
-      confirmButton(tr('editor.delete'), () => {
-        const id = draft.id;
-        layoutDraft = null;
-        return change('DELETE', `/api/stage/layouts/${id}`);
-      }),
-    );
+    const gone = confirmButton(tr('editor.delete'), () => {
+      const id = draft.id;
+      layoutDraft = null;
+      picked = new Set();
+      return change('DELETE', `/api/stage/layouts/${id}`);
+    });
+    gone.classList.add('push');
+    bar.append(gone);
   }
-  details.append(actions);
-  box.append(details);
-  return box;
+  pane.append(bar);
+  return pane;
 }
 
-/** The scene's settings: size, layout, roll box, background and the Storyteller's webcam. */
+/** The tab "Scena": size, roll box, background and the Storyteller's webcam. */
 function stageBox(pages) {
   const st = pages.stage;
   const box = el('div', 'stage-box');
-  box.append(el('h4', '', tr('stage.title')));
   const save = (patch) => change('POST', '/api/stage', patch);
   const resolution = select(
     'resolution',
@@ -1601,19 +1872,13 @@ function stageBox(pages) {
     st.resolution,
   );
   resolution.addEventListener('change', () => save({ resolution: resolution.value }));
-  const layout = select(
-    'layout',
-    pages.layouts.map((id) => ({ id, name: tr(`layout.${id}`) })),
-    st.layout,
-  );
-  layout.addEventListener('change', () => save({ layout: layout.value }));
   const rollBox = el('input');
   rollBox.type = 'checkbox';
   rollBox.checked = st.rollBox;
   rollBox.addEventListener('change', () => save({ rollBox: rollBox.checked }));
   const check = el('label', 'check');
   check.append(rollBox, el('span', '', tr('stage.rollBox')));
-  box.append(field(tr('stage.resolution'), resolution), field(tr('stage.layout'), layout), check);
+  box.append(field(tr('stage.resolution'), resolution), check);
 
   // Background: the file goes as it is, the server checks it is an image.
   const file = el('input');
@@ -1673,24 +1938,21 @@ function stageBox(pages) {
   return box;
 }
 
-/** The Storyteller's key for the OBS overlay; a new key is shown once, then only its date. */
-function overlayBox(newKey) {
-  const box = el('div', 'overlay-box');
-  box.append(el('h3', '', tr('overlay.title')));
-
+/** The tab "Indirizzi": the OBS addresses and the Stream Deck's key. */
+function linksPane(newKey) {
+  const pane = el('div', 'scene-pane');
   // The OBS addresses carry the view key: they can only show the frames.
   const pages = me.overlay;
   if (pages) {
     const base = `${location.origin}/overlay`;
     const v = `v=${encodeURIComponent(pages.viewKey)}`;
-    box.append(
+    pane.append(
       el('p', 'note', tr('overlay.pages')),
       copyField(tr('overlay.scene'), `${base}/scena?${v}`),
       copyField(tr('overlay.storyteller'), `${base}/frame?pg=storyteller&${v}`),
       copyField(tr('overlay.roll'), `${base}/frame?pg=tiro&${v}`),
       ...pages.characters.map((c) => copyField(c.name, `${base}/frame?pg=${c.id}&${v}`)),
     );
-    box.append(stageBox(pages), layoutEditor(pages));
     const layout = window.ELDER?.sceneLayout;
     if (layout) {
       const names = [...pages.characters.map((c) => c.name), 'Storyteller'];
@@ -1710,16 +1972,16 @@ function overlayBox(newKey) {
         el('p', 'note', tr('overlay.slotsNote')),
         list,
       );
-      box.append(details);
+      pane.append(details);
     }
     const renew = el('div', 'actions');
     renew.append(
       confirmButton(tr('overlay.newPages'), () => change('POST', '/api/overlay-view-key')),
     );
-    box.append(renew);
+    pane.append(renew);
   }
 
-  box.append(el('h4', '', tr('overlay.deck')));
+  pane.append(el('h4', '', tr('overlay.deck')));
   const actions = el('div', 'actions');
   const make = async () => {
     const response = await fetch('/api/overlay-key', {
@@ -1734,7 +1996,7 @@ function overlayBox(newKey) {
   };
   if (newKey) {
     const first = pages?.characters[0]?.id ?? 'pg';
-    box.append(
+    pane.append(
       el('p', 'note', tr('overlay.once')),
       copyField(tr('overlay.key'), newKey),
       copyField(
@@ -1744,16 +2006,59 @@ function overlayBox(newKey) {
     );
   } else if (me.overlayKey) {
     const since = new Date(me.overlayKey).toLocaleString(lang);
-    box.append(el('p', 'note', `${tr('overlay.since')} ${since}.`));
+    pane.append(el('p', 'note', `${tr('overlay.since')} ${since}.`));
     actions.append(
       confirmButton(tr('overlay.renew'), make),
       confirmButton(tr('overlay.revoke'), () => change('DELETE', '/api/overlay-key')),
     );
   } else {
-    box.append(el('p', 'note', tr('overlay.none')));
+    pane.append(el('p', 'note', tr('overlay.none')));
     actions.append(button(tr('overlay.create'), make));
   }
-  if (actions.childElementCount) box.append(actions);
+  if (actions.childElementCount) pane.append(actions);
+  return pane;
+}
+
+/**
+ * The OBS scene page: four tabs (on air, editor, scene, addresses), the one open kept across
+ * the redraws that follow every change.
+ */
+function overlayBox(newKey) {
+  const box = el('div', 'overlay-box scene-app');
+  const pages = me.overlay;
+  // A new Stream Deck key is shown once, on the tab where it is made.
+  if (newKey) sceneTab = 'links';
+  const tabs = pages ? ['onair', 'editor', 'scene', 'links'] : ['links'];
+  if (!tabs.includes(sceneTab)) sceneTab = tabs[0];
+  const body = el('div', 'scene-body');
+  const bar = el('div', 'seg');
+  bar.setAttribute('role', 'tablist');
+  const panes = {
+    onair: () => onAirPane(pages),
+    editor: () => editorPane(pages),
+    scene: () => stageBox(pages),
+    links: () => linksPane(newKey),
+  };
+  const buttons = new Map();
+  const show = (tab) => {
+    sceneTab = tab;
+    for (const [id, b] of buttons) {
+      b.classList.toggle('on', id === tab);
+      b.setAttribute('aria-selected', String(id === tab));
+    }
+    body.replaceChildren(panes[tab]());
+  };
+  if (tabs.length > 1) {
+    for (const id of tabs) {
+      const b = button(tr(`scene.tab.${id}`), () => show(id));
+      b.setAttribute('role', 'tab');
+      buttons.set(id, b);
+      bar.append(b);
+    }
+    box.append(bar);
+  }
+  box.append(body);
+  show(sceneTab);
   return box;
 }
 
