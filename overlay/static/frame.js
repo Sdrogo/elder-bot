@@ -929,7 +929,24 @@ function dressFrames(state) {
 // Hunger heartbeat, faster and stronger at each level. Each event is its own light: a new one
 // starts at once and the ones before carry on to their end. They are kept by frame (character
 // or Storyteller) with their start, so a frame drawn again goes on from where each light was.
-const REACTIONS = { crit: 1800, beast: 1600, damage: 1100, heal: 1600, will: 1300, masq: 2000 };
+const REACTIONS = {
+  crit: 1800,
+  beast: 1600,
+  damage: 1100,
+  heal: 1600,
+  bane: 1500,
+  mend: 1600,
+  will: 1300,
+  resolve: 1300,
+  bleed: 1400,
+  feed: 1600,
+  fall: 1800,
+  rise: 1600,
+  stain: 1500,
+  cleanse: 1400,
+  masq: 2000,
+  calm: 1600,
+};
 const reactions = new Map();
 
 /** What changed between two states that deserves a reaction. */
@@ -946,11 +963,19 @@ function noticeReactions(before, now) {
     const b = before.characters.find((x) => x.id === c.id);
     if (!b) continue;
     const key = `pg:${c.id}`;
-    if (c.willpower.current < b.willpower.current) add(key, 'will');
-    if (c.health.current < b.health.current || c.health.baneful > b.health.baneful) {
-      add(key, 'damage');
-    } else if (c.health.current > b.health.current || c.health.baneful < b.health.baneful) {
-      add(key, 'heal');
+    // Every tracker, both ways: [now, before, light going down, light going up].
+    const moves = [
+      [c.health.current, b.health.current, 'damage', 'heal'],
+      // Baneful (aggravated) damage: more is worse, so its lights go the other way round.
+      [b.health.baneful, c.health.baneful, 'bane', 'mend'],
+      [c.willpower.current, b.willpower.current, 'will', 'resolve'],
+      [c.vitae.current, b.vitae.current, 'bleed', 'feed'],
+      [c.humanity.rank, b.humanity.rank, 'fall', 'rise'],
+      [b.humanity.violations, c.humanity.violations, 'stain', 'cleanse'],
+    ];
+    for (const [now, was, down, up] of moves) {
+      if (now < was) add(key, down);
+      else if (now > was) add(key, up);
     }
   }
   const roll = now.roll;
@@ -962,6 +987,7 @@ function noticeReactions(before, now) {
     if (c) add(`pg:${c.id}`, roll.tone === 'critical' ? 'crit' : 'beast');
   }
   if (now.chronicle.masquerade > before.chronicle.masquerade) add('storyteller', 'masq');
+  else if (now.chronicle.masquerade < before.chronicle.masquerade) add('storyteller', 'calm');
 }
 
 /** The heartbeat at each Hunger level: one beat every so many ms, and how strong. */
