@@ -110,7 +110,9 @@
    */
   function dressFrame(frame, look, who) {
     frame
-      .querySelectorAll(':scope > .chrome, :scope > .medal, :scope > .face-ring, :scope > .motion')
+      .querySelectorAll(
+        ':scope > .chrome, :scope > .medal, :scope > .face-ring, :scope > .motion, :scope > .layer-fx',
+      )
       .forEach((n) => n.remove());
     const pp = frame.querySelector(':scope > .pp');
     const w = frame.offsetWidth;
@@ -210,6 +212,7 @@
         'path',
         {
           d: `${rectPath(0, 0, W, H, outerR, look.corners)}${inner}`,
+          class: 'band',
           fill: `url(#${id}b)`,
           'fill-rule': 'evenodd',
           opacity: look.band === 'glass' ? 0.6 : 0.92,
@@ -353,8 +356,20 @@
         );
       });
     }
+    // Two layers: the band underneath, the lines and ornaments on top; the accent's movement
+    // and the reactions go between them, so the frame, its symbols and the portrait stay in
+    // front of every animation.
+    const top = svg.cloneNode(false);
+    top.setAttribute('class', 'chrome chrome-top');
+    top.style.left = svg.style.left;
+    top.style.top = svg.style.top;
+    for (const node of [...svg.childNodes]) {
+      if (node.nodeName !== 'defs' && !node.classList?.contains('band')) top.append(node);
+    }
+    const fx = el('div', 'layer-fx');
     frame.prepend(svg);
-    dressMotion(frame, look, colors, { w, h, line, camR, camKind, cq });
+    svg.after(fx, top);
+    dressMotion(frame, look, colors, { w, h, line, camR, camKind, cq }, fx);
     dressSymbol(frame, look, ox, oy);
     dressFace(frame, look, colors, cq, id);
   }
@@ -382,7 +397,7 @@
    * still, a large colour wheel turns under it (rotate, comet), a band fades in and out
    * (breathe) or small sparks light up along it (sparkle).
    */
-  function dressMotion(frame, look, colors, g) {
+  function dressMotion(frame, look, colors, g, layer) {
     const motion = look.motion;
     const periods = PERIODS[motion];
     if (!periods) return;
@@ -423,7 +438,7 @@
         inStep(spark, period, (k * period) / spots.length);
         wrap.append(spark);
       });
-      frame.append(wrap);
+      layer.append(wrap);
       return;
     }
     const clip = el('div', 'ring-clip');
@@ -449,7 +464,7 @@
     }
     clip.append(paint);
     wrap.append(clip);
-    frame.append(wrap);
+    layer.append(wrap);
   }
 
   /** The clan (or sect) symbol: on the plate, in a medallion, a shield or a drop, or hidden. */

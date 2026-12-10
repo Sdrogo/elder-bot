@@ -1528,7 +1528,13 @@ body.screen-on #cams {
 
 /* The accent's continuous movement (frames.js dressMotion): only transform and opacity
    change while it runs. The delays set by JS keep the step when a frame is drawn again. */
-.frame > .motion {
+.frame > .layer-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.layer-fx > .motion {
   position: absolute;
   z-index: 1;
   pointer-events: none;
@@ -1587,7 +1593,7 @@ body.screen-on #cams {
 
 /* Reactions to the game (frame.js): a short light over the webcam, then nothing. The Hunger
    heartbeat stays while Hunger is 3 or more. Opacity and transform only. */
-.frame > .fx {
+.layer-fx > .fx {
   position: absolute;
   inset: 0;
   z-index: 3;
@@ -1596,13 +1602,13 @@ body.screen-on #cams {
   border-radius: 0.6cqw;
   opacity: 0;
 }
-.frame > .fx.crit {
+.layer-fx > .fx.crit {
   box-shadow:
     inset 0 0 2.5cqw #f3d27a,
     0 0 2.5cqw #f3d27a;
   animation: fx-flash 1.8s ease-out both;
 }
-.frame > .fx.crit::after {
+.layer-fx > .fx.crit::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -1610,44 +1616,87 @@ body.screen-on #cams {
   animation: fx-sheen 1.2s ease-out both;
   animation-delay: inherit;
 }
-.frame > .fx.beast {
+.layer-fx > .fx.beast {
   box-shadow:
     inset 0 0 4cqw #d0101c,
     0 0 2cqw #d0101c;
   background: #7a000830;
   animation: fx-pulse 1.6s ease-out both;
 }
-.frame > .fx.damage {
+.layer-fx > .fx.damage {
   box-shadow: inset 0 0 3cqw #ff2030;
   animation: fx-flash 1.1s ease-out both;
 }
-.frame > .fx.will {
+.layer-fx > .fx.will {
   box-shadow:
     0 0 0 0.25cqw #9fb4e6,
     0 0 1.5cqw #9fb4e6;
   animation: fx-ripple 1.3s ease-out both;
 }
-.frame > .fx.masq {
+.layer-fx > .fx.masq {
   box-shadow:
     inset 0 0 3.5cqw #9a1b2a,
     0 0 2.5cqw #e03040;
   animation: fx-pulse 2s ease-out both;
 }
-.frame > .hunger-beat {
+.layer-fx > .hunger-beat {
   position: absolute;
   inset: 0;
-  z-index: 3;
   pointer-events: none;
+}
+/* The beat: its own opacity animates, the wrapper's (set by level) makes it stronger. */
+.hunger-beat > i {
+  position: absolute;
+  inset: 0;
   border-radius: 0.6cqw;
-  box-shadow:
-    inset 0 0 2cqw #b3121c,
-    0 0 1.2cqw #b3121c;
   opacity: 0;
   will-change: opacity;
+  box-shadow:
+    inset 0 0 var(--hb-in, 1.4cqw) #b3121c,
+    0 0 var(--hb-out, 0.8cqw) #b3121c;
   animation: fx-beat 1.2s ease-in-out infinite;
 }
-.frame > .hunger-beat.h5 {
-  animation-duration: 0.85s;
+.hunger-beat.h1 {
+  --hb-in: 1cqw;
+  --hb-out: 0.4cqw;
+}
+.hunger-beat.h2 {
+  --hb-in: 1.4cqw;
+  --hb-out: 0.6cqw;
+}
+.hunger-beat.h3 {
+  --hb-in: 1.9cqw;
+  --hb-out: 0.9cqw;
+}
+.hunger-beat.h4 {
+  --hb-in: 2.5cqw;
+  --hb-out: 1.2cqw;
+}
+.hunger-beat.h5 {
+  --hb-in: 3.2cqw;
+  --hb-out: 1.6cqw;
+}
+.layer-fx > .fx.heal {
+  box-shadow:
+    inset 0 0 2.6cqw #5fd08a,
+    0 0 1.4cqw #b9f5c9;
+  animation: fx-flash 1.6s ease-out both;
+}
+.layer-fx > .fx.heal::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, transparent 30%, #c8ffd855 50%, transparent 70%);
+  animation: fx-rise 1.4s ease-out both;
+  animation-delay: inherit;
+}
+@keyframes fx-rise {
+  from {
+    transform: translateY(60%);
+  }
+  to {
+    transform: translateY(-60%);
+  }
 }
 @keyframes fx-flash {
   0% {
