@@ -142,8 +142,7 @@ body {
   width: 5.8cqw;
   height: 5.8cqw;
   border-radius: 50%;
-  object-fit: cover;
-  object-position: center 25%;
+  /* the image is the background: frame.js sets the part chosen in the panel */
   border: 0.18cqw solid var(--clan);
   background: var(--plate);
   box-shadow: 0 0 0.6cqw rgba(0, 0, 0, 0.7);
@@ -585,9 +584,7 @@ body {
 .portrait {
   position: absolute;
   z-index: 0;
-  object-fit: cover;
-  /* faces sit in the upper part of most portraits */
-  object-position: center 25%;
+  /* the image is the background: frame.js sets the 16:9 part chosen in the panel */
   border-radius: 0.2cqw;
 }
 .cam {

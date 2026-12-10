@@ -19,6 +19,12 @@ interface Elder {
   mirror(boxes: Box[], cols?: number): void;
   align(boxes: Box[], edge: string): void;
   distribute(boxes: Box[], axis: string): void;
+  cropAspect(crop: { cam: Box; face: Box }): number;
+  cropBackground(
+    rect: Box,
+    imgAspect: number,
+    boxAspect: number,
+  ): { size: string; position: string };
 }
 
 /** common.js is a browser script that fills window.ELDER: load it into a fake window. */
@@ -86,5 +92,42 @@ describe('layout editor tools', () => {
         }
       }
     }
+  });
+});
+
+describe('portrait framing', () => {
+  const E = load();
+  const pct = (s: string) => s.split(' ').map((v) => Number(v.replace('%', '')));
+
+  it('works out the picture shape from the 16:9 part', () => {
+    // 1200 × 1600: the full width at 16:9 is 675 px high.
+    const crop = {
+      cam: { x: 0, y: 0.1, w: 1, h: 675 / 1600 },
+      face: { x: 0, y: 0, w: 1, h: 0.75 },
+    };
+    expect(E.cropAspect(crop)).toBeCloseTo(0.75);
+  });
+
+  it('shows exactly the chosen part in a box of its own shape', () => {
+    // The middle half of a square picture, in a square box: the picture at twice the size.
+    const bg = E.cropBackground({ x: 0.25, y: 0.25, w: 0.5, h: 0.5 }, 1, 1);
+    const [w, h] = pct(bg.size);
+    const [x, y] = pct(bg.position);
+    expect(w).toBeCloseTo(200);
+    expect(h).toBeCloseTo(200);
+    expect(x).toBeCloseTo(50);
+    expect(y).toBeCloseTo(50);
+  });
+
+  it('covers a box of another shape and never shows past the picture', () => {
+    // A square part at the top-left corner, in a wide box: wider, still from the corner.
+    const bg = E.cropBackground({ x: 0, y: 0, w: 0.5, h: 0.5 }, 1, 16 / 9);
+    const [w, h] = pct(bg.size);
+    const [x, y] = pct(bg.position);
+    expect(w).toBeGreaterThanOrEqual(100);
+    expect(h).toBeGreaterThanOrEqual(100);
+    expect(x).toBeCloseTo(0);
+    expect(y).toBeGreaterThanOrEqual(0);
+    expect(y).toBeLessThanOrEqual(100);
   });
 });

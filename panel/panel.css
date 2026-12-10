@@ -416,8 +416,8 @@ a.button.primary {
   height: 96px;
   margin: 0.5rem 0;
   border-radius: 50%;
-  object-fit: cover;
   border: 1px solid var(--line);
+  background-color: #000;
 }
 
 /* Layout editor: the scene in small, 16:9, with its 32 × 18 grid. */
@@ -1132,8 +1132,37 @@ details.more > summary::-webkit-details-marker {
 
 .pc-name {
   display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pc-who {
+  display: flex;
   flex-direction: column;
   min-width: 0;
+}
+
+/* The framed face of a portrait, small and round (Storyteller's table). */
+.mini-avatar {
+  display: block;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background-color: #000;
+}
+
+button.avatar-button {
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+}
+
+button.avatar-button:hover .mini-avatar {
+  border-color: var(--blood);
 }
 
 .pc-name .quiet {
@@ -1592,5 +1621,423 @@ button.small {
 @media (max-width: 640px) {
   .preview-row {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Portrait framing: the picture with the 16:9 cam guide and the round avatar guide over it. */
+.crop-dialog {
+  width: min(1080px, 96vw);
+  max-height: 94vh;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--text);
+}
+.crop-dialog::backdrop {
+  background: #000a;
+}
+.crop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.crop-head h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.crop-head .quiet {
+  color: var(--quiet);
+  font-weight: 400;
+}
+.crop-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 18px;
+  padding: 16px 18px;
+}
+.crop-dialog .seg {
+  display: inline-flex;
+  margin-bottom: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.crop-dialog .seg button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.crop-dialog .seg button.on {
+  background: var(--blood-soft);
+  color: #fff;
+  box-shadow: inset 0 -2px 0 var(--blood);
+}
+.crop-dialog .seg i {
+  display: inline-block;
+  width: 20px;
+  height: 12px;
+  border: 2px solid #d9b35a;
+  border-radius: 2px;
+}
+.crop-dialog .seg i.c {
+  width: 14px;
+  height: 14px;
+  border-color: #e0485b;
+  border-radius: 50%;
+}
+.crop-stage {
+  position: relative;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #000;
+  touch-action: none;
+  user-select: none;
+}
+.crop-stage img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.crop-stage .guide {
+  position: absolute;
+  box-sizing: border-box;
+}
+.crop-stage .guide.cam {
+  border: 2px dashed #d9b35a99;
+}
+.crop-stage .guide.face {
+  border: 2px dashed #e0485b99;
+  border-radius: 50%;
+}
+.crop-stage .guide.on {
+  border-style: solid;
+  box-shadow: 0 0 0 9999px #000a;
+  cursor: move;
+}
+.crop-stage .guide.cam.on {
+  border-color: #d9b35a;
+}
+.crop-stage .guide.face.on {
+  border-color: #e0485b;
+}
+.crop-stage .lab {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.crop-stage .guide:not(.on) .lab {
+  opacity: 0.75;
+}
+.crop-stage .guide.cam .lab {
+  background: #d9b35a;
+  color: #1a1408;
+}
+.crop-stage .guide.face .lab {
+  top: auto;
+  left: 50%;
+  bottom: 8%;
+  transform: translateX(-50%);
+  background: #e0485b;
+  color: #fff;
+}
+.crop-stage .third {
+  position: absolute;
+  background: #d9b35a44;
+  pointer-events: none;
+}
+.crop-stage .third.v {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+.crop-stage .third.h {
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+.crop-stage .handle {
+  position: absolute;
+  display: none;
+  width: 16px;
+  height: 16px;
+  margin: -9px 0 0 -9px;
+  background: #fff;
+  border: 2px solid #000;
+  border-radius: 3px;
+}
+.crop-stage .guide.face .handle {
+  border-radius: 50%;
+}
+/* On the circle itself, at 45°, not on the corners of its square. */
+.crop-stage .guide.face .handle.nw,
+.crop-stage .guide.face .handle.sw {
+  left: 14.64%;
+}
+.crop-stage .guide.face .handle.ne,
+.crop-stage .guide.face .handle.se {
+  left: 85.36%;
+}
+.crop-stage .guide.face .handle.nw,
+.crop-stage .guide.face .handle.ne {
+  top: 14.64%;
+}
+.crop-stage .guide.face .handle.sw,
+.crop-stage .guide.face .handle.se {
+  top: 85.36%;
+}
+.crop-stage .guide.on .handle {
+  display: block;
+}
+.crop-stage .handle.nw,
+.crop-stage .handle.sw {
+  left: 0;
+}
+.crop-stage .handle.ne,
+.crop-stage .handle.se {
+  left: 100%;
+}
+.crop-stage .handle.nw,
+.crop-stage .handle.ne {
+  top: 0;
+  cursor: nwse-resize;
+}
+.crop-stage .handle.sw,
+.crop-stage .handle.se {
+  top: 100%;
+  cursor: nesw-resize;
+}
+.crop-stage .handle.ne,
+.crop-stage .handle.sw {
+  cursor: nesw-resize;
+}
+.crop-stage .handle.nw,
+.crop-stage .handle.se {
+  cursor: nwse-resize;
+}
+.crop-stage .cross {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  transform: translate(-50%, -50%);
+  opacity: 0.7;
+  pointer-events: none;
+}
+.crop-stage .guide:not(.on) .cross {
+  display: none;
+}
+.crop-stage .cross::before,
+.crop-stage .cross::after {
+  content: '';
+  position: absolute;
+  background: #fff;
+}
+.crop-stage .cross::before {
+  left: 8px;
+  top: 0;
+  width: 2px;
+  height: 18px;
+}
+.crop-stage .cross::after {
+  left: 0;
+  top: 8px;
+  width: 18px;
+  height: 2px;
+}
+.crop-dialog .hint {
+  margin: 8px 0 0;
+  color: var(--quiet);
+  font-size: 13px;
+}
+.crop-side h3 {
+  margin: 0 0 6px;
+  color: var(--quiet);
+  font-size: 14px;
+  font-weight: 500;
+}
+.crop-side .crop-sub {
+  margin-top: 14px;
+}
+.crop-dialog .pv {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 2px solid #7d1d3f;
+  border-radius: 6px;
+  background: #000;
+}
+.crop-dialog .pv-bg {
+  position: absolute;
+  inset: 0;
+}
+.crop-dialog .pv-face {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  width: 22%;
+  aspect-ratio: 1;
+  border: 2px solid #7d1d3f;
+  border-radius: 50%;
+  background-color: #000;
+}
+.crop-dialog .pv-plate {
+  position: absolute;
+  left: 24%;
+  right: 4%;
+  bottom: 6px;
+  padding: 2px 8px;
+  border: 1px solid #7d1d3f;
+  border-radius: 4px;
+  background: #140c10e6;
+  color: #f1e6ea;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.crop-dialog .pv-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0 2px;
+}
+.crop-dialog .pv-round {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background-color: #000;
+}
+.crop-nums {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 10px;
+  align-items: center;
+  margin: 8px 0 6px;
+}
+.crop-nums label {
+  color: var(--quiet);
+  font-size: 13px;
+}
+.crop-nums .num {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.crop-nums .num button {
+  min-width: 34px;
+  margin: 0;
+  padding: 2px 10px;
+}
+.crop-nums input {
+  width: 64px;
+  padding: 3px 4px;
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.crop-nums .unit {
+  color: var(--quiet);
+}
+.crop-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.crop-tools button {
+  margin: 0;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+.crop-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+}
+.crop-foot .note {
+  margin: 0;
+  color: var(--quiet);
+  font-size: 13px;
+}
+.crop-foot .btns {
+  display: flex;
+  gap: 8px;
+}
+.crop-foot button {
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .crop-dialog {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .crop-head {
+    padding: 10px 12px;
+  }
+  .crop-body {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 10px 12px;
+  }
+  .crop-dialog .seg {
+    display: flex;
+  }
+  .crop-dialog .seg button {
+    flex: 1;
+    justify-content: center;
+  }
+  .crop-dialog .pv-wrap {
+    display: grid;
+    grid-template-columns: 1fr 64px;
+    gap: 10px;
+    align-items: end;
+  }
+  .crop-dialog .pv-row {
+    margin: 0;
+  }
+  .crop-dialog .pv-row .hint {
+    display: none;
+  }
+  .crop-foot {
+    position: sticky;
+    bottom: 0;
+    padding: 10px 12px;
+    background: var(--card);
+  }
+  .crop-foot .note {
+    display: none;
+  }
+  .crop-foot .btns {
+    flex: 1;
+    justify-content: flex-end;
   }
 }

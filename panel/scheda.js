@@ -1,4 +1,4 @@
-/* global document, fetch, location, navigator, URLSearchParams */
+/* global document, fetch, location, navigator, URLSearchParams, window */
 // A character's full Alpha 2.0 sheet, as the creation wizard saved it. The owner and the
 // Storyteller of its Chronicle can read it; the Storyteller also answers the choices that need
 // their approval. Every text goes in with textContent: names come from users.
@@ -420,6 +420,24 @@ function stepText(d, a, character) {
 
 const GROUPS = ['attribute', 'skill', 'discipline', 'power', 'merit', 'trait', 'other'];
 const groupOf = (a) => (GROUPS.includes(a.kind) ? a.kind : 'other');
+/**
+ * The sheet's 4:5 portrait card: head and shoulders around the round avatar chosen in the
+ * panel's framing, or, without one, the picture from its top.
+ */
+function portraitCard(node, src, crop) {
+  const elder = window.ELDER;
+  if (!crop || !elder) {
+    node.style.background = `url("${src}") center top / cover no-repeat`;
+    return;
+  }
+  const f = crop.face;
+  const grow = Math.min(1.8, 1 / f.w, 1 / f.h);
+  const w = f.w * grow;
+  const h = f.h * grow;
+  const around = { x: f.x + f.w / 2 - w / 2, y: f.y + f.h / 2 - h / 2, w, h };
+  elder.portraitBackground(node, src, { ...crop, face: around }, 'face', 4 / 5);
+}
+
 /** A name without the kind in front, since the dialog groups by kind. */
 function shortLabel(a) {
   if (a.kind === 'attribute') return ATTRIBUTE_NAMES[a.id];
@@ -728,13 +746,18 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
   heroTop.append(who, editButton);
   heroMain.append(heroTop, stats);
   if (character.portrait) {
-    const img = el('img', 'sheet-portrait');
-    img.src = `/api/characters/${character.id}/portrait?t=${character.portrait}`;
-    img.alt = tr('portrait');
-    img.addEventListener('error', () => {
+    const src = `/api/characters/${character.id}/portrait?t=${character.portrait}`;
+    const img = el('div', 'sheet-portrait');
+    img.setAttribute('role', 'img');
+    img.setAttribute('aria-label', tr('portrait'));
+    portraitCard(img, src, character.portraitCrop);
+    // A background shows no error: a probe takes the card away when the image does not load.
+    const probe = new window.Image();
+    probe.addEventListener('error', () => {
       img.remove();
       head.classList.remove('with-portrait');
     });
+    probe.src = src;
     head.classList.add('with-portrait');
     head.append(img);
   }

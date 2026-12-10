@@ -19,6 +19,56 @@ export const MAX_BACKGROUND = 8 * 1024 * 1024;
 /** Character portraits up to 2 MB: a 1000×1000 JPEG or WebP is far smaller. */
 export const MAX_PORTRAIT = 2 * 1024 * 1024;
 
+/** A part of an image, as fractions of its width (x, w) and height (y, h). */
+export interface CropRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * How a portrait is framed, without touching the image: `cam` is the 16:9 part that fills a
+ * frame while its webcam is off, `face` the square part shown round on the plate and the panel.
+ */
+export interface PortraitCrop {
+  cam: CropRect;
+  face: CropRect;
+}
+
+const cropRect = (v: unknown): CropRect | undefined => {
+  if (!v || typeof v !== 'object') return undefined;
+  const { x, y, w, h } = v as Record<string, unknown>;
+  const n = [x, y, w, h];
+  if (!n.every((k) => typeof k === 'number' && Number.isFinite(k))) return undefined;
+  const r = { x: x as number, y: y as number, w: w as number, h: h as number };
+  // Inside the image, with a little room for rounding, and not vanishingly small.
+  const ok =
+    r.x >= -0.001 &&
+    r.y >= -0.001 &&
+    r.w >= 0.02 &&
+    r.h >= 0.02 &&
+    r.x + r.w <= 1.001 &&
+    r.y + r.h <= 1.001;
+  if (!ok) return undefined;
+  const round = (k: number) => Math.round(Math.min(1, Math.max(0, k)) * 1e5) / 1e5;
+  return { x: round(r.x), y: round(r.y), w: round(r.w), h: round(r.h) };
+};
+
+/** A framing sent by the panel, checked; undefined when it is not one. */
+export function portraitCrop(v: unknown): PortraitCrop | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const cam = cropRect((v as Record<string, unknown>).cam);
+  const face = cropRect((v as Record<string, unknown>).face);
+  return cam && face ? { cam, face } : undefined;
+}
+
+/** A portrait's tag (changes with the image) and its framing, null until one is saved. */
+export interface PortraitInfo {
+  tag: string;
+  crop: PortraitCrop | null;
+}
+
 export const isLayout = (v: unknown): v is Layout => LAYOUTS.includes(v as Layout);
 
 /**
@@ -224,6 +274,13 @@ export class Stage {
     if (!columns.some((c) => c.name === 'active_layout')) {
       db.exec('ALTER TABLE stage_settings ADD COLUMN active_layout INTEGER');
     }
+    // Added with the framing of the portraits.
+    const portraitColumns = db.prepare('PRAGMA table_info(character_portraits)').all() as {
+      name: string;
+    }[];
+    if (!portraitColumns.some((c) => c.name === 'crop')) {
+      db.exec('ALTER TABLE character_portraits ADD COLUMN crop TEXT');
+    }
     // Added with the transitions between layouts.
     if (!columns.some((c) => c.name === 'transition')) {
       db.exec(`ALTER TABLE stage_settings ADD COLUMN transition TEXT NOT NULL DEFAULT 'slide';
@@ -258,12 +315,13 @@ export class Stage {
 
   // Portraits of the characters, shown on the overlay.
 
+  /** A new image: its framing starts again from the automatic one. */
   setPortrait(characterId: number, image: Buffer, type: BackgroundType): void {
     this.db
       .prepare(
         `INSERT INTO character_portraits (character_id, image, type, tag) VALUES (?, ?, ?, ?)
          ON CONFLICT (character_id) DO UPDATE SET
-           image = excluded.image, type = excluded.type, tag = excluded.tag`,
+           image = excluded.image, type = excluded.type, tag = excluded.tag, crop = NULL`,
       )
       .run(characterId, image, type, imageTag(image));
   }
@@ -274,6 +332,29 @@ export class Stage {
       .prepare('SELECT tag FROM character_portraits WHERE character_id = ?')
       .get(characterId) as { tag: string } | undefined;
     return row?.tag;
+  }
+
+  /** The tag and framing of a character's portrait; undefined without one. */
+  portraitInfo(characterId: number): PortraitInfo | undefined {
+    const row = this.db
+      .prepare('SELECT tag, crop FROM character_portraits WHERE character_id = ?')
+      .get(characterId) as { tag: string; crop: string | null } | undefined;
+    if (!row) return undefined;
+    let crop: PortraitCrop | null;
+    try {
+      crop = row.crop ? (portraitCrop(JSON.parse(row.crop)) ?? null) : null;
+    } catch {
+      crop = null;
+    }
+    return { tag: row.tag, crop };
+  }
+
+  /** Saves how the portrait is framed (null: back to automatic); false without a portrait. */
+  setPortraitCrop(characterId: number, crop: PortraitCrop | null): boolean {
+    const done = this.db
+      .prepare('UPDATE character_portraits SET crop = ? WHERE character_id = ?')
+      .run(crop ? JSON.stringify(crop) : null, characterId);
+    return done.changes > 0;
   }
 
   portrait(characterId: number): { image: Buffer; type: string } | undefined {

@@ -614,8 +614,6 @@ details.more p {
 .sheet-portrait {
   width: 100%;
   aspect-ratio: 4 / 5;
-  object-fit: cover;
-  object-position: top;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--card);

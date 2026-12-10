@@ -250,6 +250,48 @@ window.ELDER = {
       at += b[size];
     });
   },
+  /**
+   * The width / height of a portrait, worked out from its framing alone: the cam part is 16:9
+   * in pixels, so its share of the width and height gives the image's shape.
+   */
+  cropAspect(crop) {
+    return ((16 / 9) * crop.cam.h) / crop.cam.w;
+  },
+  /**
+   * CSS background size and position (in %) that show `rect` (fractions of the image) in a box
+   * of shape `boxAspect` (width / height): the box is always covered, never stretched, and the
+   * rect's centre stays in the middle unless that would show past the image's edge.
+   */
+  cropBackground(rect, imgAspect, boxAspect) {
+    // Units: the box is boxAspect × 1; the image, at scale s, imgAspect·s × s.
+    const s = Math.max(boxAspect / (rect.w * imgAspect), 1 / rect.h);
+    const iw = imgAspect * s;
+    const ih = s;
+    const left = Math.min(0, Math.max(boxAspect - iw, boxAspect / 2 - (rect.x + rect.w / 2) * iw));
+    const top = Math.min(0, Math.max(1 - ih, 0.5 - (rect.y + rect.h / 2) * ih));
+    // A background-position of p% puts the image's p% point on the box's p% point.
+    const pos = (offset, room) => (Math.abs(room) < 1e-9 ? 50 : (offset / room) * 100);
+    return {
+      size: `${(iw / boxAspect) * 100}% ${ih * 100}%`,
+      position: `${pos(left, boxAspect - iw)}% ${pos(top, 1 - ih)}%`,
+    };
+  },
+  /**
+   * Shows a portrait as the background of `node`, a box of shape `boxAspect`. `which` is 'cam'
+   * or 'face'; without a saved framing the picture covers the box, faces kept high.
+   */
+  portraitBackground(node, url, crop, which, boxAspect) {
+    node.style.backgroundImage = `url("${url}")`;
+    node.style.backgroundRepeat = 'no-repeat';
+    if (!crop || !crop[which] || !(boxAspect > 0)) {
+      node.style.backgroundSize = 'cover';
+      node.style.backgroundPosition = 'center 25%';
+      return;
+    }
+    const bg = window.ELDER.cropBackground(crop[which], window.ELDER.cropAspect(crop), boxAspect);
+    node.style.backgroundSize = bg.size;
+    node.style.backgroundPosition = bg.position;
+  },
   /** OBS's view of a VDO.Ninja webcam: no buttons, no sound (voices stay on Discord). */
   camUrl(id) {
     return `https://vdo.ninja/?view=${encodeURIComponent(id)}&cleanoutput&cover&noaudio&transparent`;
