@@ -301,6 +301,8 @@ export interface PanelDeps {
 export interface Guild {
   id: string;
   name: string;
+  /** Set on channels that cannot be chosen: who lacks which permission. */
+  blocked?: 'user' | 'bot-view' | 'bot-send';
 }
 
 /** How long the list of a user's servers is kept before asking Discord again. */
@@ -1973,7 +1975,7 @@ export function createPanelHandler(deps: PanelDeps) {
           if (body.channel === '') channel = null;
           else {
             const channels = await channelsFor(chronicle.guildId, userId);
-            if (!channels.some((c) => c.id === body.channel)) {
+            if (!channels.some((c) => c.id === body.channel && !c.blocked)) {
               return json(res, 400, { error: 'invalid', field: 'channel' });
             }
             channel = body.channel as string;

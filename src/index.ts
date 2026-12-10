@@ -5,6 +5,7 @@ import {
   GatewayIntentBits,
   MessageFlags,
   PermissionFlagsBits,
+  type GuildBasedChannel,
   type Interaction,
 } from 'discord.js';
 import { commands } from './commands/index.js';
@@ -100,28 +101,45 @@ const panel = config.panel
           }
           return guilds;
         },
-        // Text channels where the user and the bot can both read and write.
+        // Channels of the server with text chat. Those where the user or the bot cannot
+        // read/write are listed too, with the reason, so nothing seems to be missing.
         channelsOf: async (guildId, userId) => {
           const guild = client.guilds.cache.get(guildId);
           if (!guild) return [];
-          const [channels, member, bot] = await Promise.all([
+          const [channels, threads, member, bot] = await Promise.all([
             guild.channels.fetch(),
+            guild.channels.fetchActiveThreads().catch(() => undefined),
             guild.members.fetch({ user: userId, cache: false }).catch(() => undefined),
             guild.members.fetchMe(),
           ]);
           if (!member) return [];
-          return [...channels.values()]
-            .filter(
-              (ch) =>
-                ch !== null &&
-                (ch.type === ChannelType.GuildText || ch.type === ChannelType.GuildAnnouncement) &&
-                ch.permissionsFor(member).has(PermissionFlagsBits.ViewChannel) &&
-                ch
-                  .permissionsFor(bot)
-                  .has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages]),
-            )
-            .sort((a, b) => a!.rawPosition - b!.rawPosition)
-            .map((ch) => ({ id: ch!.id, name: `#${ch!.name}` }));
+          const textual = new Set<ChannelType>([
+            ChannelType.GuildText,
+            ChannelType.GuildAnnouncement,
+            ChannelType.GuildVoice,
+            ChannelType.GuildStageVoice,
+          ]);
+          const out: { id: string; name: string; blocked?: 'user' | 'bot-view' | 'bot-send' }[] = [];
+          const add = (ch: GuildBasedChannel, name: string, sendFlag: bigint) => {
+            let blocked: 'user' | 'bot-view' | 'bot-send' | undefined;
+            if (!ch.permissionsFor(member)?.has(PermissionFlagsBits.ViewChannel)) blocked = 'user';
+            else if (!ch.permissionsFor(bot)?.has(PermissionFlagsBits.ViewChannel)) blocked = 'bot-view';
+            else if (!ch.permissionsFor(bot)?.has(sendFlag)) blocked = 'bot-send';
+            out.push({ id: ch.id, name, ...(blocked ? { blocked } : {}) });
+          };
+          const sorted = [...channels.values()]
+            .filter((ch): ch is NonNullable<typeof ch> => ch !== null && textual.has(ch.type))
+            .sort((a, b) => a.rawPosition - b.rawPosition);
+          for (const ch of sorted) {
+            // Voice channels only if the user can see them: their chat is rarely wanted.
+            const voice = ch.type === ChannelType.GuildVoice || ch.type === ChannelType.GuildStageVoice;
+            if (voice && !ch.permissionsFor(member)?.has(PermissionFlagsBits.ViewChannel)) continue;
+            add(ch, `#${ch.name}`, PermissionFlagsBits.SendMessages);
+          }
+          for (const th of threads?.threads.values() ?? []) {
+            add(th, `#${th.parent?.name ?? '?'} › ${th.name}`, PermissionFlagsBits.SendMessagesInThreads);
+          }
+          return out;
         },
         // Rolls from the panel go to the Chronicle's table channel, as the bot.
         canPost: async (channelId) => {

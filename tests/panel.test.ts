@@ -43,7 +43,10 @@ beforeEach(async () => {
     clientSecret: 'shh',
     fetchFn: fakeDiscord,
     guildsOf: async () => [{ id: 'g', name: 'Tavolo' }],
-    channelsOf: async () => [{ id: '5551', name: '#tavolo' }],
+    channelsOf: async () => [
+      { id: '5551', name: '#tavolo' },
+      { id: '5552', name: '#muto', blocked: 'bot-send' },
+    ],
     // Everyone is on the server except user 404.
     memberName: async (_guild, id) => (id === '40404' ? undefined : `Utente ${id}`),
   });
@@ -430,12 +433,18 @@ describe('sessions and hand-overs from the panel', () => {
   it('plays a Chronicle in a channel, with its language, and frees it', async () => {
     const { cookie, send, ch } = await setup();
     const channels = await (await get('/api/guilds/g/channels', cookie)).json();
-    expect(channels).toEqual({ channels: [{ id: '5551', name: '#tavolo' }] });
+    expect(channels).toEqual({
+      channels: [
+        { id: '5551', name: '#tavolo' },
+        { id: '5552', name: '#muto', blocked: 'bot-send' },
+      ],
+    });
     expect((await get('/api/guilds/other/channels', cookie)).status).toBe(404);
 
     const edit = (patch: object) =>
       send(`/api/chronicles/${ch.id}`, { name: 'Roma', sect: 'camarilla', ...patch });
     expect((await edit({ channel: '9999' })).status).toBe(400);
+    expect((await edit({ channel: '5552' })).status).toBe(400);
     expect((await edit({ locale: 'xx' })).status).toBe(400);
     expect((await edit({ channel: '5551', locale: 'it' })).status).toBe(200);
     expect(store.getStoryteller('5551')).toBe('111');
