@@ -1024,7 +1024,8 @@ async function change(method, url, body) {
       tier: 'error.tier',
     };
     const fieldKey = data.field === 'to' ? 'error.to' : undefined;
-    notify(tr(fieldKey ?? key[data.error] ?? 'error.change'));
+    const hint = data.error === 'invalid' && data.field ? ` [${data.field}]` : '';
+    notify(tr(fieldKey ?? key[data.error] ?? 'error.change') + hint);
     return false;
   }
   await loadPanel();
