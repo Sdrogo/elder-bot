@@ -86,6 +86,9 @@ import {
   imageType,
   isLayout,
   isResolution,
+  isTransition,
+  isTransitionMs,
+  TRANSITION_MS,
 } from '../state/stage.js';
 import { MASQUERADE_BOXES, type Store } from '../state/store.js';
 import { LANGUAGE_NAMES, LOCALES, isLocale, t } from '../i18n/index.js';
@@ -399,6 +402,7 @@ export function overlayView(store: Store, userId: string) {
   const stage = store.stage.settings(userId);
   const [width, height] = RESOLUTIONS[stage.resolution];
   const custom = store.stage.activeLayout(userId);
+  const move = store.stage.transitionOf(userId);
   return {
     // The /scena page: its size, where the frames go, the background and the roll box.
     stage: {
@@ -408,6 +412,9 @@ export function overlayView(store: Store, userId: string) {
       rollBox: stage.rollBox,
       background: stage.background ?? null,
       cam: stage.cam ?? null,
+      // How a change of layout looks: none, slide or fade, and how long it takes.
+      transition: move.transition,
+      transitionMs: move.ms,
       // A saved layout from the editor, in cells of the grid; null for the automatic one.
       grid: GRID,
       custom: custom ? { name: custom.name, items: custom.items } : null,
@@ -1351,6 +1358,16 @@ export function createPanelHandler(deps: PanelDeps) {
         return json(res, 400, { error: 'invalid', field: 'rollBox' });
       patch.rollBox = body.rollBox;
     }
+    if (body.transition !== undefined) {
+      if (!isTransition(body.transition))
+        return json(res, 400, { error: 'invalid', field: 'transition' });
+      patch.transition = body.transition;
+    }
+    if (body.transitionMs !== undefined) {
+      if (!isTransitionMs(body.transitionMs))
+        return json(res, 400, { error: 'invalid', field: 'transitionMs' });
+      patch.transitionMs = body.transitionMs;
+    }
     stage.update(me.userId, patch);
     return ok();
   }
@@ -1669,6 +1686,16 @@ export function createPanelHandler(deps: PanelDeps) {
       // goes to the next (or previous) one, ?auto=1 back to the automatic layout.
       const saved = store.stage.layouts(userId);
       let target: (typeof saved)[number] | undefined;
+      // &ms=1500 makes this one change last 1.5 s; &ms=0 makes it at once.
+      if (body.ms !== undefined) {
+        const ms = Number(body.ms);
+        if (!Number.isInteger(ms) || (ms !== 0 && !isTransitionMs(ms))) {
+          return json(res, 400, {
+            error: `bad ms: 0, or ${TRANSITION_MS.min}-${TRANSITION_MS.max}`,
+          });
+        }
+        store.stage.holdTransition(userId, ms);
+      }
       if (body.auto !== undefined && body.auto !== '0' && body.auto !== false) {
         store.stage.useLayout(userId, undefined);
         return json(res, 200, { ok: true, layout: null });
@@ -2774,6 +2801,8 @@ export function createPanelHandler(deps: PanelDeps) {
                 resolution: stage.resolution,
                 layout: stage.layout,
                 rollBox: stage.rollBox,
+                transition: stage.transition,
+                transitionMs: stage.transitionMs,
                 background: stage.background ?? null,
                 cam: stage.cam ? camLinks(stage.cam, 'Storyteller') : null,
               },
