@@ -2041,3 +2041,21 @@ button.small {
     justify-content: flex-end;
   }
 }
+
+/* The end of a layout card's title: "In onda" and the arrows that move your layouts. */
+.lay-end {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.lay .order {
+  display: flex;
+  gap: 2px;
+}
+
+.lay .order button {
+  min-width: 28px;
+  min-height: 28px;
+}

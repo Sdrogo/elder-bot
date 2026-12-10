@@ -281,6 +281,14 @@ export class Stage {
     if (!portraitColumns.some((c) => c.name === 'crop')) {
       db.exec('ALTER TABLE character_portraits ADD COLUMN crop TEXT');
     }
+    // Added with the ordering of saved layouts: the old ones keep the order they were made in.
+    const layoutColumns = db.prepare('PRAGMA table_info(stage_layouts)').all() as {
+      name: string;
+    }[];
+    if (!layoutColumns.some((c) => c.name === 'position')) {
+      db.exec(`ALTER TABLE stage_layouts ADD COLUMN position INTEGER NOT NULL DEFAULT 0;
+        UPDATE stage_layouts SET position = id;`);
+    }
     // Added with the transitions between layouts.
     if (!columns.some((c) => c.name === 'transition')) {
       db.exec(`ALTER TABLE stage_settings ADD COLUMN transition TEXT NOT NULL DEFAULT 'slide';
@@ -499,7 +507,7 @@ export class Stage {
 
   layouts(userId: string): SavedLayout[] {
     const rows = this.db
-      .prepare('SELECT id, name, items FROM stage_layouts WHERE user_id = ? ORDER BY id')
+      .prepare('SELECT id, name, items FROM stage_layouts WHERE user_id = ? ORDER BY position, id')
       .all(userId) as { id: number; name: string; items: string }[];
     return rows.flatMap((r) => {
       const items = parseLayoutItems(JSON.parse(r.items));
@@ -526,10 +534,33 @@ export class Stage {
       return { id: layout.id, name: layout.name, items: layout.items };
     }
     if (mine.length >= MAX_LAYOUTS) return 'limit';
+    // A new layout goes last.
     const info = this.db
-      .prepare('INSERT INTO stage_layouts (user_id, name, items) VALUES (?, ?, ?)')
-      .run(userId, layout.name, items);
+      .prepare(
+        `INSERT INTO stage_layouts (user_id, name, items, position)
+         VALUES (?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM stage_layouts
+                           WHERE user_id = ?))`,
+      )
+      .run(userId, layout.name, items, userId);
     return { id: Number(info.lastInsertRowid), name: layout.name, items: layout.items };
+  }
+
+  /**
+   * Moves a saved layout earlier (delta < 0) or later in the list: the order of the panel's
+   * cards and of the Stream Deck's ?step=. False when the user has no layout with that id.
+   */
+  moveLayout(userId: string, id: number, delta: number): boolean {
+    const ids = this.layouts(userId).map((l) => l.id);
+    const from = ids.indexOf(id);
+    if (from === -1) return false;
+    const to = Math.max(0, Math.min(ids.length - 1, from + delta));
+    ids.splice(from, 1);
+    ids.splice(to, 0, id);
+    const set = this.db.prepare(
+      'UPDATE stage_layouts SET position = ? WHERE id = ? AND user_id = ?',
+    );
+    this.db.transaction(() => ids.forEach((lid, i) => set.run(i + 1, lid, userId)))();
+    return true;
   }
 
   deleteLayout(userId: string, id: number): boolean {

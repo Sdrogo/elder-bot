@@ -5,7 +5,14 @@ import { newCharacter } from '../src/game/character.js';
 import { judge, type RollRequest } from '../src/game/roll.js';
 import { labelOf, showRoll, shownTest } from '../src/game/shownRoll.js';
 import Database from 'better-sqlite3';
-import { camLinks, imageType, isCamId, Stage, TRANSITION_HOLD } from '../src/state/stage.js';
+import {
+  camLinks,
+  imageType,
+  isCamId,
+  Stage,
+  TRANSITION_HOLD,
+  type SavedLayout,
+} from '../src/state/stage.js';
 import { Store } from '../src/state/store.js';
 import { createPanelHandler, overlayView } from '../src/web/server.js';
 
@@ -311,6 +318,49 @@ describe('saved layouts', () => {
     expect((await deck('name=Ai%20lati')).status).toBe(200);
     expect(store.stage.settings('111').layout).toBe('sides');
     expect((await deck('preset=circle')).status).toBe(404);
+  });
+
+  it('can be put in order, and the Stream Deck steps through them in that order', async () => {
+    chronicle();
+    const { send } = await panel();
+    const made = ['A', 'B', 'C'].map((name) => store.stage.saveLayout('111', { name, items }));
+    const [a, b, c] = made.map((l) => {
+      if (typeof l !== 'object') throw new Error('setup');
+      return l;
+    }) as [SavedLayout, SavedLayout, SavedLayout];
+    const names = () => store.stage.layouts('111').map((l) => l.name);
+    expect(names()).toEqual(['A', 'B', 'C']);
+    expect((await send('POST', '/api/stage/order', { id: c.id, delta: -1 })).status).toBe(200);
+    expect(names()).toEqual(['A', 'C', 'B']);
+    expect((await send('POST', '/api/stage/order', { id: a.id, delta: 5 })).status).toBe(200);
+    expect(names()).toEqual(['C', 'B', 'A']);
+    expect((await send('POST', '/api/stage/order', { id: 999, delta: 1 })).status).toBe(404);
+    expect((await send('POST', '/api/stage/order', { id: a.id, delta: 'x' })).status).toBe(400);
+    // A new layout goes last.
+    store.stage.saveLayout('111', { name: 'D', items });
+    expect(names()).toEqual(['C', 'B', 'A', 'D']);
+
+    const key = store.overlayKeys.create('111');
+    const step = () =>
+      fetch(`${base}/api/overlay/layout?step=1`, {
+        method: 'POST',
+        headers: { 'x-elder-token': key },
+      });
+    await step();
+    expect(store.stage.settings('111').activeLayout).toBe(c.id);
+    await step();
+    expect(store.stage.settings('111').activeLayout).toBe(b.id);
+  });
+
+  it('tell the panel which layout is on the scene', async () => {
+    chronicle();
+    const { send } = await panel();
+    const l = store.stage.saveLayout('111', { name: 'A', items });
+    if (typeof l !== 'object') throw new Error('setup');
+    const onAir = async () => (await send('GET', '/api/stage/onair')).json();
+    expect(await onAir()).toEqual({ layout: 'grid', active: null });
+    store.stage.useLayout('111', l.id);
+    expect(await onAir()).toEqual({ layout: 'grid', active: l.id });
   });
 
   it('prefer a saved layout to an automatic one with the same name', async () => {
