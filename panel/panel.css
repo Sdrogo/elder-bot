@@ -676,7 +676,6 @@ body[data-page='exlibris'] main {
 }
 
 .ex-who {
-  margin-left: auto;
   font-size: 13px;
   min-width: 0;
   overflow: hidden;
@@ -684,25 +683,52 @@ body[data-page='exlibris'] main {
   white-space: nowrap;
 }
 
-.ex-onair {
+.ex-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0;
+}
+
+/* The folding header: the bar (on-air badge, Room, arrow) is always there. */
+.ex-top {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 8px;
-  padding: 6px 10px;
   margin-top: 8px;
+}
+
+.ex-top-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 14px;
+  min-height: 40px;
+}
+
+.ex-top-bar::-webkit-details-marker {
+  display: none;
+}
+
+.ex-top-body {
+  border-top: 1px solid var(--line);
+  padding: 2px 10px 8px;
+}
+
+.ex-onair {
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   gap: 8px;
   align-items: center;
-  font-size: 14px;
-}
-
-.ex-onair p {
-  margin: 0;
-  font-size: 13px;
+  color: var(--quiet);
 }
 
 .ex-onair.live {
-  border-color: var(--blood);
+  color: var(--text);
 }
 
 .ex-dot {
@@ -710,32 +736,67 @@ body[data-page='exlibris'] main {
   width: 8px;
   height: 8px;
   border-radius: 50%;
+  background: var(--line);
+}
+
+.ex-onair.live .ex-dot {
   background: #ff3b55;
   box-shadow: 0 0 6px #ff3b55;
 }
 
 .ex-onair-text {
-  flex: 1;
   min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 8px;
-  align-items: baseline;
-}
-
-.ex-onair-text strong {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 100%;
-}
-
-.ex-onair-text .note {
-  font-size: 12px;
 }
 
 .ex-onair button {
   flex: none;
+}
+
+.ex-onair-label {
+  flex: none;
+  color: #ff8a9a;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ex-onair button {
+  margin-left: auto;
+}
+
+.ex-top:has(.ex-onair.live) {
+  border-color: var(--blood);
+}
+
+.ex-where {
+  flex: 0 1 auto;
+  max-width: 45%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--quiet);
+  font-size: 13px;
+}
+
+.ex-chevron {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--quiet);
+  border-bottom: 2px solid var(--quiet);
+  transform: rotate(45deg);
+  margin: 0 4px 4px;
+  transition: transform 0.15s;
+}
+
+.ex-top[open] .ex-chevron {
+  transform: rotate(-135deg);
+  margin-bottom: -2px;
 }
 
 .ex-bar {
@@ -768,7 +829,9 @@ body[data-page='exlibris'] main {
 
 .ex-search {
   box-sizing: border-box;
-  flex: 1 1 240px;
+  display: block;
+  width: 100%;
+  margin: 8px 0 6px;
   min-width: 0;
   font: inherit;
   font-size: 16px;
@@ -1053,12 +1116,22 @@ body[data-page='exlibris'] main {
     width: 100%;
   }
 
-  .ex-search {
-    flex-basis: 100%;
+  /* Linked on a phone: no title, the folding header is the top of the page. */
+  .ex-linked > .ex-head {
+    display: none;
   }
 
-  .ex-onair-text .note {
+  .ex-linked .ex-top {
+    margin-top: 0;
+  }
+
+  /* With a card on air its name needs the room: the Room shows when the header opens. */
+  .ex-top:not([open]):has(.ex-onair.live) .ex-where {
     display: none;
+  }
+
+  .ex-where {
+    max-width: 40%;
   }
 
   .ex-preview {

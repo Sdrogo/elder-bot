@@ -1,4 +1,4 @@
-/* global document, fetch, location, navigator, Option, URLSearchParams, setTimeout, clearTimeout, setInterval, clearInterval */
+/* global window, document, fetch, location, navigator, Option, URLSearchParams, setTimeout, clearTimeout, setInterval, clearInterval */
 // The Storyteller's Ex Libris account: paste the key, link, unlink. The key goes to the bot
 // once and is never shown again. Every text goes in with textContent.
 
@@ -50,6 +50,8 @@ const TEXT = {
     hide: 'Togli',
     onAir: 'In onda',
     onAirNone: 'Niente in onda: la scena mostra l’ultimo tiro.',
+    offAir: 'Niente in onda',
+    settings: 'Account, Cronaca e Room',
     onAirHint: 'Un nuovo tiro toglie la card.',
     confirmShow: 'Non visibile ai Player: mostrare?',
     shown: 'In onda.',
@@ -102,6 +104,8 @@ const TEXT = {
     hide: 'Remove',
     onAir: 'On air',
     onAirNone: 'Nothing on air: the scene shows the last roll.',
+    offAir: 'Nothing on air',
+    settings: 'Account, Chronicle and Room',
     onAirHint: 'A new roll takes the card off.',
     confirmShow: 'Not visible to Players: show it?',
     shown: 'On air.',
@@ -266,9 +270,11 @@ function documentPreview(d, onShow) {
 }
 
 /** Room, search and Tag filters over a list of the Room's Documents, with a preview. */
-async function browse(root) {
+async function browse(root, account) {
   const box = el('div', 'ex-browse');
   root.append(box);
+  // Unlink stays reachable even when there is nothing to browse; with Rooms it moves into the header.
+  box.append(account);
   const data = await load('/api/exlibris/rooms');
   if (!data) return;
   if (!data.rooms.length) {
@@ -298,12 +304,32 @@ async function browse(root) {
     chronicleSelect.addEventListener('change', () => {
       chronicle = chronicleSelect.value;
       pickRoom();
+      showWhere();
       reloadRoom();
       refreshOnAir();
     });
     bar.append(field(tr('chronicle'), chronicleSelect));
   }
   bar.append(field(tr('rooms'), roomSelect));
+
+  // A folding header: the on-air badge and the Room stay in view, the account and the Chronicle
+  // and Room menus open on demand. Closed on a phone, open on a wide screen.
+  const top = el('details', 'ex-top');
+  top.open = window.matchMedia('(min-width: 761px)').matches;
+  const summary = el('summary', 'ex-top-bar');
+  summary.setAttribute('aria-label', tr('settings'));
+  const onAirBox = el('span', 'ex-onair');
+  const where = el('span', 'ex-where');
+  summary.append(onAirBox, where, el('span', 'ex-chevron'));
+  const topBody = el('div', 'ex-top-body');
+  topBody.append(account, bar);
+  top.append(summary, topBody);
+  /** The Room (and Chronicle, when there are more) the list comes from, on the closed header. */
+  function showWhere() {
+    const room = data.rooms.find((r) => r.id === roomSelect.value)?.name ?? '';
+    const c = chronicles.find((x) => x.slug === chronicle);
+    where.textContent = chronicles.length > 1 && c ? `${c.name} · ${room}` : room;
+  }
 
   const search = el('input', 'ex-search');
   search.type = 'search';
@@ -317,7 +343,6 @@ async function browse(root) {
   const filters = el('div', 'ex-filters');
   filters.append(pills);
 
-  const onAirBox = el('div', 'ex-onair');
   const list = el('div', 'ex-list');
   list.setAttribute('role', 'listbox');
   const status = el('p', 'note');
@@ -328,8 +353,7 @@ async function browse(root) {
   const listColumn = el('div', 'ex-list-column');
   listColumn.append(status, list, moreButton, el('p', 'note ex-keys', tr('keys')));
   picker.append(listColumn, previewBox);
-  bar.append(search);
-  box.append(onAirBox, bar, filters, picker);
+  box.append(top, search, filters, picker);
 
   /** What is on air for the chosen Chronicle, and the button that takes it off. */
   async function refreshOnAir() {
@@ -341,13 +365,16 @@ async function browse(root) {
     onAirBox.replaceChildren();
     onAirBox.classList.toggle('live', Boolean(current));
     if (!current) {
-      onAirBox.append(el('p', 'note', tr('onAirNone')));
+      onAirBox.append(el('span', 'ex-dot'), el('span', 'ex-onair-text', tr('offAir')));
+      onAirBox.title = tr('onAirNone');
       return;
     }
     const title = current.subtitle ? `${current.name} · ${current.subtitle}` : current.name;
     const out = el('button', 'small', tr('hide'));
     out.type = 'button';
-    out.addEventListener('click', async () => {
+    out.addEventListener('click', async (event) => {
+      // The button sits on the header's bar: take the card off without opening the header.
+      event.preventDefault();
       const response = await fetch(
         `/api/exlibris/show?chronicle=${encodeURIComponent(chronicle)}`,
         {
@@ -359,9 +386,13 @@ async function browse(root) {
       if (response.ok) notify(tr('hidden'));
       refreshOnAir();
     });
-    const what = el('span', 'ex-onair-text');
-    what.append(el('strong', '', `${tr('onAir')}: ${title}`), el('span', 'note', tr('onAirHint')));
-    onAirBox.append(el('span', 'ex-dot'), what, out);
+    onAirBox.title = `${tr('onAir')}: ${title}. ${tr('onAirHint')}`;
+    onAirBox.append(
+      el('span', 'ex-dot'),
+      el('span', 'ex-onair-label', tr('onAir')),
+      el('strong', 'ex-onair-text', current.name),
+      out,
+    );
   }
 
   async function showOnAir(d) {
@@ -547,9 +578,13 @@ async function browse(root) {
     event.preventDefault();
   });
   otherTags.addEventListener('change', () => setTag(otherTags.value));
-  roomSelect.addEventListener('change', reloadRoom);
+  roomSelect.addEventListener('change', () => {
+    showWhere();
+    reloadRoom();
+  });
   moreButton.addEventListener('click', () => fetchPage(true));
   pickRoom();
+  showWhere();
   reloadRoom();
   refreshOnAir();
 }
@@ -559,6 +594,7 @@ async function show(message) {
   const head = el('div', 'ex-head');
   head.append(el('h2', '', tr('title')));
   root.replaceChildren(head);
+  root.classList.remove('ex-linked');
   document.getElementById('notice').hidden = true;
   if (message) notify(message);
   const response = await fetch('/api/exlibris', { credentials: 'same-origin' });
@@ -587,8 +623,10 @@ async function show(message) {
       }
       if (await send('DELETE')) await show(tr('unlinked'));
     });
-    head.append(who, out);
-    browse(root);
+    const account = el('div', 'ex-account');
+    account.append(who, out);
+    root.classList.add('ex-linked');
+    browse(root, account);
     return;
   }
   // Not linked yet: the explanation is needed only here.
