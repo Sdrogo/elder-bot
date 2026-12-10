@@ -1,4 +1,4 @@
-/* global document, window, fetch, Event, FormData, location, navigator, setTimeout, URLSearchParams, createImageBitmap */
+/* global document, window, fetch, Event, FormData, location, navigator, setTimeout, URLSearchParams, createImageBitmap, EventSource */
 // ElderBot web panel. No framework: the page asks /api/me and draws the cards.
 // Names come from users, so every text goes in with textContent, never as HTML.
 
@@ -2659,6 +2659,13 @@ function overlayBox(newKey) {
   };
   const buttons = new Map();
   const show = (tab) => {
+    // The layout on air changed elsewhere (Stream Deck) while another tab was open.
+    if (tab === 'onair' && sceneStale) {
+      sceneStale = false;
+      sceneTab = tab;
+      loadPanel();
+      return;
+    }
     sceneTab = tab;
     for (const [id, b] of buttons) {
       b.classList.toggle('on', id === tab);
@@ -2747,6 +2754,7 @@ async function loadPanel() {
   if (me.overlay) overlay.replaceChildren(overlayBox());
   else overlay.replaceChildren();
   document.getElementById('scene-empty').hidden = !!me.overlay;
+  syncSceneStream();
   await loadDrafts();
 }
 
@@ -2758,6 +2766,46 @@ function showView() {
   for (const section of document.querySelectorAll('[data-view]')) {
     section.hidden = section.dataset.view !== view;
   }
+  syncSceneStream();
+}
+
+/**
+ * While the OBS scene page is open, it listens to the same stream as the scene in OBS, so a
+ * layout put on the scene from the Stream Deck shows up on the "In onda" tab without a reload.
+ */
+let sceneStream = null;
+let sceneStreamUrl = '';
+let sceneStale = false;
+
+/** The layout on air as the panel last drew it: the saved one's name, and the automatic one. */
+function panelLayoutSign() {
+  const pages = me?.overlay;
+  if (!pages) return '';
+  const saved = (pages.saved ?? []).find((l) => l.id === pages.activeLayout);
+  return `${saved?.name ?? ''}|${pages.stage.layout}`;
+}
+
+function syncSceneStream() {
+  const open = location.hash === '#scena' && me?.overlay?.viewKey;
+  const url = open ? `/overlay/events?v=${encodeURIComponent(me.overlay.viewKey)}` : '';
+  if (url === sceneStreamUrl) return;
+  sceneStream?.close();
+  sceneStream = null;
+  sceneStreamUrl = url;
+  if (!url) return;
+  sceneStream = new EventSource(url);
+  sceneStream.onmessage = (event) => {
+    let stage;
+    try {
+      stage = JSON.parse(event.data).stage;
+    } catch {
+      return;
+    }
+    if (!stage || `${stage.custom?.name ?? ''}|${stage.layout}` === panelLayoutSign()) return;
+    // Redraw at once on "In onda"; elsewhere (the editor may hold unsaved typing) later.
+    if (sceneTab === 'onair') loadPanel();
+    else sceneStale = true;
+  };
 }
 
 function setUpPanel() {
