@@ -638,6 +638,13 @@ describe('overlay API', () => {
     ).toBe(400);
     expect((await post('/api/overlay/live', { chronicle: 'berlino' })).status).toBe(200);
     expect(store.campaign.liveChronicle('g', '111')?.id).toBe(other.id);
+    // End of scene: the Stream Deck clears the Storyteller's Impairment of a Chronicle.
+    const pc = store.campaign.members(ch.id)[0]!;
+    store.campaign.setImpairments(pc.id, ['physical']);
+    expect((await post('/api/overlay/scene-end', { chronicle: 'nope' })).status).toBe(404);
+    expect(store.campaign.getImpairments(pc.id)).toEqual(['physical']);
+    expect((await post('/api/overlay/scene-end', { chronicle: ch.slug })).status).toBe(200);
+    expect(store.campaign.getImpairments(pc.id)).toEqual([]);
   });
 
   it('refuses a wrong or revoked key and any request from a web page', async () => {

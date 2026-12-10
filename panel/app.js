@@ -297,6 +297,7 @@ const TEXT = {
     'deck.screenPlus': 'Schermata: +5 min',
     'deck.screenOff': 'Torna alla scena',
     'deck.chronicle': 'In onda la Cronaca',
+    'deck.sceneEnd': 'Fine scena (azzera Surge e Impairment)',
     'look.title': 'Aspetto delle schermate',
     'look.saving': 'Salvataggio…',
     'look.saved': 'Salvato ✓ (vale subito anche in OBS)',
@@ -765,6 +766,7 @@ const TEXT = {
     'deck.screenPlus': 'Screen: +5 min',
     'deck.screenOff': 'Back to the scene',
     'deck.chronicle': 'Chronicle on air',
+    'deck.sceneEnd': 'End of scene (clears Surges and Impairment)',
     'look.title': 'How the screens look',
     'look.saving': 'Saving…',
     'look.saved': 'Saved ✓ (OBS shows it at once)',
@@ -3179,6 +3181,8 @@ function onAirPane(pages) {
       ),
     );
   }
+  // End of the scene: Surges and the Storyteller's Impairment end (the one on air, or ?cronaca=).
+  deck.append(copyField(tr('deck.sceneEnd'), `${location.origin}/api/overlay/scene-end`));
   const screenUrl = `${location.origin}/api/overlay/screen`;
   deck.append(
     copyField(tr('deck.screenStarting'), `${screenUrl}?show=starting&min=10`),
