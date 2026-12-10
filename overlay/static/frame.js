@@ -1053,10 +1053,36 @@ function renderMusic(state) {
     musicBarTimer = null;
     return;
   }
+  // A saved layout with a music block puts it there; hidden in that layout, it stays off.
+  let spot;
+  const stage = state.stage;
+  if (!alone && stage && stage.custom && stage.custom.items.music) {
+    const grid = stage.grid || {};
+    spot = customSlots(stage.custom.items, state.characters.length, {
+      width: stage.width,
+      height: stage.height,
+      cols: grid.cols,
+      rows: grid.rows,
+    }).music;
+    if (!spot) {
+      if (musicNode) musicNode.classList.remove('on');
+      return;
+    }
+  }
   const node = musicBox();
   const set = m.settings;
   const place = alone ? 'tl' : set.position;
-  node.className = `np ${set.style} pos-${place}${alone ? ' alone' : ''}${node.classList.contains('on') ? ' on' : ''}`;
+  node.className = `np ${set.style} ${spot ? 'placed' : `pos-${place}`}${alone ? ' alone' : ''}${node.classList.contains('on') ? ' on' : ''}`;
+  if (spot) {
+    node.style.left = `${spot.x}px`;
+    node.style.top = `${spot.y}px`;
+    node.style.width = `${spot.w}px`;
+    node.style.height = `${spot.h}px`;
+    node.style.setProperty('--bh', `${spot.h}px`);
+  } else {
+    for (const prop of ['left', 'top', 'width', 'height']) node.style.removeProperty(prop);
+    node.style.removeProperty('--bh');
+  }
   node.classList.toggle('no-bar', !set.progress);
   // "Only at a new track": the box stays a few seconds, then goes.
   let visible = true;

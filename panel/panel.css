@@ -454,6 +454,10 @@ a.button.primary {
   background: #3fae4a33;
   border-color: #3fae4a;
 }
+.cell-box.music {
+  background: #4f7fd433;
+  border-color: #6c93e0;
+}
 .cell-box.overlap {
   outline: 2px dashed #ff6b70;
   outline-offset: -3px;
@@ -1440,6 +1444,9 @@ button.avatar-button:hover .mini-avatar {
   background: #c9a45c;
 }
 
+.frow.music .dot {
+  background: #6c93e0;
+}
 .frow.roll .dot {
   background: #3fae4a;
 }

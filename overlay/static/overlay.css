@@ -1228,3 +1228,44 @@ body.screen-on #cams {
   top: 0.5cqw;
   transform: none;
 }
+
+/* A music block placed by a saved layout: it fills its box, text and cover follow its height. */
+.np.placed {
+  max-width: none;
+  padding: calc(var(--bh) * 0.08);
+  gap: calc(var(--bh) * 0.1);
+  transform: none;
+  transition:
+    opacity 350ms ease,
+    left 600ms ease,
+    top 600ms ease,
+    width 600ms ease,
+    height 600ms ease;
+}
+.np.placed .np-cover {
+  width: auto;
+  height: 100%;
+  aspect-ratio: 1 / 1;
+}
+.np.placed .np-text {
+  flex: 1;
+  min-width: 0;
+}
+.np.placed .np-kicker {
+  font-size: calc(var(--bh) * 0.1);
+}
+.np.placed .np-title {
+  font-size: calc(var(--bh) * 0.24);
+}
+.np.placed .np-artist {
+  font-size: calc(var(--bh) * 0.17);
+}
+.np.placed.strip .np-title {
+  font-size: calc(var(--bh) * 0.32);
+}
+.np.placed.strip .np-artist {
+  font-size: calc(var(--bh) * 0.27);
+}
+.np.placed.strip .np-cover {
+  height: 100%;
+}

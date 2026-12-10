@@ -126,7 +126,7 @@ window.ELDER = {
   /**
    * A saved layout (cells of a cols × rows grid, each box the whole frame) as webcam
    * rectangles in px, like sceneLayout: players in Chronicle order (those without a box, or
-   * hidden, get null), then the Storyteller; and the roll box (null when hidden).
+   * hidden, get null), then the Storyteller; the roll box (null when hidden); and the music block.
    */
   customSlots(items, players, { width = 1920, height = 1080, cols = 32, rows = 18 } = {}) {
     const cw = width / cols;
@@ -152,7 +152,10 @@ window.ELDER = {
     };
     const frames = Array.from({ length: players }, (_, i) => cam(items.players[i]));
     frames.push(cam(items.storyteller));
-    return { frames, roll: items.roll.hidden ? null : outer(items.roll) };
+    // music: the block's place; null when this layout hides it; undefined when the layout has none
+    // (saved before the block existed), and then the fixed position from the panel applies.
+    const music = items.music ? (items.music.hidden ? null : outer(items.music)) : undefined;
+    return { frames, roll: items.roll.hidden ? null : outer(items.roll), music };
   },
   /**
    * One of the automatic layouts as a starting point for the editor: each frame's whole box

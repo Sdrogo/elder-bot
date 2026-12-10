@@ -108,6 +108,8 @@ export interface LayoutItems {
   players: LayoutBox[];
   storyteller: LayoutBox;
   roll: LayoutBox;
+  /** The "Now playing" block; layouts saved before it existed have none and use the fixed position. */
+  music?: LayoutBox;
 }
 
 export interface SavedLayout {
@@ -138,7 +140,13 @@ export function parseLayoutItems(v: unknown): LayoutItems | undefined {
   const storyteller = parseBox(o.storyteller);
   const roll = parseBox(o.roll);
   if (!storyteller || !roll || players.some((p) => !p)) return undefined;
-  return { players: players as LayoutBox[], storyteller, roll };
+  const items: LayoutItems = { players: players as LayoutBox[], storyteller, roll };
+  if (o.music !== undefined) {
+    const music = parseBox(o.music);
+    if (!music) return undefined;
+    items.music = music;
+  }
+  return items;
 }
 
 /** Layout names: what the Stream Deck key sends, 1–32 visible characters. */
