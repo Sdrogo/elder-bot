@@ -418,6 +418,9 @@ const TEXT = {
     copied: 'Copiata',
     'chronicles.channel': 'Canale del tavolo',
     'chronicles.noChannel': 'nessun canale',
+    'chronicles.blocked.user': 'tu non lo vedi',
+    'chronicles.blocked.bot-view': "il bot non lo vede: dai al bot 'Visualizza canale'",
+    'chronicles.blocked.bot-send': "il bot non può scrivere: dai al bot 'Invia messaggi'",
     'chronicles.channelNote':
       'Il canale Discord dove si gioca: lì i tiri usano i PG della Cronaca e tu sei il Narratore.',
     'chronicles.language': 'Lingua del bot',
@@ -886,6 +889,9 @@ const TEXT = {
     copied: 'Copied',
     'chronicles.channel': 'Table channel',
     'chronicles.noChannel': 'no channel',
+    'chronicles.blocked.user': "you can't see it",
+    'chronicles.blocked.bot-view': "the bot can't see it: give the bot 'View Channel'",
+    'chronicles.blocked.bot-send': "the bot can't write: give the bot 'Send Messages'",
     'chronicles.channelNote':
       "The Discord channel where it is played: rolls there use the Chronicle's characters and you are the Storyteller.",
     'chronicles.language': 'Bot language',
@@ -1905,9 +1911,14 @@ function chronicleForm(ch, onDone) {
         list.push({ id: current, name: ch.channelName ?? current });
       }
       for (const o of list) {
-        const opt = el('option', '', o.name);
+        const opt = el(
+          'option',
+          '',
+          o.blocked ? `${o.name} (${tr(`chronicles.blocked.${o.blocked}`)})` : o.name,
+        );
         opt.value = o.id;
         opt.selected = o.id === current;
+        opt.disabled = Boolean(o.blocked);
         channel.append(opt);
       }
     });
