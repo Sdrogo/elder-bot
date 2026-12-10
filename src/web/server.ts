@@ -555,6 +555,22 @@ export function createPanelHandler(deps: PanelDeps) {
   const { store } = deps;
   const exlibris = new ExLibrisClient(deps.exlibrisApiUrl ?? DEFAULT_API_URL, deps.exlibrisFetch);
   const overlayDir = deps.overlayDir ?? OVERLAY_DIR;
+  /**
+   * A hash of the overlay's own files: an OBS page still running older ones (OBS keeps a
+   * Browser Source open across a deploy) sees it change when its stream reconnects, and
+   * reloads itself.
+   */
+  let overlayBuild: Promise<string> | undefined;
+  const overlayVersion = () =>
+    (overlayBuild ??= Promise.all(
+      [...Object.keys(OVERLAY_FILES), 'frame.html'].map((f) =>
+        readFile(join(overlayDir, f)).catch(() => Buffer.alloc(0)),
+      ),
+    ).then((files) => {
+      const hash = createHash('sha256');
+      for (const f of files) hash.update(f);
+      return hash.digest('base64url').slice(0, 12);
+    }));
   const symbolsDir = deps.symbolsDir ?? SYMBOLS_DIR;
   const gameDir = deps.gameDir ?? GAME_DIR;
   const gameCache = new Map<string, Buffer>();
@@ -663,7 +679,8 @@ export function createPanelHandler(deps: PanelDeps) {
         Connection: 'keep-alive',
       });
       const view = JSON.stringify(overlayView(store, userId));
-      res.write(`retry: 2000\ndata: ${view}\n\n`);
+      res.write(`retry: 2000\nevent: version\ndata: ${await overlayVersion()}\n\n`);
+      res.write(`data: ${view}\n\n`);
       streams.set(res, { userId, last: view });
       ticker ??= setInterval(tick, STREAM_TICK_MS);
       const ping = setInterval(() => res.write(': ping\n\n'), 20_000);

@@ -301,6 +301,11 @@ export interface ScreenStyle {
   fit: ScreenFit;
   /** Whether the Chronicle's name shows above the title. */
   chronicle: boolean;
+  /** The words and minutes last used for each screen, offered again the next time. */
+  startingTitle: string;
+  pauseTitle: string;
+  startingMinutes: number;
+  pauseMinutes: number;
 }
 export const SCREEN_STYLE_DEFAULT: ScreenStyle = {
   font: 'fell',
@@ -321,6 +326,10 @@ export const SCREEN_STYLE_DEFAULT: ScreenStyle = {
   dim: 55,
   fit: 'cover',
   chronicle: true,
+  startingTitle: '',
+  pauseTitle: '',
+  startingMinutes: 10,
+  pauseMinutes: 5,
 };
 /** The bounds of each number in a screen style. */
 const SCREEN_NUMBERS = {
@@ -334,6 +343,8 @@ const SCREEN_NUMBERS = {
   outline: [0, 20],
   shadow: [0, 100],
   dim: [0, 95],
+  startingMinutes: [0, 180],
+  pauseMinutes: [0, 180],
 } as const satisfies Partial<Record<keyof ScreenStyle, readonly [number, number]>>;
 const SCREEN_CHOICES = {
   font: SCREEN_FONTS,
@@ -373,6 +384,15 @@ export function parseScreenStyle(
   if (v.chronicle !== undefined) {
     if (typeof v.chronicle !== 'boolean') return undefined;
     next.chronicle = v.chronicle;
+  }
+  for (const key of ['startingTitle', 'pauseTitle'] as const) {
+    if (v[key] === undefined) continue;
+    const text = v[key];
+    if (typeof text !== 'string' || [...text].length > SCREEN_TITLE_MAX) return undefined;
+    next[key] = [...text]
+      .filter((ch) => ch.charCodeAt(0) >= 32 && ch !== '\u007f')
+      .join('')
+      .trim();
   }
   return next as unknown as ScreenStyle;
 }
@@ -676,6 +696,14 @@ export class Stage {
   ): StageScreen {
     this.ensure(userId);
     const until = minutes === null ? null : this.now() + Math.round(minutes * 60_000);
+    // Offered again the next time this screen goes up.
+    const style = this.screenStyle(userId);
+    this.setScreenStyle(userId, {
+      ...style,
+      [`${kind}Title`]: title ?? '',
+      ...(minutes === null ? { [`${kind}Minutes`]: 0 } : {}),
+      ...(minutes !== null && Number.isInteger(minutes) ? { [`${kind}Minutes`]: minutes } : {}),
+    });
     this.db
       .prepare(
         'UPDATE stage_settings SET screen = ?, screen_until = ?, screen_title = ? WHERE user_id = ?',

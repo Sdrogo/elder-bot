@@ -1,4 +1,4 @@
-/* global document, window, fetch, Event, FormData, location, navigator, setTimeout, URLSearchParams, createImageBitmap, setInterval, clearInterval */
+/* global document, window, fetch, Event, FormData, location, navigator, setTimeout, URLSearchParams, createImageBitmap, setInterval, clearInterval, clearTimeout */
 // ElderBot web panel. No framework: the page asks /api/me and draws the cards.
 // Names come from users, so every text goes in with textContent, never as HTML.
 
@@ -156,6 +156,9 @@ const TEXT = {
     'deck.screenOff': 'Torna alla scena',
     'deck.chronicle': 'In onda la Cronaca',
     'look.title': 'Aspetto delle schermate',
+    'look.saving': 'Salvataggio…',
+    'look.saved': 'Salvato ✓ (vale subito anche in OBS)',
+    'look.notSaved': 'Non salvato: ricarica la pagina e riprova.',
     'look.font': 'Font',
     'look.text': 'Colore del testo',
     'look.accent': 'Colore di accento',
@@ -476,6 +479,9 @@ const TEXT = {
     'deck.screenOff': 'Back to the scene',
     'deck.chronicle': 'Chronicle on air',
     'look.title': 'How the screens look',
+    'look.saving': 'Saving…',
+    'look.saved': 'Saved ✓ (OBS shows it at once)',
+    'look.notSaved': 'Not saved: reload the page and try again.',
     'look.font': 'Font',
     'look.text': 'Text colour',
     'look.accent': 'Accent colour',
@@ -2183,10 +2189,16 @@ function screenBox(pages) {
   minutes.max = '180';
   minutes.step = '1';
   minutes.inputMode = 'numeric';
-  minutes.value = kind === 'pause' ? '5' : '10';
+  // The words and minutes last used for that screen come back by themselves.
+  const remembered = pages.screenStyle ?? {};
+  const fill = () => {
+    minutes.value = String(remembered[`${kind}Minutes`] ?? (kind === 'pause' ? 5 : 10));
+    words.value = remembered[`${kind}Title`] ?? '';
+  };
   const words = el('input');
   words.maxLength = 60;
-  words.value = now?.title ?? '';
+  fill();
+  if (now?.title) words.value = now.title;
   const placeholder = () => {
     words.placeholder = tr(kind === 'pause' ? 'screen.wordsPause' : 'screen.wordsStarting');
   };
@@ -2198,7 +2210,7 @@ function screenBox(pages) {
     const b = button(tr(`screen.${id}`), () => {
       kind = id;
       for (const other of kindButtons) other.classList.toggle('on', other === b);
-      minutes.value = id === 'pause' ? '5' : '10';
+      fill();
       placeholder();
       box.querySelector('.screen-look')?.redraw();
     });
@@ -2325,10 +2337,26 @@ function screenLook(pages, kindNow) {
     sub.textContent = tr(kind === 'pause' ? 'look.subPause' : 'look.subStarting');
     for (const [key, sync] of controls) sync(look[key]);
   };
+  // Each change is saved at once; the line under the picture says so.
+  const status = el('p', 'note look-status');
+  status.setAttribute('role', 'status');
+  let statusTimer = null;
   const save = async (patch) => {
     Object.assign(look, patch);
     draw();
-    if (!(await quietPost('/api/stage/screen-style', patch))) notify(tr('error.change'));
+    clearTimeout(statusTimer);
+    status.textContent = tr('look.saving');
+    status.classList.remove('bad');
+    if (await quietPost('/api/stage/screen-style', patch)) {
+      Object.assign(pages.screenStyle ?? {}, patch);
+      status.textContent = tr('look.saved');
+      statusTimer = setTimeout(() => {
+        status.textContent = '';
+      }, 2500);
+    } else {
+      status.textContent = tr('look.notSaved');
+      status.classList.add('bad');
+    }
   };
 
   // Drag the words in the picture: they go anywhere, held by the point they hang from.
@@ -2544,7 +2572,7 @@ function screenLook(pages, kindNow) {
       el('p', 'note', tr('stage.backgroundNote')),
     ),
   );
-  wrap.append(frame, columns);
+  wrap.append(frame, status, columns);
   // Stays open across the page's redraws (an upload, a change from the Stream Deck).
   wrap.open = lookOpen;
   wrap.addEventListener('toggle', () => {
