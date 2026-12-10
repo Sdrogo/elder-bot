@@ -181,6 +181,18 @@ const TEXT = {
     'frames.accent': 'Effetto',
     'frames.accent.solid': 'Fisso',
     'frames.accent.gradient': 'Gradiente',
+    'frames.motionGroup': 'Movimento e reazioni',
+    'frames.motion': 'Movimento dell’accento',
+    'frames.motion.none': 'Nessuno',
+    'frames.motion.rotate': 'Rotazione',
+    'frames.motion.comet': 'Scia',
+    'frames.motion.breathe': 'Respiro',
+    'frames.motion.sparkle': 'Scintille',
+    'frames.speed': 'Velocità (1–5)',
+    'frames.motionNote':
+      'Il movimento continuo lavora sempre, anche quando non succede niente: dopo averlo acceso guarda le Statistiche di OBS (Visualizza → Statistiche) per vedere se il PC regge.',
+    'frames.reactions':
+      'Reazioni al gioco: Critical Win, Bestial Failure, Health persa, Willpower spesa, Masquerade che sale, battito con Hunger 3 o più',
     'frames.characterNote':
       'Con «Per personaggio» ognuno ha il colore scelto qui sotto (senza colore, quello del clan).',
     'frames.put': 'Metti in scena',
@@ -640,6 +652,18 @@ const TEXT = {
     'frames.accent': 'Effect',
     'frames.accent.solid': 'Plain',
     'frames.accent.gradient': 'Gradient',
+    'frames.motionGroup': 'Movement and reactions',
+    'frames.motion': 'Accent movement',
+    'frames.motion.none': 'None',
+    'frames.motion.rotate': 'Rotation',
+    'frames.motion.comet': 'Comet',
+    'frames.motion.breathe': 'Breathing',
+    'frames.motion.sparkle': 'Sparks',
+    'frames.speed': 'Speed (1–5)',
+    'frames.motionNote':
+      'Continuous movement keeps working even when nothing happens: after turning it on, check OBS Stats (View → Stats) to see whether the PC keeps up.',
+    'frames.reactions':
+      'Reactions to the game: Critical Win, Bestial Failure, Health lost, Willpower spent, Masquerade going up, heartbeat at Hunger 3 or more',
     'frames.characterNote':
       'With “Per character” each one has the colour chosen below (without one, the clan’s).',
     'frames.put': 'Put on the scene',
@@ -3757,7 +3781,14 @@ function linksPane(newKey) {
 // real scene. The theme picked and the changes made stay across the page's redraws.
 let framesSel = null;
 let framesDraft = null;
-let framesOpen = { shape: true, symbol: false, color: true, characters: false, deck: false };
+let framesOpen = {
+  shape: true,
+  symbol: false,
+  color: true,
+  motion: false,
+  characters: false,
+  deck: false,
+};
 
 const FRAME_CHOICES = {
   corners: ['round', 'chamfer', 'notch', 'square'],
@@ -3768,6 +3799,7 @@ const FRAME_CHOICES = {
   portrait: ['round', 'octagon', 'rounded', 'none'],
   colorFrom: ['clan', 'sect', 'custom', 'character'],
   accent: ['solid', 'gradient'],
+  motion: ['none', 'rotate', 'comet', 'breathe', 'sparkle'],
 };
 
 const sameLook = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -4065,6 +4097,23 @@ function framesPane(pages) {
   controls.push(() => {
     colorsField.hidden = framesDraft.colorFrom !== 'custom';
   });
+  // Movement and reactions: the speed only matters with a movement chosen.
+  const speedRow = row(number('speed', 1, 5));
+  const motionNote = el('p', 'note', tr('frames.motionNote'));
+  controls.push(() => {
+    speedRow.hidden = framesDraft.motion === 'none';
+  });
+  const reactions = el('input');
+  reactions.type = 'checkbox';
+  reactions.addEventListener('change', () => {
+    framesDraft.reactions = reactions.checked;
+    changed();
+  });
+  controls.push(() => {
+    reactions.checked = framesDraft.reactions !== false;
+  });
+  const reactionsCheck = el('label', 'check');
+  reactionsCheck.append(reactions, el('span', '', tr('frames.reactions')));
   const characterNote = el('p', 'note', tr('frames.characterNote'));
   controls.push(() => {
     characterNote.hidden = framesDraft.colorFrom !== 'character';
@@ -4089,6 +4138,7 @@ function framesPane(pages) {
       el('p', 'note', tr('frames.portraitNote')),
     ),
     group('color', 'frames.color', seg('colorFrom'), colorsField, characterNote, seg('accent')),
+    group('motion', 'frames.motionGroup', seg('motion'), speedRow, motionNote, reactionsCheck),
   );
 
   // Put on the scene, save as a new theme, or save the own one.

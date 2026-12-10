@@ -225,6 +225,8 @@ function renderCharacter(c, before) {
     frame.append(face);
   }
   toast(frame, changes(before, c)[0]);
+  frame.reactKey = `pg:${c.id}`;
+  frame.hunger = c.hunger;
   frame.frameOf = (state) => ({
     look: (c.frame && c.frame.look) || tableLook(state),
     who: {
@@ -254,6 +256,7 @@ function renderStoryteller(chronicle, before, cam) {
   const masqTrack = el('div', 'trk', el('span', '', 'Masquerade'), bar);
   masqTrack.append(el('span', 'mv', `${chronicle.masquerade}/10`));
   frame.append(el('i', 'pp'), plate, el('div', 'rail', masqTrack));
+  frame.reactKey = 'storyteller';
   frame.frameOf = (state) => ({
     look: tableLook(state),
     who: { clanHue: '#c9a45c', sect: chronicle.sect, own: null },
@@ -867,6 +870,7 @@ function draw(state) {
   for (const cl of root.querySelectorAll('.plate .cl')) {
     if (cl.scrollWidth > cl.clientWidth + 1) cl.hidden = true;
   }
+  if (sceneMode || (pg && pg !== 'musica' && pg !== 'tiro')) noticeReactions(prev, state);
   dressFrames(state);
   fitDocuments();
   placeCams();
@@ -915,6 +919,59 @@ function dressFrames(state) {
   for (const frame of [...root.querySelectorAll('.frame'), ...themedBoxes()]) {
     dressOne(frame);
     frameSizes.observe(frame);
+  }
+  for (const frame of root.querySelectorAll('.frame')) react(frame, state);
+}
+
+// Reactions to the game, on the frame of whoever it concerns: a Critical Win or a Bestial
+// Failure rolled, Health lost, Willpower spent, the Masquerade going up; and the Hunger
+// heartbeat while Hunger is 3 or more. Kept by frame (character or Storyteller) with their
+// start, so a frame drawn again in the meantime goes on from where the light was.
+const REACTIONS = { crit: 1800, beast: 1600, damage: 1100, will: 1300, masq: 2000 };
+const reactions = new Map();
+
+/** What changed between two states that deserves a reaction. */
+function noticeReactions(before, now) {
+  if (!before || !now || !before.chronicle || !now.chronicle) return;
+  if (before.chronicle.slug !== now.chronicle.slug) return;
+  const at = Date.now();
+  const set = (key, kind) => reactions.set(key, { kind, at });
+  for (const c of now.characters) {
+    const b = before.characters.find((x) => x.id === c.id);
+    if (!b) continue;
+    if (c.willpower.current < b.willpower.current) set(`pg:${c.id}`, 'will');
+    if (c.health.current < b.health.current || c.health.baneful > b.health.baneful) {
+      set(`pg:${c.id}`, 'damage');
+    }
+  }
+  const roll = now.roll;
+  const fresh = roll && (!before.roll || before.roll.at !== roll.at);
+  // One roller only: in a contest the result belongs to the pair, not to one frame.
+  if (fresh && roll.sides.length === 1 && (roll.tone === 'critical' || roll.tone === 'bestial')) {
+    const who = roll.sides[0].who;
+    const c = now.characters.find((x) => x.name === who);
+    if (c) set(`pg:${c.id}`, roll.tone === 'critical' ? 'crit' : 'beast');
+  }
+  if (now.chronicle.masquerade > before.chronicle.masquerade) set('storyteller', 'masq');
+}
+
+/** Puts the reaction going on (and the Hunger heartbeat) on a frame just drawn. */
+function react(frame, state) {
+  frame.querySelectorAll(':scope > .fx, :scope > .hunger-beat').forEach((n) => n.remove());
+  const look = frame.frameOf ? frame.frameOf(state).look : null;
+  if (!look || look.reactions === false) return;
+  const now = Date.now();
+  const r = reactions.get(frame.reactKey);
+  if (r && now - r.at < REACTIONS[r.kind]) {
+    const fx = el('div', `fx ${r.kind}`);
+    fx.style.animationDelay = `-${now - r.at}ms`;
+    frame.append(fx);
+  } else if (r) reactions.delete(frame.reactKey);
+  if (frame.hunger >= 3) {
+    const beat = el('div', `hunger-beat${frame.hunger >= 5 ? ' h5' : ''}`);
+    const period = frame.hunger >= 5 ? 850 : 1200;
+    beat.style.animationDelay = `-${now % period}ms`;
+    frame.append(beat);
   }
 }
 if (params.get('anteprima') === '1') {
