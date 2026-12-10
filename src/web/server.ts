@@ -1888,15 +1888,23 @@ export function createPanelHandler(deps: PanelDeps) {
       // goes to the next (or previous) one, ?auto=1 back to the automatic layout.
       const saved = store.stage.layouts(userId);
       let target: (typeof saved)[number] | undefined;
-      // &ms=1500 makes this one change last 1.5 s; &ms=0 makes it at once.
-      if (body.ms !== undefined) {
-        const ms = Number(body.ms);
-        if (!Number.isInteger(ms) || (ms !== 0 && !isTransitionMs(ms))) {
+      // &ms=1500 makes this one change last 1.5 s; &ms=0 makes it at once; &transition=black
+      // (or cross, fade, slide, none) changes this one's kind.
+      if (body.ms !== undefined || body.transition !== undefined) {
+        const ms = body.ms === undefined ? undefined : Number(body.ms);
+        if (ms !== undefined && (!Number.isInteger(ms) || (ms !== 0 && !isTransitionMs(ms)))) {
           return json(res, 400, {
             error: `bad ms: 0, or ${TRANSITION_MS.min}-${TRANSITION_MS.max}`,
           });
         }
-        store.stage.holdTransition(userId, ms);
+        if (body.transition !== undefined && !isTransition(body.transition)) {
+          return json(res, 400, { error: 'bad transition: none, slide, fade, cross or black' });
+        }
+        store.stage.holdTransition(
+          userId,
+          ms,
+          body.transition === undefined ? undefined : body.transition,
+        );
       }
       if (body.auto !== undefined && body.auto !== '0' && body.auto !== false) {
         store.stage.useLayout(userId, undefined);

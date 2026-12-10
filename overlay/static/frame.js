@@ -538,11 +538,15 @@ function slide(nodes, ms) {
   }, ms + 60);
 }
 
-/** Fade: the frames and the webcams fade out, the new layout is drawn, and they fade back in. */
+/**
+ * Fade to the background: the frames fade out (the webcams with them, see placeCams), the new
+ * layout is drawn, and they fade back in.
+ */
 function fade(state, ms) {
   busy = true;
   const half = Math.round(ms / 2);
-  const layers = [root, cams];
+  const layers = [root];
+  followCams(Date.now() + ms + 100);
   for (const layer of layers) {
     layer.style.transition = `opacity ${half}ms ${EASE}`;
     layer.style.opacity = '0';
@@ -555,9 +559,86 @@ function fade(state, ms) {
         layer.style.transition = '';
         layer.style.opacity = '';
       }
+      placeCams();
       finish();
     }, half + 20);
   }, half + 20);
+}
+
+/** A black layer over the whole scene, for the dip to black; made the first time it is used. */
+let blackout = null;
+function blackLayer() {
+  if (!blackout) {
+    blackout = el('div', 'blackout');
+    document.body.append(blackout);
+  }
+  return blackout;
+}
+
+/** Dip to black: everything (background too) goes black, the new layout comes in from black. */
+function dipToBlack(change, ms, done) {
+  busy = true;
+  const half = Math.round(ms / 2);
+  const layer = blackLayer();
+  layer.style.transition = `opacity ${half}ms ${EASE}`;
+  void layer.offsetWidth;
+  layer.style.opacity = '1';
+  setTimeout(() => {
+    change();
+    layer.style.opacity = '0';
+    setTimeout(() => {
+      layer.style.transition = '';
+      (done || finish)();
+    }, half + 20);
+  }, half + 20);
+}
+
+/** Webcams wait at their old places while they fade out (an iframe moved would reload). */
+let camsHeld = false;
+/** During a cross fade: how visible the webcams are now, in place of the layout's opacity. */
+let camFade = null;
+
+/**
+ * Cross fade: a still copy of the old frames fades out while the new ones fade in over it.
+ * The webcams cannot be copied: they fade out where they were in the first half and fade in
+ * at their new places in the second.
+ */
+function crossFade(state, ms) {
+  busy = true;
+  const half = Math.round(ms / 2);
+  const ghost = root.cloneNode(true);
+  ghost.removeAttribute('id');
+  ghost.classList.add('ghost-root');
+  root.after(ghost);
+  // The webcams: out in the first half where they were, in at their new places in the second.
+  const start = Date.now();
+  const eased = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+  camFade = () => {
+    const t = Math.min(1, (Date.now() - start) / ms);
+    return t < 0.5 ? 1 - eased(t * 2) : eased(t * 2 - 1);
+  };
+  camsHeld = true;
+  followCams(start + ms + 100);
+  draw(state);
+  root.style.transition = 'none';
+  root.style.opacity = '0';
+  void root.offsetWidth;
+  root.style.transition = `opacity ${ms}ms ${EASE}`;
+  ghost.style.transition = `opacity ${ms}ms ${EASE}`;
+  root.style.opacity = '1';
+  ghost.style.opacity = '0';
+  setTimeout(() => {
+    camsHeld = false;
+    placeCams();
+  }, half);
+  setTimeout(() => {
+    ghost.remove();
+    camFade = null;
+    root.style.transition = '';
+    root.style.opacity = '';
+    placeCams();
+    finish();
+  }, ms + 120);
 }
 
 /** The end of a transition: the newest state that came meanwhile is drawn now. */
@@ -581,6 +662,21 @@ const frameRect = (frame) => {
  * no longer on air are closed.
  */
 function placeCams() {
+  // During a cross fade the webcams stay where they were until they have faded out.
+  if (camsHeld) {
+    const a = camFade ? camFade() : 1;
+    for (const node of cams.children) node.style.opacity = String(a);
+    return;
+  }
+  // Each webcam and portrait is as see-through as its frame: a frame fading out (it left the
+  // layout) or the whole layout fading takes its webcam along. Set on each one, not on #cams:
+  // OBS does not always pass a parent's opacity on to the webcams' frames.
+  const rootAlpha = camFade ? camFade() : Number(getComputedStyle(root).opacity);
+  const alphaOf = (frame) => {
+    const slot = frame.closest('.slot');
+    const own = slot ? Number(getComputedStyle(slot).opacity) : 1;
+    return String(Math.round(own * rootAlpha * 1000) / 1000);
+  };
   const seen = new Set();
   const seenPortraits = new Set();
   for (const frame of root.querySelectorAll('.frame[data-portrait]')) {
@@ -594,6 +690,7 @@ function placeCams() {
     }
     const r = frameRect(frame);
     place(img, r);
+    img.style.opacity = alphaOf(frame);
     // The 16:9 part chosen in the panel, widened to the frame's own shape.
     let crop;
     try {
@@ -617,6 +714,7 @@ function placeCams() {
         cams.append(iframe);
       }
       place(iframe, frameRect(frame));
+      iframe.style.opacity = alphaOf(frame);
     }
   }
   for (const [id, iframe] of camFrames) {
@@ -640,7 +738,11 @@ function render(state) {
     return;
   }
   if (sceneMode && state.chronicle && fadeNeeded(state)) {
-    fade(state, Number(state.stage.transitionMs));
+    const ms = Number(state.stage.transitionMs);
+    const kind = state.stage.transition;
+    if (kind === 'cross') crossFade(state, ms);
+    else if (kind === 'black') dipToBlack(() => draw(state), ms);
+    else fade(state, ms);
     return;
   }
   draw(state);
@@ -652,7 +754,8 @@ function render(state) {
  */
 function fadeNeeded(state) {
   const stage = state.stage;
-  if (!stage || stage.transition !== 'fade' || !lastRects || !(stage.transitionMs > 0)) {
+  const dips = ['fade', 'cross', 'black'];
+  if (!stage || !dips.includes(stage.transition) || !lastRects || !(stage.transitionMs > 0)) {
     return false;
   }
   const keys = [...state.characters.map((c) => `pg:${c.id}`), 'storyteller'];
@@ -773,17 +876,31 @@ function renderScreen(state) {
   // Only the clock changes between two equal states: nothing to redraw.
   if (same && (!screenNode || screenNode.dataset.look === look)) return;
   screenNow = next;
+  // The screen comes and goes with the scene's own transition: at once, dipping to black, or
+  // fading over the scene (every other kind).
+  const kind = (state.stage && state.stage.transition) || 'fade';
+  const ms =
+    kind === 'none' ? 0 : Number(state.stage && state.stage.transitionMs) || SCREEN_FADE_MS;
+  const black = kind === 'black' && ms > 0 && !busy;
   if (!next) {
     if (!screenNode) return;
-    // Back to the scene: show it again under the screen, then fade the screen out.
-    document.body.classList.remove('screen-on');
     clearTimeout(screenHide);
     clearInterval(screenTimer);
     screenTimer = null;
     const leaving = screenNode;
     screenNode = null;
+    if (black) {
+      dipToBlack(() => {
+        document.body.classList.remove('screen-on');
+        leaving.remove();
+      }, ms);
+      return;
+    }
+    // Back to the scene: show it again under the screen, then fade the screen out.
+    document.body.classList.remove('screen-on');
+    leaving.style.transition = `opacity ${ms}ms ease`;
     leaving.classList.remove('in');
-    setTimeout(() => leaving.remove(), SCREEN_FADE_MS);
+    setTimeout(() => leaving.remove(), ms + 20);
     return;
   }
   const words = SCREEN_WORDS[next.kind] || SCREEN_WORDS.pause;
@@ -806,11 +923,21 @@ function renderScreen(state) {
       ),
     );
     document.body.append(screenNode);
-    // One frame in the page before the class, so the fade runs.
-    screenNode.getBoundingClientRect();
-    screenNode.classList.add('in');
+    const coming = screenNode;
     clearTimeout(screenHide);
-    screenHide = setTimeout(() => document.body.classList.add('screen-on'), SCREEN_FADE_MS);
+    if (black) {
+      coming.style.transition = 'none';
+      dipToBlack(() => {
+        coming.classList.add('in');
+        document.body.classList.add('screen-on');
+      }, ms);
+    } else {
+      // One frame in the page before the class, so the fade runs.
+      coming.style.transition = `opacity ${ms}ms ease`;
+      coming.getBoundingClientRect();
+      coming.classList.add('in');
+      screenHide = setTimeout(() => document.body.classList.add('screen-on'), ms);
+    }
   }
   // The screen's own image, or else the scene's background through it. Without either the
   // page is see-through in OBS: the screen then covers it all.
@@ -822,7 +949,8 @@ function renderScreen(state) {
       ).href
     : '';
   const solid = !own && !(state.stage && state.stage.background);
-  screenNode.className = `screen in ${next.kind} at-${style.place || 'center'} align-${style.align || 'center'}${solid ? ' solid' : ''}${own ? ' own' : ''}`;
+  const shown = screenNode.classList.contains('in');
+  screenNode.className = `screen${shown ? ' in' : ''} ${next.kind} at-${style.place || 'center'} align-${style.align || 'center'}${solid ? ' solid' : ''}${own ? ' own' : ''}`;
   const css = screenNode.style;
   css.setProperty('--scr-text', style.text || '#ece6dc');
   css.setProperty('--scr-accent', style.accent || '#c9a45c');

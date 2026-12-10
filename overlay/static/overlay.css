@@ -915,7 +915,6 @@ body {
   display: grid;
   padding: 6vw 7vw;
   opacity: 0;
-  transition: opacity 0.7s ease;
   pointer-events: none;
   --scr-size: 1;
 }
@@ -1055,4 +1054,14 @@ body.screen-on #cams {
 .screen .scr-count[hidden],
 .screen .scr-sub[hidden] {
   display: none;
+}
+
+/* The dip to black: over everything, the screens too. */
+.blackout {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
 }
