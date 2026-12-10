@@ -85,6 +85,7 @@ import {
   camLinks,
   imageType,
   isLayout,
+  type Layout,
   isResolution,
   isTransition,
   isTransitionMs,
@@ -393,6 +394,16 @@ function shownDocument(store: Store, chronicle: Chronicle) {
  * overlay's own shape. Character ids are slugs of their names, unique within the Chronicle,
  * because OBS Browser Sources and Stream Deck keys use them (`?pg=lucrezia`).
  */
+/** The automatic layouts by the names the panel shows, in Italian and English. */
+const PRESET_NAMES: Record<string, Layout> = {
+  griglia: 'grid',
+  grid: 'grid',
+  palco: 'stage',
+  stage: 'stage',
+  'ai lati': 'sides',
+  sides: 'sides',
+};
+
 export function overlayView(store: Store, userId: string) {
   const { campaign } = store;
   const runs = campaign.chroniclesRunBy(userId);
@@ -1700,8 +1711,21 @@ export function createPanelHandler(deps: PanelDeps) {
         store.stage.useLayout(userId, undefined);
         return json(res, 200, { ok: true, layout: null });
       }
-      if (typeof body.name === 'string') {
-        const wanted = body.name.trim().toLowerCase();
+      // ?preset=stage (or ?name=Palco when no saved layout has that name): one of the
+      // automatic layouts, in place of any saved one.
+      const wanted = typeof body.name === 'string' ? body.name.trim().toLowerCase() : undefined;
+      const preset =
+        body.preset ??
+        (wanted !== undefined && !saved.some((l) => l.name.toLowerCase() === wanted)
+          ? PRESET_NAMES[wanted]
+          : undefined);
+      if (preset !== undefined) {
+        if (!isLayout(preset)) return json(res, 404, { error: 'no layout with that name' });
+        store.stage.update(userId, { layout: preset });
+        store.stage.useLayout(userId, undefined);
+        return json(res, 200, { ok: true, layout: preset });
+      }
+      if (wanted !== undefined) {
         target = saved.find((l) => l.name.toLowerCase() === wanted);
         if (!target) return json(res, 404, { error: 'no layout with that name' });
       } else if (body.step !== undefined) {

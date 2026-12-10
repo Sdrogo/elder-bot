@@ -105,6 +105,12 @@ const TEXT = {
     'onair.edit': 'Modifica',
     'onair.new': '+ Nuovo layout',
     'onair.mine': 'Tuo layout',
+    'deck.title': 'Stream Deck: un tasto per ogni layout',
+    'deck.how':
+      'Su ogni tasto usa un plugin che invia richieste HTTP (per esempio "API Ninja" o "Web Requests" dallo Stream Deck Store): metodo POST, l’indirizzo del layout qui sotto e un header X-Elder-Token uguale alla chiave dello Stream Deck. Aggiungi &ms=1500 per dare a quel tasto una durata diversa, &ms=0 per un cambio immediato.',
+    'deck.noKey': 'Non hai ancora la chiave: creala nella scheda Indirizzi.',
+    'deck.next': 'Tuo layout successivo',
+    'deck.prev': 'Tuo layout precedente',
     'move.title': 'Transizione tra layout',
     'move.kind': 'Tipo',
     'move.none': 'Nessuna',
@@ -141,8 +147,6 @@ const TEXT = {
     'editor.save': 'Salva',
     'editor.saveUse': 'Salva e metti in scena',
     'editor.delete': 'Elimina layout',
-    'editor.streamDeck':
-      'Stream Deck: con la chiave di modifica (header X-Elder-Token), POST a {url}?name=<nome> mette in scena quel layout, ?step=1 passa al successivo, ?step=-1 al precedente, ?auto=1 torna a quello automatico. Aggiungi &ms=1500 per dare a quel solo cambio una durata diversa (&ms=0: subito).',
     'overlay.roll': 'Solo il riquadro dei tiri',
     'overlay.pages':
       'Browser Source di OBS: le cornici della Cronaca in onda, aggiornate a ogni modifica. Imposta la Browser Source della scena intera alla risoluzione scelta qui sotto.',
@@ -328,6 +332,12 @@ const TEXT = {
     'onair.edit': 'Edit',
     'onair.new': '+ New layout',
     'onair.mine': 'Your layout',
+    'deck.title': 'Stream Deck: one key per layout',
+    'deck.how':
+      'On each key use a plugin that sends HTTP requests (for example "API Ninja" or "Web Requests" from the Stream Deck Store): POST, the layout address below and an X-Elder-Token header equal to the Stream Deck key. Add &ms=1500 to give that key its own duration, &ms=0 for an instant change.',
+    'deck.noKey': 'You have no key yet: make it on the Addresses tab.',
+    'deck.next': 'Your next layout',
+    'deck.prev': 'Your previous layout',
     'move.title': 'Transition between layouts',
     'move.kind': 'Kind',
     'move.none': 'None',
@@ -364,8 +374,6 @@ const TEXT = {
     'editor.save': 'Save',
     'editor.saveUse': 'Save and put on the scene',
     'editor.delete': 'Delete layout',
-    'editor.streamDeck':
-      'Stream Deck: with the edit key (X-Elder-Token header), POST to {url}?name=<name> puts that layout on the scene, ?step=1 goes to the next, ?step=-1 to the previous, ?auto=1 back to the automatic one. Add &ms=1500 to give that one change its own duration (&ms=0: at once).',
     'overlay.roll': 'Roll box only',
     'overlay.pages':
       'OBS Browser Sources: the frames of the Chronicle on air, updated on every change. Set the whole-scene Browser Source to the resolution chosen below.',
@@ -1633,8 +1641,9 @@ function onAirPane(pages) {
   pane.append(el('p', 'note', tr('onair.hint')));
   const cards = el('div', 'lay-grid');
   const players = Math.max(1, Math.min(12, pages.characters.length || 4));
-  // Every layout in card order, for the transition's preview.
+  // Every layout in card order, for the transition's preview and the Stream Deck's keys.
   const layouts = [];
+  const keys = [];
 
   const card = (name, sub, items, live, actions) => {
     const node = el('div', `lay${live ? ' air' : ''}`);
@@ -1653,6 +1662,7 @@ function onAirPane(pages) {
       const live = !pages.activeLayout && pages.stage.layout === id;
       layouts.push({ items: E.presetItems(players, id, grid), live });
       const [name, ...rest] = tr(`layout.${id}`).split(':');
+      keys.push([name, `preset=${id}`]);
       const text = rest.join(':').trim();
       cards.append(
         card(
@@ -1679,6 +1689,7 @@ function onAirPane(pages) {
   for (const l of saved) {
     const live = pages.activeLayout === l.id;
     layouts.push({ items: l.items, live });
+    keys.push([l.name, `name=${encodeURIComponent(l.name)}`]);
     cards.append(
       card(
         l.name,
@@ -1714,15 +1725,18 @@ function onAirPane(pages) {
   pane.append(cards);
   if (layouts.length) pane.append(transitionBox(pages, layouts));
 
-  const deck = el('details', 'slots');
-  deck.append(
-    el('summary', '', 'Stream Deck'),
-    el(
-      'p',
-      'note',
-      tr('editor.streamDeck').replace('{url}', `${location.origin}/api/overlay/layout`),
-    ),
-  );
+  // A ready address for each layout: the Stream Deck key only needs it and the edit key.
+  const deck = el('details', 'slots deck');
+  deck.append(el('summary', '', tr('deck.title')), el('p', 'note', tr('deck.how')));
+  if (!me.overlayKey) deck.append(el('p', 'note', tr('deck.noKey')));
+  const url = `${location.origin}/api/overlay/layout`;
+  deck.append(...keys.map(([label, query]) => copyField(label, `${url}?${query}`)));
+  if (saved.length > 1) {
+    deck.append(
+      copyField(tr('deck.next'), `${url}?step=1`),
+      copyField(tr('deck.prev'), `${url}?step=-1`),
+    );
+  }
   pane.append(deck);
   return pane;
 }

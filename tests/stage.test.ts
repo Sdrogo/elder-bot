@@ -303,6 +303,27 @@ describe('saved layouts', () => {
     expect(store.stage.settings('111').activeLayout).toBeUndefined();
     expect((await deck('name=Nessuno')).status).toBe(404);
     expect((await deck('')).status).toBe(400);
+    // The automatic layouts too: by id, or by the name the panel shows.
+    await deck('name=Dialogo');
+    expect((await deck('preset=stage')).status).toBe(200);
+    expect(store.stage.settings('111')).toMatchObject({ layout: 'stage' });
+    expect(store.stage.settings('111').activeLayout).toBeUndefined();
+    expect((await deck('name=Ai%20lati')).status).toBe(200);
+    expect(store.stage.settings('111').layout).toBe('sides');
+    expect((await deck('preset=circle')).status).toBe(404);
+  });
+
+  it('prefer a saved layout to an automatic one with the same name', async () => {
+    chronicle();
+    const mine = store.stage.saveLayout('111', { name: 'Palco', items });
+    if (typeof mine !== 'object') throw new Error('setup');
+    const key = store.overlayKeys.create('111');
+    const res = await fetch(`${base}/api/overlay/layout?name=palco`, {
+      method: 'POST',
+      headers: { 'x-elder-token': key },
+    });
+    expect(res.status).toBe(200);
+    expect(store.stage.settings('111').activeLayout).toBe(mine.id);
   });
 
   it('change with the transition set on the panel, or a one-off one from the Stream Deck', async () => {
