@@ -174,6 +174,7 @@ const TEXT = {
     'look.titleSize': 'Titolo',
     'look.countSize': 'Conto alla rovescia',
     'look.subSize': 'Scritta a fine conto',
+    'look.atZero': 'Anteprima a fine conto (la scritta prende il posto del timer)',
     'look.countFont': 'Font del conto alla rovescia',
     'look.groupSpace': 'Spaziature',
     'look.gap': 'Distanza tra le righe',
@@ -501,6 +502,7 @@ const TEXT = {
     'look.titleSize': 'Title',
     'look.countSize': 'Countdown',
     'look.subSize': 'Words at zero',
+    'look.atZero': 'Preview at zero (the words take the timer’s place)',
     'look.countFont': 'Countdown font',
     'look.groupSpace': 'Spacing',
     'look.gap': 'Space between lines',
@@ -2316,7 +2318,15 @@ function screenLook(pages, kindNow, wordsNow) {
   const title = el('div', 'look-title');
   const count = el('div', 'look-count', '09:42');
   const sub = el('div', 'look-sub');
-  words.append(chron, rule, title, count, sub);
+  const end = el('div', 'look-end');
+  end.append(count, sub);
+  words.append(chron, rule, title, end);
+  // The picture at zero: the closing words where the clock was.
+  const atZero = el('input');
+  atZero.type = 'checkbox';
+  atZero.addEventListener('change', () => draw());
+  const zeroCheck = el('label', 'check');
+  zeroCheck.append(atZero, el('span', '', tr('look.atZero')));
   picture.append(img, shade, words);
   // The frame holds the size: cqw inside the picture are hundredths of its whole width.
   const frame = el('div', 'look-frame');
@@ -2357,7 +2367,8 @@ function screenLook(pages, kindNow, wordsNow) {
     title.textContent =
       typed.title || tr(kind === 'pause' ? 'screen.wordsPause' : 'screen.wordsStarting');
     const m = Math.round(Number(typed.minutes));
-    count.hidden = !(m > 0);
+    end.hidden = !(m > 0);
+    end.classList.toggle('done', atZero.checked);
     const left = Math.min(m, 180);
     count.textContent =
       left >= 60
@@ -2605,7 +2616,7 @@ function screenLook(pages, kindNow, wordsNow) {
       el('p', 'note', tr('stage.backgroundNote')),
     ),
   );
-  wrap.append(frame, status, columns);
+  wrap.append(frame, zeroCheck, status, columns);
   // Stays open across the page's redraws (an upload, a change from the Stream Deck).
   wrap.open = lookOpen;
   wrap.addEventListener('toggle', () => {

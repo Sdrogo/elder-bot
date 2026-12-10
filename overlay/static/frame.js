@@ -853,18 +853,17 @@ function clock(ms) {
 /** The countdown, a few times a second; the clock of the PC running OBS counts. */
 function tickScreen() {
   if (!screenNode || !screenNow) return;
-  const count = screenNode.querySelector('.scr-count');
-  const sub = screenNode.querySelector('.scr-sub');
+  const end = screenNode.querySelector('.scr-end');
+  const count = end.querySelector('.scr-count');
   if (screenNow.until === null) {
-    count.hidden = true;
-    sub.hidden = true;
+    end.hidden = true;
     return;
   }
   const left = screenNow.until - Date.now();
-  count.hidden = false;
-  count.textContent = clock(left);
-  count.classList.toggle('done', left <= 0);
-  sub.hidden = left > 0;
+  end.hidden = false;
+  // At zero the clock fades away and the closing words fade in, in the same place.
+  if (left > 0) count.textContent = clock(left);
+  end.classList.toggle('done', left <= 0);
 }
 
 function renderScreen(state) {
@@ -918,8 +917,7 @@ function renderScreen(state) {
         el('div', 'scr-chron'),
         el('div', 'scr-rule'),
         el('div', 'scr-title'),
-        el('div', 'scr-count'),
-        el('div', 'scr-sub'),
+        el('div', 'scr-end', el('div', 'scr-count'), el('div', 'scr-sub')),
       ),
     );
     document.body.append(screenNode);
