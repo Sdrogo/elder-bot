@@ -403,15 +403,18 @@ function renderScene(state) {
     slots = custom.frames;
     rollRect = custom.roll;
   } else slots = sceneLayout(frames.length, stage);
+  const keys = [...state.characters.map((c) => `pg:${c.id}`), 'storyteller'];
   const nodes = [];
   frames.forEach((frame, i) => {
     if (!slots[i]) return;
     const slot = place(el('div', 'slot', frame), slots[i]);
+    slot.dataset.key = keys[i];
     if (slots[i].w / k < 540) slot.classList.add('compact');
     nodes.push(slot);
   });
   if (rollRect) {
     const slot = el('div', 'slot roll-slot');
+    slot.dataset.key = 'roll';
     if (stage.custom) {
       // A box taller than a strip shows the last rolls one under the other.
       slot.classList.add('custom');
@@ -429,7 +432,128 @@ function renderScene(state) {
     } else slot.append(rollOrDocument(state));
     nodes.push(place(slot, rollRect));
   }
-  root.replaceChildren(...nodes);
+  const move = movement(stage, nodes);
+  if (move.kind === 'slide') slide(nodes, move.ms);
+  else root.replaceChildren(...nodes);
+}
+
+// Changing layout: the frames slide to their new places, or the scene fades out and back in
+// (as the Storyteller chose on the panel). Nothing moves when only trackers or rolls change.
+
+/** Where each frame was after the last drawing, by key: character, Storyteller, roll box. */
+let lastRects = null;
+/** While a transition runs, the newest state waits here and is drawn when it ends. */
+let busy = false;
+let queued = null;
+const EASE = 'cubic-bezier(0.65, 0, 0.35, 1)';
+
+const rectOf = (node) => ({
+  x: parseFloat(node.style.left),
+  y: parseFloat(node.style.top),
+  w: parseFloat(node.style.width),
+  h: parseFloat(node.style.height),
+});
+const sameRect = (a, b) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
+
+/** Whether the new slots moved any frame since the last drawing, and how to show it. */
+function movement(stage, nodes) {
+  const rects = new Map(nodes.map((n) => [n.dataset.key, rectOf(n)]));
+  const before = lastRects;
+  lastRects = rects;
+  const kind = stage.transition;
+  const ms = Number(stage.transitionMs) || 0;
+  if (!before || !ms || (kind !== 'slide' && kind !== 'fade')) return { kind: 'none' };
+  const keys = new Set([...before.keys(), ...rects.keys()]);
+  const moved = [...keys].some((key) => {
+    const a = before.get(key);
+    const b = rects.get(key);
+    return !a || !b || !sameRect(a, b);
+  });
+  return moved ? { kind, ms, before } : { kind: 'none' };
+}
+
+/** Webcams and portraits follow their frames on every animation frame until `until`. */
+function followCams(until) {
+  const step = () => {
+    placeCams();
+    if (Date.now() < until) window.requestAnimationFrame(step);
+  };
+  window.requestAnimationFrame(step);
+}
+
+/**
+ * Slide: each frame starts where it was and glides to its new place; a frame that comes in
+ * fades in, one that goes away fades out where it was.
+ */
+function slide(nodes, ms) {
+  const before = new Map();
+  for (const old of root.querySelectorAll('.slot[data-key]')) before.set(old.dataset.key, old);
+  const targets = nodes.map(rectOf);
+  const ghosts = [...before.entries()]
+    .filter(([key]) => !nodes.some((n) => n.dataset.key === key))
+    .map(([, node]) => node);
+  nodes.forEach((node) => {
+    const old = before.get(node.dataset.key);
+    if (old) place(node, rectOf(old));
+    else node.style.opacity = '0';
+  });
+  root.replaceChildren(...ghosts, ...nodes);
+  void root.offsetWidth; // the start positions take effect before the transition is set
+  const props = ['left', 'top', 'width', 'height', 'opacity'];
+  const transition = props.map((p) => `${p} ${ms}ms ${EASE}`).join(', ');
+  nodes.forEach((node, i) => {
+    node.style.transition = transition;
+    place(node, targets[i]);
+    node.style.opacity = '1';
+  });
+  for (const ghost of ghosts) {
+    ghost.style.transition = `opacity ${ms}ms ${EASE}`;
+    ghost.style.opacity = '0';
+  }
+  busy = true;
+  followCams(Date.now() + ms + 50);
+  setTimeout(() => {
+    for (const ghost of ghosts) ghost.remove();
+    for (const node of nodes) {
+      node.style.transition = '';
+      node.style.opacity = '';
+    }
+    fitDocuments();
+    placeCams();
+    finish();
+  }, ms + 60);
+}
+
+/** Fade: the frames and the webcams fade out, the new layout is drawn, and they fade back in. */
+function fade(state, ms) {
+  busy = true;
+  const half = Math.round(ms / 2);
+  const layers = [root, cams];
+  for (const layer of layers) {
+    layer.style.transition = `opacity ${half}ms ${EASE}`;
+    layer.style.opacity = '0';
+  }
+  setTimeout(() => {
+    draw(state);
+    for (const layer of layers) layer.style.opacity = '1';
+    setTimeout(() => {
+      for (const layer of layers) {
+        layer.style.transition = '';
+        layer.style.opacity = '';
+      }
+      finish();
+    }, half + 20);
+  }, half + 20);
+}
+
+/** The end of a transition: the newest state that came meanwhile is drawn now. */
+function finish() {
+  busy = false;
+  if (queued) {
+    const next = queued;
+    queued = null;
+    render(next);
+  }
 }
 
 const frameRect = (frame) => {
@@ -488,10 +612,58 @@ function placeCams() {
   }
 }
 
+/** Draws a state, through a transition when the layout changed; one at a time. */
 function render(state) {
+  if (busy) {
+    queued = state;
+    return;
+  }
+  if (sceneMode && state.chronicle && fadeNeeded(state)) {
+    fade(state, Number(state.stage.transitionMs));
+    return;
+  }
+  draw(state);
+}
+
+/**
+ * Whether a fade is due: the layout the state asks for differs from the one on the page. The
+ * slots are worked out the same way renderScene does it, without touching the page.
+ */
+function fadeNeeded(state) {
+  const stage = state.stage;
+  if (!stage || stage.transition !== 'fade' || !lastRects || !(stage.transitionMs > 0)) {
+    return false;
+  }
+  const keys = [...state.characters.map((c) => `pg:${c.id}`), 'storyteller'];
+  const rects = new Map();
+  let slots;
+  let rollRect = stage.rollBox ? rollBoxRect(stage.width) : null;
+  if (stage.custom) {
+    const grid = stage.grid || {};
+    const custom = customSlots(stage.custom.items, state.characters.length, {
+      width: stage.width,
+      height: stage.height,
+      cols: grid.cols,
+      rows: grid.rows,
+    });
+    slots = custom.frames;
+    rollRect = custom.roll;
+  } else slots = sceneLayout(keys.length, stage);
+  keys.forEach((key, i) => slots[i] && rects.set(key, slots[i]));
+  if (rollRect) rects.set('roll', rollRect);
+  const all = new Set([...lastRects.keys(), ...rects.keys()]);
+  return [...all].some((key) => {
+    const a = lastRects.get(key);
+    const b = rects.get(key);
+    return !a || !b || !sameRect(a, b);
+  });
+}
+
+function draw(state) {
   if (!state.chronicle) {
     // No Chronicle on air: nothing to show until the Storyteller puts one on air.
     root.replaceChildren();
+    lastRects = null;
     placeCams();
     prev = null;
     return;

@@ -105,6 +105,16 @@ const TEXT = {
     'onair.edit': 'Modifica',
     'onair.new': '+ Nuovo layout',
     'onair.mine': 'Tuo layout',
+    'move.title': 'Transizione tra layout',
+    'move.kind': 'Tipo',
+    'move.none': 'Nessuna',
+    'move.slide': 'Scorrimento',
+    'move.fade': 'Dissolvenza',
+    'move.duration': 'Durata',
+    'move.note':
+      'Scorrimento: le cornici e le webcam si spostano e si ridimensionano fino al nuovo posto. Dissolvenza: la scena sfuma e ricompare con il nuovo layout. Vale sia dal pannello sia dallo Stream Deck.',
+    'move.preview': 'Anteprima',
+    'move.previewNote': 'Solo qui nel pannello: la scena in onda non cambia.',
     'editor.frames': 'cornici',
     'editor.frame': 'Cornice',
     'editor.show': 'Mostra',
@@ -132,7 +142,7 @@ const TEXT = {
     'editor.saveUse': 'Salva e metti in scena',
     'editor.delete': 'Elimina layout',
     'editor.streamDeck':
-      'Stream Deck: con la chiave di modifica (header X-Elder-Token), POST a {url}?name=<nome> mette in scena quel layout, ?step=1 passa al successivo, ?step=-1 al precedente, ?auto=1 torna a quello automatico.',
+      'Stream Deck: con la chiave di modifica (header X-Elder-Token), POST a {url}?name=<nome> mette in scena quel layout, ?step=1 passa al successivo, ?step=-1 al precedente, ?auto=1 torna a quello automatico. Aggiungi &ms=1500 per dare a quel solo cambio una durata diversa (&ms=0: subito).',
     'overlay.roll': 'Solo il riquadro dei tiri',
     'overlay.pages':
       'Browser Source di OBS: le cornici della Cronaca in onda, aggiornate a ogni modifica. Imposta la Browser Source della scena intera alla risoluzione scelta qui sotto.',
@@ -318,6 +328,16 @@ const TEXT = {
     'onair.edit': 'Edit',
     'onair.new': '+ New layout',
     'onair.mine': 'Your layout',
+    'move.title': 'Transition between layouts',
+    'move.kind': 'Kind',
+    'move.none': 'None',
+    'move.slide': 'Slide',
+    'move.fade': 'Fade',
+    'move.duration': 'Duration',
+    'move.note':
+      'Slide: frames and webcams move and resize to their new places. Fade: the scene fades out and back in with the new layout. Works from the panel and from the Stream Deck.',
+    'move.preview': 'Preview',
+    'move.previewNote': 'Only here on the panel: the scene on air does not change.',
     'editor.frames': 'frames',
     'editor.frame': 'Frame',
     'editor.show': 'Show',
@@ -345,7 +365,7 @@ const TEXT = {
     'editor.saveUse': 'Save and put on the scene',
     'editor.delete': 'Delete layout',
     'editor.streamDeck':
-      'Stream Deck: with the edit key (X-Elder-Token header), POST to {url}?name=<name> puts that layout on the scene, ?step=1 goes to the next, ?step=-1 to the previous, ?auto=1 back to the automatic one.',
+      'Stream Deck: with the edit key (X-Elder-Token header), POST to {url}?name=<name> puts that layout on the scene, ?step=1 goes to the next, ?step=-1 to the previous, ?auto=1 back to the automatic one. Add &ms=1500 to give that one change its own duration (&ms=0: at once).',
     'overlay.roll': 'Roll box only',
     'overlay.pages':
       'OBS Browser Sources: the frames of the Chronicle on air, updated on every change. Set the whole-scene Browser Source to the resolution chosen below.',
@@ -1433,16 +1453,164 @@ function layoutThumb(items, grid) {
   const canvas = el('div', 'grid-canvas thumb');
   canvas.style.setProperty('--cols', String(grid.cols));
   canvas.style.setProperty('--rows', String(grid.rows));
-  const add = (b, cls) => {
-    if (!b || b.hidden) return;
+  for (const { key, b, cls } of thumbBoxes(items)) {
     const node = el('div', `cell-box ${cls}`);
+    node.dataset.key = key;
     placeBox(node, b, grid);
     canvas.append(node);
-  };
-  for (const b of items.players) add(b, '');
-  add(items.storyteller, 'st');
-  add(items.roll, 'roll');
+  }
   return canvas;
+}
+
+/** The visible boxes of a layout, each with a key that is the same in every layout. */
+const thumbBoxes = (items) =>
+  [
+    ...items.players.map((b, i) => ({ key: `p${i}`, b, cls: '' })),
+    { key: 'st', b: items.storyteller, cls: 'st' },
+    { key: 'roll', b: items.roll, cls: 'roll' },
+  ].filter(({ b }) => b && !b.hidden);
+
+/**
+ * Moves a layout picture to another layout the way the scene will: boxes sliding, a fade, or
+ * at once. Only the picture on the panel changes.
+ */
+function animateThumb(canvas, items, grid, kind, ms) {
+  const EASE = 'cubic-bezier(0.65, 0, 0.35, 1)';
+  const now = new Map([...canvas.querySelectorAll('.cell-box')].map((n) => [n.dataset.key, n]));
+  const wanted = thumbBoxes(items);
+  const build = (opacity) =>
+    wanted.map(({ key, b, cls }) => {
+      const node = el('div', `cell-box ${cls}`);
+      node.dataset.key = key;
+      node.style.opacity = opacity;
+      placeBox(node, b, grid);
+      return node;
+    });
+  if (kind === 'fade') {
+    const half = ms / 2;
+    for (const node of now.values()) {
+      node.style.transition = `opacity ${half}ms ${EASE}`;
+      node.style.opacity = '0';
+    }
+    setTimeout(() => {
+      const nodes = build('0');
+      canvas.replaceChildren(...nodes);
+      void canvas.offsetWidth;
+      for (const node of nodes) {
+        node.style.transition = `opacity ${half}ms ${EASE}`;
+        node.style.opacity = '1';
+      }
+    }, half);
+    return;
+  }
+  if (kind !== 'slide') {
+    canvas.replaceChildren(...build('1'));
+    return;
+  }
+  const transition = ['left', 'top', 'width', 'height', 'opacity']
+    .map((p) => `${p} ${ms}ms ${EASE}`)
+    .join(', ');
+  const keep = new Set();
+  for (const { key, b, cls } of wanted) {
+    let node = now.get(key);
+    if (!node) {
+      node = el('div', `cell-box ${cls}`);
+      node.dataset.key = key;
+      node.style.opacity = '0';
+      placeBox(node, b, grid);
+      canvas.append(node);
+    }
+    keep.add(node);
+  }
+  void canvas.offsetWidth;
+  for (const { key, b } of wanted) {
+    const node = [...keep].find((n) => n.dataset.key === key);
+    node.style.transition = transition;
+    node.style.opacity = '1';
+    placeBox(node, b, grid);
+  }
+  for (const node of now.values()) {
+    if (keep.has(node)) continue;
+    node.style.transition = transition;
+    node.style.opacity = '0';
+    setTimeout(() => node.remove(), ms);
+  }
+}
+
+/** The transition between layouts: kind, duration and a preview in small on the panel. */
+function transitionBox(pages, layouts) {
+  const grid = pages.grid ?? { cols: 32, rows: 18 };
+  const st = pages.stage;
+  const box = el('div', 'move-box');
+  box.append(el('h4', '', tr('move.title')));
+
+  const save = async (patch) => {
+    if (!(await quietPost('/api/stage', patch))) return notify(tr('error.change'));
+    Object.assign(st, patch);
+  };
+  const kinds = el('div', 'seg');
+  const duration = el('input');
+  duration.type = 'range';
+  duration.min = '200';
+  duration.max = '3000';
+  duration.step = '100';
+  duration.value = String(st.transitionMs ?? 900);
+  duration.setAttribute('aria-label', tr('move.duration'));
+  const seconds = el('output');
+  const showSeconds = () => {
+    seconds.textContent = `${(Number(duration.value) / 1000).toLocaleString(lang, {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    })} s`;
+  };
+  showSeconds();
+  duration.addEventListener('input', showSeconds);
+  duration.addEventListener('change', () => save({ transitionMs: Number(duration.value) }));
+  const kindButtons = ['none', 'slide', 'fade'].map((id) => {
+    const b = button(tr(`move.${id}`), async () => {
+      await save({ transition: id });
+      for (const other of kindButtons) other.classList.toggle('on', other === b);
+      duration.disabled = id === 'none';
+    });
+    b.classList.toggle('on', (st.transition ?? 'slide') === id);
+    return b;
+  });
+  duration.disabled = st.transition === 'none';
+  kinds.append(...kindButtons);
+  const range = el('div', 'range');
+  range.append(duration, seconds);
+  // A div, not a label: inside a label a tap on the word "Tipo" would press the first button.
+  const kindField = el('div', 'field');
+  kindField.append(el('span', '', tr('move.kind')), kinds);
+  kinds.setAttribute('role', 'group');
+  kinds.setAttribute('aria-label', tr('move.kind'));
+  box.append(kindField, field(tr('move.duration'), range), el('p', 'note', tr('move.note')));
+
+  // The preview goes from the layout on air to the next one, and back on the next press.
+  const from = Math.max(
+    0,
+    layouts.findIndex((l) => l.live),
+  );
+  const to = layouts.length > 1 ? (from + 1) % layouts.length : from;
+  let at = from;
+  const picture = layoutThumb(layouts[from].items, grid);
+  picture.classList.add('preview');
+  const play = button(tr('move.preview'), () => {
+    at = at === from ? to : from;
+    animateThumb(
+      picture,
+      layouts[at].items,
+      grid,
+      st.transition ?? 'slide',
+      Number(duration.value),
+    );
+  });
+  const row = el('div', 'preview-row');
+  const side = el('div');
+  side.append(play, el('p', 'note', tr('move.previewNote')));
+  row.append(picture, side);
+  box.append(row);
+  return box;
 }
 
 /** A change that doesn't draw the panel again; true if the server accepted it. */
@@ -1465,6 +1633,8 @@ function onAirPane(pages) {
   pane.append(el('p', 'note', tr('onair.hint')));
   const cards = el('div', 'lay-grid');
   const players = Math.max(1, Math.min(12, pages.characters.length || 4));
+  // Every layout in card order, for the transition's preview.
+  const layouts = [];
 
   const card = (name, sub, items, live, actions) => {
     const node = el('div', `lay${live ? ' air' : ''}`);
@@ -1481,6 +1651,7 @@ function onAirPane(pages) {
   if (E?.presetItems) {
     for (const id of pages.layouts) {
       const live = !pages.activeLayout && pages.stage.layout === id;
+      layouts.push({ items: E.presetItems(players, id, grid), live });
       const [name, ...rest] = tr(`layout.${id}`).split(':');
       const text = rest.join(':').trim();
       cards.append(
@@ -1507,6 +1678,7 @@ function onAirPane(pages) {
   }
   for (const l of saved) {
     const live = pages.activeLayout === l.id;
+    layouts.push({ items: l.items, live });
     cards.append(
       card(
         l.name,
@@ -1540,6 +1712,7 @@ function onAirPane(pages) {
   );
   cards.append(add);
   pane.append(cards);
+  if (layouts.length) pane.append(transitionBox(pages, layouts));
 
   const deck = el('details', 'slots');
   deck.append(

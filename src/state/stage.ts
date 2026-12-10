@@ -21,6 +21,18 @@ export const MAX_PORTRAIT = 2 * 1024 * 1024;
 
 export const isLayout = (v: unknown): v is Layout => LAYOUTS.includes(v as Layout);
 
+/**
+ * How the scene goes from one layout to the next: at once, with the frames sliding to their
+ * new places, or fading out and back in.
+ */
+export const TRANSITIONS = ['none', 'slide', 'fade'] as const;
+export type Transition = (typeof TRANSITIONS)[number];
+export const isTransition = (v: unknown): v is Transition => TRANSITIONS.includes(v as Transition);
+/** How long a transition lasts, in milliseconds. */
+export const TRANSITION_MS = { min: 200, max: 3000 } as const;
+/** A one-off duration asked by the Stream Deck holds for the next layout change in this time. */
+export const TRANSITION_HOLD = 10_000;
+
 /** The scene editor's grid: 32×18 cells, 60 px each at 1080p and 80 px at 1440p. */
 export const GRID = { cols: 32, rows: 18 } as const;
 /** Saved layouts per Storyteller, player frames per layout, and rolls kept per Chronicle. */
@@ -98,6 +110,9 @@ export interface StageSettings {
   background?: string;
   /** The saved layout in use; none for the automatic one (`layout`). */
   activeLayout?: number;
+  /** How the scene changes layout, and in how many milliseconds. */
+  transition: Transition;
+  transitionMs: number;
 }
 
 /** One side of a roll as the overlay shows it: dice faces and successes. */
@@ -157,9 +172,21 @@ export function camLinks(cam: string, label: string) {
   };
 }
 
-const DEFAULTS: StageSettings = { resolution: '1080', layout: 'grid', rollBox: true };
+const DEFAULTS: StageSettings = {
+  resolution: '1080',
+  layout: 'grid',
+  rollBox: true,
+  transition: 'slide',
+  transitionMs: 900,
+};
+
+export const isTransitionMs = (v: unknown): v is number =>
+  Number.isInteger(v) && (v as number) >= TRANSITION_MS.min && (v as number) <= TRANSITION_MS.max;
 
 export class Stage {
+  /** One-off transition durations from the Stream Deck, by Storyteller; kept in memory only. */
+  private readonly held = new Map<string, { ms: number; until: number }>();
+
   constructor(
     private readonly db: Database.Database,
     private readonly now: () => number = Date.now,
@@ -196,6 +223,11 @@ export class Stage {
     const columns = db.prepare('PRAGMA table_info(stage_settings)').all() as { name: string }[];
     if (!columns.some((c) => c.name === 'active_layout')) {
       db.exec('ALTER TABLE stage_settings ADD COLUMN active_layout INTEGER');
+    }
+    // Added with the transitions between layouts.
+    if (!columns.some((c) => c.name === 'transition')) {
+      db.exec(`ALTER TABLE stage_settings ADD COLUMN transition TEXT NOT NULL DEFAULT 'slide';
+        ALTER TABLE stage_settings ADD COLUMN transition_ms INTEGER NOT NULL DEFAULT 900;`);
     }
   }
 
@@ -259,7 +291,8 @@ export class Stage {
   settings(userId: string): StageSettings {
     const row = this.db
       .prepare(
-        `SELECT resolution, layout, roll_box, cam, background_tag, active_layout
+        `SELECT resolution, layout, roll_box, cam, background_tag, active_layout, transition,
+           transition_ms
          FROM stage_settings WHERE user_id = ?`,
       )
       .get(userId) as
@@ -270,6 +303,8 @@ export class Stage {
           cam: string | null;
           background_tag: string | null;
           active_layout: number | null;
+          transition: string;
+          transition_ms: number;
         }
       | undefined;
     if (!row) return { ...DEFAULTS };
@@ -277,6 +312,8 @@ export class Stage {
       resolution: isResolution(row.resolution) ? row.resolution : DEFAULTS.resolution,
       layout: isLayout(row.layout) ? row.layout : DEFAULTS.layout,
       rollBox: row.roll_box === 1,
+      transition: isTransition(row.transition) ? row.transition : DEFAULTS.transition,
+      transitionMs: isTransitionMs(row.transition_ms) ? row.transition_ms : DEFAULTS.transitionMs,
       ...(row.cam ? { cam: row.cam } : {}),
       ...(row.background_tag ? { background: row.background_tag } : {}),
       ...(row.active_layout !== null ? { activeLayout: row.active_layout } : {}),
@@ -294,16 +331,46 @@ export class Stage {
 
   update(
     userId: string,
-    patch: Partial<Pick<StageSettings, 'resolution' | 'layout' | 'rollBox'>>,
+    patch: Partial<
+      Pick<StageSettings, 'resolution' | 'layout' | 'rollBox' | 'transition' | 'transitionMs'>
+    >,
   ): StageSettings {
     this.ensure(userId);
     const next = { ...this.settings(userId), ...patch };
     this.db
       .prepare(
-        'UPDATE stage_settings SET resolution = ?, layout = ?, roll_box = ? WHERE user_id = ?',
+        `UPDATE stage_settings SET resolution = ?, layout = ?, roll_box = ?, transition = ?,
+           transition_ms = ?
+         WHERE user_id = ?`,
       )
-      .run(next.resolution, next.layout, next.rollBox ? 1 : 0, userId);
+      .run(
+        next.resolution,
+        next.layout,
+        next.rollBox ? 1 : 0,
+        next.transition,
+        next.transitionMs,
+        userId,
+      );
     return this.settings(userId);
+  }
+
+  /**
+   * A duration for the next layout change only, from a Stream Deck key (0 = at once); it
+   * holds for TRANSITION_HOLD, long enough for the scene to see the change.
+   */
+  holdTransition(userId: string, ms: number): void {
+    this.held.set(userId, { ms, until: this.now() + TRANSITION_HOLD });
+  }
+
+  /** How the scene changes layout now: the settings, or a duration a Stream Deck key asked. */
+  transitionOf(userId: string): { transition: Transition; ms: number } {
+    const { transition, transitionMs } = this.settings(userId);
+    const held = this.held.get(userId);
+    if (held && held.until > this.now()) {
+      return held.ms === 0 ? { transition: 'none', ms: 0 } : { transition, ms: held.ms };
+    }
+    this.held.delete(userId);
+    return { transition, ms: transitionMs };
   }
 
   /** The Storyteller's own webcam link, new each time. */

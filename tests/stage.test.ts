@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { newCharacter } from '../src/game/character.js';
 import { judge, type RollRequest } from '../src/game/roll.js';
 import { labelOf, showRoll, shownTest } from '../src/game/shownRoll.js';
-import { camLinks, imageType, isCamId } from '../src/state/stage.js';
+import Database from 'better-sqlite3';
+import { camLinks, imageType, isCamId, Stage, TRANSITION_HOLD } from '../src/state/stage.js';
 import { Store } from '../src/state/store.js';
 import { createPanelHandler, overlayView } from '../src/web/server.js';
 
@@ -302,6 +303,56 @@ describe('saved layouts', () => {
     expect(store.stage.settings('111').activeLayout).toBeUndefined();
     expect((await deck('name=Nessuno')).status).toBe(404);
     expect((await deck('')).status).toBe(400);
+  });
+
+  it('change with the transition set on the panel, or a one-off one from the Stream Deck', async () => {
+    chronicle();
+    const { send, meNow } = await panel();
+    // Frames slide for 0.9 s unless the Storyteller says otherwise.
+    expect(overlayView(store, '111').stage).toMatchObject({
+      transition: 'slide',
+      transitionMs: 900,
+    });
+    expect((await send('POST', '/api/stage', { transition: 'spin' })).status).toBe(400);
+    expect((await send('POST', '/api/stage', { transitionMs: 100 })).status).toBe(400);
+    expect((await send('POST', '/api/stage', { transitionMs: 1.5 })).status).toBe(400);
+    expect((await send('POST', '/api/stage', { transitionMs: 4000 })).status).toBe(400);
+    const set = await send('POST', '/api/stage', { transition: 'fade', transitionMs: 1500 });
+    expect(set.status).toBe(200);
+    expect((await meNow()).overlay!.stage).toMatchObject({
+      transition: 'fade',
+      transitionMs: 1500,
+    });
+
+    const a = store.stage.saveLayout('111', { name: 'Dialogo', items });
+    if (typeof a !== 'object') throw new Error('setup');
+    const key = store.overlayKeys.create('111');
+    const deck = (query: string) =>
+      fetch(`${base}/api/overlay/layout?${query}`, {
+        method: 'POST',
+        headers: { 'x-elder-token': key },
+      });
+    expect((await deck('name=Dialogo&ms=50')).status).toBe(400);
+    expect((await deck('name=Dialogo&ms=400')).status).toBe(200);
+    expect(overlayView(store, '111').stage).toMatchObject({
+      transition: 'fade',
+      transitionMs: 400,
+    });
+    // ms=0: this change happens at once.
+    expect((await deck('auto=1&ms=0')).status).toBe(200);
+    expect(overlayView(store, '111').stage).toMatchObject({ transition: 'none', transitionMs: 0 });
+    // The settings themselves never change.
+    expect(store.stage.settings('111')).toMatchObject({ transition: 'fade', transitionMs: 1500 });
+  });
+
+  it('forget a one-off transition after a few seconds', () => {
+    let now = 1_000;
+    const stage = new Stage(new Database(':memory:'), () => now);
+    stage.update('111', { transition: 'slide', transitionMs: 900 });
+    stage.holdTransition('111', 2000);
+    expect(stage.transitionOf('111')).toEqual({ transition: 'slide', ms: 2000 });
+    now += TRANSITION_HOLD + 1;
+    expect(stage.transitionOf('111')).toEqual({ transition: 'slide', ms: 900 });
   });
 
   it('keep the last ten rolls of a Chronicle, newest first', () => {
