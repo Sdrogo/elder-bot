@@ -180,11 +180,75 @@ window.ELDER = {
       w: s.w + 2 * b.side,
       h: s.h + b.top + b.bottom,
     });
+    // A frame in the middle of the scene stays in the middle on the grid: the grid has an even
+    // number of columns, so it takes the narrower of the two cells that are equally close.
+    const snapMiddle = (r) => {
+      const box = snap(r);
+      if (Math.abs(r.x + r.w / 2 - W / 2) > 1) return box;
+      return E.centred(box, cols);
+    };
     return {
       players: slots.slice(0, players).map((s) => snap(outer(s))),
-      storyteller: snap(outer(slots[players])),
-      roll: snap(E.rollBoxRect(W)),
+      storyteller: snapMiddle(outer(slots[players])),
+      roll: snapMiddle(E.rollBoxRect(W)),
     };
+  },
+  /**
+   * The cells left free on each side of a box on a grid of `cols` columns. A box is centred
+   * when the two are equal; a difference of one cell is what a drag by hand easily leaves.
+   */
+  gaps(box, cols = 32) {
+    return { left: box.x, right: cols - box.x - box.w };
+  },
+  /** The box moved to the middle of the grid; one cell narrower when its width cannot be centred. */
+  centred(box, cols = 32) {
+    const w = (cols - box.w) % 2 && box.w > 2 ? box.w - 1 : box.w;
+    return { ...box, x: Math.floor((cols - w) / 2), w };
+  },
+  /** The boxes of a layout flipped left to right (changes them in place). */
+  mirror(boxes, cols = 32) {
+    for (const b of boxes) b.x = cols - b.x - b.w;
+  },
+  /**
+   * Lines up a group of boxes by one edge: 'left', 'right', 'top' or 'bottom'
+   * (changes them in place).
+   */
+  align(boxes, edge) {
+    if (boxes.length < 2) return;
+    const lowX = Math.min(...boxes.map((b) => b.x));
+    const lowY = Math.min(...boxes.map((b) => b.y));
+    const highX = Math.max(...boxes.map((b) => b.x + b.w));
+    const highY = Math.max(...boxes.map((b) => b.y + b.h));
+    for (const b of boxes) {
+      if (edge === 'left') b.x = lowX;
+      else if (edge === 'right') b.x = highX - b.w;
+      else if (edge === 'top') b.y = lowY;
+      else if (edge === 'bottom') b.y = highY - b.h;
+    }
+  },
+  /**
+   * Spaces a group of boxes evenly between the two outermost ones, along 'x' (left to right)
+   * or 'y' (top to bottom): the same free cells between neighbours, to the nearest whole cell
+   * (changes them in place).
+   */
+  distribute(boxes, axis) {
+    if (boxes.length < 3) return;
+    const pos = axis === 'x' ? 'x' : 'y';
+    const size = axis === 'x' ? 'w' : 'h';
+    const sorted = [...boxes].sort((a, b) => a[pos] - b[pos]);
+    const first = sorted[0];
+    const last = sorted[sorted.length - 1];
+    const used = sorted.reduce((sum, b) => sum + b[size], 0);
+    const free = last[pos] + last[size] - first[pos] - used;
+    let at = first[pos] + first[size];
+    sorted.slice(1, -1).forEach((b, i) => {
+      const gap =
+        Math.round((free * (i + 1)) / (sorted.length - 1)) -
+        Math.round((free * i) / (sorted.length - 1));
+      at += gap;
+      b[pos] = at;
+      at += b[size];
+    });
   },
   /** OBS's view of a VDO.Ninja webcam: no buttons, no sound (voices stay on Discord). */
   camUrl(id) {
