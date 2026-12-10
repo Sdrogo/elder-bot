@@ -927,7 +927,7 @@ body {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: var(--scr-fit, cover);
 }
 .scr-img[hidden] {
   display: none;
@@ -956,10 +956,31 @@ body.screen-on #cams {
   display: grid;
   gap: calc(1.2vw * var(--scr-size));
   color: var(--scr-text, var(--fg));
-  text-shadow: 0 0 1vw rgb(0 0 0 / 80%);
+  text-shadow: 0 0 1vw rgb(0 0 0 / var(--scr-shadow, 0.8));
+  -webkit-text-stroke: var(--scr-outline, 0) rgb(0 0 0 / 85%);
+  paint-order: stroke fill;
   justify-items: center;
   text-align: center;
   place-self: center;
+}
+/* Anywhere: the box hangs from (x, y) by its left edge, centre or right edge. */
+.at-free .scr-box {
+  position: absolute;
+  left: var(--scr-x, 50%);
+  top: var(--scr-y, 50%);
+  width: max-content;
+  max-width: 90vw;
+  transform: translate(-50%, -50%);
+}
+.at-free.align-left .scr-box {
+  transform: translate(0, -50%);
+  justify-items: start;
+  text-align: left;
+}
+.at-free.align-right .scr-box {
+  transform: translate(-100%, -50%);
+  justify-items: end;
+  text-align: right;
 }
 .at-bottom .scr-box {
   place-self: end center;
@@ -987,7 +1008,7 @@ body.screen-on #cams {
   place-self: start end;
 }
 .scr-chron {
-  font: 400 calc(1.8vw * var(--scr-size)) var(--scr-font, var(--display));
+  font: 400 calc(1.8vw * var(--scr-size) * var(--scr-chron-size, 1)) var(--scr-font, var(--display));
   letter-spacing: 0.3vw;
   color: var(--scr-accent, var(--gold));
 }
@@ -1001,20 +1022,23 @@ body.screen-on #cams {
   background: linear-gradient(90deg, transparent, var(--scr-accent, var(--blood)), transparent);
 }
 .at-bottom-left .scr-rule,
-.at-top-left .scr-rule {
+.at-top-left .scr-rule,
+.at-free.align-left .scr-rule {
   background: linear-gradient(90deg, var(--scr-accent, var(--blood)), transparent);
 }
 .at-bottom-right .scr-rule,
-.at-top-right .scr-rule {
+.at-top-right .scr-rule,
+.at-free.align-right .scr-rule {
   background: linear-gradient(90deg, transparent, var(--scr-accent, var(--blood)));
 }
 .scr-title {
-  font: 400 calc(4.6vw * var(--scr-size)) var(--scr-font, var(--display));
+  font: 400 calc(4.6vw * var(--scr-size) * var(--scr-title-size, 1)) var(--scr-font, var(--display));
   line-height: 1.05;
-  max-width: 80vw;
+  max-width: 86vw;
 }
 .scr-count {
-  font: 500 calc(9vw * var(--scr-size)) var(--cond);
+  font: 500 calc(9vw * var(--scr-size) * var(--scr-count-size, 1))
+    var(--scr-count-font, var(--cond));
   line-height: 1;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.2vw;
@@ -1023,7 +1047,7 @@ body.screen-on #cams {
   opacity: 0.35;
 }
 .scr-sub {
-  font: 500 calc(2.4vw * var(--scr-size)) var(--cond);
+  font: 500 calc(2.4vw * var(--scr-size) * var(--scr-sub-size, 1)) var(--cond);
   letter-spacing: 0.4vw;
   text-transform: uppercase;
   color: var(--scr-accent, var(--gold));

@@ -822,13 +822,24 @@ function renderScreen(state) {
       ).href
     : '';
   const solid = !own && !(state.stage && state.stage.background);
-  screenNode.className = `screen in ${next.kind} at-${style.place || 'center'}${solid ? ' solid' : ''}${own ? ' own' : ''}`;
+  screenNode.className = `screen in ${next.kind} at-${style.place || 'center'} align-${style.align || 'center'}${solid ? ' solid' : ''}${own ? ' own' : ''}`;
   const css = screenNode.style;
   css.setProperty('--scr-text', style.text || '#ece6dc');
   css.setProperty('--scr-accent', style.accent || '#c9a45c');
   css.setProperty('--scr-font', SCREEN_FONTS[style.font] || SCREEN_FONTS.fell);
-  css.setProperty('--scr-size', String((style.size || 100) / 100));
+  css.setProperty('--scr-count-font', SCREEN_FONTS[style.countFont] || SCREEN_FONTS.barlow);
+  const scale = (n) => String((n ?? 100) / 100);
+  css.setProperty('--scr-size', scale(style.size));
+  css.setProperty('--scr-chron-size', scale(style.chronicleSize));
+  css.setProperty('--scr-title-size', scale(style.titleSize));
+  css.setProperty('--scr-count-size', scale(style.countSize));
+  css.setProperty('--scr-sub-size', scale(style.subSize));
   css.setProperty('--scr-dim', `${style.dim ?? 55}%`);
+  css.setProperty('--scr-outline', `${(style.outline ?? 0) * 0.04}vw`);
+  css.setProperty('--scr-shadow', String((style.shadow ?? 80) / 100));
+  css.setProperty('--scr-x', `${style.x ?? 50}%`);
+  css.setProperty('--scr-y', `${style.y ?? 50}%`);
+  css.setProperty('--scr-fit', style.fit === 'contain' ? 'contain' : 'cover');
   const picture = screenNode.querySelector('.scr-img');
   if (own && picture.dataset.src !== own) {
     picture.dataset.src = own;

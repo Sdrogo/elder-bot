@@ -425,7 +425,21 @@ describe('saved layouts', () => {
     // One field at a time keeps the others.
     expect((await style({ chronicle: false })).status).toBe(200);
     expect(store.stage.screenStyle('111')).toMatchObject({ font: 'cinzel', chronicle: false });
-    for (const bad of [{ font: 'comic' }, { text: 'red' }, { size: 500 }, { place: 'middle' }]) {
+    // Bigger words, each line its own size, anywhere on the screen.
+    const more = { place: 'free', x: 12, y: 80, align: 'left', size: 250, countSize: 400 };
+    expect((await style({ ...more, outline: 6, fit: 'contain', countFont: 'oswald' })).status).toBe(
+      200,
+    );
+    expect(store.stage.screenStyle('111')).toMatchObject({ ...more, outline: 6, fit: 'contain' });
+    for (const bad of [
+      { font: 'comic' },
+      { text: 'red' },
+      { size: 500 },
+      { place: 'middle' },
+      { x: 101 },
+      { align: 'justify' },
+      { titleSize: 10 },
+    ]) {
       expect((await style(bad)).status).toBe(400);
     }
     const png = Buffer.from(
