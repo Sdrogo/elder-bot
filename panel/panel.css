@@ -1585,7 +1585,7 @@ button.small {
 }
 
 .move-box .seg {
-  max-width: 420px;
+  max-width: 640px;
 }
 
 .move-box .range {
@@ -2288,4 +2288,13 @@ button.small {
   width: 64px;
   height: 32px;
   padding: 2px;
+}
+
+/* The dip to black in the transition's preview. */
+.thumb-black {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
 }

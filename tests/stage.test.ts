@@ -498,6 +498,10 @@ describe('saved layouts', () => {
       transitionMs: 900,
     });
     expect((await send('POST', '/api/stage', { transition: 'spin' })).status).toBe(400);
+    for (const kind of ['cross', 'black']) {
+      expect((await send('POST', '/api/stage', { transition: kind })).status).toBe(200);
+      expect(store.stage.settings('111').transition).toBe(kind);
+    }
     expect((await send('POST', '/api/stage', { transitionMs: 100 })).status).toBe(400);
     expect((await send('POST', '/api/stage', { transitionMs: 1.5 })).status).toBe(400);
     expect((await send('POST', '/api/stage', { transitionMs: 4000 })).status).toBe(400);
@@ -527,6 +531,18 @@ describe('saved layouts', () => {
     expect(overlayView(store, '111').stage).toMatchObject({ transition: 'none', transitionMs: 0 });
     // The settings themselves never change.
     expect(store.stage.settings('111')).toMatchObject({ transition: 'fade', transitionMs: 1500 });
+    // One key, its own kind: to black (with the usual duration), or a cross fade of 2 s.
+    expect((await deck('auto=1&transition=black')).status).toBe(200);
+    expect(overlayView(store, '111').stage).toMatchObject({
+      transition: 'black',
+      transitionMs: 1500,
+    });
+    expect((await deck('auto=1&transition=cross&ms=2000')).status).toBe(200);
+    expect(overlayView(store, '111').stage).toMatchObject({
+      transition: 'cross',
+      transitionMs: 2000,
+    });
+    expect((await deck('auto=1&transition=wipe')).status).toBe(400);
   });
 
   it('forget a one-off transition after a few seconds', () => {

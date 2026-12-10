@@ -207,10 +207,12 @@ const TEXT = {
     'move.kind': 'Tipo',
     'move.none': 'Nessuna',
     'move.slide': 'Scorrimento',
-    'move.fade': 'Dissolvenza',
+    'move.fade': 'Sullo sfondo',
+    'move.cross': 'Incrociata',
+    'move.black': 'Al nero',
     'move.duration': 'Durata',
     'move.note':
-      'Scorrimento: le cornici e le webcam si spostano e si ridimensionano fino al nuovo posto. Dissolvenza: la scena sfuma e ricompare con il nuovo layout. Vale sia dal pannello sia dallo Stream Deck.',
+      'Scorrimento: cornici e webcam si spostano fino al nuovo posto. Sullo sfondo: la scena sfuma sullo sfondo e ricompare col nuovo layout. Incrociata: il vecchio layout sfuma nel nuovo (le webcam sfumano via e ricompaiono al nuovo posto). Al nero: tutto, sfondo compreso, va al nero e torna. Vale dal pannello, dallo Stream Deck (anche &transition=black solo per quel tasto) e per le schermate Starting e Pausa.',
     'move.preview': 'Anteprima',
     'move.previewNote': 'Solo qui nel pannello: la scena in onda non cambia.',
     'editor.frames': 'cornici',
@@ -525,10 +527,12 @@ const TEXT = {
     'move.kind': 'Kind',
     'move.none': 'None',
     'move.slide': 'Slide',
-    'move.fade': 'Fade',
+    'move.fade': 'To background',
+    'move.cross': 'Cross fade',
+    'move.black': 'To black',
     'move.duration': 'Duration',
     'move.note':
-      'Slide: frames and webcams move and resize to their new places. Fade: the scene fades out and back in with the new layout. Works from the panel and from the Stream Deck.',
+      'Slide: frames and webcams move to their new places. To background: the scene fades to the background and back with the new layout. Cross fade: the old layout fades into the new one (webcams fade out and back in at their new places). To black: everything, background too, dips to black and back. Works from the panel, the Stream Deck (&transition=black for one key only) and for the Starting and Pause screens.',
     'move.preview': 'Preview',
     'move.previewNote': 'Only here on the panel: the scene on air does not change.',
     'editor.frames': 'frames',
@@ -2059,6 +2063,37 @@ function animateThumb(canvas, items, grid, kind, ms) {
       placeBox(node, b, grid);
       return node;
     });
+  if (kind === 'cross') {
+    const ghosts = [...now.values()];
+    const nodes = build('0');
+    canvas.append(...nodes);
+    void canvas.offsetWidth;
+    for (const node of nodes) {
+      node.style.transition = `opacity ${ms}ms ${EASE}`;
+      node.style.opacity = '1';
+    }
+    for (const ghost of ghosts) {
+      ghost.style.transition = `opacity ${ms}ms ${EASE}`;
+      ghost.style.opacity = '0';
+      setTimeout(() => ghost.remove(), ms);
+    }
+    return;
+  }
+  if (kind === 'black') {
+    const half = ms / 2;
+    const black = el('div', 'thumb-black');
+    canvas.append(black);
+    void canvas.offsetWidth;
+    black.style.transition = `opacity ${half}ms ${EASE}`;
+    black.style.opacity = '1';
+    setTimeout(() => {
+      canvas.replaceChildren(...build('1'), black);
+      void canvas.offsetWidth;
+      black.style.opacity = '0';
+      setTimeout(() => black.remove(), half);
+    }, half);
+    return;
+  }
   if (kind === 'fade') {
     const half = ms / 2;
     for (const node of now.values()) {
@@ -2549,7 +2584,7 @@ function transitionBox(pages, layouts) {
   showSeconds();
   duration.addEventListener('input', showSeconds);
   duration.addEventListener('change', () => save({ transitionMs: Number(duration.value) }));
-  const kindButtons = ['none', 'slide', 'fade'].map((id) => {
+  const kindButtons = ['none', 'slide', 'fade', 'cross', 'black'].map((id) => {
     const b = button(tr(`move.${id}`), async () => {
       await save({ transition: id });
       for (const other of kindButtons) other.classList.toggle('on', other === b);

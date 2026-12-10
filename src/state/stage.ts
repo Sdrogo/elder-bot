@@ -75,7 +75,11 @@ export const isLayout = (v: unknown): v is Layout => LAYOUTS.includes(v as Layou
  * How the scene goes from one layout to the next: at once, with the frames sliding to their
  * new places, or fading out and back in.
  */
-export const TRANSITIONS = ['none', 'slide', 'fade'] as const;
+/**
+ * How the scene changes layout: at once, sliding, dipping to the background (fade), a cross
+ * fade from the old layout to the new one (cross), or dipping to black (black).
+ */
+export const TRANSITIONS = ['none', 'slide', 'fade', 'cross', 'black'] as const;
 export type Transition = (typeof TRANSITIONS)[number];
 export const isTransition = (v: unknown): v is Transition => TRANSITIONS.includes(v as Transition);
 /** How long a transition lasts, in milliseconds. */
@@ -386,7 +390,10 @@ export const isTransitionMs = (v: unknown): v is number =>
 
 export class Stage {
   /** One-off transition durations from the Stream Deck, by Storyteller; kept in memory only. */
-  private readonly held = new Map<string, { ms: number; until: number }>();
+  private readonly held = new Map<
+    string,
+    { ms: number; kind: Transition | undefined; until: number }
+  >();
 
   constructor(
     private readonly db: Database.Database,
@@ -617,11 +624,16 @@ export class Stage {
   }
 
   /**
-   * A duration for the next layout change only, from a Stream Deck key (0 = at once); it
-   * holds for TRANSITION_HOLD, long enough for the scene to see the change.
+   * A duration and/or kind for the next layout change only, from a Stream Deck key (0 = at
+   * once); it holds for TRANSITION_HOLD, long enough for the scene to see the change.
    */
-  holdTransition(userId: string, ms: number): void {
-    this.held.set(userId, { ms, until: this.now() + TRANSITION_HOLD });
+  holdTransition(userId: string, ms: number | undefined, kind?: Transition): void {
+    const now = this.settings(userId);
+    this.held.set(userId, {
+      ms: ms ?? now.transitionMs,
+      kind,
+      until: this.now() + TRANSITION_HOLD,
+    });
   }
 
   /** How the scene changes layout now: the settings, or a duration a Stream Deck key asked. */
@@ -629,7 +641,9 @@ export class Stage {
     const { transition, transitionMs } = this.settings(userId);
     const held = this.held.get(userId);
     if (held && held.until > this.now()) {
-      return held.ms === 0 ? { transition: 'none', ms: 0 } : { transition, ms: held.ms };
+      return held.ms === 0
+        ? { transition: 'none', ms: 0 }
+        : { transition: held.kind ?? transition, ms: held.ms };
     }
     this.held.delete(userId);
     return { transition, ms: transitionMs };
