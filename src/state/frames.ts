@@ -23,6 +23,11 @@ export const FRAME_PORTRAITS = ['round', 'octagon', 'rounded', 'none'] as const;
 export const FRAME_COLOR_FROM = ['clan', 'sect', 'custom', 'character'] as const;
 /** How the accent is painted along the line. */
 export const FRAME_ACCENTS = ['solid', 'gradient'] as const;
+/**
+ * The accent's continuous movement: none, the colours turning around the webcam, a bright
+ * comet running along it, a slow glow coming and going, or sparks lighting up along it.
+ */
+export const FRAME_MOTIONS = ['none', 'rotate', 'comet', 'breathe', 'sparkle'] as const;
 
 export interface FrameLook {
   theme: FrameTheme;
@@ -44,6 +49,12 @@ export interface FrameLook {
   line: number;
   /** Glow around the line, 0–3. */
   glow: number;
+  /** Continuous movement of the accent; none unless chosen (it costs the PC some work). */
+  motion: (typeof FRAME_MOTIONS)[number];
+  /** Speed of the movement, 1 (slow) – 5 (fast). */
+  speed: number;
+  /** Short reactions to the game: Critical Win, Bestial Failure, damage, Willpower, Hunger. */
+  reactions: boolean;
 }
 
 const base = {
@@ -60,6 +71,9 @@ const base = {
   accent: 'solid',
   line: 2,
   glow: 0,
+  motion: 'none',
+  speed: 3,
+  reactions: true,
 } as const satisfies Omit<FrameLook, 'theme'>;
 
 /** The six ready themes, as the panel shows them before any change. */
@@ -135,8 +149,15 @@ const CHOICES = {
   portrait: FRAME_PORTRAITS,
   colorFrom: FRAME_COLOR_FROM,
   accent: FRAME_ACCENTS,
+  motion: FRAME_MOTIONS,
 } as const;
-const NUMBERS = { radius: [0, 10], portraitSize: [1, 5], line: [1, 5], glow: [0, 3] } as const;
+const NUMBERS = {
+  radius: [0, 10],
+  portraitSize: [1, 5],
+  line: [1, 5],
+  glow: [0, 3],
+  speed: [1, 5],
+} as const;
 
 export const isFrameColor = (v: unknown): v is string =>
   typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
@@ -162,6 +183,10 @@ export function parseFrameLook(v: unknown, from?: FrameLook): FrameLook | undefi
     const n = input[key];
     if (!Number.isInteger(n) || (n as number) < min || (n as number) > max) return undefined;
     next[key] = n;
+  }
+  if (input.reactions !== undefined) {
+    if (typeof input.reactions !== 'boolean') return undefined;
+    next.reactions = input.reactions;
   }
   if (input.colors !== undefined) {
     const colors = input.colors;

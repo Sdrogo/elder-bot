@@ -1525,3 +1525,190 @@ body.screen-on #cams {
 .np.themed-box.th-vitae .np-kicker {
   color: #f2c4c7;
 }
+
+/* The accent's continuous movement (frames.js dressMotion): only transform and opacity
+   change while it runs. The delays set by JS keep the step when a frame is drawn again. */
+.frame > .motion {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+.motion > .ring-clip {
+  position: absolute;
+  inset: 0;
+}
+.motion .ring-paint {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+  animation: frame-turn linear infinite;
+}
+.motion.m-breathe .ring-paint {
+  will-change: opacity;
+  animation: frame-breathe ease-in-out infinite;
+}
+.motion .spark {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 14%, var(--sc) 32%, transparent 68%);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: frame-spark ease-out infinite;
+}
+@keyframes frame-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes frame-breathe {
+  0%,
+  100% {
+    opacity: 0.12;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes frame-spark {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  12% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  32% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+/* Reactions to the game (frame.js): a short light over the webcam, then nothing. The Hunger
+   heartbeat stays while Hunger is 3 or more. Opacity and transform only. */
+.frame > .fx {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 0.6cqw;
+  opacity: 0;
+}
+.frame > .fx.crit {
+  box-shadow:
+    inset 0 0 2.5cqw #f3d27a,
+    0 0 2.5cqw #f3d27a;
+  animation: fx-flash 1.8s ease-out both;
+}
+.frame > .fx.crit::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 40%, #fff6d8aa 50%, transparent 60%);
+  animation: fx-sheen 1.2s ease-out both;
+  animation-delay: inherit;
+}
+.frame > .fx.beast {
+  box-shadow:
+    inset 0 0 4cqw #d0101c,
+    0 0 2cqw #d0101c;
+  background: #7a000830;
+  animation: fx-pulse 1.6s ease-out both;
+}
+.frame > .fx.damage {
+  box-shadow: inset 0 0 3cqw #ff2030;
+  animation: fx-flash 1.1s ease-out both;
+}
+.frame > .fx.will {
+  box-shadow:
+    0 0 0 0.25cqw #9fb4e6,
+    0 0 1.5cqw #9fb4e6;
+  animation: fx-ripple 1.3s ease-out both;
+}
+.frame > .fx.masq {
+  box-shadow:
+    inset 0 0 3.5cqw #9a1b2a,
+    0 0 2.5cqw #e03040;
+  animation: fx-pulse 2s ease-out both;
+}
+.frame > .hunger-beat {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: 0.6cqw;
+  box-shadow:
+    inset 0 0 2cqw #b3121c,
+    0 0 1.2cqw #b3121c;
+  opacity: 0;
+  will-change: opacity;
+  animation: fx-beat 1.2s ease-in-out infinite;
+}
+.frame > .hunger-beat.h5 {
+  animation-duration: 0.85s;
+}
+@keyframes fx-flash {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes fx-sheen {
+  from {
+    transform: translateX(-60%);
+  }
+  to {
+    transform: translateX(60%);
+  }
+}
+@keyframes fx-pulse {
+  0% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  10% {
+    opacity: 1;
+  }
+  30% {
+    transform: scale(1.025);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+@keyframes fx-ripple {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+@keyframes fx-beat {
+  0%,
+  100% {
+    opacity: 0.1;
+  }
+  10% {
+    opacity: 0.85;
+  }
+  22% {
+    opacity: 0.25;
+  }
+  34% {
+    opacity: 0.7;
+  }
+  55% {
+    opacity: 0.1;
+  }
+}

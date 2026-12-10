@@ -108,6 +108,16 @@ describe('frame looks', () => {
     expect(parseFrameLook({ colors: ['#AABBCC'] })!.colors).toEqual(['#aabbcc']);
     expect(parseFrameLook({ theme: 'ugly' })).toBeUndefined();
     expect(parseFrameLook('neon')).toBeUndefined();
+    // Movement off and reactions on unless chosen; old saved looks get the same.
+    expect(FRAME_PRESETS.neon).toMatchObject({ motion: 'none', speed: 3, reactions: true });
+    expect(parseFrameLook({ motion: 'comet', speed: 5, reactions: false })).toMatchObject({
+      motion: 'comet',
+      speed: 5,
+      reactions: false,
+    });
+    expect(parseFrameLook({ motion: 'spin' })).toBeUndefined();
+    expect(parseFrameLook({ speed: 6 })).toBeUndefined();
+    expect(parseFrameLook({ reactions: 'yes' })).toBeUndefined();
   });
 
   it('name themes by id or saved:<n>, and clean the names', () => {

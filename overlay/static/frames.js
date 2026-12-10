@@ -110,7 +110,7 @@
    */
   function dressFrame(frame, look, who) {
     frame
-      .querySelectorAll(':scope > .chrome, :scope > .medal, :scope > .face-ring')
+      .querySelectorAll(':scope > .chrome, :scope > .medal, :scope > .face-ring, :scope > .motion')
       .forEach((n) => n.remove());
     const pp = frame.querySelector(':scope > .pp');
     const w = frame.offsetWidth;
@@ -354,8 +354,102 @@
       });
     }
     frame.prepend(svg);
+    dressMotion(frame, look, colors, { w, h, line, camR, camKind, cq });
     dressSymbol(frame, look, ox, oy);
     dressFace(frame, look, colors, cq, id);
+  }
+
+  /** How long one round of each movement lasts, by speed 1–5, in milliseconds. */
+  const PERIODS = {
+    rotate: [12000, 9000, 6000, 4000, 2500],
+    comet: [9000, 6500, 4500, 3000, 2000],
+    breathe: [5000, 4000, 3000, 2200, 1600],
+    sparkle: [4000, 3200, 2400, 1800, 1200],
+  };
+
+  /**
+   * Starts an animation where a shared clock says it is now, so a frame drawn again (every
+   * change of the trackers draws the frames again) carries on instead of starting over.
+   */
+  function inStep(node, period, offset = 0) {
+    node.style.animationDuration = `${period}ms`;
+    node.style.animationDelay = `-${(Date.now() + offset) % period}ms`;
+  }
+
+  /**
+   * The accent's continuous movement, around the webcam. Only transform and opacity change
+   * while it runs, so the graphics card does the work: the ring's shape is a clip that stays
+   * still, a large colour wheel turns under it (rotate, comet), a band fades in and out
+   * (breathe) or small sparks light up along it (sparkle).
+   */
+  function dressMotion(frame, look, colors, g) {
+    const motion = look.motion;
+    const periods = PERIODS[motion];
+    if (!periods) return;
+    const period = periods[Math.min(5, Math.max(1, look.speed || 3)) - 1];
+    const { w, h, camR, camKind, cq } = g;
+    const width = motion === 'breathe' ? g.line * 2.6 : g.line * 1.4;
+    const pad = Math.ceil(width + 0.2 * cq);
+    // The ring: the band just around the webcam, as thick as the line (wider to breathe).
+    const ringPath =
+      rectPath(pad - width, pad - width, w + 2 * width, h + 2 * width, camR + width, camKind) +
+      rectPath(pad, pad, w, h, camR, camKind);
+    const wrap = el('div', `motion m-${motion}`);
+    wrap.style.left = `${-pad}px`;
+    wrap.style.top = `${-pad}px`;
+    wrap.style.width = `${w + 2 * pad}px`;
+    wrap.style.height = `${h + 2 * pad}px`;
+    const glow = Math.max(1, look.glow) * 0.16 * cq;
+    wrap.style.filter = `drop-shadow(0 0 ${r2(glow)}px ${colors[0]})`;
+    if (motion === 'sparkle') {
+      // Sparks at fixed places along the ring, each lighting up in its turn.
+      const spots = [0.06, 0.21, 0.38, 0.55, 0.69, 0.86];
+      const per = 2 * (w + h);
+      spots.forEach((f, k) => {
+        let d = f * per;
+        let x;
+        let y;
+        if (d < w) [x, y] = [d, 0];
+        else if ((d -= w) < h) [x, y] = [w, d];
+        else if ((d -= h) < w) [x, y] = [w - d, h];
+        else [x, y] = [0, h - (d - w)];
+        const spark = el('i', 'spark');
+        const size = (0.9 + (k % 3) * 0.3) * cq;
+        spark.style.left = `${r2(pad + x - size / 2)}px`;
+        spark.style.top = `${r2(pad + y - size / 2)}px`;
+        spark.style.width = `${r2(size)}px`;
+        spark.style.height = `${r2(size)}px`;
+        spark.style.setProperty('--sc', colors[k % colors.length]);
+        inStep(spark, period, (k * period) / spots.length);
+        wrap.append(spark);
+      });
+      frame.append(wrap);
+      return;
+    }
+    const clip = el('div', 'ring-clip');
+    clip.style.clipPath = `path(evenodd, '${ringPath}')`;
+    const paint = el('i', 'ring-paint');
+    if (motion === 'breathe') {
+      const stops = colors.length > 1 ? colors : [colors[0], colors[0]];
+      paint.style.background = `linear-gradient(135deg, ${stops.join(', ')})`;
+      inStep(paint, period);
+    } else {
+      // A wheel larger than the frame's diagonal, turning around the webcam's centre.
+      const d = Math.ceil(Math.hypot(w, h) + 4 * pad);
+      paint.style.width = `${d}px`;
+      paint.style.height = `${d}px`;
+      paint.style.left = `${r2(pad + w / 2 - d / 2)}px`;
+      paint.style.top = `${r2(pad + h / 2 - d / 2)}px`;
+      const head = colors[0];
+      paint.style.background =
+        motion === 'comet'
+          ? `conic-gradient(from 0deg, transparent 0deg, transparent 250deg, ${head} 340deg, #fff 359deg, transparent 360deg)`
+          : `conic-gradient(${[...colors, ...(colors.length === 1 ? ['#ffffff'] : []), colors[0]].join(', ')})`;
+      inStep(paint, period);
+    }
+    clip.append(paint);
+    wrap.append(clip);
+    frame.append(wrap);
   }
 
   /** The clan (or sect) symbol: on the plate, in a medallion, a shield or a drop, or hidden. */
