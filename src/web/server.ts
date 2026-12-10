@@ -91,6 +91,10 @@ import {
   isResolution,
   isTransition,
   isTransitionMs,
+  isScreenKind,
+  parseScreenStyle,
+  SCREEN_MINUTES,
+  SCREEN_TITLE_MAX,
   TRANSITION_MS,
 } from '../state/stage.js';
 import { MASQUERADE_BOXES, type Store } from '../state/store.js';
@@ -216,7 +220,9 @@ const EXLIBRIS_CSP =
 
 const SECURITY_HEADERS = {
   'Content-Security-Policy':
-    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; " +
+    // Google Fonts only for the preview of the OBS screens, which use the same fonts.
+    "default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; " +
+    "font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self'; " +
     "form-action 'self' https://discord.com; frame-ancestors 'none'; base-uri 'none'",
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
@@ -434,6 +440,8 @@ export function overlayView(store: Store, userId: string) {
       grid: GRID,
       custom: custom ? { name: custom.name, items: custom.items } : null,
     },
+    // The Starting or Pause screen over the whole scene, with its countdown; null for none.
+    screen: screenView(store, userId),
     roll: (live && store.stage.lastRoll(live.id)) ?? null,
     // A Document from Ex Libris in the roll box's place, until the next roll.
     document: (live && shownDocument(store, live)) ?? null,
@@ -459,6 +467,17 @@ export function overlayView(store: Store, userId: string) {
         portraitCrop: store.stage.portraitInfo(c.id)?.crop ?? null,
       };
     }),
+  };
+}
+
+/** The screen on air for the overlay: what it says, how it looks and its own image's tag. */
+function screenView(store: Store, userId: string) {
+  const screen = store.stage.screen(userId);
+  if (!screen) return null;
+  return {
+    ...screen,
+    style: store.stage.screenStyle(userId),
+    image: store.stage.screenImageTags(userId)[screen.kind] ?? null,
   };
 }
 
@@ -618,6 +637,12 @@ export function createPanelHandler(deps: PanelDeps) {
       const image = live && store.stage.documentImage(live.id);
       if (!image) return json(res, 404, { error: 'no image' });
       return sendFile(req, res, image.image, image.type, headers);
+    }
+    if (name === 'screen-image') {
+      const kind = url.searchParams.get('kind');
+      const found = isScreenKind(kind) ? store.stage.screenImage(userId, kind) : undefined;
+      if (!found) return json(res, 404, { error: 'no image' });
+      return sendFile(req, res, found.image, found.type, headers);
     }
     if (name === 'background') {
       const found = store.stage.background(userId);
@@ -1323,13 +1348,20 @@ export function createPanelHandler(deps: PanelDeps) {
     idText?: string,
   ) {
     const method = req.method ?? 'GET';
-    const isBackground = action === 'background';
+    const screenImageKind = action?.startsWith('screen-image-')
+      ? action.slice('screen-image-'.length)
+      : undefined;
+    const isBackground = action === 'background' || screenImageKind !== undefined;
     if (action === 'onair') {
       // GET /api/stage/onair: the layout on the scene, for the panel to notice a change made
       // from the Stream Deck. Cheap, so the panel can ask every couple of seconds.
       if (method !== 'GET' || idText !== undefined) return json(res, 404, { error: 'not found' });
       const now = store.stage.settings(me.userId);
-      return json(res, 200, { layout: now.layout, active: now.activeLayout ?? null });
+      return json(res, 200, {
+        layout: now.layout,
+        active: now.activeLayout ?? null,
+        screen: store.stage.screen(me.userId)?.kind ?? null,
+      });
     }
     if (idText !== undefined && action !== 'layouts') {
       return json(res, 404, { error: 'not found' });
@@ -1347,6 +1379,19 @@ export function createPanelHandler(deps: PanelDeps) {
     const { stage } = store;
     const ok = () => json(res, 200, { ok: true });
 
+    if (screenImageKind !== undefined) {
+      // PUT/DELETE /api/stage/screen-image-starting (or -pause): that screen's own background.
+      if (!isScreenKind(screenImageKind)) return json(res, 404, { error: 'not found' });
+      if (method === 'DELETE') {
+        stage.removeScreenImage(me.userId, screenImageKind);
+        return ok();
+      }
+      if (method !== 'PUT') return json(res, 404, { error: 'not found' });
+      const type = imageType(data);
+      if (!type) return json(res, 415, { error: 'PNG, JPEG or WebP only' });
+      stage.setScreenImage(me.userId, screenImageKind, data, type);
+      return ok();
+    }
     if (isBackground) {
       if (method === 'DELETE') {
         stage.removeBackground(me.userId);
@@ -1389,6 +1434,19 @@ export function createPanelHandler(deps: PanelDeps) {
       if (saved === 'missing') return json(res, 404, { error: 'not found' });
       if (typeof saved === 'string') return json(res, 409, { error: saved });
       return json(res, 200, { layout: saved });
+    }
+    if (action === 'screen-style') {
+      // POST /api/stage/screen-style {font?, text?, accent?, place?, size?, dim?, chronicle?}
+      const style = parseScreenStyle(body, stage.screenStyle(me.userId));
+      if (!style) return json(res, 400, { error: 'invalid' });
+      stage.setScreenStyle(me.userId, style);
+      return json(res, 200, { ok: true, style });
+    }
+    if (action === 'screen') {
+      // POST /api/stage/screen {kind, minutes?, title?}: the Starting or Pause screen;
+      // {add: minutes} more time on the countdown; {kind: null} back to the scene.
+      const answer = screenChange(me.userId, body);
+      return json(res, answer.status, answer.body);
     }
     if (action === 'order') {
       // POST /api/stage/order {id, delta}: a saved layout one place earlier (-1) or later (+1).
@@ -1443,6 +1501,64 @@ export function createPanelHandler(deps: PanelDeps) {
     }
     stage.update(me.userId, patch);
     return ok();
+  }
+
+  /**
+   * A change to the Starting/Pause screen, from the panel or the Stream Deck alike:
+   * {kind, minutes?, title?} puts one up, {kind: null} takes it down, {add} adds minutes.
+   */
+  function screenChange(
+    userId: string,
+    body: Record<string, unknown>,
+  ): { status: number; body: Record<string, unknown> } {
+    const { stage } = store;
+    const minutesOk = (v: unknown): v is number =>
+      typeof v === 'number' &&
+      Number.isFinite(v) &&
+      v >= SCREEN_MINUTES.min &&
+      v <= SCREEN_MINUTES.max &&
+      Number.isInteger(v * 2);
+    if (body.kind === null) {
+      stage.hideScreen(userId);
+      return { status: 200, body: { ok: true, screen: null } };
+    }
+    if (body.kind !== undefined) {
+      if (!isScreenKind(body.kind)) {
+        return { status: 400, body: { error: 'invalid', field: 'kind' } };
+      }
+      const minutes = body.minutes ?? null;
+      if (minutes !== null && !minutesOk(minutes)) {
+        return { status: 400, body: { error: 'invalid', field: 'minutes' } };
+      }
+      let title: string | null = null;
+      if (body.title !== undefined && body.title !== null) {
+        if (typeof body.title !== 'string') {
+          return { status: 400, body: { error: 'invalid', field: 'title' } };
+        }
+        const clean = [...body.title]
+          .filter((ch) => ch.charCodeAt(0) >= 32 && ch !== '\u007f')
+          .join('')
+          .trim();
+        if (clean.length > SCREEN_TITLE_MAX) {
+          return { status: 400, body: { error: 'invalid', field: 'title' } };
+        }
+        title = clean || null;
+      }
+      return {
+        status: 200,
+        body: { ok: true, screen: stage.showScreen(userId, body.kind, minutes, title) },
+      };
+    }
+    if (body.add !== undefined) {
+      const add = body.add;
+      if (typeof add !== 'number' || !Number.isInteger(add * 2) || Math.abs(add) > 180) {
+        return { status: 400, body: { error: 'invalid', field: 'add' } };
+      }
+      const screen = stage.extendScreen(userId, add);
+      if (!screen) return { status: 409, body: { error: 'no screen' } };
+      return { status: 200, body: { ok: true, screen } };
+    }
+    return { status: 400, body: { error: 'kind or add needed' } };
   }
 
   /** A JSON object body; null when it is missing, malformed or not an object. */
@@ -1722,6 +1838,7 @@ export function createPanelHandler(deps: PanelDeps) {
         '/api/overlay/live',
         '/api/overlay/layout',
         '/api/overlay/document/hide',
+        '/api/overlay/screen',
       ].includes(path)
     ) {
       return json(res, 404, { error: 'not found' });
@@ -1752,6 +1869,18 @@ export function createPanelHandler(deps: PanelDeps) {
       const onAir = runs.find((c) => campaign.liveChronicle(c.guildId, userId)?.id === c.id);
       if (!onAir) return json(res, 409, { error: 'no Chronicle on air' });
       return json(res, 200, { ok: true, hidden: store.stage.hideDocument(onAir.id) });
+    }
+
+    if (path === '/api/overlay/screen') {
+      // Stream Deck: ?show=starting&min=10 (or show=pause), ?add=5 more minutes, ?show=off.
+      const show = body.show ?? body.kind;
+      const answer = screenChange(userId, {
+        ...(show !== undefined ? { kind: show === 'off' || show === '0' ? null : show } : {}),
+        ...(body.min !== undefined ? { minutes: Number(body.min) } : {}),
+        ...(body.add !== undefined ? { add: Number(body.add) } : {}),
+        ...(body.title !== undefined ? { title: body.title } : {}),
+      });
+      return json(res, answer.status, answer.body);
     }
 
     if (path === '/api/overlay/layout') {
@@ -2879,6 +3008,8 @@ export function createPanelHandler(deps: PanelDeps) {
         overlay: runs.length
           ? {
               viewKey: store.viewKeys.get(me.userId),
+              // The Chronicles that can go on air, for the Stream Deck's keys.
+              chronicles: overlayView(store, me.userId).chronicles,
               characters: overlayView(store, me.userId).characters.map((c) => ({
                 id: c.id,
                 name: c.name,
@@ -2896,6 +3027,9 @@ export function createPanelHandler(deps: PanelDeps) {
               layouts: LAYOUTS,
               saved: store.stage.layouts(me.userId),
               activeLayout: stage.activeLayout ?? null,
+              screen: store.stage.screen(me.userId) ?? null,
+              screenStyle: store.stage.screenStyle(me.userId),
+              screenImages: store.stage.screenImageTags(me.userId),
               grid: GRID,
               resolutions: Object.keys(RESOLUTIONS),
               backgroundTypes: BACKGROUND_TYPES,
@@ -3002,7 +3136,7 @@ export function createPanelHandler(deps: PanelDeps) {
     if (draftPath) return draftsApi(req, res, me, method, draftPath[1], draftPath[2]);
 
     const stagePath =
-      /^\/api\/stage(?:\/(cam|background|layouts|layout|order|onair))?(?:\/(\d{1,12}))?$/.exec(
+      /^\/api\/stage(?:\/(cam|background|layouts|layout|order|onair|screen|screen-style|screen-image-starting|screen-image-pause))?(?:\/(\d{1,12}))?$/.exec(
         path,
       );
     if (stagePath) return stageChange(req, res, me, stagePath[1], stagePath[2]);

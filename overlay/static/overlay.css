@@ -903,3 +903,132 @@ body {
     animation: none;
   }
 }
+
+/* The Starting and Pause screens over the whole scene: the background (the screen's own image,
+   or the scene's) shows through, the frames and webcams hide once the screen is in. Colours,
+   font, size, darkening and place come from the panel as variables. Sizes in vw: the screen
+   fills the source. */
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  padding: 6vw 7vw;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+  pointer-events: none;
+  --scr-size: 1;
+}
+.screen.in {
+  opacity: 1;
+}
+.scr-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.scr-img[hidden] {
+  display: none;
+}
+.scr-shade {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at center,
+    rgb(8 4 6 / calc(var(--scr-dim, 55%) * 0.7)) 0%,
+    rgb(8 4 6 / var(--scr-dim, 55%)) 75%
+  );
+}
+.screen.solid {
+  background: radial-gradient(ellipse at center, #2a2326 0%, #0c0709 75%);
+}
+.screen.solid .scr-shade {
+  display: none;
+}
+body.screen-on .virt,
+body.screen-on #cams {
+  visibility: hidden;
+}
+.scr-box {
+  position: relative;
+  display: grid;
+  gap: calc(1.2vw * var(--scr-size));
+  color: var(--scr-text, var(--fg));
+  text-shadow: 0 0 1vw rgb(0 0 0 / 80%);
+  justify-items: center;
+  text-align: center;
+  place-self: center;
+}
+.at-bottom .scr-box {
+  place-self: end center;
+}
+.at-bottom-left .scr-box,
+.at-top-left .scr-box {
+  justify-items: start;
+  text-align: left;
+}
+.at-bottom-right .scr-box,
+.at-top-right .scr-box {
+  justify-items: end;
+  text-align: right;
+}
+.at-bottom-left .scr-box {
+  place-self: end start;
+}
+.at-bottom-right .scr-box {
+  place-self: end end;
+}
+.at-top-left .scr-box {
+  place-self: start start;
+}
+.at-top-right .scr-box {
+  place-self: start end;
+}
+.scr-chron {
+  font: 400 calc(1.8vw * var(--scr-size)) var(--scr-font, var(--display));
+  letter-spacing: 0.3vw;
+  color: var(--scr-accent, var(--gold));
+}
+.scr-chron:empty,
+.scr-chron[hidden] {
+  display: none;
+}
+.scr-rule {
+  width: calc(18vw * var(--scr-size));
+  height: 0.12vw;
+  background: linear-gradient(90deg, transparent, var(--scr-accent, var(--blood)), transparent);
+}
+.at-bottom-left .scr-rule,
+.at-top-left .scr-rule {
+  background: linear-gradient(90deg, var(--scr-accent, var(--blood)), transparent);
+}
+.at-bottom-right .scr-rule,
+.at-top-right .scr-rule {
+  background: linear-gradient(90deg, transparent, var(--scr-accent, var(--blood)));
+}
+.scr-title {
+  font: 400 calc(4.6vw * var(--scr-size)) var(--scr-font, var(--display));
+  line-height: 1.05;
+  max-width: 80vw;
+}
+.scr-count {
+  font: 500 calc(9vw * var(--scr-size)) var(--cond);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.2vw;
+}
+.scr-count.done {
+  opacity: 0.35;
+}
+.scr-sub {
+  font: 500 calc(2.4vw * var(--scr-size)) var(--cond);
+  letter-spacing: 0.4vw;
+  text-transform: uppercase;
+  color: var(--scr-accent, var(--gold));
+}
+.screen .scr-count[hidden],
+.screen .scr-sub[hidden] {
+  display: none;
+}

@@ -358,9 +358,91 @@ describe('saved layouts', () => {
     const l = store.stage.saveLayout('111', { name: 'A', items });
     if (typeof l !== 'object') throw new Error('setup');
     const onAir = async () => (await send('GET', '/api/stage/onair')).json();
-    expect(await onAir()).toEqual({ layout: 'grid', active: null });
+    expect(await onAir()).toEqual({ layout: 'grid', active: null, screen: null });
     store.stage.useLayout('111', l.id);
-    expect(await onAir()).toEqual({ layout: 'grid', active: l.id });
+    expect(await onAir()).toEqual({ layout: 'grid', active: l.id, screen: null });
+  });
+
+  it('put a Starting or Pause screen with a countdown over the scene', async () => {
+    chronicle();
+    const { send } = await panel();
+    const screen = (body: unknown) => send('POST', '/api/stage/screen', body);
+    expect(store.stage.screen('111')).toBeUndefined();
+    const before = Date.now();
+    expect(
+      (await screen({ kind: 'starting', minutes: 10, title: ' Stasera: Testament ' })).status,
+    ).toBe(200);
+    const up = store.stage.screen('111');
+    expect(up?.kind).toBe('starting');
+    expect(up?.title).toBe('Stasera: Testament');
+    expect(up!.until! - before).toBeGreaterThanOrEqual(600_000);
+    expect(up!.until! - Date.now()).toBeLessThanOrEqual(600_000);
+    expect(overlayView(store, '111').screen?.kind).toBe('starting');
+    const onAir = (await (await send('GET', '/api/stage/onair')).json()) as { screen: string };
+    expect(onAir.screen).toBe('starting');
+    expect((await screen({ add: 5 })).status).toBe(200);
+    expect(store.stage.screen('111')!.until! - up!.until!).toBe(300_000);
+    // No countdown, the screen's own words.
+    expect((await screen({ kind: 'pause' })).status).toBe(200);
+    expect(store.stage.screen('111')).toEqual({ kind: 'pause', until: null, title: null });
+    expect((await screen({ kind: 'nope' })).status).toBe(400);
+    expect((await screen({ kind: 'pause', minutes: 999 })).status).toBe(400);
+    expect((await screen({ kind: 'pause', title: 'x'.repeat(61) })).status).toBe(400);
+    expect((await screen({ kind: null })).status).toBe(200);
+    expect(store.stage.screen('111')).toBeUndefined();
+    expect((await screen({ add: 5 })).status).toBe(409);
+
+    // The same from the Stream Deck, all in the address.
+    const key = store.overlayKeys.create('111');
+    const deck = (query: string) =>
+      fetch(`${base}/api/overlay/screen?${query}`, {
+        method: 'POST',
+        headers: { 'x-elder-token': key },
+      });
+    expect((await deck('show=pause&min=5')).status).toBe(200);
+    expect(store.stage.screen('111')?.kind).toBe('pause');
+    expect((await deck('add=2.5')).status).toBe(200);
+    expect((await deck('show=pause&min=abc')).status).toBe(400);
+    expect((await deck('show=off')).status).toBe(200);
+    expect(store.stage.screen('111')).toBeUndefined();
+  });
+
+  it('let the Storyteller style the screens and give each its own image', async () => {
+    chronicle();
+    const { send } = await panel();
+    expect(store.stage.screenStyle('111').font).toBe('fell');
+    const style = (body: unknown) => send('POST', '/api/stage/screen-style', body);
+    expect(
+      (await style({ font: 'cinzel', text: '#FFAA00', place: 'bottom-left', dim: 80 })).status,
+    ).toBe(200);
+    expect(store.stage.screenStyle('111')).toMatchObject({
+      font: 'cinzel',
+      text: '#ffaa00',
+      place: 'bottom-left',
+      dim: 80,
+      accent: '#c9a45c',
+    });
+    // One field at a time keeps the others.
+    expect((await style({ chronicle: false })).status).toBe(200);
+    expect(store.stage.screenStyle('111')).toMatchObject({ font: 'cinzel', chronicle: false });
+    for (const bad of [{ font: 'comic' }, { text: 'red' }, { size: 500 }, { place: 'middle' }]) {
+      expect((await style(bad)).status).toBe(400);
+    }
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
+      'base64',
+    );
+    const put = await send('PUT', '/api/stage/screen-image-pause', png, 'image/png');
+    expect(put.status).toBe(200);
+    expect(store.stage.screenImageTags('111').pause).toBeTruthy();
+    store.stage.showScreen('111', 'pause', 5, null);
+    const view = overlayView(store, '111').screen;
+    expect(view?.style.font).toBe('cinzel');
+    expect(view?.image).toBe(store.stage.screenImageTags('111').pause);
+    store.stage.showScreen('111', 'starting', 5, null);
+    expect(overlayView(store, '111').screen?.image).toBeNull();
+    expect((await send('DELETE', '/api/stage/screen-image-pause')).status).toBe(200);
+    expect(store.stage.screenImageTags('111').pause).toBeUndefined();
   });
 
   it('hide the automatic layouts the Storyteller does not use', async () => {

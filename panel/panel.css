@@ -2059,3 +2059,161 @@ button.small {
   min-width: 28px;
   min-height: 28px;
 }
+
+.screen-box .seg {
+  max-width: 320px;
+}
+.screen-box .quick {
+  display: flex;
+  gap: 4px;
+}
+.screen-box input[type='number'] {
+  width: 80px;
+}
+.screen-box > button {
+  justify-self: start;
+}
+.screen-live {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #3fae4a;
+  border-radius: 8px;
+}
+.screen-live .tag {
+  font-size: 11px;
+  color: #3fae4a;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 1px 6px;
+}
+.screen-live .actions {
+  margin-left: auto;
+}
+
+/* How the Starting/Pause screens look: a small copy of the overlay's screen. Sizes in cqw of
+   the 16:9 box, the overlay's vw. */
+.screen-look {
+  display: grid;
+  gap: 8px;
+}
+.screen-look[open] > summary {
+  margin-bottom: 4px;
+}
+.screen-look h5 {
+  margin: 6px 0 0;
+}
+.look-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.look-colors input[type='color'] {
+  width: 56px;
+  height: 32px;
+  padding: 2px;
+}
+.look-kind {
+  min-width: 190px;
+  align-self: center;
+}
+.look-preview {
+  position: relative;
+  container-type: inline-size;
+  width: min(100%, 520px);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: repeating-conic-gradient(#222 0 25%, #2c2c2c 0 50%) 0 0 / 16px 16px;
+  display: grid;
+  padding: 6cqw 7cqw;
+  --scr-size: 1;
+}
+.look-preview.solid {
+  background: radial-gradient(ellipse at center, #2a2326 0%, #0c0709 75%);
+}
+.look-preview img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.look-preview img[hidden] {
+  display: none;
+}
+.look-shade {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at center,
+    rgb(8 4 6 / calc(var(--scr-dim, 55%) * 0.7)) 0%,
+    rgb(8 4 6 / var(--scr-dim, 55%)) 75%
+  );
+}
+.look-preview.solid .look-shade {
+  display: none;
+}
+.look-box {
+  position: relative;
+  display: grid;
+  gap: calc(1.2cqw * var(--scr-size));
+  color: var(--scr-text);
+  text-shadow: 0 0 1cqw rgb(0 0 0 / 80%);
+  justify-items: center;
+  text-align: center;
+  place-self: center;
+}
+.look-preview.at-bottom .look-box {
+  place-self: end center;
+}
+.look-preview.at-bottom-left .look-box,
+.look-preview.at-top-left .look-box {
+  justify-items: start;
+  text-align: left;
+}
+.look-preview.at-bottom-right .look-box,
+.look-preview.at-top-right .look-box {
+  justify-items: end;
+  text-align: right;
+}
+.look-preview.at-bottom-left .look-box {
+  place-self: end start;
+}
+.look-preview.at-bottom-right .look-box {
+  place-self: end end;
+}
+.look-preview.at-top-left .look-box {
+  place-self: start start;
+}
+.look-preview.at-top-right .look-box {
+  place-self: start end;
+}
+.look-chron {
+  font: 400 calc(1.8cqw * var(--scr-size)) var(--scr-font);
+  letter-spacing: 0.3cqw;
+  color: var(--scr-accent);
+}
+.look-chron[hidden] {
+  display: none;
+}
+.look-rule {
+  width: calc(18cqw * var(--scr-size));
+  height: max(1px, 0.12cqw);
+  background: linear-gradient(90deg, transparent, var(--scr-accent), transparent);
+}
+.look-title {
+  font: 400 calc(4.6cqw * var(--scr-size)) var(--scr-font);
+  line-height: 1.05;
+}
+.look-count {
+  font:
+    500 calc(9cqw * var(--scr-size)) 'Barlow Condensed',
+    'Arial Narrow',
+    sans-serif;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}

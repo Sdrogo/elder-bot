@@ -1,4 +1,5 @@
-/* global window, document, EventSource, Image, URL, URLSearchParams, getComputedStyle, setTimeout */
+/* global window, document, EventSource, Image, URL, URLSearchParams, getComputedStyle, setTimeout,
+   clearTimeout, setInterval, clearInterval */
 // OBS Browser Source. /scena draws every frame on one fixed page (1920×1080 or 2560×1440),
 // with the background, each player's webcam and the last roll; /frame?pg=<id> (or
 // ?pg=storyteller, or ?pg=tiro for the roll box alone) draws one frame that fills the source.
@@ -715,9 +716,141 @@ function draw(state) {
   prev = state;
 }
 
+// The Starting and Pause screens: they cover the whole scene, background aside, with a
+// countdown. The frames and webcams stay on the page underneath (a webcam taken off the page
+// would have to reload), only hidden once the screen has faded in.
+const SCREEN_WORDS = {
+  starting: { title: 'Si comincia tra poco', done: 'Si comincia!' },
+  pause: { title: 'Pausa', done: 'Si riparte!' },
+};
+const SCREEN_FADE_MS = 700;
+const SCREEN_FONTS = {
+  fell: "'IM Fell English SC', Georgia, serif",
+  cinzel: "'Cinzel', Georgia, serif",
+  cormorant: "'Cormorant SC', Georgia, serif",
+  playfair: "'Playfair Display SC', Georgia, serif",
+  pirata: "'Pirata One', Georgia, serif",
+  barlow: "'Barlow Condensed', 'Arial Narrow', sans-serif",
+  oswald: "'Oswald', 'Arial Narrow', sans-serif",
+};
+let screenNow = null;
+let screenNode = null;
+let screenTimer = null;
+let screenHide = null;
+
+/** mm:ss, or h:mm:ss past an hour. */
+function clock(ms) {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const sec = String(total % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${String(m).padStart(2, '0')}:${sec}`;
+}
+
+/** The countdown, a few times a second; the clock of the PC running OBS counts. */
+function tickScreen() {
+  if (!screenNode || !screenNow) return;
+  const count = screenNode.querySelector('.scr-count');
+  const sub = screenNode.querySelector('.scr-sub');
+  if (screenNow.until === null) {
+    count.hidden = true;
+    sub.hidden = true;
+    return;
+  }
+  const left = screenNow.until - Date.now();
+  count.hidden = false;
+  count.textContent = clock(left);
+  count.classList.toggle('done', left <= 0);
+  sub.hidden = left > 0;
+}
+
+function renderScreen(state) {
+  if (!sceneMode) return;
+  const next = state.screen || null;
+  const same = JSON.stringify(next) === JSON.stringify(screenNow);
+  const chronicle = state.chronicle ? state.chronicle.name : '';
+  const look = `${chronicle}|${Boolean(state.stage && state.stage.background)}`;
+  // Only the clock changes between two equal states: nothing to redraw.
+  if (same && (!screenNode || screenNode.dataset.look === look)) return;
+  screenNow = next;
+  if (!next) {
+    if (!screenNode) return;
+    // Back to the scene: show it again under the screen, then fade the screen out.
+    document.body.classList.remove('screen-on');
+    clearTimeout(screenHide);
+    clearInterval(screenTimer);
+    screenTimer = null;
+    const leaving = screenNode;
+    screenNode = null;
+    leaving.classList.remove('in');
+    setTimeout(() => leaving.remove(), SCREEN_FADE_MS);
+    return;
+  }
+  const words = SCREEN_WORDS[next.kind] || SCREEN_WORDS.pause;
+  if (!screenNode) {
+    screenNode = el('div', 'screen');
+    screenNode.id = 'screen';
+    const picture = el('img', 'scr-img');
+    picture.alt = '';
+    screenNode.append(
+      picture,
+      el('div', 'scr-shade'),
+      el(
+        'div',
+        'scr-box',
+        el('div', 'scr-chron'),
+        el('div', 'scr-rule'),
+        el('div', 'scr-title'),
+        el('div', 'scr-count'),
+        el('div', 'scr-sub'),
+      ),
+    );
+    document.body.append(screenNode);
+    // One frame in the page before the class, so the fade runs.
+    screenNode.getBoundingClientRect();
+    screenNode.classList.add('in');
+    clearTimeout(screenHide);
+    screenHide = setTimeout(() => document.body.classList.add('screen-on'), SCREEN_FADE_MS);
+  }
+  // The screen's own image, or else the scene's background through it. Without either the
+  // page is see-through in OBS: the screen then covers it all.
+  const style = next.style || {};
+  const own = next.image
+    ? new URL(
+        `screen-image${view ? `${view}&` : '?'}kind=${next.kind}&t=${next.image}`,
+        window.location.href,
+      ).href
+    : '';
+  const solid = !own && !(state.stage && state.stage.background);
+  screenNode.className = `screen in ${next.kind} at-${style.place || 'center'}${solid ? ' solid' : ''}${own ? ' own' : ''}`;
+  const css = screenNode.style;
+  css.setProperty('--scr-text', style.text || '#ece6dc');
+  css.setProperty('--scr-accent', style.accent || '#c9a45c');
+  css.setProperty('--scr-font', SCREEN_FONTS[style.font] || SCREEN_FONTS.fell);
+  css.setProperty('--scr-size', String((style.size || 100) / 100));
+  css.setProperty('--scr-dim', `${style.dim ?? 55}%`);
+  const picture = screenNode.querySelector('.scr-img');
+  if (own && picture.dataset.src !== own) {
+    picture.dataset.src = own;
+    picture.src = own;
+  }
+  picture.hidden = !own;
+  screenNode.querySelector('.scr-chron').hidden = style.chronicle === false;
+  screenNode.dataset.look = look;
+  screenNode.querySelector('.scr-chron').textContent = chronicle;
+  screenNode.querySelector('.scr-title').textContent = next.title || words.title;
+  screenNode.querySelector('.scr-sub').textContent = words.done;
+  screenTimer ??= setInterval(tickScreen, 250);
+  tickScreen();
+}
+
 window.addEventListener('resize', placeCams);
 // Web fonts change the text's size: look again at what fits once they are in.
 if (document.fonts) document.fonts.ready.then(fitDocuments);
 
 // EventSource reconnects by itself if the overlay program or the bot restarts.
-new EventSource(`events${view}`).onmessage = (e) => render(JSON.parse(e.data));
+new EventSource(`events${view}`).onmessage = (e) => {
+  const state = JSON.parse(e.data);
+  renderScreen(state);
+  render(state);
+};
