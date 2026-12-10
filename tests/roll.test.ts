@@ -156,6 +156,7 @@ describe('slash commands', () => {
       'impair',
       'sheet',
       'invite',
+      'table',
       'panel',
     ]);
   });

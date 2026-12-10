@@ -157,6 +157,9 @@ export const fr: Messages = {
   'impair.none': "{name} n'est plus Impaired par le Conteur.",
   'impair.nothingToRemove': "{name} n'a aucun Impairment du Conteur à terminer.",
   'opt.invite.chronicle': 'La Chronique (par défaut : celle jouée dans ce salon)',
+  'cmd.table.description': "Définit ce salon comme la table d'une Chronique",
+  'opt.table.chronicle': 'La Chronique (par défaut : celle que tu diriges)',
+  'table.bound': 'Ce salon est maintenant la table de **{chronicle}**.',
   'cmd.invite.description': 'Invite un joueur à amener un personnage dans une Chronique',
   'opt.invite.player': 'Le joueur',
   'campaign.guildOnly':
