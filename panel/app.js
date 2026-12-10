@@ -192,7 +192,7 @@ const TEXT = {
     'frames.motionNote':
       'Il movimento continuo lavora sempre, anche quando non succede niente: dopo averlo acceso guarda le Statistiche di OBS (Visualizza → Statistiche) per vedere se il PC regge.',
     'frames.reactions':
-      'Reazioni al gioco: Critical Win, Bestial Failure, Health persa o guarita, Willpower spesa, Masquerade che sale, battito che accelera con la Hunger',
+      'Reazioni al gioco: Critical Win, Bestial Failure, ogni tracker che sale o scende (Health, danni aggravati, Willpower, Vitae, Humanity, violazioni, Masquerade) e un battito che accelera con la Hunger',
     'frames.characterNote':
       'Con «Per personaggio» ognuno ha il colore scelto qui sotto (senza colore, quello del clan).',
     'frames.put': 'Metti in scena',
@@ -663,7 +663,7 @@ const TEXT = {
     'frames.motionNote':
       'Continuous movement keeps working even when nothing happens: after turning it on, check OBS Stats (View → Stats) to see whether the PC keeps up.',
     'frames.reactions':
-      'Reactions to the game: Critical Win, Bestial Failure, Health lost or healed, Willpower spent, Masquerade going up, a heartbeat that speeds up with Hunger',
+      'Reactions to the game: Critical Win, Bestial Failure, every tracker going up or down (Health, aggravated damage, Willpower, Vitae, Humanity, violations, Masquerade) and a heartbeat that speeds up with Hunger',
     'frames.characterNote':
       'With “Per character” each one has the colour chosen below (without one, the clan’s).',
     'frames.put': 'Put on the scene',
