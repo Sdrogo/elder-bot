@@ -895,6 +895,8 @@ function dressOne(frame) {
     if (!frame.frameOf) return;
     const { look, who } = frame.frameOf(lastState);
     if (look) window.ELDER.frames.dressFrame(frame, look, who);
+    // Drawn again (a new size): the lights going on are put back where they were.
+    react(frame, lastState);
     return;
   }
   // The roll box, a Document, the music block: in the theme on the table.
@@ -920,14 +922,14 @@ function dressFrames(state) {
     dressOne(frame);
     frameSizes.observe(frame);
   }
-  for (const frame of root.querySelectorAll('.frame')) react(frame, state);
 }
 
 // Reactions to the game, on the frame of whoever it concerns: a Critical Win or a Bestial
-// Failure rolled, Health lost, Willpower spent, the Masquerade going up; and the Hunger
-// heartbeat while Hunger is 3 or more. Kept by frame (character or Storyteller) with their
-// start, so a frame drawn again in the meantime goes on from where the light was.
-const REACTIONS = { crit: 1800, beast: 1600, damage: 1100, will: 1300, masq: 2000 };
+// Failure rolled, Health lost or healed, Willpower spent, the Masquerade going up; and the
+// Hunger heartbeat, faster and stronger at each level. Each event is its own light: a new one
+// starts at once and the ones before carry on to their end. They are kept by frame (character
+// or Storyteller) with their start, so a frame drawn again goes on from where each light was.
+const REACTIONS = { crit: 1800, beast: 1600, damage: 1100, heal: 1600, will: 1300, masq: 2000 };
 const reactions = new Map();
 
 /** What changed between two states that deserves a reaction. */
@@ -935,13 +937,20 @@ function noticeReactions(before, now) {
   if (!before || !now || !before.chronicle || !now.chronicle) return;
   if (before.chronicle.slug !== now.chronicle.slug) return;
   const at = Date.now();
-  const set = (key, kind) => reactions.set(key, { kind, at });
+  const add = (key, kind) => {
+    const list = (reactions.get(key) || []).filter((r) => at - r.at < REACTIONS[r.kind]);
+    list.push({ kind, at });
+    reactions.set(key, list);
+  };
   for (const c of now.characters) {
     const b = before.characters.find((x) => x.id === c.id);
     if (!b) continue;
-    if (c.willpower.current < b.willpower.current) set(`pg:${c.id}`, 'will');
+    const key = `pg:${c.id}`;
+    if (c.willpower.current < b.willpower.current) add(key, 'will');
     if (c.health.current < b.health.current || c.health.baneful > b.health.baneful) {
-      set(`pg:${c.id}`, 'damage');
+      add(key, 'damage');
+    } else if (c.health.current > b.health.current || c.health.baneful < b.health.baneful) {
+      add(key, 'heal');
     }
   }
   const roll = now.roll;
@@ -950,28 +959,39 @@ function noticeReactions(before, now) {
   if (fresh && roll.sides.length === 1 && (roll.tone === 'critical' || roll.tone === 'bestial')) {
     const who = roll.sides[0].who;
     const c = now.characters.find((x) => x.name === who);
-    if (c) set(`pg:${c.id}`, roll.tone === 'critical' ? 'crit' : 'beast');
+    if (c) add(`pg:${c.id}`, roll.tone === 'critical' ? 'crit' : 'beast');
   }
-  if (now.chronicle.masquerade > before.chronicle.masquerade) set('storyteller', 'masq');
+  if (now.chronicle.masquerade > before.chronicle.masquerade) add('storyteller', 'masq');
 }
 
-/** Puts the reaction going on (and the Hunger heartbeat) on a frame just drawn. */
+/** The heartbeat at each Hunger level: one beat every so many ms, and how strong. */
+const HUNGER_BEAT = [null, [2200, 0.35], [1800, 0.5], [1400, 0.68], [1050, 0.84], [750, 1]];
+
+/** Puts the reactions going on (and the Hunger heartbeat) on a frame just drawn. */
 function react(frame, state) {
-  frame.querySelectorAll(':scope > .fx, :scope > .hunger-beat').forEach((n) => n.remove());
+  const layer = frame.querySelector(':scope > .layer-fx') || frame;
+  layer.querySelectorAll(':scope > .fx, :scope > .hunger-beat').forEach((n) => n.remove());
   const look = frame.frameOf ? frame.frameOf(state).look : null;
   if (!look || look.reactions === false) return;
   const now = Date.now();
-  const r = reactions.get(frame.reactKey);
-  if (r && now - r.at < REACTIONS[r.kind]) {
+  const beat = HUNGER_BEAT[Math.min(5, frame.hunger || 0)];
+  if (beat) {
+    const [period, strength] = beat;
+    const node = el('div', `hunger-beat h${Math.min(5, frame.hunger)}`);
+    node.style.opacity = String(strength);
+    const pulse = el('i');
+    pulse.style.animationDuration = `${period}ms`;
+    pulse.style.animationDelay = `-${now % period}ms`;
+    node.append(pulse);
+    layer.append(node);
+  }
+  const live = (reactions.get(frame.reactKey) || []).filter((r) => now - r.at < REACTIONS[r.kind]);
+  if (live.length) reactions.set(frame.reactKey, live);
+  else reactions.delete(frame.reactKey);
+  for (const r of live) {
     const fx = el('div', `fx ${r.kind}`);
     fx.style.animationDelay = `-${now - r.at}ms`;
-    frame.append(fx);
-  } else if (r) reactions.delete(frame.reactKey);
-  if (frame.hunger >= 3) {
-    const beat = el('div', `hunger-beat${frame.hunger >= 5 ? ' h5' : ''}`);
-    const period = frame.hunger >= 5 ? 850 : 1200;
-    beat.style.animationDelay = `-${now % period}ms`;
-    frame.append(beat);
+    layer.append(fx);
   }
 }
 if (params.get('anteprima') === '1') {
