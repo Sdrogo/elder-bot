@@ -963,7 +963,10 @@ function renderScreen(state) {
   css.setProperty('--scr-count-size', scale(style.countSize));
   css.setProperty('--scr-sub-size', scale(style.subSize));
   css.setProperty('--scr-dim', `${style.dim ?? 55}%`);
-  css.setProperty('--scr-outline', `${(style.outline ?? 0) * 0.04}vw`);
+  css.setProperty('--scr-gap', scale(style.gap));
+  css.setProperty('--scr-count-space', String((style.countSpace ?? 0) / 100));
+  css.setProperty('--scr-track', `${(style.tracking ?? 0) / 100}em`);
+  css.setProperty('--scr-outline', `${(style.outline ?? 0) * 0.04}cqw`);
   css.setProperty('--scr-shadow', String((style.shadow ?? 80) / 100));
   css.setProperty('--scr-x', `${style.x ?? 50}%`);
   css.setProperty('--scr-y', `${style.y ?? 50}%`);
@@ -988,7 +991,14 @@ window.addEventListener('resize', placeCams);
 if (document.fonts) document.fonts.ready.then(fitDocuments);
 
 // EventSource reconnects by itself if the overlay program or the bot restarts.
-new EventSource(`events${view}`).onmessage = (e) => {
+const events = new EventSource(`events${view}`);
+// After a deploy the stream reconnects with the new files' version: load them.
+let build = null;
+events.addEventListener('version', (e) => {
+  if (build && build !== e.data) window.location.reload();
+  build = e.data;
+});
+events.onmessage = (e) => {
   const state = JSON.parse(e.data);
   renderScreen(state);
   render(state);

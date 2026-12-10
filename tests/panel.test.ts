@@ -716,15 +716,21 @@ describe('overlay pages for OBS', () => {
     const controller = new AbortController();
     const events = await fetch(`${base}/overlay/events?v=${v}`, { signal: controller.signal });
     const reader = events.body!.getReader();
+    let seen = '';
     const next = async () => {
       let text = '';
-      while (!text.includes('\n\n')) text += new TextDecoder().decode((await reader.read()).value);
-      return JSON.parse(/data: (.*)/.exec(text)![1]!) as {
+      while (!/data: \{.*\n\n/.test(text)) {
+        text += new TextDecoder().decode((await reader.read()).value);
+      }
+      seen += text;
+      return JSON.parse(/data: (\{.*)/.exec(text)![1]!) as {
         characters: { id: string; vitae: { current: number } }[];
         chronicle: { masquerade: number };
       };
     };
     const first = await next();
+    // The first event says which build of the overlay's files the server has.
+    expect(seen).toMatch(/event: version\ndata: [\w-]{12}\n/);
     expect(first.characters[0]).toMatchObject({ id: 'lucrezia', vitae: { current: 10 } });
     store.campaign.setTrack(pc.id, 'vitae', 7, '222');
     const second = await next();

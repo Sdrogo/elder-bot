@@ -906,14 +906,18 @@ body {
 
 /* The Starting and Pause screens over the whole scene: the background (the screen's own image,
    or the scene's) shows through, the frames and webcams hide once the screen is in. Colours,
-   font, size, darkening and place come from the panel as variables. Sizes in vw: the screen
-   fills the source. */
+   font, size, darkening and place come from the panel as variables. Sizes in cqw of the screen,
+   which is exactly the scene's canvas: the same picture in OBS and in any browser window. */
 .screen {
-  position: fixed;
-  inset: 0;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--canvas, 100vw);
+  height: var(--canvas-h, 100vh);
+  container-type: size;
   z-index: 10;
   display: grid;
-  padding: 6vw 7vw;
+  padding: 6cqw 7cqw;
   opacity: 0;
   pointer-events: none;
   --scr-size: 1;
@@ -953,9 +957,9 @@ body.screen-on #cams {
 .scr-box {
   position: relative;
   display: grid;
-  gap: calc(1.2vw * var(--scr-size));
+  gap: calc(1.2cqw * var(--scr-size) * var(--scr-gap, 1));
   color: var(--scr-text, var(--fg));
-  text-shadow: 0 0 1vw rgb(0 0 0 / var(--scr-shadow, 0.8));
+  text-shadow: 0 0 1cqw rgb(0 0 0 / var(--scr-shadow, 0.8));
   -webkit-text-stroke: var(--scr-outline, 0) rgb(0 0 0 / 85%);
   paint-order: stroke fill;
   justify-items: center;
@@ -968,7 +972,7 @@ body.screen-on #cams {
   left: var(--scr-x, 50%);
   top: var(--scr-y, 50%);
   width: max-content;
-  max-width: 90vw;
+  max-width: 90cqw;
   transform: translate(-50%, -50%);
 }
 .at-free.align-left .scr-box {
@@ -1007,8 +1011,9 @@ body.screen-on #cams {
   place-self: start end;
 }
 .scr-chron {
-  font: 400 calc(1.8vw * var(--scr-size) * var(--scr-chron-size, 1)) var(--scr-font, var(--display));
-  letter-spacing: 0.3vw;
+  font: 400 calc(1.8cqw * var(--scr-size) * var(--scr-chron-size, 1))
+    var(--scr-font, var(--display));
+  letter-spacing: calc(0.3cqw + var(--scr-track, 0em));
   color: var(--scr-accent, var(--gold));
 }
 .scr-chron:empty,
@@ -1016,8 +1021,8 @@ body.screen-on #cams {
   display: none;
 }
 .scr-rule {
-  width: calc(18vw * var(--scr-size));
-  height: 0.12vw;
+  width: calc(18cqw * var(--scr-size));
+  height: 0.12cqw;
   background: linear-gradient(90deg, transparent, var(--scr-accent, var(--blood)), transparent);
 }
 .at-bottom-left .scr-rule,
@@ -1031,23 +1036,26 @@ body.screen-on #cams {
   background: linear-gradient(90deg, transparent, var(--scr-accent, var(--blood)));
 }
 .scr-title {
-  font: 400 calc(4.6vw * var(--scr-size) * var(--scr-title-size, 1)) var(--scr-font, var(--display));
+  letter-spacing: var(--scr-track, 0em);
+  font: 400 calc(4.6cqw * var(--scr-size) * var(--scr-title-size, 1))
+    var(--scr-font, var(--display));
   line-height: 1.05;
-  max-width: 86vw;
+  max-width: 86cqw;
 }
 .scr-count {
-  font: 500 calc(9vw * var(--scr-size) * var(--scr-count-size, 1))
+  margin-top: calc(1.2cqw * var(--scr-size) * var(--scr-count-space, 0));
+  font: 500 calc(9cqw * var(--scr-size) * var(--scr-count-size, 1))
     var(--scr-count-font, var(--cond));
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.2vw;
+  letter-spacing: calc(0.2cqw + var(--scr-track, 0em));
 }
 .scr-count.done {
   opacity: 0.35;
 }
 .scr-sub {
-  font: 500 calc(2.4vw * var(--scr-size) * var(--scr-sub-size, 1)) var(--cond);
-  letter-spacing: 0.4vw;
+  font: 500 calc(2.4cqw * var(--scr-size) * var(--scr-sub-size, 1)) var(--cond);
+  letter-spacing: calc(0.4cqw + var(--scr-track, 0em));
   text-transform: uppercase;
   color: var(--scr-accent, var(--gold));
 }
