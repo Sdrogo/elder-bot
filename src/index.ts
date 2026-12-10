@@ -119,11 +119,13 @@ const panel = config.panel
             ChannelType.GuildVoice,
             ChannelType.GuildStageVoice,
           ]);
-          const out: { id: string; name: string; blocked?: 'user' | 'bot-view' | 'bot-send' }[] = [];
+          const out: { id: string; name: string; blocked?: 'user' | 'bot-view' | 'bot-send' }[] =
+            [];
           const add = (ch: GuildBasedChannel, name: string, sendFlag: bigint) => {
             let blocked: 'user' | 'bot-view' | 'bot-send' | undefined;
             if (!ch.permissionsFor(member)?.has(PermissionFlagsBits.ViewChannel)) blocked = 'user';
-            else if (!ch.permissionsFor(bot)?.has(PermissionFlagsBits.ViewChannel)) blocked = 'bot-view';
+            else if (!ch.permissionsFor(bot)?.has(PermissionFlagsBits.ViewChannel))
+              blocked = 'bot-view';
             else if (!ch.permissionsFor(bot)?.has(sendFlag)) blocked = 'bot-send';
             out.push({ id: ch.id, name, ...(blocked ? { blocked } : {}) });
           };
@@ -132,12 +134,17 @@ const panel = config.panel
             .sort((a, b) => a.rawPosition - b.rawPosition);
           for (const ch of sorted) {
             // Voice channels only if the user can see them: their chat is rarely wanted.
-            const voice = ch.type === ChannelType.GuildVoice || ch.type === ChannelType.GuildStageVoice;
+            const voice =
+              ch.type === ChannelType.GuildVoice || ch.type === ChannelType.GuildStageVoice;
             if (voice && !ch.permissionsFor(member)?.has(PermissionFlagsBits.ViewChannel)) continue;
             add(ch, `#${ch.name}`, PermissionFlagsBits.SendMessages);
           }
           for (const th of threads?.threads.values() ?? []) {
-            add(th, `#${th.parent?.name ?? '?'} › ${th.name}`, PermissionFlagsBits.SendMessagesInThreads);
+            add(
+              th,
+              `#${th.parent?.name ?? '?'} › ${th.name}`,
+              PermissionFlagsBits.SendMessagesInThreads,
+            );
           }
           return out;
         },

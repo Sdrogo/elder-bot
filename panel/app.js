@@ -1911,7 +1911,11 @@ function chronicleForm(ch, onDone) {
         list.push({ id: current, name: ch.channelName ?? current });
       }
       for (const o of list) {
-        const opt = el('option', '', o.blocked ? `${o.name} (${tr(`chronicles.blocked.${o.blocked}`)})` : o.name);
+        const opt = el(
+          'option',
+          '',
+          o.blocked ? `${o.name} (${tr(`chronicles.blocked.${o.blocked}`)})` : o.name,
+        );
         opt.value = o.id;
         opt.selected = o.id === current;
         opt.disabled = Boolean(o.blocked);
