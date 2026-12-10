@@ -363,6 +363,23 @@ describe('saved layouts', () => {
     expect(await onAir()).toEqual({ layout: 'grid', active: l.id });
   });
 
+  it('hide the automatic layouts the Storyteller does not use', async () => {
+    chronicle();
+    const { send } = await panel();
+    expect(store.stage.settings('111').hiddenPresets).toEqual([]);
+    const hide = (list: unknown) => send('POST', '/api/stage', { hiddenPresets: list });
+    expect((await hide(['sides', 'stage'])).status).toBe(200);
+    // Kept in the list's own order, whatever order they came in.
+    expect(store.stage.settings('111').hiddenPresets).toEqual(['stage', 'sides']);
+    // Other settings leave them alone.
+    store.stage.update('111', { rollBox: false });
+    expect(store.stage.settings('111').hiddenPresets).toEqual(['stage', 'sides']);
+    expect((await hide(['nope'])).status).toBe(400);
+    expect((await hide('stage')).status).toBe(400);
+    expect((await hide([])).status).toBe(200);
+    expect(store.stage.settings('111').hiddenPresets).toEqual([]);
+  });
+
   it('prefer a saved layout to an automatic one with the same name', async () => {
     chronicle();
     const mine = store.stage.saveLayout('111', { name: 'Palco', items });
