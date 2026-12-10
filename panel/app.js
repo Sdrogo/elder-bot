@@ -166,10 +166,33 @@ const TEXT = {
     'look.bottom-right': 'In basso a destra',
     'look.top-left': 'In alto a sinistra',
     'look.top-right': 'In alto a destra',
-    'look.size': 'Dimensione del testo',
+    'look.size': 'Tutto il testo',
+    'look.chronicleSize': 'Nome della Cronaca',
+    'look.titleSize': 'Titolo',
+    'look.countSize': 'Conto alla rovescia',
+    'look.subSize': 'Scritta a fine conto',
+    'look.countFont': 'Font del conto alla rovescia',
+    'look.outline': 'Contorno',
+    'look.shadow': 'Ombra',
+    'look.free': 'Libera',
+    'look.align': 'Allineamento',
+    'look.align-left': 'Sinistra',
+    'look.align-center': 'Centro',
+    'look.align-right': 'Destra',
+    'look.x': 'X (% da sinistra)',
+    'look.y': 'Y (% dall’alto)',
+    'look.drag': 'Trascina il testo nell’anteprima per metterlo dove vuoi.',
+    'look.fit': 'Immagine',
+    'look.cover': 'Riempie lo schermo',
+    'look.contain': 'Intera, senza tagli',
+    'look.groupText': 'Testo',
+    'look.groupSize': 'Dimensioni',
+    'look.groupPlace': 'Disposizione',
+    'look.subStarting': 'Si comincia!',
+    'look.subPause': 'Si riparte!',
     'look.dim': 'Scurimento dello sfondo',
     'look.chronicle': 'Mostra il nome della Cronaca',
-    'look.images': 'Immagine di sfondo',
+    'look.images': 'Sfondo',
     'look.own': 'immagine sua',
     'look.scene': 'sfondo della scena',
     'look.upload': 'Carica',
@@ -461,10 +484,33 @@ const TEXT = {
     'look.bottom-right': 'Bottom right',
     'look.top-left': 'Top left',
     'look.top-right': 'Top right',
-    'look.size': 'Text size',
+    'look.size': 'All the text',
+    'look.chronicleSize': 'Chronicle name',
+    'look.titleSize': 'Title',
+    'look.countSize': 'Countdown',
+    'look.subSize': 'Words at zero',
+    'look.countFont': 'Countdown font',
+    'look.outline': 'Outline',
+    'look.shadow': 'Shadow',
+    'look.free': 'Free',
+    'look.align': 'Alignment',
+    'look.align-left': 'Left',
+    'look.align-center': 'Centre',
+    'look.align-right': 'Right',
+    'look.x': 'X (% from the left)',
+    'look.y': 'Y (% from the top)',
+    'look.drag': 'Drag the text in the preview to put it anywhere.',
+    'look.fit': 'Image',
+    'look.cover': 'Fills the screen',
+    'look.contain': 'Whole, not cropped',
+    'look.groupText': 'Text',
+    'look.groupSize': 'Sizes',
+    'look.groupPlace': 'Layout',
+    'look.subStarting': 'Starting!',
+    'look.subPause': 'Back soon!',
     'look.dim': 'Background darkening',
     'look.chronicle': "Show the Chronicle's name",
-    'look.images': 'Background image',
+    'look.images': 'Background',
     'look.own': 'its own image',
     'look.scene': 'scene background',
     'look.upload': 'Upload',
@@ -2174,11 +2220,21 @@ const SCREEN_FONTS = {
   barlow: ['Barlow Condensed', "'Barlow Condensed', 'Arial Narrow', sans-serif"],
   oswald: ['Oswald', "'Oswald', 'Arial Narrow', sans-serif"],
 };
-const SCREEN_PLACES = ['center', 'bottom', 'bottom-left', 'bottom-right', 'top-left', 'top-right'];
+let lookOpen = false;
+const SCREEN_PLACES = [
+  'center',
+  'bottom',
+  'bottom-left',
+  'bottom-right',
+  'top-left',
+  'top-right',
+  'free',
+];
 
 /**
- * How the screens look: font, colours, place, size, darkening, the Chronicle's name and an
- * image of their own, with a small picture of the result. Each change is saved at once.
+ * How the screens look: fonts, colours, outline and shadow, a size for each line, where the
+ * words sit (a preset, or anywhere: drag them in the picture), the background's darkening and
+ * fit, an image for each screen. Each change is saved at once and shows in the picture.
  */
 function screenLook(pages, kindNow) {
   const look = { ...pages.screenStyle };
@@ -2186,7 +2242,7 @@ function screenLook(pages, kindNow) {
   const wrap = el('details', 'slots screen-look');
   wrap.append(el('summary', '', tr('look.title')));
 
-  // The picture: a 16:9 box drawn with the overlay's own classes.
+  // The picture: a 16:9 copy of the screen, drawn like the overlay draws it.
   const picture = el('div', 'look-preview');
   const img = el('img');
   img.alt = '';
@@ -2196,9 +2252,14 @@ function screenLook(pages, kindNow) {
   const rule = el('div', 'look-rule');
   const title = el('div', 'look-title');
   const count = el('div', 'look-count', '09:42');
-  words.append(chron, rule, title, count);
+  const sub = el('div', 'look-sub');
+  words.append(chron, rule, title, count, sub);
   picture.append(img, shade, words);
+  // The frame holds the size: cqw inside the picture are hundredths of its whole width.
+  const frame = el('div', 'look-frame');
+  frame.append(picture);
   const viewKey = encodeURIComponent(pages.viewKey ?? '');
+  const controls = new Map();
   const draw = () => {
     const kind = kindNow();
     const own = images[kind];
@@ -2206,15 +2267,28 @@ function screenLook(pages, kindNow) {
     img.hidden = !own && !scene;
     if (own) img.src = `/overlay/screen-image?v=${viewKey}&kind=${kind}&t=${own}`;
     else if (scene) img.src = `/overlay/background?v=${viewKey}&t=${scene}`;
-    picture.className = `look-preview at-${look.place}${img.hidden ? ' solid' : ''}`;
-    picture.style.setProperty('--scr-text', look.text);
-    picture.style.setProperty('--scr-accent', look.accent);
-    picture.style.setProperty('--scr-font', SCREEN_FONTS[look.font]?.[1] ?? '');
-    picture.style.setProperty('--scr-size', String(look.size / 100));
-    picture.style.setProperty('--scr-dim', `${look.dim}%`);
+    picture.className = `look-preview at-${look.place} align-${look.align}${img.hidden ? ' solid' : ''}`;
+    const set = (name, value) => picture.style.setProperty(name, value);
+    set('--scr-text', look.text);
+    set('--scr-accent', look.accent);
+    set('--scr-font', SCREEN_FONTS[look.font]?.[1] ?? '');
+    set('--scr-count-font', SCREEN_FONTS[look.countFont]?.[1] ?? '');
+    set('--scr-size', String(look.size / 100));
+    set('--scr-chron-size', String(look.chronicleSize / 100));
+    set('--scr-title-size', String(look.titleSize / 100));
+    set('--scr-count-size', String(look.countSize / 100));
+    set('--scr-sub-size', String(look.subSize / 100));
+    set('--scr-dim', `${look.dim}%`);
+    set('--scr-outline', `${look.outline * 0.04}cqw`);
+    set('--scr-shadow', String(look.shadow / 100));
+    set('--scr-x', `${look.x}%`);
+    set('--scr-y', `${look.y}%`);
+    set('--scr-fit', look.fit);
     chron.textContent = (me.chronicles ?? []).find((c) => c.live)?.name ?? 'Cronaca';
     chron.hidden = !look.chronicle;
     title.textContent = tr(kind === 'pause' ? 'screen.wordsPause' : 'screen.wordsStarting');
+    sub.textContent = tr(kind === 'pause' ? 'look.subPause' : 'look.subStarting');
+    for (const [key, sync] of controls) sync(look[key]);
   };
   const save = async (patch) => {
     Object.assign(look, patch);
@@ -2222,64 +2296,122 @@ function screenLook(pages, kindNow) {
     if (!(await quietPost('/api/stage/screen-style', patch))) notify(tr('error.change'));
   };
 
-  const font = el('select');
-  for (const [id, [name, family]] of Object.entries(SCREEN_FONTS)) {
-    const option = el('option', '', name);
-    option.value = id;
-    option.style.fontFamily = family;
-    font.append(option);
-  }
-  font.value = look.font;
-  font.addEventListener('change', () => save({ font: font.value }));
+  // Drag the words in the picture: they go anywhere, held by the point they hang from.
+  let dragging = false;
+  const pointAt = (event) => {
+    const box = picture.getBoundingClientRect();
+    const x = Math.round(clamp(((event.clientX - box.left) / box.width) * 100, 0, 100));
+    const y = Math.round(clamp(((event.clientY - box.top) / box.height) * 100, 0, 100));
+    return { x, y };
+  };
+  picture.addEventListener('pointerdown', (event) => {
+    dragging = true;
+    picture.setPointerCapture(event.pointerId);
+    Object.assign(look, { place: 'free' }, pointAt(event));
+    draw();
+  });
+  picture.addEventListener('pointermove', (event) => {
+    if (!dragging) return;
+    Object.assign(look, pointAt(event));
+    draw();
+  });
+  const drop = () => {
+    if (!dragging) return;
+    dragging = false;
+    save({ place: 'free', x: look.x, y: look.y });
+  };
+  picture.addEventListener('pointerup', drop);
+  picture.addEventListener('pointercancel', drop);
 
-  const color = (key) => {
+  const choice = (key, options, label) => {
+    const select = el('select');
+    for (const [id, text, family] of options) {
+      const option = el('option', '', text);
+      option.value = id;
+      if (family) option.style.fontFamily = family;
+      select.append(option);
+    }
+    select.addEventListener('change', () => save({ [key]: select.value }));
+    controls.set(key, (v) => {
+      select.value = v;
+    });
+    return field(label, select);
+  };
+  const fonts = Object.entries(SCREEN_FONTS).map(([id, [name, family]]) => [id, name, family]);
+
+  const color = (key, label) => {
     const input = el('input');
     input.type = 'color';
-    input.value = look[key];
     input.addEventListener('input', () => {
       look[key] = input.value;
       draw();
     });
     input.addEventListener('change', () => save({ [key]: input.value }));
-    return input;
+    controls.set(key, (v) => {
+      input.value = v;
+    });
+    return field(label, input);
   };
-  const colors = el('div', 'look-colors');
-  const textColor = field(tr('look.text'), color('text'));
-  const accentColor = field(tr('look.accent'), color('accent'));
-  colors.append(textColor, accentColor);
 
-  const place = el('select');
-  for (const id of SCREEN_PLACES) {
-    const option = el('option', '', tr(`look.${id}`));
-    option.value = id;
-    place.append(option);
-  }
-  place.value = look.place;
-  place.addEventListener('change', () => save({ place: place.value }));
-
-  const slider = (key, min, max, step) => {
+  /** A slider with its number beside it; `unit` after the number. */
+  const slider = (key, label, min, max, step, unit = '%') => {
     const input = el('input');
     input.type = 'range';
     input.min = String(min);
     input.max = String(max);
     input.step = String(step);
-    input.value = String(look[key]);
-    const out = el('output', '', `${look[key]}%`);
+    const out = el('output');
     input.addEventListener('input', () => {
       look[key] = Number(input.value);
-      out.textContent = `${input.value}%`;
       draw();
     });
     input.addEventListener('change', () => save({ [key]: Number(input.value) }));
+    controls.set(key, (v) => {
+      if (document.activeElement !== input) input.value = String(v);
+      out.textContent = `${v}${unit}`;
+    });
     const row = el('div', 'range');
     row.append(input, out);
-    return row;
+    return field(label, row);
   };
+
+  const number = (key, label) => {
+    const input = el('input');
+    input.type = 'number';
+    input.min = '0';
+    input.max = '100';
+    input.inputMode = 'numeric';
+    input.addEventListener('change', () => {
+      const v = Math.round(clamp(Number(input.value) || 0, 0, 100));
+      save({ place: 'free', [key]: v });
+    });
+    controls.set(key, (v) => {
+      if (document.activeElement !== input) input.value = String(v);
+    });
+    return field(label, input);
+  };
+
+  const align = el('div', 'seg');
+  align.setAttribute('role', 'group');
+  align.setAttribute('aria-label', tr('look.align'));
+  const alignButtons = ['left', 'center', 'right'].map((id) => {
+    const b = button(tr(`look.align-${id}`), () => save({ align: id, place: 'free' }));
+    b.dataset.id = id;
+    return b;
+  });
+  align.append(...alignButtons);
+  controls.set('align', (v) => {
+    for (const b of alignButtons) b.classList.toggle('on', b.dataset.id === v);
+  });
+  const alignField = el('div', 'field');
+  alignField.append(el('span', '', tr('look.align')), align);
 
   const chronicle = el('input');
   chronicle.type = 'checkbox';
-  chronicle.checked = look.chronicle;
   chronicle.addEventListener('change', () => save({ chronicle: chronicle.checked }));
+  controls.set('chronicle', (v) => {
+    chronicle.checked = v;
+  });
   const check = el('label', 'check');
   check.append(chronicle, el('span', '', tr('look.chronicle')));
 
@@ -2324,21 +2456,66 @@ function screenLook(pages, kindNow) {
     return row;
   };
 
-  wrap.append(
-    picture,
-    field(tr('look.font'), font),
-    colors,
-    field(tr('look.place'), place),
-    field(tr('look.size'), slider('size', 50, 160, 5)),
-    field(tr('look.dim'), slider('dim', 0, 95, 5)),
-    check,
-    el('h5', '', tr('look.images')),
-    imageRow('starting'),
-    imageRow('pause'),
-    el('p', 'note', tr('stage.backgroundNote')),
+  const group = (name, ...items) => {
+    const box = el('div', 'look-group');
+    box.append(el('h5', '', tr(name)), ...items);
+    return box;
+  };
+  const columns = el('div', 'look-columns');
+  columns.append(
+    group(
+      'look.groupText',
+      choice('font', fonts, tr('look.font')),
+      choice('countFont', fonts, tr('look.countFont')),
+      color('text', tr('look.text')),
+      color('accent', tr('look.accent')),
+      slider('outline', tr('look.outline'), 0, 20, 1, ''),
+      slider('shadow', tr('look.shadow'), 0, 100, 5),
+      check,
+    ),
+    group(
+      'look.groupSize',
+      slider('size', tr('look.size'), 50, 300, 5),
+      slider('chronicleSize', tr('look.chronicleSize'), 25, 400, 5),
+      slider('titleSize', tr('look.titleSize'), 25, 400, 5),
+      slider('countSize', tr('look.countSize'), 25, 400, 5),
+      slider('subSize', tr('look.subSize'), 25, 400, 5),
+    ),
+    group(
+      'look.groupPlace',
+      choice(
+        'place',
+        SCREEN_PLACES.map((id) => [id, tr(`look.${id}`)]),
+        tr('look.place'),
+      ),
+      alignField,
+      number('x', tr('look.x')),
+      number('y', tr('look.y')),
+      el('p', 'note', tr('look.drag')),
+    ),
+    group(
+      'look.images',
+      slider('dim', tr('look.dim'), 0, 95, 5),
+      choice(
+        'fit',
+        [
+          ['cover', tr('look.cover')],
+          ['contain', tr('look.contain')],
+        ],
+        tr('look.fit'),
+      ),
+      imageRow('starting'),
+      imageRow('pause'),
+      el('p', 'note', tr('stage.backgroundNote')),
+    ),
   );
-  // The picture follows the screen picked above.
-  wrap.addEventListener('toggle', draw);
+  wrap.append(frame, columns);
+  // Stays open across the page's redraws (an upload, a change from the Stream Deck).
+  wrap.open = lookOpen;
+  wrap.addEventListener('toggle', () => {
+    lookOpen = wrap.open;
+    draw();
+  });
   draw();
   wrap.redraw = draw;
   return wrap;

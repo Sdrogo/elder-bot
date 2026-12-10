@@ -253,7 +253,7 @@ export const SCREEN_FONTS = [
   'oswald',
 ] as const;
 export type ScreenFont = (typeof SCREEN_FONTS)[number];
-/** Where the words sit on the screen. */
+/** Where the words sit on the screen: a corner or edge, or anywhere (`free`, with x and y). */
 export const SCREEN_PLACES = [
   'center',
   'bottom',
@@ -261,33 +261,83 @@ export const SCREEN_PLACES = [
   'bottom-right',
   'top-left',
   'top-right',
+  'free',
 ] as const;
 export type ScreenPlace = (typeof SCREEN_PLACES)[number];
+export const SCREEN_ALIGNS = ['left', 'center', 'right'] as const;
+export type ScreenAlign = (typeof SCREEN_ALIGNS)[number];
+export const SCREEN_FITS = ['cover', 'contain'] as const;
+export type ScreenFit = (typeof SCREEN_FITS)[number];
 
 /** How the Starting and Pause screens look; the same for both. */
 export interface ScreenStyle {
+  /** The words' font, and the countdown's. */
   font: ScreenFont;
+  countFont: ScreenFont;
   /** Title and countdown. */
   text: string;
   /** The Chronicle's name, the line and the words at zero. */
   accent: string;
   place: ScreenPlace;
-  /** Size of the words, in % of the usual one. */
+  /** With place `free`: the point the words hang from, in % of the screen, and their alignment. */
+  x: number;
+  y: number;
+  align: ScreenAlign;
+  /** Size of all the words, in % of the usual one; then each line's own, on top of it. */
   size: number;
-  /** How much the background image is darkened, in %. */
+  chronicleSize: number;
+  titleSize: number;
+  countSize: number;
+  subSize: number;
+  /** A dark outline around the letters (0 = none, 20 = thick) and their shadow (0–100). */
+  outline: number;
+  shadow: number;
+  /** How much the background image is darkened, in %, and whether it fills or fits the screen. */
   dim: number;
+  fit: ScreenFit;
   /** Whether the Chronicle's name shows above the title. */
   chronicle: boolean;
 }
 export const SCREEN_STYLE_DEFAULT: ScreenStyle = {
   font: 'fell',
+  countFont: 'barlow',
   text: '#ece6dc',
   accent: '#c9a45c',
   place: 'center',
+  x: 50,
+  y: 50,
+  align: 'center',
   size: 100,
+  chronicleSize: 100,
+  titleSize: 100,
+  countSize: 100,
+  subSize: 100,
+  outline: 0,
+  shadow: 80,
   dim: 55,
+  fit: 'cover',
   chronicle: true,
 };
+/** The bounds of each number in a screen style. */
+const SCREEN_NUMBERS = {
+  x: [0, 100],
+  y: [0, 100],
+  size: [50, 300],
+  chronicleSize: [25, 400],
+  titleSize: [25, 400],
+  countSize: [25, 400],
+  subSize: [25, 400],
+  outline: [0, 20],
+  shadow: [0, 100],
+  dim: [0, 95],
+} as const satisfies Partial<Record<keyof ScreenStyle, readonly [number, number]>>;
+const SCREEN_CHOICES = {
+  font: SCREEN_FONTS,
+  countFont: SCREEN_FONTS,
+  place: SCREEN_PLACES,
+  align: SCREEN_ALIGNS,
+  fit: SCREEN_FITS,
+} as const;
 const isColor = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 const isIntIn = (v: unknown, min: number, max: number): v is number =>
   Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
@@ -300,33 +350,27 @@ export function parseScreenStyle(
   v: Record<string, unknown>,
   base: ScreenStyle = SCREEN_STYLE_DEFAULT,
 ): ScreenStyle | undefined {
-  const next = { ...base };
-  if (v.font !== undefined) {
-    if (!SCREEN_FONTS.includes(v.font as ScreenFont)) return undefined;
-    next.font = v.font as ScreenFont;
+  const next: Record<string, unknown> = { ...SCREEN_STYLE_DEFAULT, ...base };
+  for (const [key, list] of Object.entries(SCREEN_CHOICES)) {
+    if (v[key] === undefined) continue;
+    if (!(list as readonly unknown[]).includes(v[key])) return undefined;
+    next[key] = v[key];
   }
-  if (v.place !== undefined) {
-    if (!SCREEN_PLACES.includes(v.place as ScreenPlace)) return undefined;
-    next.place = v.place as ScreenPlace;
+  for (const [key, [min, max]] of Object.entries(SCREEN_NUMBERS)) {
+    if (v[key] === undefined) continue;
+    if (!isIntIn(v[key], min, max)) return undefined;
+    next[key] = v[key];
   }
   for (const key of ['text', 'accent'] as const) {
     if (v[key] === undefined) continue;
     if (!isColor(v[key])) return undefined;
     next[key] = (v[key] as string).toLowerCase();
   }
-  if (v.size !== undefined) {
-    if (!isIntIn(v.size, 50, 160)) return undefined;
-    next.size = v.size;
-  }
-  if (v.dim !== undefined) {
-    if (!isIntIn(v.dim, 0, 95)) return undefined;
-    next.dim = v.dim;
-  }
   if (v.chronicle !== undefined) {
     if (typeof v.chronicle !== 'boolean') return undefined;
     next.chronicle = v.chronicle;
   }
-  return next;
+  return next as unknown as ScreenStyle;
 }
 
 export interface StageScreen {
