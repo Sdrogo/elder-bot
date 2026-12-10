@@ -1269,3 +1269,185 @@ body.screen-on #cams {
 .np.placed.strip .np-cover {
   height: 100%;
 }
+
+/* Themed frames (frames.js): one SVG draws the band, the lines and the ornaments; the plain
+   passe-partout above stays for the overlay program, which has no themes. */
+.frame.themed > .pp {
+  visibility: hidden;
+}
+.frame.themed::after {
+  display: none;
+}
+.frame > svg.chrome,
+.frame > svg.face-ring {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  overflow: visible;
+}
+.frame > svg.face-ring {
+  z-index: 4;
+}
+/* The name in the middle of the top band. */
+.frame.name-center > .plate {
+  justify-content: center;
+}
+/* The name as a tag sitting on the line, the trackers in a box resting on the bottom edge. */
+.frame.name-tag > .plate {
+  top: -1.05cqw;
+  height: 2.1cqw;
+  left: 1.1cqw;
+  right: auto;
+  max-width: 70%;
+  padding: 0 0.9cqw 0 0.5cqw;
+  border-radius: 99px;
+  background: rgba(12, 10, 15, 0.94);
+  box-shadow:
+    0 0 0 0.1cqw var(--a1),
+    0 0.2cqw 0.8cqw #000a;
+}
+.frame.name-tag > .plate .nm {
+  font-size: 1.25cqw;
+}
+.frame.name-tag > .plate .sym {
+  width: 1.4cqw;
+  height: 1.4cqw;
+}
+/* Without a band, plate and trackers get their own dark ground. */
+.frame.band-none:not(.name-tag) > .plate .nm,
+.frame.band-none:not(.name-tag) > .plate .cl {
+  text-shadow:
+    0 0 0.3cqw #000,
+    0 0 0.8cqw #000;
+}
+.frame.band-none > .rail {
+  top: calc(100% - 1.2cqw);
+  height: auto;
+  left: 1.1cqw;
+  right: 1.1cqw;
+  padding: 0.35cqw 0.6cqw;
+  border-radius: 0.8cqw;
+  background: rgba(12, 10, 15, 0.9);
+  box-shadow: 0 0 0 0.08cqw color-mix(in srgb, var(--a1) 70%, transparent);
+}
+.frame.th-neon > .plate .nm {
+  text-shadow:
+    0 0 0.5cqw var(--a1),
+    0 0 0.1cqw #fff;
+}
+.frame.th-vitae > .plate .nm {
+  text-shadow: 0 0 0.6cqw #7a0c12;
+}
+.frame.th-elysium > .rail {
+  left: 1.6cqw;
+  right: 1.6cqw;
+}
+
+/* The symbol: its colour, and its holders (medallion, shield, drop). */
+.frame.themed .plate .sym,
+.frame.themed .medal .sym {
+  background: var(--symc, var(--clan));
+}
+.frame.sym-none .plate .sym {
+  display: none;
+}
+.frame.sym-medal > .plate .sym {
+  display: none;
+}
+.frame > .medal {
+  position: absolute;
+  z-index: 4;
+  width: 3.6cqw;
+  height: 3.6cqw;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 40% 35%, #2a1f2e, #0c080e);
+  box-shadow:
+    0 0 0 0.14cqw #0c080e,
+    0 0 0 0.26cqw var(--a1),
+    0 0 0 0.38cqw #0c080e,
+    0 0 0 0.46cqw var(--a1),
+    0 0.3cqw 0.9cqw #000a;
+}
+.frame > .medal[hidden] {
+  display: none;
+}
+.frame > .medal .sym {
+  width: 2.3cqw;
+  height: 2.3cqw;
+}
+.frame .badge {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3.2cqw;
+  height: 3.6cqw;
+  margin-top: 0.9cqw;
+  background: linear-gradient(160deg, var(--a1), color-mix(in srgb, var(--a1) 40%, #000));
+  clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%);
+}
+.frame .badge::before {
+  content: '';
+  position: absolute;
+  inset: 0.14cqw;
+  background: linear-gradient(#24202a, #0c0a0e);
+  clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%);
+}
+.frame .badge .sym {
+  position: relative;
+  width: 2cqw;
+  height: 2cqw;
+  margin-bottom: 0.6cqw;
+}
+.frame .dropb {
+  flex: none;
+  width: 2cqw;
+  height: 2cqw;
+  border-radius: 50% 0 50% 50%;
+  rotate: -45deg;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 35% 35%, #e0303a, #6a0810);
+  box-shadow: 0 0 0.5cqw #c0262d88;
+}
+.frame .dropb .sym {
+  rotate: 45deg;
+  width: 1.25cqw;
+  height: 1.25cqw;
+  background: #1a0508;
+}
+
+/* The portrait: size and shape; its ring is drawn by frames.js. */
+.frame.themed > .face {
+  border: 0;
+  width: calc(5.8cqw * var(--face, 1));
+  height: calc(5.8cqw * var(--face, 1));
+}
+.slot.compact .frame.themed > .face {
+  width: calc(4.8cqw * var(--face, 1));
+  height: calc(4.8cqw * var(--face, 1));
+}
+.frame.themed.has-face > .rail {
+  left: calc(5.8cqw * var(--face, 1) + 0.8cqw);
+}
+.slot.compact .frame.themed.has-face > .rail {
+  left: calc((4.8cqw * var(--face, 1) + 0.8cqw) * 1.25);
+}
+.frame.band-none.has-face > .face {
+  bottom: calc(-1 * var(--bottom) + 1.6cqw);
+}
+.frame.face-rounded > .face {
+  border-radius: 22%;
+}
+.frame.face-octagon > .face {
+  border-radius: 0;
+  clip-path: polygon(29% 0, 71% 0, 100% 29%, 100% 71%, 71% 100%, 29% 100%, 0 71%, 0 29%);
+}
+.frame.face-none > .face {
+  display: none;
+}
+.frame.face-none.has-face > .rail {
+  left: 0.5cqw;
+}

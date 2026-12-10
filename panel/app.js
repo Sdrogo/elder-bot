@@ -1,4 +1,4 @@
-/* global document, window, fetch, Event, FormData, location, navigator, setTimeout, URLSearchParams, createImageBitmap, setInterval, clearInterval, clearTimeout */
+/* global document, window, fetch, Event, FormData, location, navigator, setTimeout, URLSearchParams, createImageBitmap, setInterval, clearInterval, clearTimeout, ResizeObserver, structuredClone */
 // ElderBot web panel. No framework: the page asks /api/me and draws the cards.
 // Names come from users, so every text goes in with textContent, never as HTML.
 
@@ -123,6 +123,97 @@ const TEXT = {
     'scene.tab.scene': 'Scena',
     'scene.tab.links': 'Indirizzi',
     'scene.tab.music': 'Musica',
+    'scene.tab.frames': 'Cornici',
+    'frames.intro':
+      'Lo stile delle cornici attorno alle webcam. Tocca un tema per vederlo nell’anteprima; in OBS cambia solo con «Metti in scena».',
+    'frames.preview': 'Anteprima dal vivo',
+    'frames.previewNote': 'La scena vera, con il layout in onda (senza webcam)',
+    'frames.themes': 'Temi',
+    'frames.onAir': 'In scena',
+    'frames.mine': 'tuo',
+    'frames.edit': 'Personalizza',
+    'frames.shape': 'Forma',
+    'frames.symbolPortrait': 'Simbolo del clan e ritratto',
+    'frames.color': 'Colore',
+    'frames.corners': 'Angoli',
+    'frames.corners.round': 'Tondi',
+    'frames.corners.chamfer': 'Smussati',
+    'frames.corners.notch': 'Rientranti',
+    'frames.corners.square': 'Netti',
+    'frames.radius': 'Grandezza angoli (0–10)',
+    'frames.band': 'Fascia',
+    'frames.band.solid': 'Piena',
+    'frames.band.glass': 'Vetro',
+    'frames.band.none': 'Nessuna',
+    'frames.name': 'Nome',
+    'frames.name.left': 'A sinistra',
+    'frames.name.center': 'Al centro',
+    'frames.name.tag': 'Etichetta sulla linea',
+    'frames.line': 'Spessore linea (1–5)',
+    'frames.glow': 'Alone (0–3)',
+    'frames.symbol': 'Simbolo',
+    'frames.symbol.plate': 'Nella targhetta',
+    'frames.symbol.medal': 'Medaglione',
+    'frames.symbol.shield': 'Stemma',
+    'frames.symbol.drop': 'Goccia',
+    'frames.symbol.none': 'Nascosto',
+    'frames.symbolColor': 'Colore del simbolo',
+    'frames.symbolColor.clan': 'Del clan',
+    'frames.symbolColor.accent': 'Come la linea',
+    'frames.symbolColor.gold': 'Oro',
+    'frames.symbolColor.white': 'Bianco',
+    'frames.portrait': 'Ritratto',
+    'frames.portrait.round': 'Tondo',
+    'frames.portrait.octagon': 'Ottagono',
+    'frames.portrait.rounded': 'Quadrato arrotondato',
+    'frames.portrait.none': 'Nascosto',
+    'frames.portraitSize': 'Grandezza ritratto (1–5)',
+    'frames.portraitNote':
+      'Con la webcam spenta il ritratto riempie la cornice, con la stessa forma.',
+    'frames.colorFrom': 'Colore della linea',
+    'frames.colorFrom.clan': 'Del clan',
+    'frames.colorFrom.sect': 'Della setta',
+    'frames.colorFrom.custom': 'Scelto',
+    'frames.colorFrom.character': 'Per personaggio',
+    'frames.colors': 'Colori',
+    'frames.addColor': '+ colore',
+    'frames.removeColor': '− colore',
+    'frames.accent': 'Effetto',
+    'frames.accent.solid': 'Fisso',
+    'frames.accent.gradient': 'Gradiente',
+    'frames.characterNote':
+      'Con «Per personaggio» ognuno ha il colore scelto qui sotto (senza colore, quello del clan).',
+    'frames.put': 'Metti in scena',
+    'frames.saveNew': 'Salva come nuovo tema',
+    'frames.save': 'Salva e metti in scena',
+    'frames.newName': 'Nome del tema',
+    'frames.undo': 'Annulla modifiche',
+    'frames.delete': 'Elimina tema',
+    'frames.changed': 'Modificato: non ancora in scena',
+    'frames.characters': 'Per personaggio',
+    'frames.charactersNote':
+      'Un tema o un colore diverso per un personaggio della Cronaca in onda.',
+    'frames.noCharacters': 'Nessun personaggio nella Cronaca in onda.',
+    'frames.tableTheme': 'Tema del tavolo',
+    'frames.clanColor': 'Colore del clan',
+    'frames.deck': 'Tasti dello Stream Deck per le cornici',
+    'frames.duplicate': 'Hai già un tema con questo nome.',
+    'frames.limit': 'Puoi salvare al massimo 10 temi: eliminane uno prima.',
+    'frames.deckNext': 'Tema successivo',
+    'frames.deckPrev': 'Tema precedente',
+    'frames.deckTheme': 'Tema',
+    'frames.desc.passe': 'La cornice di sempre',
+    'frames.desc.elysium': 'Filo d’oro, angoli a ricciolo, medaglione',
+    'frames.desc.reliq': 'Ferro, angoli smussati, stemma e borchie',
+    'frames.desc.filo': 'Solo una linea, webcam più grande',
+    'frames.desc.neon': 'Tubo luminoso, vetro scuro',
+    'frames.desc.vitae': 'Rosso sangue, gocce, simbolo in una goccia',
+    'frames.theme.passe': 'Passe-partout',
+    'frames.theme.elysium': 'Elysium',
+    'frames.theme.reliq': 'Reliquiario',
+    'frames.theme.filo': 'Filo',
+    'frames.theme.neon': 'Neon',
+    'frames.theme.vitae': 'Vitae',
     'music.title': 'Ora in riproduzione (Spotify)',
     'music.intro':
       'Mostra nella scena il brano che stai ascoltando su Spotify. Ogni Narratore usa la propria app Spotify: nessun segreto da condividere, serve solo il suo Client ID.',
@@ -492,6 +583,95 @@ const TEXT = {
     'scene.tab.scene': 'Scene',
     'scene.tab.links': 'Addresses',
     'scene.tab.music': 'Music',
+    'scene.tab.frames': 'Frames',
+    'frames.intro':
+      'How the frames around the webcams look. Tap a theme to see it in the preview; OBS changes only with “Put on the scene”.',
+    'frames.preview': 'Live preview',
+    'frames.previewNote': 'The real scene, with the layout on air (no webcams)',
+    'frames.themes': 'Themes',
+    'frames.onAir': 'On the scene',
+    'frames.mine': 'yours',
+    'frames.edit': 'Customise',
+    'frames.shape': 'Shape',
+    'frames.symbolPortrait': 'Clan symbol and portrait',
+    'frames.color': 'Colour',
+    'frames.corners': 'Corners',
+    'frames.corners.round': 'Round',
+    'frames.corners.chamfer': 'Cut',
+    'frames.corners.notch': 'Inward',
+    'frames.corners.square': 'Sharp',
+    'frames.radius': 'Corner size (0–10)',
+    'frames.band': 'Band',
+    'frames.band.solid': 'Solid',
+    'frames.band.glass': 'Glass',
+    'frames.band.none': 'None',
+    'frames.name': 'Name',
+    'frames.name.left': 'Left',
+    'frames.name.center': 'Centre',
+    'frames.name.tag': 'Tag on the line',
+    'frames.line': 'Line thickness (1–5)',
+    'frames.glow': 'Glow (0–3)',
+    'frames.symbol': 'Symbol',
+    'frames.symbol.plate': 'On the plate',
+    'frames.symbol.medal': 'Medallion',
+    'frames.symbol.shield': 'Shield',
+    'frames.symbol.drop': 'Drop',
+    'frames.symbol.none': 'Hidden',
+    'frames.symbolColor': 'Symbol colour',
+    'frames.symbolColor.clan': 'Clan',
+    'frames.symbolColor.accent': 'Like the line',
+    'frames.symbolColor.gold': 'Gold',
+    'frames.symbolColor.white': 'White',
+    'frames.portrait': 'Portrait',
+    'frames.portrait.round': 'Round',
+    'frames.portrait.octagon': 'Octagon',
+    'frames.portrait.rounded': 'Rounded square',
+    'frames.portrait.none': 'Hidden',
+    'frames.portraitSize': 'Portrait size (1–5)',
+    'frames.portraitNote': 'With the webcam off the portrait fills the frame, in the same shape.',
+    'frames.colorFrom': 'Line colour',
+    'frames.colorFrom.clan': 'Clan',
+    'frames.colorFrom.sect': 'Sect',
+    'frames.colorFrom.custom': 'Chosen',
+    'frames.colorFrom.character': 'Per character',
+    'frames.colors': 'Colours',
+    'frames.addColor': '+ colour',
+    'frames.removeColor': '− colour',
+    'frames.accent': 'Effect',
+    'frames.accent.solid': 'Plain',
+    'frames.accent.gradient': 'Gradient',
+    'frames.characterNote':
+      'With “Per character” each one has the colour chosen below (without one, the clan’s).',
+    'frames.put': 'Put on the scene',
+    'frames.saveNew': 'Save as a new theme',
+    'frames.save': 'Save and put on the scene',
+    'frames.newName': 'Theme name',
+    'frames.undo': 'Undo changes',
+    'frames.delete': 'Delete theme',
+    'frames.changed': 'Changed: not on the scene yet',
+    'frames.characters': 'Per character',
+    'frames.charactersNote': 'Another theme or colour for a character of the Chronicle on air.',
+    'frames.noCharacters': 'No characters in the Chronicle on air.',
+    'frames.tableTheme': 'Table theme',
+    'frames.clanColor': 'Clan colour',
+    'frames.deck': 'Stream Deck keys for the frames',
+    'frames.duplicate': 'You already have a theme with this name.',
+    'frames.limit': 'You can save up to 10 themes: delete one first.',
+    'frames.deckNext': 'Next theme',
+    'frames.deckPrev': 'Previous theme',
+    'frames.deckTheme': 'Theme',
+    'frames.desc.passe': 'The usual frame',
+    'frames.desc.elysium': 'Gold thread, curled corners, medallion',
+    'frames.desc.reliq': 'Iron, cut corners, shield and studs',
+    'frames.desc.filo': 'Just a line, bigger webcam',
+    'frames.desc.neon': 'Glowing tube, dark glass',
+    'frames.desc.vitae': 'Blood red, drops, symbol in a drop',
+    'frames.theme.passe': 'Passe-partout',
+    'frames.theme.elysium': 'Elysium',
+    'frames.theme.reliq': 'Reliquary',
+    'frames.theme.filo': 'Thread',
+    'frames.theme.neon': 'Neon',
+    'frames.theme.vitae': 'Vitae',
     'music.title': 'Now playing (Spotify)',
     'music.intro':
       'Shows the track you are listening to on Spotify in the scene. Each Storyteller uses their own Spotify app: no secret to share, only its Client ID.',
@@ -3573,6 +3753,512 @@ function linksPane(newKey) {
   return pane;
 }
 
+// The tab "Cornici": the theme of the frames around the webcams, with a live preview of the
+// real scene. The theme picked and the changes made stay across the page's redraws.
+let framesSel = null;
+let framesDraft = null;
+let framesOpen = { shape: true, symbol: false, color: true, characters: false, deck: false };
+
+const FRAME_CHOICES = {
+  corners: ['round', 'chamfer', 'notch', 'square'],
+  band: ['solid', 'glass', 'none'],
+  name: ['left', 'center', 'tag'],
+  symbol: ['plate', 'medal', 'shield', 'drop', 'none'],
+  symbolColor: ['clan', 'accent', 'gold', 'white'],
+  portrait: ['round', 'octagon', 'rounded', 'none'],
+  colorFrom: ['clan', 'sect', 'custom', 'character'],
+  accent: ['solid', 'gradient'],
+};
+
+const sameLook = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/** A theme drawn small: the band, the line in its colours, the portrait's shape. */
+function frameSketch(look) {
+  const F = window.ELDER?.frames;
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 160 112');
+  svg.setAttribute('class', 'frame-sketch');
+  svg.setAttribute('aria-hidden', 'true');
+  if (!F) return svg;
+  const add = (tag, attrs) => {
+    const n = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+    svg.append(n);
+    return n;
+  };
+  const colors = F.accentColors(look, { clanHue: '#b3446c', sect: 'camarilla', own: null });
+  const id = `sk${Math.random().toString(36).slice(2, 8)}`;
+  const defs = add('defs', {});
+  const g = document.createElementNS(NS, 'linearGradient');
+  g.setAttribute('id', id);
+  g.setAttribute('x1', '0');
+  g.setAttribute('y1', '0');
+  g.setAttribute('x2', '1');
+  g.setAttribute('y2', '1');
+  (colors.length > 1 ? colors : [colors[0], colors[0]]).forEach((c, i, all) => {
+    const stop = document.createElementNS(NS, 'stop');
+    stop.setAttribute('offset', String(i / (all.length - 1)));
+    stop.setAttribute('stop-color', c);
+    g.append(stop);
+  });
+  defs.append(g);
+  const corners = look.corners;
+  const camKind = corners === 'chamfer' ? 'chamfer' : corners === 'square' ? 'square' : 'round';
+  const outerR = look.radius * (corners === 'chamfer' ? 1.6 : 1.1);
+  const camR = corners === 'notch' ? 0 : look.radius * (corners === 'chamfer' ? 1.2 : 0.4);
+  const cam = F.rectPath(10, 22, 140, 64, camR, camKind);
+  add('path', { d: cam, fill: '#3a3344' });
+  if (look.band !== 'none') {
+    add('path', {
+      d: `${F.rectPath(4, 4, 152, 104, outerR, corners)}${cam}`,
+      'fill-rule': 'evenodd',
+      fill: look.band === 'glass' ? 'rgba(14,10,22,.6)' : '#120e16',
+    });
+  }
+  add('path', {
+    d: F.rectPath(9, 21, 142, 66, camR + 1, camKind),
+    fill: 'none',
+    stroke: `url(#${id})`,
+    'stroke-width': 0.8 + look.line * 0.5,
+  });
+  if (look.band !== 'none' && look.theme !== 'filo' && look.theme !== 'passe') {
+    add('path', {
+      d: F.rectPath(4.5, 4.5, 151, 103, outerR, corners),
+      fill: 'none',
+      stroke: `url(#${id})`,
+      'stroke-width': 1,
+    });
+  }
+  const nameX = look.name === 'center' ? 80 : look.name === 'tag' ? 34 : 30;
+  if (look.name === 'tag')
+    add('rect', { x: 14, y: 15, width: 44, height: 12, rx: 6, fill: '#0c0a0f', stroke: colors[0] });
+  add('rect', {
+    x: nameX - 16,
+    y: 9 + (look.name === 'tag' ? 10 : 0),
+    width: 32,
+    height: 4,
+    rx: 2,
+    fill: '#ece6dc',
+    opacity: 0.85,
+  });
+  if (look.portrait !== 'none') {
+    const s = 10 + look.portraitSize * 3;
+    const x = 12;
+    const y = 104 - s;
+    const attrs = { fill: '#6a5a66', stroke: `url(#${id})`, 'stroke-width': 1.5 };
+    if (look.portrait === 'round')
+      add('circle', { cx: x + s / 2, cy: y + s / 2, r: s / 2, ...attrs });
+    else if (look.portrait === 'rounded')
+      add('rect', { x, y, width: s, height: s, rx: s * 0.22, ...attrs });
+    else add('path', { d: F.rectPath(x, y, s, s, s * 0.29, 'chamfer'), ...attrs });
+  }
+  for (let i = 0; i < 4; i++) {
+    add('rect', {
+      x: 52 + i * 24,
+      y: 96,
+      width: 16,
+      height: 6,
+      rx: 1,
+      fill: ['#e9dfcc', '#9fb4e6', '#c0262d', '#3fae4a'][i],
+      opacity: 0.8,
+    });
+  }
+  return svg;
+}
+
+function framesPane(pages) {
+  const F = pages.frames;
+  const pane = el('div', 'scene-pane frames-pane');
+  if (!F) return pane;
+  const lookOf = (ref) => {
+    if (F.presets[ref]) return F.presets[ref];
+    const id = Number(String(ref).slice('saved:'.length));
+    return F.saved.find((t) => t.id === id)?.look;
+  };
+  if (!framesSel || !lookOf(framesSel)) {
+    framesSel = F.onAir;
+    framesDraft = null;
+  }
+  if (!framesDraft) framesDraft = structuredClone(lookOf(framesSel));
+  const savedTheme = () =>
+    String(framesSel).startsWith('saved:')
+      ? F.saved.find((t) => `saved:${t.id}` === framesSel)
+      : undefined;
+  const themeName = (ref) => (F.presets[ref] ? tr(`frames.theme.${ref}`) : (lookOfName(ref) ?? ''));
+  const lookOfName = (ref) => F.saved.find((t) => `saved:${t.id}` === ref)?.name;
+
+  pane.append(el('p', 'note', tr('frames.intro')));
+
+  // The live preview: the real /scena page, small; it shows the look being changed.
+  const previewBox = el('div', 'move-box frames-preview-box');
+  const head = el('div', 'frames-head');
+  head.append(el('h4', '', tr('frames.preview')), el('span', 'note', tr('frames.previewNote')));
+  const holder = el('div', 'frames-preview');
+  const [sw, sh] = pages.stage.resolution === '1440' ? [2560, 1440] : [1920, 1080];
+  const iframe = el('iframe');
+  iframe.title = tr('frames.preview');
+  iframe.width = String(sw);
+  iframe.height = String(sh);
+  iframe.src = `/overlay/scena?v=${encodeURIComponent(pages.viewKey ?? '')}&webcam=0&anteprima=1`;
+  const fit = () => {
+    const k = holder.clientWidth / sw;
+    if (k > 0) iframe.style.transform = `scale(${k})`;
+  };
+  new ResizeObserver(fit).observe(holder);
+  const send = () =>
+    iframe.contentWindow?.postMessage(
+      { type: 'elder-frame-look', look: framesDraft },
+      location.origin,
+    );
+  // The scene draws after its first data arrives: send the look a few times while it loads.
+  iframe.addEventListener('load', () => {
+    for (const ms of [300, 1200, 3000]) setTimeout(send, ms);
+  });
+  holder.append(iframe);
+  previewBox.append(head, holder);
+  pane.append(previewBox);
+
+  // The themes: the six ready ones, then the Storyteller's own.
+  pane.append(el('h4', 'frames-title', tr('frames.themes')));
+  const cards = el('div', 'frames-cards');
+  const refs = [...F.themes, ...F.saved.map((t) => `saved:${t.id}`)];
+  for (const ref of refs) {
+    const look = lookOf(ref);
+    const card = button(
+      '',
+      () => {
+        framesSel = ref;
+        framesDraft = structuredClone(look);
+        pane.replaceWith(framesPane(pages));
+      },
+      'frames-card',
+    );
+    card.setAttribute('aria-pressed', String(ref === framesSel));
+    const top = el('div', 'frames-card-head');
+    top.append(el('strong', '', themeName(ref)));
+    if (ref === F.onAir) top.append(el('span', 'badge live', tr('frames.onAir')));
+    else if (!F.presets[ref]) top.append(el('span', 'badge', tr('frames.mine')));
+    card.append(frameSketch(ref === framesSel ? framesDraft : look), top);
+    if (F.presets[ref]) card.append(el('span', 'note', tr(`frames.desc.${ref}`)));
+    cards.append(card);
+  }
+  pane.append(cards);
+
+  // Changes to the theme picked: seen at once in the preview, on the scene only when saved.
+  const editor = el('div', 'move-box frames-editor');
+  const title = el('div', 'frames-head');
+  title.append(el('h4', '', `${themeName(framesSel)} · ${tr('frames.edit')}`));
+  const status = el('span', 'note frames-status');
+  title.append(status);
+  editor.append(title);
+  const controls = [];
+  const changed = () => {
+    send();
+    const dirty = !sameLook(framesDraft, lookOf(framesSel));
+    status.textContent = dirty ? tr('frames.changed') : '';
+    for (const sync of controls) sync();
+    drawActions(dirty);
+    const sketch = cards.querySelector('[aria-pressed="true"] .frame-sketch');
+    if (sketch) sketch.replaceWith(frameSketch(framesDraft));
+  };
+  const seg = (key) => {
+    const box = el('div', 'seg');
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', tr(`frames.${key}`));
+    const buttons = FRAME_CHOICES[key].map((id) => {
+      const b = button(tr(`frames.${key}.${id}`), () => {
+        framesDraft[key] = id;
+        changed();
+      });
+      b.dataset.id = id;
+      return b;
+    });
+    box.append(...buttons);
+    controls.push(() => {
+      for (const b of buttons) b.classList.toggle('on', b.dataset.id === framesDraft[key]);
+    });
+    const wrap = el('div', 'field');
+    wrap.append(el('span', '', tr(`frames.${key}`)), box);
+    return wrap;
+  };
+  const number = (key, min, max) => {
+    const input = el('input');
+    input.type = 'number';
+    input.min = String(min);
+    input.max = String(max);
+    input.inputMode = 'numeric';
+    input.addEventListener('input', () => {
+      const v = Math.round(Number(input.value));
+      if (Number.isFinite(v) && v >= min && v <= max) {
+        framesDraft[key] = v;
+        changed();
+      }
+    });
+    input.addEventListener('change', () => {
+      input.value = String(framesDraft[key]);
+    });
+    controls.push(() => {
+      if (document.activeElement !== input) input.value = String(framesDraft[key]);
+    });
+    return field(tr(`frames.${key}`), input);
+  };
+  const row = (...items) => {
+    const r = el('div', 'frames-row');
+    r.append(...items);
+    return r;
+  };
+  const group = (id, label, ...items) => {
+    const d = el('details', 'slots');
+    d.open = framesOpen[id];
+    d.addEventListener('toggle', () => (framesOpen[id] = d.open));
+    d.append(el('summary', '', tr(label)), ...items);
+    return d;
+  };
+
+  // Colours: one to three, for a chosen colour; their own row of pickers.
+  const colorRow = el('div', 'frames-colors');
+  const drawColors = () => {
+    colorRow.replaceChildren(
+      ...framesDraft.colors.map((c, i) => {
+        const input = el('input');
+        input.type = 'color';
+        input.value = c;
+        input.setAttribute('aria-label', `${tr('frames.colors')} ${i + 1}`);
+        input.addEventListener('input', () => {
+          framesDraft.colors[i] = input.value;
+          changed();
+        });
+        return input;
+      }),
+    );
+    if (framesDraft.colors.length < 3) {
+      colorRow.append(
+        button(
+          tr('frames.addColor'),
+          () => {
+            framesDraft.colors.push(framesDraft.colors.at(-1));
+            drawColors();
+            changed();
+          },
+          'small',
+        ),
+      );
+    }
+    if (framesDraft.colors.length > 1) {
+      colorRow.append(
+        button(
+          tr('frames.removeColor'),
+          () => {
+            framesDraft.colors.pop();
+            drawColors();
+            changed();
+          },
+          'small',
+        ),
+      );
+    }
+  };
+  drawColors();
+  const colorsField = el('div', 'field');
+  colorsField.append(el('span', '', tr('frames.colors')), colorRow);
+  controls.push(() => {
+    colorsField.hidden = framesDraft.colorFrom !== 'custom';
+  });
+  const characterNote = el('p', 'note', tr('frames.characterNote'));
+  controls.push(() => {
+    characterNote.hidden = framesDraft.colorFrom !== 'character';
+  });
+
+  editor.append(
+    group(
+      'shape',
+      'frames.shape',
+      seg('corners'),
+      seg('band'),
+      seg('name'),
+      row(number('radius', 0, 10), number('line', 1, 5), number('glow', 0, 3)),
+    ),
+    group(
+      'symbol',
+      'frames.symbolPortrait',
+      seg('symbol'),
+      seg('symbolColor'),
+      seg('portrait'),
+      row(number('portraitSize', 1, 5)),
+      el('p', 'note', tr('frames.portraitNote')),
+    ),
+    group('color', 'frames.color', seg('colorFrom'), colorsField, characterNote, seg('accent')),
+  );
+
+  // Put on the scene, save as a new theme, or save the own one.
+  const actions = el('div', 'actions frames-actions');
+  const drawActions = (dirty) => {
+    const own = savedTheme();
+    const items = [];
+    if (!dirty && framesSel !== F.onAir) {
+      items.push(
+        button(
+          tr('frames.put'),
+          () => change('POST', '/api/stage/frame', { theme: framesSel }),
+          'primary',
+        ),
+      );
+    }
+    if (dirty && own) {
+      items.push(
+        button(
+          tr('frames.save'),
+          () =>
+            change('POST', '/api/stage/frame-themes', {
+              id: own.id,
+              name: own.name,
+              look: framesDraft,
+              use: true,
+            }),
+          'primary',
+        ),
+      );
+    }
+    if (dirty || !own) {
+      const name = el('input');
+      name.type = 'text';
+      name.maxLength = 40;
+      name.placeholder = tr('frames.newName');
+      name.setAttribute('aria-label', tr('frames.newName'));
+      const saveNew = button(
+        tr('frames.saveNew'),
+        async () => {
+          const text = name.value.trim();
+          if (!text) return name.focus();
+          const response = await fetch('/api/stage/frame-themes', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf },
+            body: JSON.stringify({ name: text, look: framesDraft, use: true }),
+          });
+          if (!response.ok) {
+            const data = await response.json().catch(() => ({}));
+            return notify(
+              tr(
+                { duplicate: 'frames.duplicate', limit: 'frames.limit' }[data.error] ??
+                  'error.change',
+              ),
+            );
+          }
+          const data = await response.json();
+          framesSel = `saved:${data.theme.id}`;
+          framesDraft = null;
+          await loadPanel();
+        },
+        dirty && !own ? 'primary' : '',
+      );
+      const saveBox = el('div', 'frames-save');
+      saveBox.append(name, saveNew);
+      items.push(saveBox);
+    }
+    if (dirty) {
+      items.push(
+        button(tr('frames.undo'), () => {
+          framesDraft = structuredClone(lookOf(framesSel));
+          drawColors();
+          changed();
+        }),
+      );
+    }
+    if (own && !dirty) {
+      items.push(
+        confirmButton(tr('frames.delete'), async () => {
+          framesSel = null;
+          framesDraft = null;
+          await change('DELETE', `/api/stage/frame-themes/${own.id}`);
+        }),
+      );
+    }
+    actions.replaceChildren(...items);
+  };
+  editor.append(actions);
+  pane.append(editor);
+
+  // Each character's own theme and colour, saved at once.
+  const people = el('div', 'frames-people');
+  if (!F.characters.length) people.append(el('p', 'note', tr('frames.noCharacters')));
+  for (const c of F.characters) {
+    const line = el('div', 'frames-person');
+    const themeSelect = el('select');
+    themeSelect.setAttribute('aria-label', `${c.name}: ${tr('frames.themes')}`);
+    const options = [['', tr('frames.tableTheme')], ...refs.map((r) => [r, themeName(r)])];
+    for (const [value, label] of options) {
+      const o = el('option', '', label);
+      o.value = value;
+      if ((c.theme ?? '') === value) o.selected = true;
+      themeSelect.append(o);
+    }
+    themeSelect.addEventListener('change', async () => {
+      const theme = themeSelect.value || null;
+      if (!(await quietPost('/api/stage/frame-character', { id: c.id, theme }))) {
+        return notify(tr('error.change'));
+      }
+      c.theme = theme;
+    });
+    const color = el('input');
+    color.type = 'color';
+    color.value = c.color ?? (window.ELDER.CLANS[c.clan]?.hue || '#8a8580');
+    color.setAttribute('aria-label', `${c.name}: ${tr('frames.colors')}`);
+    color.addEventListener('change', async () => {
+      if (!(await quietPost('/api/stage/frame-character', { id: c.id, color: color.value }))) {
+        return notify(tr('error.change'));
+      }
+      c.color = color.value;
+      reset.hidden = false;
+    });
+    const reset = button(
+      tr('frames.clanColor'),
+      async () => {
+        if (!(await quietPost('/api/stage/frame-character', { id: c.id, color: null }))) {
+          return notify(tr('error.change'));
+        }
+        c.color = null;
+        color.value = window.ELDER.CLANS[c.clan]?.hue || '#8a8580';
+        reset.hidden = true;
+      },
+      'small',
+    );
+    reset.hidden = !c.color;
+    const who = el('div', 'frames-who');
+    who.append(
+      el('strong', '', c.name),
+      el('span', 'note', window.ELDER.CLANS[c.clan]?.name ?? ''),
+    );
+    line.append(who, themeSelect, color, reset);
+    people.append(line);
+  }
+  pane.append(
+    group('characters', 'frames.characters', el('p', 'note', tr('frames.charactersNote')), people),
+  );
+
+  // Stream Deck keys: each theme by name, next and previous.
+  const deckUrl = `${location.origin}/api/overlay/frames`;
+  pane.append(
+    group(
+      'deck',
+      'frames.deck',
+      el('p', 'note', tr('deck.how')),
+      copyField(tr('frames.deckNext'), `${deckUrl}?step=1`),
+      copyField(tr('frames.deckPrev'), `${deckUrl}?step=-1`),
+      ...refs.map((r) =>
+        copyField(
+          `${tr('frames.deckTheme')}: ${themeName(r)}`,
+          `${deckUrl}?tema=${encodeURIComponent(F.presets[r] ? r : themeName(r))}`,
+        ),
+      ),
+    ),
+  );
+
+  changed();
+  return pane;
+}
+
 /**
  * The OBS scene page: four tabs (on air, editor, scene, addresses), the one open kept across
  * the redraws that follow every change.
@@ -3587,7 +4273,7 @@ function overlayBox(newKey) {
     musicSeen = true;
     sceneTab = 'music';
   }
-  const tabs = pages ? ['onair', 'editor', 'scene', 'music', 'links'] : ['links'];
+  const tabs = pages ? ['onair', 'editor', 'frames', 'scene', 'music', 'links'] : ['links'];
   if (!tabs.includes(sceneTab)) sceneTab = tabs[0];
   const body = el('div', 'scene-body');
   const bar = el('div', 'seg');
@@ -3595,6 +4281,7 @@ function overlayBox(newKey) {
   const panes = {
     onair: () => onAirPane(pages),
     editor: () => editorPane(pages),
+    frames: () => framesPane(pages),
     scene: () => stageBox(pages),
     music: () => musicPane(),
     links: () => linksPane(newKey),
