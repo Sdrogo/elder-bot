@@ -429,6 +429,7 @@ function renderScene(state) {
     slots = custom.frames;
     rollRect = custom.roll;
   } else slots = sceneLayout(frames.length, stage);
+  const musicRect = musicSpot(state);
   const keys = [...state.characters.map((c) => `pg:${c.id}`), 'storyteller'];
   const nodes = [];
   frames.forEach((frame, i) => {
@@ -458,7 +459,9 @@ function renderScene(state) {
     } else slot.append(rollOrDocument(state));
     nodes.push(place(slot, rollRect));
   }
-  const move = movement(stage, nodes);
+  const move = movement(stage, nodes, musicRect);
+  // The music block (drawn by renderMusic, outside #root) moves the same way.
+  layoutMove = move;
   if (move.kind === 'slide') slide(nodes, move.ms);
   else root.replaceChildren(...nodes);
 }
@@ -481,9 +484,13 @@ const rectOf = (node) => ({
 });
 const sameRect = (a, b) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
 
+/** How the last layout change is shown, for the music block that renderMusic places. */
+let layoutMove = { kind: 'none' };
+
 /** Whether the new slots moved any frame since the last drawing, and how to show it. */
-function movement(stage, nodes) {
+function movement(stage, nodes, musicRect) {
   const rects = new Map(nodes.map((n) => [n.dataset.key, rectOf(n)]));
+  if (musicRect) rects.set('music', musicRect);
   const before = lastRects;
   lastRects = rects;
   const kind = stage.transition;
@@ -557,7 +564,8 @@ function slide(nodes, ms) {
 function fade(state, ms) {
   busy = true;
   const half = Math.round(ms / 2);
-  const layers = [root];
+  // The music block fades with the frames when the layout places it.
+  const layers = musicNode && musicNode.classList.contains('placed') ? [root, musicLayer] : [root];
   followCams(Date.now() + ms + 100);
   for (const layer of layers) {
     layer.style.transition = `opacity ${half}ms ${EASE}`;
@@ -622,6 +630,14 @@ function crossFade(state, ms) {
   ghost.removeAttribute('id');
   ghost.classList.add('ghost-root');
   root.after(ghost);
+  // The music block placed by the layout: a still copy fades out, the new one fades in.
+  const musicWasPlaced = musicNode && musicNode.classList.contains('placed');
+  let musicGhost = null;
+  if (musicWasPlaced) {
+    musicGhost = musicLayer.cloneNode(true);
+    musicGhost.querySelector('.np').removeAttribute('id');
+    musicLayer.after(musicGhost);
+  }
   // The webcams: out in the first half where they were, in at their new places in the second.
   const start = Date.now();
   const eased = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
@@ -632,22 +648,35 @@ function crossFade(state, ms) {
   camsHeld = true;
   followCams(start + ms + 100);
   draw(state);
-  root.style.transition = 'none';
-  root.style.opacity = '0';
+  const fading = [root];
+  if (musicNode && (musicWasPlaced || musicNode.classList.contains('placed'))) {
+    fading.push(musicLayer);
+  }
+  const outgoing = musicGhost ? [ghost, musicGhost] : [ghost];
+  for (const layer of fading) {
+    layer.style.transition = 'none';
+    layer.style.opacity = '0';
+  }
   void root.offsetWidth;
-  root.style.transition = `opacity ${ms}ms ${EASE}`;
-  ghost.style.transition = `opacity ${ms}ms ${EASE}`;
-  root.style.opacity = '1';
-  ghost.style.opacity = '0';
+  for (const layer of fading) {
+    layer.style.transition = `opacity ${ms}ms ${EASE}`;
+    layer.style.opacity = '1';
+  }
+  for (const layer of outgoing) {
+    layer.style.transition = `opacity ${ms}ms ${EASE}`;
+    layer.style.opacity = '0';
+  }
   setTimeout(() => {
     camsHeld = false;
     placeCams();
   }, half);
   setTimeout(() => {
-    ghost.remove();
+    for (const layer of outgoing) layer.remove();
     camFade = null;
-    root.style.transition = '';
-    root.style.opacity = '';
+    for (const layer of fading) {
+      layer.style.transition = '';
+      layer.style.opacity = '';
+    }
     placeCams();
     finish();
   }, ms + 120);
@@ -794,6 +823,8 @@ function fadeNeeded(state) {
   } else slots = sceneLayout(keys.length, stage);
   keys.forEach((key, i) => slots[i] && rects.set(key, slots[i]));
   if (rollRect) rects.set('roll', rollRect);
+  const musicRect = musicSpot(state);
+  if (musicRect) rects.set('music', musicRect);
   const all = new Set([...lastRects.keys(), ...rects.keys()]);
   return [...all].some((key) => {
     const a = lastRects.get(key);
@@ -808,6 +839,7 @@ function draw(state) {
     root.replaceChildren();
     lastRects = null;
     placeCams();
+    renderMusic(state);
     prev = null;
     return;
   }
@@ -838,6 +870,8 @@ function draw(state) {
   dressFrames(state);
   fitDocuments();
   placeCams();
+  // After the frames: the music block follows the same transition as the layout.
+  renderMusic(state);
   prev = state;
 }
 
@@ -852,14 +886,33 @@ const frameSizes = new ResizeObserver((entries) => {
   placeCams();
 });
 function dressOne(frame) {
-  if (!lastState || !frame.frameOf || !frame.isConnected) return;
-  const { look, who } = frame.frameOf(lastState);
-  if (look && window.ELDER.frames) window.ELDER.frames.dressFrame(frame, look, who);
+  if (!lastState || !frame.isConnected || !window.ELDER.frames) return;
+  if (frame.classList.contains('frame')) {
+    if (!frame.frameOf) return;
+    const { look, who } = frame.frameOf(lastState);
+    if (look) window.ELDER.frames.dressFrame(frame, look, who);
+    return;
+  }
+  // The roll box, a Document, the music block: in the theme on the table.
+  const look = tableLook(lastState);
+  if (!look) return;
+  const who = {
+    clanHue: '#c9a45c',
+    sect: lastState.chronicle && lastState.chronicle.sect,
+    own: null,
+  };
+  const tone = frame.classList.contains('roll') && !frame.classList.contains('doc');
+  window.ELDER.frames.dressBox(frame, look, who, { tone });
 }
+/** The boxes dressed like the frames: rolls and Documents in the scene, and the music. */
+const themedBoxes = () => [
+  ...root.querySelectorAll('.roll-slot .roll, .roll-alone .roll'),
+  ...(musicNode ? [musicNode] : []),
+];
 function dressFrames(state) {
   lastState = state;
   frameSizes.disconnect();
-  for (const frame of root.querySelectorAll('.frame')) {
+  for (const frame of [...root.querySelectorAll('.frame'), ...themedBoxes()]) {
     dressOne(frame);
     frameSizes.observe(frame);
   }
@@ -1055,10 +1108,45 @@ let musicUntil = 0;
 let musicShowTimer = null;
 let musicBarTimer = null;
 let musicNow = null;
+/** The music block's own layer: layout fades act on it, the block's own show and hide on .np. */
+let musicLayer = null;
+/** Where the layout put the block last time, to slide it from there. */
+let musicRectNow = null;
+
+/** Whether the music block has something to show for this state (not counting the layout). */
+function musicShown(state) {
+  const m = state.music;
+  const t = m && m.track;
+  const alone = pg === 'musica';
+  return Boolean(
+    m &&
+    t &&
+    t.startedAt &&
+    (alone || (state.chronicle && !(m.settings.hideOnScreens && state.screen))),
+  );
+}
+
+/**
+ * The music block's place in a saved layout: a rectangle, null when that layout hides it, or
+ * undefined when it keeps the fixed corner chosen in the Musica tab.
+ */
+function musicSpot(state) {
+  const stage = state.stage;
+  if (pg === 'musica' || !stage || !stage.custom || !stage.custom.items.music) return undefined;
+  if (!musicShown(state)) return undefined;
+  const grid = stage.grid || {};
+  return customSlots(stage.custom.items, state.characters.length, {
+    width: stage.width,
+    height: stage.height,
+    cols: grid.cols,
+    rows: grid.rows,
+  }).music;
+}
 
 function musicBox() {
   const host = document.querySelector('.virt');
   if (!musicNode) {
+    musicLayer = el('div', 'music-layer');
     musicNode = el('div', 'np');
     musicNode.id = 'music';
     const cover = el('img', 'np-cover');
@@ -1075,7 +1163,8 @@ function musicBox() {
         bar,
       ),
     );
-    host.append(musicNode);
+    musicLayer.append(musicNode);
+    host.append(musicLayer);
   }
   return musicNode;
 }
@@ -1097,12 +1186,7 @@ function renderMusic(state) {
   const alone = pg === 'musica';
   // Nothing to show: no connection, nothing playing (a pause hides the box), the Starting and
   // Pause screens (if asked), or no Chronicle on air.
-  const hidden =
-    !m ||
-    !t ||
-    !t.startedAt ||
-    (!alone && (!state.chronicle || (m.settings.hideOnScreens && state.screen)));
-  if (hidden) {
+  if (!musicShown(state)) {
     if (musicNode) musicNode.classList.remove('on');
     musicLastId = t ? musicLastId : null;
     clearInterval(musicBarTimer);
@@ -1110,25 +1194,27 @@ function renderMusic(state) {
     return;
   }
   // A saved layout with a music block puts it there; hidden in that layout, it stays off.
-  let spot;
-  const stage = state.stage;
-  if (!alone && stage && stage.custom && stage.custom.items.music) {
-    const grid = stage.grid || {};
-    spot = customSlots(stage.custom.items, state.characters.length, {
-      width: stage.width,
-      height: stage.height,
-      cols: grid.cols,
-      rows: grid.rows,
-    }).music;
-    if (!spot) {
-      if (musicNode) musicNode.classList.remove('on');
-      return;
-    }
+  const spot = musicSpot(state);
+  if (spot === null) {
+    if (musicNode) musicNode.classList.remove('on');
+    musicRectNow = null;
+    return;
   }
   const node = musicBox();
   const set = m.settings;
   const place = alone ? 'tl' : set.position;
   node.className = `np ${set.style} ${spot ? 'placed' : `pos-${place}`}${alone ? ' alone' : ''}${node.classList.contains('on') ? ' on' : ''}`;
+  // Sliding layouts take the block along at the same pace as the frames; otherwise it jumps
+  // (fades and cuts hide the jump).
+  const glide =
+    spot && musicRectNow && layoutMove.kind === 'slide' && !sameRect(spot, musicRectNow);
+  node.style.transition = [
+    `opacity ${MUSIC_FADE_MS}ms ease`,
+    ...(glide
+      ? ['left', 'top', 'width', 'height', '--bh'].map((p) => `${p} ${layoutMove.ms}ms ${EASE}`)
+      : []),
+  ].join(', ');
+  musicRectNow = spot || null;
   if (spot) {
     node.style.left = `${spot.x}px`;
     node.style.top = `${spot.y}px`;
@@ -1173,6 +1259,10 @@ function renderMusic(state) {
   }
   musicLastId = t.id;
   musicBarTimer ??= setInterval(tickMusic, 500);
+  // In the frames' theme; drawn again whenever its size changes (new words, a layout).
+  lastState = lastState || state;
+  frameSizes.observe(node);
+  dressOne(node);
 }
 
 window.addEventListener('resize', placeCams);
@@ -1196,5 +1286,4 @@ events.onmessage = (e) => {
   const state = JSON.parse(e.data);
   renderScreen(state);
   render(state);
-  renderMusic(state);
 };
