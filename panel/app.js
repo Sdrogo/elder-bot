@@ -130,6 +130,11 @@ const TEXT = {
     'onair.edit': 'Modifica',
     'onair.new': '+ Nuovo layout',
     'onair.mine': 'Tuo layout',
+    'onair.copy': 'Duplica',
+    'onair.copyName': 'copia',
+    'onair.hide': 'Nascondi',
+    'onair.hidden': 'Layout automatici nascosti:',
+    'onair.show': 'Mostra',
     'deck.title': 'Stream Deck: un tasto per ogni layout',
     'deck.how':
       'Su ogni tasto usa un plugin che invia richieste HTTP (per esempio "API Ninja" o "Web Requests" dallo Stream Deck Store): metodo POST, l’indirizzo del layout qui sotto e un header X-Elder-Token uguale alla chiave dello Stream Deck. Aggiungi &ms=1500 per dare a quel tasto una durata diversa, &ms=0 per un cambio immediato.',
@@ -381,6 +386,11 @@ const TEXT = {
     'onair.edit': 'Edit',
     'onair.new': '+ New layout',
     'onair.mine': 'Your layout',
+    'onair.copy': 'Duplicate',
+    'onair.copyName': 'copy',
+    'onair.hide': 'Hide',
+    'onair.hidden': 'Hidden automatic layouts:',
+    'onair.show': 'Show',
     'deck.title': 'Stream Deck: one key per layout',
     'deck.how':
       'On each key use a plugin that sends HTTP requests (for example "API Ninja" or "Web Requests" from the Stream Deck Store): POST, the layout address below and an X-Elder-Token header equal to the Stream Deck key. Add &ms=1500 to give that key its own duration, &ms=0 for an instant change.',
@@ -2090,10 +2100,14 @@ function onAirPane(pages) {
     return node;
   };
 
-  // The automatic layouts first: they fit any number of players.
+  // The automatic layouts first: they fit any number of players. The Storyteller can hide
+  // the ones they never use; the one on the scene always shows.
+  const hidden = pages.stage.hiddenPresets ?? [];
+  const setHidden = (list) => change('POST', '/api/stage', { hiddenPresets: list });
   if (E?.presetItems) {
     for (const id of pages.layouts) {
       const live = !pages.activeLayout && pages.stage.layout === id;
+      if (hidden.includes(id) && !live) continue;
       layouts.push({ items: E.presetItems(players, id, grid), live });
       const [name, ...rest] = tr(`layout.${id}`).split(':');
       keys.push([name, `preset=${id}`]);
@@ -2115,6 +2129,7 @@ function onAirPane(pages) {
               },
               live ? '' : 'primary',
             ),
+            ...(live ? [] : [button(tr('onair.hide'), () => setHidden([...hidden, id]))]),
           ],
         ),
       );
@@ -2134,6 +2149,20 @@ function onAirPane(pages) {
     later.disabled = i === saved.length - 1;
     box.append(earlier, later);
     return box;
+  };
+  // A free name for a copy: "Palco (copia)", then "Palco (copia 2)" and on; 32 characters at most.
+  const copyName = (name) => {
+    const taken = new Set(saved.map((l) => l.name.toLowerCase()));
+    const base = name.replace(/ \([^)]*\)$/, '');
+    for (let n = 1; ; n += 1) {
+      const tag = ` (${tr('onair.copyName')}${n > 1 ? ` ${n}` : ''})`;
+      const candidate =
+        [...base]
+          .slice(0, 32 - tag.length)
+          .join('')
+          .trim() + tag;
+      if (!taken.has(candidate.toLowerCase())) return candidate;
+    }
   };
   for (const [i, l] of saved.entries()) {
     const live = pages.activeLayout === l.id;
@@ -2157,6 +2186,9 @@ function onAirPane(pages) {
             sceneTab = 'editor';
             return loadPanel();
           }),
+          button(tr('onair.copy'), () =>
+            change('POST', '/api/stage/layouts', { name: copyName(l.name), items: l.items }),
+          ),
         ],
         saved.length > 1 ? mover(l, i) : null,
       ),
@@ -2173,6 +2205,21 @@ function onAirPane(pages) {
   );
   cards.append(add);
   pane.append(cards);
+  const away = pages.layouts.filter(
+    (id) => hidden.includes(id) && (pages.activeLayout || pages.stage.layout !== id),
+  );
+  if (away.length) {
+    const line = el('p', 'note hidden-presets', tr('onair.hidden'));
+    for (const id of away) {
+      const show = button(
+        `${tr('onair.show')} ${tr(`layout.${id}`).split(':')[0]}`,
+        () => setHidden(hidden.filter((h) => h !== id)),
+        'small',
+      );
+      line.append(' ', show);
+    }
+    pane.append(line);
+  }
   if (layouts.length) pane.append(transitionBox(pages, layouts));
 
   // A ready address for each layout: the Stream Deck key only needs it and the edit key.

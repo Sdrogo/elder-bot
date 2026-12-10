@@ -1434,6 +1434,13 @@ export function createPanelHandler(deps: PanelDeps) {
         return json(res, 400, { error: 'invalid', field: 'transitionMs' });
       patch.transitionMs = body.transitionMs;
     }
+    if (body.hiddenPresets !== undefined) {
+      const hidden = body.hiddenPresets;
+      if (!Array.isArray(hidden) || !hidden.every(isLayout)) {
+        return json(res, 400, { error: 'invalid', field: 'hiddenPresets' });
+      }
+      patch.hiddenPresets = hidden;
+    }
     stage.update(me.userId, patch);
     return ok();
   }
@@ -2882,6 +2889,7 @@ export function createPanelHandler(deps: PanelDeps) {
                 rollBox: stage.rollBox,
                 transition: stage.transition,
                 transitionMs: stage.transitionMs,
+                hiddenPresets: stage.hiddenPresets,
                 background: stage.background ?? null,
                 cam: stage.cam ? camLinks(stage.cam, 'Storyteller') : null,
               },

@@ -163,6 +163,8 @@ export interface StageSettings {
   /** How the scene changes layout, and in how many milliseconds. */
   transition: Transition;
   transitionMs: number;
+  /** The automatic layouts the Storyteller hid from their list in the panel. */
+  hiddenPresets: Layout[];
 }
 
 /** One side of a roll as the overlay shows it: dice faces and successes. */
@@ -228,6 +230,7 @@ const DEFAULTS: StageSettings = {
   rollBox: true,
   transition: 'slide',
   transitionMs: 900,
+  hiddenPresets: [],
 };
 
 export const isTransitionMs = (v: unknown): v is number =>
@@ -293,6 +296,10 @@ export class Stage {
     if (!columns.some((c) => c.name === 'transition')) {
       db.exec(`ALTER TABLE stage_settings ADD COLUMN transition TEXT NOT NULL DEFAULT 'slide';
         ALTER TABLE stage_settings ADD COLUMN transition_ms INTEGER NOT NULL DEFAULT 900;`);
+    }
+    // Added with hiding automatic layouts: a comma-separated list of their ids.
+    if (!columns.some((c) => c.name === 'hidden_presets')) {
+      db.exec("ALTER TABLE stage_settings ADD COLUMN hidden_presets TEXT NOT NULL DEFAULT ''");
     }
   }
 
@@ -381,7 +388,7 @@ export class Stage {
     const row = this.db
       .prepare(
         `SELECT resolution, layout, roll_box, cam, background_tag, active_layout, transition,
-           transition_ms
+           transition_ms, hidden_presets
          FROM stage_settings WHERE user_id = ?`,
       )
       .get(userId) as
@@ -394,6 +401,7 @@ export class Stage {
           active_layout: number | null;
           transition: string;
           transition_ms: number;
+          hidden_presets: string;
         }
       | undefined;
     if (!row) return { ...DEFAULTS };
@@ -403,6 +411,7 @@ export class Stage {
       rollBox: row.roll_box === 1,
       transition: isTransition(row.transition) ? row.transition : DEFAULTS.transition,
       transitionMs: isTransitionMs(row.transition_ms) ? row.transition_ms : DEFAULTS.transitionMs,
+      hiddenPresets: LAYOUTS.filter((l) => row.hidden_presets.split(',').includes(l)),
       ...(row.cam ? { cam: row.cam } : {}),
       ...(row.background_tag ? { background: row.background_tag } : {}),
       ...(row.active_layout !== null ? { activeLayout: row.active_layout } : {}),
@@ -421,7 +430,10 @@ export class Stage {
   update(
     userId: string,
     patch: Partial<
-      Pick<StageSettings, 'resolution' | 'layout' | 'rollBox' | 'transition' | 'transitionMs'>
+      Pick<
+        StageSettings,
+        'resolution' | 'layout' | 'rollBox' | 'transition' | 'transitionMs' | 'hiddenPresets'
+      >
     >,
   ): StageSettings {
     this.ensure(userId);
@@ -429,7 +441,7 @@ export class Stage {
     this.db
       .prepare(
         `UPDATE stage_settings SET resolution = ?, layout = ?, roll_box = ?, transition = ?,
-           transition_ms = ?
+           transition_ms = ?, hidden_presets = ?
          WHERE user_id = ?`,
       )
       .run(
@@ -438,6 +450,7 @@ export class Stage {
         next.rollBox ? 1 : 0,
         next.transition,
         next.transitionMs,
+        LAYOUTS.filter((l) => next.hiddenPresets.includes(l)).join(','),
         userId,
       );
     return this.settings(userId);
