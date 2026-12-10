@@ -2240,14 +2240,24 @@ button.small {
   font: 400 calc(4.6cqw * var(--scr-size) * var(--scr-title-size, 1)) var(--scr-font);
   line-height: 1.05;
 }
-.look-count {
+.look-end {
+  display: grid;
+  justify-items: inherit;
+  align-items: center;
   margin-top: calc(1.2cqw * var(--scr-size) * var(--scr-count-space, 0));
+}
+.look-count,
+.look-sub {
+  grid-area: 1 / 1;
+  transition: opacity 0.4s ease;
+}
+.look-count {
   font: 500 calc(9cqw * var(--scr-size) * var(--scr-count-size, 1)) var(--scr-count-font);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-
 .look-sub {
+  opacity: 0;
   font:
     500 calc(2.4cqw * var(--scr-size) * var(--scr-sub-size, 1)) 'Barlow Condensed',
     'Arial Narrow',
@@ -2255,6 +2265,12 @@ button.small {
   letter-spacing: calc(0.4cqw + var(--scr-track, 0em));
   text-transform: uppercase;
   color: var(--scr-accent);
+}
+.look-end.done .look-count {
+  opacity: 0;
+}
+.look-end.done .look-sub {
+  opacity: 1;
 }
 .look-preview.at-bottom-left .look-rule,
 .look-preview.at-top-left .look-rule,
@@ -2310,6 +2326,6 @@ button.small {
   color: var(--blood, #c0262d);
 }
 
-.look-count[hidden] {
+.look-end[hidden] {
   display: none;
 }
