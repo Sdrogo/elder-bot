@@ -1220,7 +1220,8 @@ body[data-page='exlibris'] main {
   gap: 4px;
 }
 
-.main-nav a {
+.main-nav a,
+.main-nav button {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1230,7 +1231,8 @@ body[data-page='exlibris'] main {
   text-decoration: none;
 }
 
-.main-nav a:hover {
+.main-nav a:hover,
+.main-nav button:hover {
   color: var(--text);
 }
 
@@ -1269,7 +1271,8 @@ body.with-nav .top > a.button[href='/'] {
     padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
   }
 
-  .main-nav a {
+  .main-nav a,
+  .main-nav button {
     flex: 1;
     flex-direction: column;
     gap: 2px;
@@ -2784,4 +2787,22 @@ button.small {
 
 .frames-who .note {
   margin: 0;
+}
+
+.main-nav button {
+  font: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* The character picker in the roll bar's head. */
+.roll-pc {
+  font: inherit;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px 8px;
 }

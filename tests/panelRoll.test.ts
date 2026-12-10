@@ -189,7 +189,9 @@ describe('rolls from the panel', () => {
     expect(body.second.map((a) => a.value)).toContain('skill:fighting');
     expect(body.table.channel).toBe(true);
     expect(body.pool).toEqual({ recipe: 'Dexterity 3 + Fighting 2 = 5', dice: 5 });
-    expect((await fetch(base + '/roll.js')).status).toBe(200);
+    for (const file of ['/roll.js', '/roll-dock.js', '/roll.css']) {
+      expect((await fetch(base + file)).status).toBe(200);
+    }
     expect(body.enabled).toBe(true);
   });
 

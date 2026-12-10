@@ -212,8 +212,10 @@ const STATIC_FILES: Record<string, string> = {
   '/panel.css': 'text/css; charset=utf-8',
   '/wizard.js': 'text/javascript; charset=utf-8',
   '/wizard.css': 'text/css; charset=utf-8',
+  '/roll.css': 'text/css; charset=utf-8',
   '/scheda.js': 'text/javascript; charset=utf-8',
   '/roll.js': 'text/javascript; charset=utf-8',
+  '/roll-dock.js': 'text/javascript; charset=utf-8',
   '/exlibris.js': 'text/javascript; charset=utf-8',
 };
 

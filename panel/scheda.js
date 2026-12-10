@@ -682,11 +682,24 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
   const d = sheet.data;
   const t = TIER_RULES[d.tier];
   if (character.owned && !bar) {
-    bar = createRollBar({ characterId: character.id, csrf: me.csrf, lang });
+    bar = createRollBar({ characterId: character.id, csrf: me.csrf, lang, name: character.name });
     // A Blood Surge spends Vitae: the trackers on top must show it.
     bar.onRolled = () => load().catch(() => undefined);
     document.body.append(bar.element);
     document.body.classList.add('with-roll-bar');
+    // "Tira" in the navigation opens this bar; a sheet that rolls also shows it there.
+    window.ELDER_ROLL = {
+      open: () => {
+        bar.element.hidden = !bar.element.hidden;
+        if (!bar.element.hidden) bar.open();
+      },
+    };
+    try {
+      window.localStorage.setItem('elder.roller', '1');
+    } catch {
+      // No storage.
+    }
+    window.ELDER_NAV?.refresh();
   }
   /** The die beside a trait that puts it in the roll; nothing for whoever only reads the sheet. */
   const rollable = (node, value, label) => {
