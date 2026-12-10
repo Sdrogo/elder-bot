@@ -426,7 +426,17 @@ describe('saved layouts', () => {
     expect((await style({ chronicle: false })).status).toBe(200);
     expect(store.stage.screenStyle('111')).toMatchObject({ font: 'cinzel', chronicle: false });
     // Bigger words, each line its own size, anywhere on the screen.
-    const more = { place: 'free', x: 12, y: 80, align: 'left', size: 250, countSize: 400 };
+    const more = {
+      place: 'free',
+      x: 12,
+      y: 80,
+      align: 'left',
+      size: 250,
+      countSize: 400,
+      gap: 250,
+      countSpace: -50,
+      tracking: 12,
+    };
     expect((await style({ ...more, outline: 6, fit: 'contain', countFont: 'oswald' })).status).toBe(
       200,
     );
@@ -439,6 +449,9 @@ describe('saved layouts', () => {
       { x: 101 },
       { align: 'justify' },
       { titleSize: 10 },
+      { gap: 500 },
+      { countSpace: -300 },
+      { tracking: 1.5 },
     ]) {
       expect((await style(bad)).status).toBe(400);
     }

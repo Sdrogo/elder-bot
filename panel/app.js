@@ -175,6 +175,10 @@ const TEXT = {
     'look.countSize': 'Conto alla rovescia',
     'look.subSize': 'Scritta a fine conto',
     'look.countFont': 'Font del conto alla rovescia',
+    'look.groupSpace': 'Spaziature',
+    'look.gap': 'Distanza tra le righe',
+    'look.countSpace': 'Spazio in più sopra il conto',
+    'look.tracking': 'Spazio tra le lettere',
     'look.outline': 'Contorno',
     'look.shadow': 'Ombra',
     'look.free': 'Libera',
@@ -498,6 +502,10 @@ const TEXT = {
     'look.countSize': 'Countdown',
     'look.subSize': 'Words at zero',
     'look.countFont': 'Countdown font',
+    'look.groupSpace': 'Spacing',
+    'look.gap': 'Space between lines',
+    'look.countSpace': 'Extra space above the countdown',
+    'look.tracking': 'Space between letters',
     'look.outline': 'Outline',
     'look.shadow': 'Shadow',
     'look.free': 'Free',
@@ -2199,6 +2207,9 @@ function screenBox(pages) {
   words.maxLength = 60;
   fill();
   if (now?.title) words.value = now.title;
+  const redraw = () => box.querySelector('.screen-look')?.redraw();
+  words.addEventListener('input', redraw);
+  minutes.addEventListener('input', redraw);
   const placeholder = () => {
     words.placeholder = tr(kind === 'pause' ? 'screen.wordsPause' : 'screen.wordsStarting');
   };
@@ -2228,6 +2239,7 @@ function screenBox(pages) {
         String(m),
         () => {
           minutes.value = String(m);
+          redraw();
         },
         'small',
       ),
@@ -2253,7 +2265,11 @@ function screenBox(pages) {
     field(tr('screen.words'), words),
     show,
     el('p', 'note', tr('screen.note')),
-    screenLook(pages, () => kind),
+    screenLook(
+      pages,
+      () => kind,
+      () => ({ title: words.value.trim(), minutes: minutes.value }),
+    ),
   );
   return box;
 }
@@ -2283,7 +2299,7 @@ const SCREEN_PLACES = [
  * words sit (a preset, or anywhere: drag them in the picture), the background's darkening and
  * fit, an image for each screen. Each change is saved at once and shows in the picture.
  */
-function screenLook(pages, kindNow) {
+function screenLook(pages, kindNow, wordsNow) {
   const look = { ...pages.screenStyle };
   const images = { ...(pages.screenImages ?? {}) };
   const wrap = el('details', 'slots screen-look');
@@ -2326,6 +2342,9 @@ function screenLook(pages, kindNow) {
     set('--scr-count-size', String(look.countSize / 100));
     set('--scr-sub-size', String(look.subSize / 100));
     set('--scr-dim', `${look.dim}%`);
+    set('--scr-gap', String(look.gap / 100));
+    set('--scr-count-space', String(look.countSpace / 100));
+    set('--scr-track', `${look.tracking / 100}em`);
     set('--scr-outline', `${look.outline * 0.04}cqw`);
     set('--scr-shadow', String(look.shadow / 100));
     set('--scr-x', `${look.x}%`);
@@ -2333,7 +2352,17 @@ function screenLook(pages, kindNow) {
     set('--scr-fit', look.fit);
     chron.textContent = (me.chronicles ?? []).find((c) => c.live)?.name ?? 'Cronaca';
     chron.hidden = !look.chronicle;
-    title.textContent = tr(kind === 'pause' ? 'screen.wordsPause' : 'screen.wordsStarting');
+    // The words and minutes typed above, or the screen's own.
+    const typed = wordsNow();
+    title.textContent =
+      typed.title || tr(kind === 'pause' ? 'screen.wordsPause' : 'screen.wordsStarting');
+    const m = Math.round(Number(typed.minutes));
+    count.hidden = !(m > 0);
+    const left = Math.min(m, 180);
+    count.textContent =
+      left >= 60
+        ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}:00`
+        : `${String(left).padStart(2, '0')}:00`;
     sub.textContent = tr(kind === 'pause' ? 'look.subPause' : 'look.subStarting');
     for (const [key, sync] of controls) sync(look[key]);
   };
@@ -2543,6 +2572,10 @@ function screenLook(pages, kindNow) {
       slider('titleSize', tr('look.titleSize'), 25, 400, 5),
       slider('countSize', tr('look.countSize'), 25, 400, 5),
       slider('subSize', tr('look.subSize'), 25, 400, 5),
+      el('h5', '', tr('look.groupSpace')),
+      slider('gap', tr('look.gap'), 0, 400, 5),
+      slider('countSpace', tr('look.countSpace'), -200, 400, 5),
+      slider('tracking', tr('look.tracking'), -10, 60, 1, ''),
     ),
     group(
       'look.groupPlace',

@@ -957,7 +957,7 @@ body.screen-on #cams {
 .scr-box {
   position: relative;
   display: grid;
-  gap: calc(1.2cqw * var(--scr-size));
+  gap: calc(1.2cqw * var(--scr-size) * var(--scr-gap, 1));
   color: var(--scr-text, var(--fg));
   text-shadow: 0 0 1cqw rgb(0 0 0 / var(--scr-shadow, 0.8));
   -webkit-text-stroke: var(--scr-outline, 0) rgb(0 0 0 / 85%);
@@ -1013,7 +1013,7 @@ body.screen-on #cams {
 .scr-chron {
   font: 400 calc(1.8cqw * var(--scr-size) * var(--scr-chron-size, 1))
     var(--scr-font, var(--display));
-  letter-spacing: 0.3cqw;
+  letter-spacing: calc(0.3cqw + var(--scr-track, 0em));
   color: var(--scr-accent, var(--gold));
 }
 .scr-chron:empty,
@@ -1036,24 +1036,26 @@ body.screen-on #cams {
   background: linear-gradient(90deg, transparent, var(--scr-accent, var(--blood)));
 }
 .scr-title {
+  letter-spacing: var(--scr-track, 0em);
   font: 400 calc(4.6cqw * var(--scr-size) * var(--scr-title-size, 1))
     var(--scr-font, var(--display));
   line-height: 1.05;
   max-width: 86cqw;
 }
 .scr-count {
+  margin-top: calc(1.2cqw * var(--scr-size) * var(--scr-count-space, 0));
   font: 500 calc(9cqw * var(--scr-size) * var(--scr-count-size, 1))
     var(--scr-count-font, var(--cond));
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.2cqw;
+  letter-spacing: calc(0.2cqw + var(--scr-track, 0em));
 }
 .scr-count.done {
   opacity: 0.35;
 }
 .scr-sub {
   font: 500 calc(2.4cqw * var(--scr-size) * var(--scr-sub-size, 1)) var(--cond);
-  letter-spacing: 0.4cqw;
+  letter-spacing: calc(0.4cqw + var(--scr-track, 0em));
   text-transform: uppercase;
   color: var(--scr-accent, var(--gold));
 }

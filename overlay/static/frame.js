@@ -963,6 +963,9 @@ function renderScreen(state) {
   css.setProperty('--scr-count-size', scale(style.countSize));
   css.setProperty('--scr-sub-size', scale(style.subSize));
   css.setProperty('--scr-dim', `${style.dim ?? 55}%`);
+  css.setProperty('--scr-gap', scale(style.gap));
+  css.setProperty('--scr-count-space', String((style.countSpace ?? 0) / 100));
+  css.setProperty('--scr-track', `${(style.tracking ?? 0) / 100}em`);
   css.setProperty('--scr-outline', `${(style.outline ?? 0) * 0.04}cqw`);
   css.setProperty('--scr-shadow', String((style.shadow ?? 80) / 100));
   css.setProperty('--scr-x', `${style.x ?? 50}%`);

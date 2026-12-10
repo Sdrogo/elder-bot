@@ -293,6 +293,11 @@ export interface ScreenStyle {
   titleSize: number;
   countSize: number;
   subSize: number;
+  /** Space between the lines (% of the usual), extra space above the countdown (% of the
+   * usual space, may be negative) and extra room between letters (hundredths of an em). */
+  gap: number;
+  countSpace: number;
+  tracking: number;
   /** A dark outline around the letters (0 = none, 20 = thick) and their shadow (0–100). */
   outline: number;
   shadow: number;
@@ -321,6 +326,9 @@ export const SCREEN_STYLE_DEFAULT: ScreenStyle = {
   titleSize: 100,
   countSize: 100,
   subSize: 100,
+  gap: 100,
+  countSpace: 0,
+  tracking: 0,
   outline: 0,
   shadow: 80,
   dim: 55,
@@ -340,6 +348,9 @@ const SCREEN_NUMBERS = {
   titleSize: [25, 400],
   countSize: [25, 400],
   subSize: [25, 400],
+  gap: [0, 400],
+  countSpace: [-200, 400],
+  tracking: [-10, 60],
   outline: [0, 20],
   shadow: [0, 100],
   dim: [0, 95],
