@@ -423,10 +423,11 @@ body.with-roll-bar main {
 
 .roll-menu {
   position: absolute;
-  right: 0;
+  left: 0;
   bottom: calc(100% + 6px);
   display: grid;
   min-width: 260px;
+  max-width: calc(100vw - 32px);
   padding: 6px;
   background: var(--card);
   border: 1px solid var(--line);
