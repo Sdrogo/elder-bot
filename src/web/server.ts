@@ -7,6 +7,17 @@ import {
 } from '../exlibris/client.js';
 import { downloadImage } from '../exlibris/image.js';
 import {
+  SpotifyFailure,
+  authorizeUrl as spotifyAuthorizeUrl,
+  currentlyPlaying,
+  exchangeCode,
+  looksLikeClientId,
+  newPkce,
+  refreshTokens,
+  type Fetch as SpotifyFetch,
+} from '../spotify/client.js';
+import { MODES, POSITIONS, STYLES, type MusicSettings } from '../state/spotify.js';
+import {
   FILE_HOSTS,
   UUID,
   cleanCard,
@@ -173,7 +184,7 @@ const SYMBOLS = new Set<string>([...CLANS, ...SECTS.filter((s) => s !== 'none')]
 /** The frames load their fonts from Google Fonts; everything else is the bot's own. */
 const OVERLAY_CSP =
   "default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; " +
-  "font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self'; base-uri 'none'; " +
+  "font-src https://fonts.gstatic.com; img-src 'self' https://i.scdn.co; connect-src 'self'; base-uri 'none'; " +
   // Each player's webcam comes from VDO.Ninja in a frame of its own.
   'frame-src https://vdo.ninja; ' +
   "form-action 'none'; frame-ancestors 'none'";
@@ -240,6 +251,8 @@ export interface PanelDeps {
   /** The Ex Libris API (EXLIBRIS_API_URL) and its fetch, replaceable in tests. */
   exlibrisApiUrl?: string;
   exlibrisFetch?: ExLibrisFetch;
+  /** Spotify's fetch, replaceable in tests. */
+  spotifyFetch?: SpotifyFetch;
   staticDir?: string;
   overlayDir?: string;
   symbolsDir?: string;
@@ -442,6 +455,8 @@ export function overlayView(store: Store, userId: string) {
     },
     // The Starting or Pause screen over the whole scene, with its countdown; null for none.
     screen: screenView(store, userId),
+    // The track Spotify is playing for this Storyteller; null without a connection.
+    music: store.spotify.view(userId),
     roll: (live && store.stage.lastRoll(live.id)) ?? null,
     // A Document from Ex Libris in the roll box's place, until the next roll.
     document: (live && shownDocument(store, live)) ?? null,
@@ -579,11 +594,70 @@ export function createPanelHandler(deps: PanelDeps) {
   const streams = new Map<ServerResponse, { userId: string; last: string }>();
   let ticker: NodeJS.Timeout | undefined;
 
+  // Spotify: each Storyteller with an OBS stream open and a connection gets looked at every few
+  // seconds, from here and never from the browser. The access token lives in memory only.
+  const SPOTIFY_EVERY_MS = 4000;
+  const spotifyFetch = deps.spotifyFetch ?? fetch;
+  const music = new Map<
+    string,
+    { access?: string; until: number; nextAt: number; busy: boolean; failures: number }
+  >();
+
+  function lookAtSpotify(userId: string) {
+    if (!store.spotify.connected(userId)) {
+      music.delete(userId);
+      return;
+    }
+    const m = music.get(userId) ?? { until: 0, nextAt: 0, busy: false, failures: 0 };
+    music.set(userId, m);
+    if (m.busy || now() < m.nextAt) return;
+    m.busy = true;
+    void (async () => {
+      let fresh = false;
+      try {
+        if (!m.access || now() >= m.until) {
+          fresh = true;
+          const link = store.spotify.refreshOf(userId);
+          if (!link) return;
+          const t = await refreshTokens(spotifyFetch, link.clientId, link.refresh);
+          m.access = t.access;
+          m.until = now() + t.expiresIn - 60_000;
+          if (t.refresh) store.spotify.saveRefresh(userId, t.refresh);
+        }
+        store.spotify.record(userId, await currentlyPlaying(spotifyFetch, m.access));
+        m.failures = 0;
+        m.nextAt = now() + SPOTIFY_EVERY_MS;
+      } catch (error) {
+        if (error instanceof SpotifyFailure && error.kind === 'invalid') {
+          // An old access token refused: get a new one. A new one refused, or the refresh
+          // token refused: the Storyteller must connect again.
+          if (!fresh) {
+            m.access = undefined;
+            m.nextAt = 0;
+          } else {
+            store.spotify.markInvalid(userId);
+            music.delete(userId);
+          }
+          return;
+        }
+        m.failures += 1;
+        const wait =
+          error instanceof SpotifyFailure && error.kind === 'rate_limited'
+            ? (error.retryAfter ?? 30) * 1000
+            : Math.min(60_000, SPOTIFY_EVERY_MS * 2 ** m.failures);
+        m.nextAt = now() + wait;
+      } finally {
+        m.busy = false;
+      }
+    })();
+  }
+
   /**
    * Every second, each OBS stream gets the Chronicle on air again if anything changed, from
    * Discord, the panel or the Stream Deck alike: the database is the one source of truth.
    */
   function tick() {
+    for (const userId of new Set([...streams.values()].map((s) => s.userId))) lookAtSpotify(userId);
     const views = new Map<string, string>();
     for (const [res, s] of streams) {
       let view = views.get(s.userId);
@@ -680,6 +754,8 @@ export function createPanelHandler(deps: PanelDeps) {
       });
       const view = JSON.stringify(overlayView(store, userId));
       res.write(`retry: 2000\nevent: version\ndata: ${await overlayVersion()}\n\n`);
+      // The bot's clock, so a progress bar doesn't depend on the PC that runs OBS.
+      res.write(`event: time\ndata: ${now()}\n\n`);
       res.write(`data: ${view}\n\n`);
       streams.set(res, { userId, last: view });
       ticker ??= setInterval(tick, STREAM_TICK_MS);
@@ -3084,6 +3160,109 @@ export function createPanelHandler(deps: PanelDeps) {
           ? await channelsFor(guildId, me.userId)
           : await peopleFor(guildId, me.userId);
       return json(res, 200, { [guildPath[2]!]: list });
+    }
+
+    // Spotify (Storytellers): their own Spotify app's Client ID, then the login (PKCE, no secret).
+    // The redirect address to put in the Spotify app is {panel}/spotify/callback.
+    if (method === 'GET' && path === '/spotify/connect') {
+      const clientId = store.spotify.clientIdOf(me.userId);
+      if (!clientId || !store.campaign.chroniclesRunBy(me.userId).length) {
+        return redirect(res, '/?spotify=failed#scena', []);
+      }
+      if (!limiter.allow(`spotify-login:${me.userId}`, 10))
+        return send(res, 429, 'Too many requests');
+      const pkce = newPkce();
+      const state = store.spotify.begin(me.userId, clientId, pkce.verifier);
+      return redirect(
+        res,
+        spotifyAuthorizeUrl(clientId, `${deps.publicUrl}/spotify/callback`, pkce.challenge, state),
+        [],
+      );
+    }
+    if (method === 'GET' && path === '/spotify/callback') {
+      const login = store.spotify.take(url.searchParams.get('state') ?? '');
+      const code = url.searchParams.get('code');
+      // The login must be this user's own, started from the panel.
+      if (!login || login.userId !== me.userId || !code || code.length > 600) {
+        return redirect(res, '/?spotify=failed#scena', []);
+      }
+      try {
+        const t = await exchangeCode(
+          spotifyFetch,
+          login.clientId,
+          code,
+          login.verifier,
+          `${deps.publicUrl}/spotify/callback`,
+        );
+        // The Client ID may have been changed while the login was open.
+        if (store.spotify.clientIdOf(me.userId) !== login.clientId) throw new Error('changed');
+        store.spotify.saveRefresh(me.userId, t.refresh);
+        music.delete(me.userId);
+      } catch (error) {
+        console.error('Collegamento Spotify non riuscito:', (error as Error).message);
+        return redirect(res, '/?spotify=failed#scena', []);
+      }
+      return redirect(res, '/?spotify=ok#scena', []);
+    }
+
+    // GET the state; PUT {clientId}; POST {style, position, mode, progress, hideOnScreens};
+    // DELETE forgets everything. No answer ever contains a token.
+    if (path === '/api/spotify' && ['GET', 'PUT', 'POST', 'DELETE'].includes(method)) {
+      if (!store.campaign.chroniclesRunBy(me.userId).length) {
+        return json(res, 403, { error: 'storytellers only' });
+      }
+      const redirectUri = `${deps.publicUrl}/spotify/callback`;
+      if (method === 'GET') {
+        return json(res, 200, { ...store.spotify.state(me.userId), redirectUri });
+      }
+      const text = await readBody(req);
+      if (text === undefined) return json(res, 413, { error: 'body too large' });
+      if (!trustedChange(req, me)) return json(res, 403, { error: 'forbidden' });
+      if (!limiter.allow(`change:${me.userId}`, RATE_LIMIT)) {
+        return json(res, 429, { error: 'too many requests' });
+      }
+      if (method === 'DELETE') {
+        store.spotify.unlink(me.userId);
+        music.delete(me.userId);
+        return json(res, 200, { ...store.spotify.state(me.userId), redirectUri });
+      }
+      const body = parseObject(text);
+      if (!body) return json(res, 400, { error: 'bad request' });
+      if (method === 'PUT') {
+        const id = typeof body.clientId === 'string' ? body.clientId.trim().toLowerCase() : '';
+        if (!looksLikeClientId(id)) return json(res, 400, { error: 'bad client id' });
+        store.spotify.setClientId(me.userId, id);
+        music.delete(me.userId);
+        return json(res, 200, { ...store.spotify.state(me.userId), redirectUri });
+      }
+      if (!store.spotify.clientIdOf(me.userId)) return json(res, 400, { error: 'no client id' });
+      const patch: Partial<MusicSettings> = {};
+      if (body.style !== undefined) {
+        if (!(STYLES as readonly unknown[]).includes(body.style)) {
+          return json(res, 400, { error: 'bad style' });
+        }
+        patch.style = body.style as MusicSettings['style'];
+      }
+      if (body.position !== undefined) {
+        if (!(POSITIONS as readonly unknown[]).includes(body.position)) {
+          return json(res, 400, { error: 'bad position' });
+        }
+        patch.position = body.position as MusicSettings['position'];
+      }
+      if (body.mode !== undefined) {
+        if (!(MODES as readonly unknown[]).includes(body.mode)) {
+          return json(res, 400, { error: 'bad mode' });
+        }
+        patch.mode = body.mode as MusicSettings['mode'];
+      }
+      for (const key of ['progress', 'hideOnScreens'] as const) {
+        if (body[key] !== undefined) {
+          if (typeof body[key] !== 'boolean') return json(res, 400, { error: `bad ${key}` });
+          patch[key] = body[key] as boolean;
+        }
+      }
+      store.spotify.updateSettings(me.userId, patch);
+      return json(res, 200, { ...store.spotify.state(me.userId), redirectUri });
     }
 
     // Ex Libris account (Storytellers only): GET the state, PUT the key, DELETE it. The key is
