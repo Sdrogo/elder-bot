@@ -2059,3 +2059,36 @@ button.small {
   min-width: 28px;
   min-height: 28px;
 }
+
+.screen-box .seg {
+  max-width: 320px;
+}
+.screen-box .quick {
+  display: flex;
+  gap: 4px;
+}
+.screen-box input[type='number'] {
+  width: 80px;
+}
+.screen-box > button {
+  justify-self: start;
+}
+.screen-live {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #3fae4a;
+  border-radius: 8px;
+}
+.screen-live .tag {
+  font-size: 11px;
+  color: #3fae4a;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 1px 6px;
+}
+.screen-live .actions {
+  margin-left: auto;
+}

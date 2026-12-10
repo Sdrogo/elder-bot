@@ -233,6 +233,23 @@ const DEFAULTS: StageSettings = {
   hiddenPresets: [],
 };
 
+/** The screens that can cover the scene: before the session starts, and during a break. */
+export const SCREEN_KINDS = ['starting', 'pause'] as const;
+export type ScreenKind = (typeof SCREEN_KINDS)[number];
+export const isScreenKind = (v: unknown): v is ScreenKind => SCREEN_KINDS.includes(v as ScreenKind);
+/** A countdown of 0 to 180 minutes, in steps a person can type (half minutes at the finest). */
+export const SCREEN_MINUTES = { min: 0, max: 180 } as const;
+/** The screen's own words: 1–60 visible characters. */
+export const SCREEN_TITLE_MAX = 60;
+
+export interface StageScreen {
+  kind: ScreenKind;
+  /** When the countdown ends, in ms since 1970; null without a countdown. */
+  until: number | null;
+  /** Words in place of the screen's own; null for those. */
+  title: string | null;
+}
+
 export const isTransitionMs = (v: unknown): v is number =>
   Number.isInteger(v) && (v as number) >= TRANSITION_MS.min && (v as number) <= TRANSITION_MS.max;
 
@@ -296,6 +313,12 @@ export class Stage {
     if (!columns.some((c) => c.name === 'transition')) {
       db.exec(`ALTER TABLE stage_settings ADD COLUMN transition TEXT NOT NULL DEFAULT 'slide';
         ALTER TABLE stage_settings ADD COLUMN transition_ms INTEGER NOT NULL DEFAULT 900;`);
+    }
+    // Added with the Starting and Pause screens.
+    if (!columns.some((c) => c.name === 'screen')) {
+      db.exec(`ALTER TABLE stage_settings ADD COLUMN screen TEXT;
+        ALTER TABLE stage_settings ADD COLUMN screen_until INTEGER;
+        ALTER TABLE stage_settings ADD COLUMN screen_title TEXT;`);
     }
     // Added with hiding automatic layouts: a comma-separated list of their ids.
     if (!columns.some((c) => c.name === 'hidden_presets')) {
@@ -473,6 +496,62 @@ export class Stage {
     }
     this.held.delete(userId);
     return { transition, ms: transitionMs };
+  }
+
+  /** The Starting or Pause screen over the scene, if one is up. */
+  screen(userId: string): StageScreen | undefined {
+    const row = this.db
+      .prepare('SELECT screen, screen_until, screen_title FROM stage_settings WHERE user_id = ?')
+      .get(userId) as
+      | { screen: string | null; screen_until: number | null; screen_title: string | null }
+      | undefined;
+    if (!row || !isScreenKind(row.screen)) return undefined;
+    return {
+      kind: row.screen,
+      until: row.screen_until,
+      title: row.screen_title,
+    };
+  }
+
+  /**
+   * Puts a screen over the scene. `minutes` starts a countdown (none: no countdown); `title`
+   * replaces the screen's own words.
+   */
+  showScreen(
+    userId: string,
+    kind: ScreenKind,
+    minutes: number | null,
+    title: string | null,
+  ): StageScreen {
+    this.ensure(userId);
+    const until = minutes === null ? null : this.now() + Math.round(minutes * 60_000);
+    this.db
+      .prepare(
+        'UPDATE stage_settings SET screen = ?, screen_until = ?, screen_title = ? WHERE user_id = ?',
+      )
+      .run(kind, until, title, userId);
+    return { kind, until, title };
+  }
+
+  /** Adds minutes to the countdown on the screen (from now, if it has ended or has none). */
+  extendScreen(userId: string, minutes: number): StageScreen | undefined {
+    const now = this.screen(userId);
+    if (!now) return undefined;
+    const from = Math.max(now.until ?? 0, this.now());
+    const until = Math.max(this.now(), from + Math.round(minutes * 60_000));
+    this.db
+      .prepare('UPDATE stage_settings SET screen_until = ? WHERE user_id = ?')
+      .run(until, userId);
+    return { ...now, until };
+  }
+
+  /** Back to the scene. */
+  hideScreen(userId: string): void {
+    this.db
+      .prepare(
+        'UPDATE stage_settings SET screen = NULL, screen_until = NULL, screen_title = NULL WHERE user_id = ?',
+      )
+      .run(userId);
   }
 
   /** The Storyteller's own webcam link, new each time. */

@@ -135,6 +135,25 @@ const TEXT = {
     'onair.hide': 'Nascondi',
     'onair.hidden': 'Layout automatici nascosti:',
     'onair.show': 'Mostra',
+    'screen.title': 'Schermate',
+    'screen.starting': 'Starting',
+    'screen.pause': 'Pausa',
+    'screen.kind': 'Schermata',
+    'screen.minutes': 'Conto alla rovescia (minuti, 0 = nessuno)',
+    'screen.words': 'Testo',
+    'screen.wordsStarting': 'Si comincia tra poco',
+    'screen.wordsPause': 'Pausa',
+    'screen.show': 'Mostra in scena',
+    'screen.update': 'Aggiorna',
+    'screen.live': 'In onda',
+    'screen.until': 'fino alle',
+    'screen.plus': '+5 min',
+    'screen.off': 'Torna alla scena',
+    'screen.note': 'Copre tutta la scena tranne lo sfondo; le webcam restano collegate sotto.',
+    'deck.screenStarting': 'Starting (10 min)',
+    'deck.screenPause': 'Pausa (5 min)',
+    'deck.screenPlus': 'Schermata: +5 min',
+    'deck.screenOff': 'Torna alla scena',
     'deck.title': 'Stream Deck: un tasto per ogni layout',
     'deck.how':
       'Su ogni tasto usa un plugin che invia richieste HTTP (per esempio "API Ninja" o "Web Requests" dallo Stream Deck Store): metodo POST, l’indirizzo del layout qui sotto e un header X-Elder-Token uguale alla chiave dello Stream Deck. Aggiungi &ms=1500 per dare a quel tasto una durata diversa, &ms=0 per un cambio immediato.',
@@ -391,6 +410,25 @@ const TEXT = {
     'onair.hide': 'Hide',
     'onair.hidden': 'Hidden automatic layouts:',
     'onair.show': 'Show',
+    'screen.title': 'Screens',
+    'screen.starting': 'Starting',
+    'screen.pause': 'Break',
+    'screen.kind': 'Screen',
+    'screen.minutes': 'Countdown (minutes, 0 = none)',
+    'screen.words': 'Text',
+    'screen.wordsStarting': 'Starting soon',
+    'screen.wordsPause': 'Break',
+    'screen.show': 'Show on the scene',
+    'screen.update': 'Update',
+    'screen.live': 'On air',
+    'screen.until': 'until',
+    'screen.plus': '+5 min',
+    'screen.off': 'Back to the scene',
+    'screen.note': 'Covers the whole scene but the background; webcams stay connected underneath.',
+    'deck.screenStarting': 'Starting (10 min)',
+    'deck.screenPause': 'Break (5 min)',
+    'deck.screenPlus': 'Screen: +5 min',
+    'deck.screenOff': 'Back to the scene',
     'deck.title': 'Stream Deck: one key per layout',
     'deck.how':
       'On each key use a plugin that sends HTTP requests (for example "API Ninja" or "Web Requests" from the Stream Deck Store): POST, the layout address below and an X-Elder-Token header equal to the Stream Deck key. Add &ms=1500 to give that key its own duration, &ms=0 for an instant change.',
@@ -1987,6 +2025,104 @@ function animateThumb(canvas, items, grid, kind, ms) {
 }
 
 /** The transition between layouts: kind, duration and a preview in small on the panel. */
+/** The Starting and Pause screens: which one, its countdown and words; on and off. */
+function screenBox(pages) {
+  const box = el('div', 'move-box screen-box');
+  const now = pages.screen;
+  box.append(el('h4', '', tr('screen.title')));
+  if (now) {
+    const live = el('div', 'screen-live');
+    const until = now.until
+      ? ` · ${tr('screen.until')} ${new Date(now.until).toLocaleTimeString(lang, {
+          hour: '2-digit',
+          minute: '2-digit',
+        })}`
+      : '';
+    live.append(
+      el('span', 'tag', tr('screen.live')),
+      el('strong', '', `${tr(`screen.${now.kind}`)}${until}`),
+    );
+    const row = el('div', 'actions');
+    row.append(
+      button(tr('screen.plus'), () => change('POST', '/api/stage/screen', { add: 5 })),
+      button(
+        tr('screen.off'),
+        () => change('POST', '/api/stage/screen', { kind: null }),
+        'primary',
+      ),
+    );
+    live.append(row);
+    box.append(live);
+  }
+
+  let kind = now?.kind ?? 'starting';
+  const minutes = el('input');
+  minutes.type = 'number';
+  minutes.min = '0';
+  minutes.max = '180';
+  minutes.step = '1';
+  minutes.inputMode = 'numeric';
+  minutes.value = kind === 'pause' ? '5' : '10';
+  const words = el('input');
+  words.maxLength = 60;
+  words.value = now?.title ?? '';
+  const placeholder = () => {
+    words.placeholder = tr(kind === 'pause' ? 'screen.wordsPause' : 'screen.wordsStarting');
+  };
+  placeholder();
+  const kinds = el('div', 'seg');
+  kinds.setAttribute('role', 'group');
+  kinds.setAttribute('aria-label', tr('screen.kind'));
+  const kindButtons = ['starting', 'pause'].map((id) => {
+    const b = button(tr(`screen.${id}`), () => {
+      kind = id;
+      for (const other of kindButtons) other.classList.toggle('on', other === b);
+      minutes.value = id === 'pause' ? '5' : '10';
+      placeholder();
+    });
+    b.classList.toggle('on', kind === id);
+    return b;
+  });
+  kinds.append(...kindButtons);
+  const kindField = el('div', 'field');
+  kindField.append(el('span', '', tr('screen.kind')), kinds);
+
+  const quick = el('div', 'quick');
+  for (const m of [5, 10, 15, 30]) {
+    quick.append(
+      button(
+        String(m),
+        () => {
+          minutes.value = String(m);
+        },
+        'small',
+      ),
+    );
+  }
+  const minuteRow = el('div', 'range');
+  minuteRow.append(minutes, quick);
+  const show = button(
+    now ? tr('screen.update') : tr('screen.show'),
+    () => {
+      const m = Math.round(Number(minutes.value));
+      return change('POST', '/api/stage/screen', {
+        kind,
+        minutes: m > 0 ? Math.min(180, m) : null,
+        title: words.value.trim() || null,
+      });
+    },
+    now ? '' : 'primary',
+  );
+  box.append(
+    kindField,
+    field(tr('screen.minutes'), minuteRow),
+    field(tr('screen.words'), words),
+    show,
+    el('p', 'note', tr('screen.note')),
+  );
+  return box;
+}
+
 function transitionBox(pages, layouts) {
   const grid = pages.grid ?? { cols: 32, rows: 18 };
   const st = pages.stage;
@@ -2079,7 +2215,7 @@ function onAirPane(pages) {
   const grid = pages.grid ?? { cols: 32, rows: 18 };
   const saved = pages.saved ?? [];
   const pane = el('div', 'scene-pane');
-  pane.append(el('p', 'note', tr('onair.hint')));
+  pane.append(el('p', 'note', tr('onair.hint')), screenBox(pages));
   const cards = el('div', 'lay-grid');
   const players = Math.max(1, Math.min(12, pages.characters.length || 4));
   // Every layout in card order, for the transition's preview and the Stream Deck's keys.
@@ -2234,6 +2370,13 @@ function onAirPane(pages) {
       copyField(tr('deck.prev'), `${url}?step=-1`),
     );
   }
+  const screenUrl = `${location.origin}/api/overlay/screen`;
+  deck.append(
+    copyField(tr('deck.screenStarting'), `${screenUrl}?show=starting&min=10`),
+    copyField(tr('deck.screenPause'), `${screenUrl}?show=pause&min=5`),
+    copyField(tr('deck.screenPlus'), `${screenUrl}?add=5`),
+    copyField(tr('deck.screenOff'), `${screenUrl}?show=off`),
+  );
   pane.append(deck);
   return pane;
 }
@@ -2859,9 +3002,15 @@ async function checkOnAir() {
   try {
     const response = await fetch('/api/stage/onair', { credentials: 'same-origin' });
     if (!response.ok) return;
-    const { layout, active } = await response.json();
+    const { layout, active, screen } = await response.json();
     const pages = me.overlay;
-    if (layout === pages.stage.layout && active === (pages.activeLayout ?? null)) return;
+    if (
+      layout === pages.stage.layout &&
+      active === (pages.activeLayout ?? null) &&
+      (screen ?? null) === (pages.screen?.kind ?? null)
+    ) {
+      return;
+    }
     // Redraw at once on "In onda"; elsewhere (the editor may hold unsaved typing) later.
     if (sceneTab === 'onair') await loadPanel();
     else sceneStale = true;

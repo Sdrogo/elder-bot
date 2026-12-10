@@ -903,3 +903,73 @@ body {
     animation: none;
   }
 }
+
+/* The Starting and Pause screens over the whole scene: the background shows through, the
+   frames and webcams hide once the screen is in. Sizes in vw: the screen fills the source. */
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse at center, rgb(12 6 8 / 55%) 0%, rgb(8 4 6 / 88%) 70%), rgb(8 4 6 / 35%);
+  opacity: 0;
+  transition: opacity 0.7s ease;
+  pointer-events: none;
+}
+.screen.in {
+  opacity: 1;
+}
+.screen.solid {
+  background: radial-gradient(ellipse at center, #2a2326 0%, #0c0709 75%);
+}
+body.screen-on .virt,
+body.screen-on #cams {
+  visibility: hidden;
+}
+.scr-box {
+  display: grid;
+  justify-items: center;
+  gap: 1.2vw;
+  text-align: center;
+  color: var(--fg);
+  text-shadow: 0 0 1vw rgb(0 0 0 / 80%);
+}
+.scr-chron {
+  font: 400 1.8vw var(--display);
+  letter-spacing: 0.3vw;
+  color: var(--gold);
+}
+.scr-chron:empty {
+  display: none;
+}
+.scr-rule {
+  width: 18vw;
+  height: 0.12vw;
+  background: linear-gradient(90deg, transparent, var(--blood), transparent);
+}
+.scr-title {
+  font: 400 4.6vw var(--display);
+  line-height: 1.05;
+  max-width: 80vw;
+}
+.scr-count {
+  font: 500 9vw var(--cond);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.2vw;
+}
+.scr-count.done {
+  opacity: 0.35;
+}
+.scr-sub {
+  font: 500 2.4vw var(--cond);
+  letter-spacing: 0.4vw;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.screen .scr-count[hidden],
+.screen .scr-sub[hidden] {
+  display: none;
+}

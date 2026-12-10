@@ -358,9 +358,53 @@ describe('saved layouts', () => {
     const l = store.stage.saveLayout('111', { name: 'A', items });
     if (typeof l !== 'object') throw new Error('setup');
     const onAir = async () => (await send('GET', '/api/stage/onair')).json();
-    expect(await onAir()).toEqual({ layout: 'grid', active: null });
+    expect(await onAir()).toEqual({ layout: 'grid', active: null, screen: null });
     store.stage.useLayout('111', l.id);
-    expect(await onAir()).toEqual({ layout: 'grid', active: l.id });
+    expect(await onAir()).toEqual({ layout: 'grid', active: l.id, screen: null });
+  });
+
+  it('put a Starting or Pause screen with a countdown over the scene', async () => {
+    chronicle();
+    const { send } = await panel();
+    const screen = (body: unknown) => send('POST', '/api/stage/screen', body);
+    expect(store.stage.screen('111')).toBeUndefined();
+    const before = Date.now();
+    expect(
+      (await screen({ kind: 'starting', minutes: 10, title: ' Stasera: Testament ' })).status,
+    ).toBe(200);
+    const up = store.stage.screen('111');
+    expect(up?.kind).toBe('starting');
+    expect(up?.title).toBe('Stasera: Testament');
+    expect(up!.until! - before).toBeGreaterThanOrEqual(600_000);
+    expect(up!.until! - Date.now()).toBeLessThanOrEqual(600_000);
+    expect(overlayView(store, '111').screen?.kind).toBe('starting');
+    const onAir = (await (await send('GET', '/api/stage/onair')).json()) as { screen: string };
+    expect(onAir.screen).toBe('starting');
+    expect((await screen({ add: 5 })).status).toBe(200);
+    expect(store.stage.screen('111')!.until! - up!.until!).toBe(300_000);
+    // No countdown, the screen's own words.
+    expect((await screen({ kind: 'pause' })).status).toBe(200);
+    expect(store.stage.screen('111')).toEqual({ kind: 'pause', until: null, title: null });
+    expect((await screen({ kind: 'nope' })).status).toBe(400);
+    expect((await screen({ kind: 'pause', minutes: 999 })).status).toBe(400);
+    expect((await screen({ kind: 'pause', title: 'x'.repeat(61) })).status).toBe(400);
+    expect((await screen({ kind: null })).status).toBe(200);
+    expect(store.stage.screen('111')).toBeUndefined();
+    expect((await screen({ add: 5 })).status).toBe(409);
+
+    // The same from the Stream Deck, all in the address.
+    const key = store.overlayKeys.create('111');
+    const deck = (query: string) =>
+      fetch(`${base}/api/overlay/screen?${query}`, {
+        method: 'POST',
+        headers: { 'x-elder-token': key },
+      });
+    expect((await deck('show=pause&min=5')).status).toBe(200);
+    expect(store.stage.screen('111')?.kind).toBe('pause');
+    expect((await deck('add=2.5')).status).toBe(200);
+    expect((await deck('show=pause&min=abc')).status).toBe(400);
+    expect((await deck('show=off')).status).toBe(200);
+    expect(store.stage.screen('111')).toBeUndefined();
   });
 
   it('hide the automatic layouts the Storyteller does not use', async () => {
