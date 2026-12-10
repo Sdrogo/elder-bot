@@ -4427,6 +4427,11 @@ async function loadPanel() {
   // The nav bar on the other pages shows Ex Libris only to Storytellers.
   try {
     window.localStorage.setItem('elder.storyteller', me.chronicles.length ? '1' : '');
+    // "Tira" in the nav: only for who owns a character with a sheet in a Chronicle.
+    window.localStorage.setItem(
+      'elder.roller',
+      me.characters.some((c) => c.owned && c.sheet && c.chronicle) ? '1' : '',
+    );
   } catch {
     // No storage: the nav just keeps its default.
   }

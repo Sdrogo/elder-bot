@@ -1,4 +1,4 @@
-/* global document, fetch, URLSearchParams */
+/* global document, fetch, URLSearchParams, localStorage */
 // The roll bar of the sheet page: the owner picks traits on the sheet (the small die beside each),
 // sets the Difficulty and the rest, and the bot rolls in the Chronicle's table channel, exactly
 // like /elder roll. The server counts the pool; this only shows what it answers.
@@ -6,6 +6,19 @@
 const TEXT = {
   it: {
     title: 'Tiro',
+    recent: 'Ultimi tiri',
+    saved: 'Tiri salvati',
+    saveRoll: '＋ Salva questo tiro',
+    unsave: 'Togli dai salvati',
+    savedAs: 'Tiro salvato.',
+    diffShort: (n) => (n ? `Diff ${n}` : 'Diff aperta'),
+    tabAttributes: 'Attributi',
+    tabSkills: 'Skill',
+    tabDisciplines: 'Discipline',
+    tabOther: 'Altro',
+    physical: 'Fisici',
+    social: 'Sociali',
+    mental: 'Mentali',
     add: 'Aggiungi al tiro',
     difficulty: 'Difficulty',
     open: 'aperto',
@@ -90,6 +103,19 @@ const TEXT = {
   },
   en: {
     title: 'Roll',
+    recent: 'Recent rolls',
+    saved: 'Saved rolls',
+    saveRoll: '＋ Save this roll',
+    unsave: 'Remove from saved',
+    savedAs: 'Roll saved.',
+    diffShort: (n) => (n ? `Diff ${n}` : 'Open'),
+    tabAttributes: 'Attributes',
+    tabSkills: 'Skills',
+    tabDisciplines: 'Disciplines',
+    tabOther: 'Other',
+    physical: 'Physical',
+    social: 'Social',
+    mental: 'Mental',
     add: 'Add to the roll',
     difficulty: 'Difficulty',
     open: 'open',
@@ -219,7 +245,7 @@ export function addButton(bar, value, label) {
 }
 
 /** The bar fixed at the bottom of the page; hidden until a trait is picked. */
-export function createRollBar({ characterId, csrf, lang }) {
+export function createRollBar({ characterId, csrf, lang, name = '', picker = false }) {
   const text = (key, ...args) => {
     const v = TEXT[lang]?.[key] ?? TEXT.en[key] ?? key;
     return typeof v === 'function' ? v(...args) : v;
@@ -240,6 +266,7 @@ export function createRollBar({ characterId, csrf, lang }) {
   root.setAttribute('aria-label', text('title'));
 
   const head = el('div', 'roll-head');
+  head.append(el('strong', 'roll-title', name ? `${text('title')} · ${name}` : text('title')));
   const parts = el('div', 'roll-parts');
   const clear = el('button', 'button small', text('clear'));
   clear.type = 'button';
@@ -249,7 +276,14 @@ export function createRollBar({ characterId, csrf, lang }) {
   close.setAttribute('aria-label', text('close'));
   const headButtons = el('div', 'roll-head-buttons');
   headButtons.append(clear, close);
-  head.append(parts, headButtons);
+  head.append(el('span', 'roll-spacer'), headButtons);
+
+  // The last rolls of this character on this device: one tap puts one back in the bar.
+  const recent = el('div', 'roll-recent');
+  recent.hidden = true;
+  // On pages without the sheet the traits are picked here: Attributes, Skills, Disciplines.
+  const pickerBox = el('div', 'roll-picker');
+  pickerBox.hidden = !picker;
 
   const recipe = el('p', 'roll-recipe');
   const hunger = el('p', 'quiet roll-hunger');
@@ -320,7 +354,7 @@ export function createRollBar({ characterId, csrf, lang }) {
   const result = el('div', 'roll-result');
   result.hidden = true;
 
-  root.append(head, recipe, hunger, fields, other, footer, result);
+  root.append(head, recent, pickerBox, parts, recipe, hunger, fields, footer, other, result);
 
   const fill = (select, choices, value, empty) => {
     select.replaceChildren();
@@ -357,6 +391,184 @@ export function createRollBar({ characterId, csrf, lang }) {
     if (!state.attribute && !state.with) parts.append(el('span', 'quiet', text('pickAttribute')));
   }
 
+  // ---- The last five rolls, kept on this device for this character.
+  const recentKey = `elder.rolls.${characterId}`;
+  const readRecent = () => {
+    try {
+      const list = JSON.parse(localStorage.getItem(recentKey) ?? '[]');
+      return Array.isArray(list) ? list.slice(0, 5) : [];
+    } catch {
+      return [];
+    }
+  };
+  const savedKey = `elder.saved.${characterId}`;
+  const readSaved = () => {
+    try {
+      const list = JSON.parse(localStorage.getItem(savedKey) ?? '[]');
+      return Array.isArray(list) ? list.slice(0, 12) : [];
+    } catch {
+      return [];
+    }
+  };
+  const writeSaved = (list) => {
+    try {
+      localStorage.setItem(savedKey, JSON.stringify(list));
+    } catch {
+      // Storage full or blocked.
+    }
+  };
+  const sameRoll = (e, f) =>
+    e.attribute === f.attribute &&
+    e.with === f.with &&
+    e.specialization === f.specialization &&
+    e.difficulty === f.difficulty &&
+    e.reason === f.reason;
+  function entryNow() {
+    const names = [state.attribute, state.with].filter(Boolean).map((v) => state.labels[v] ?? v);
+    return {
+      attribute: state.attribute,
+      with: state.with,
+      specialization: state.specialization || '',
+      difficulty: Number(difficulty.value) || 0,
+      bonus: Number(bonus.value) || 0,
+      reason: reason.value.trim(),
+      labels: { ...state.labels },
+      title: reason.value.trim() || names.join(' + '),
+    };
+  }
+  function remember() {
+    const entry = entryNow();
+    const list = [entry, ...readRecent().filter((e) => !sameRoll(e, entry))].slice(0, 5);
+    try {
+      localStorage.setItem(recentKey, JSON.stringify(list));
+    } catch {
+      // Storage full or blocked: the rolls just are not remembered.
+    }
+    drawRecent();
+  }
+  function applyEntry(entry) {
+    retryDifficulty = null;
+    Object.assign(state.labels, entry.labels ?? {});
+    Object.assign(state, {
+      attribute: entry.attribute,
+      with: entry.with,
+      specialization: entry.specialization ?? '',
+      surge: '',
+      surgeBonus: '',
+    });
+    difficulty.value = entry.difficulty ? String(entry.difficulty) : '';
+    bonus.value = String(entry.bonus ?? 0);
+    reason.value = entry.reason ?? '';
+    warning.hidden = true;
+    root.hidden = false;
+    refresh();
+  }
+  function drawRecent() {
+    const saved = readSaved();
+    const list = readRecent().filter((e) => !saved.some((f) => sameRoll(e, f)));
+    recent.replaceChildren();
+    const chipFor = (entry, isSaved) => {
+      const chip = el('button', isSaved ? 'chip saved' : 'chip');
+      chip.type = 'button';
+      chip.append(
+        el(
+          'span',
+          '',
+          `${isSaved ? '★ ' : ''}${entry.title} · ${text('diffShort', entry.difficulty)}`,
+        ),
+      );
+      chip.title = isSaved ? text('saved') : text('recent');
+      chip.addEventListener('click', () => applyEntry(entry));
+      if (isSaved) {
+        const x = el('span', 'chip-x', '×');
+        x.title = text('unsave');
+        x.setAttribute('role', 'button');
+        x.addEventListener('click', (event) => {
+          event.stopPropagation();
+          writeSaved(readSaved().filter((f) => !sameRoll(f, entry)));
+          drawRecent();
+        });
+        chip.append(x);
+      }
+      return chip;
+    };
+    for (const entry of saved) recent.append(chipFor(entry, true));
+    for (const entry of list) recent.append(chipFor(entry, false));
+    // A roll built in the bar can be kept: "Salva questo tiro".
+    if (state.attribute || state.with) {
+      const keep = el('button', 'chip keep', text('saveRoll'));
+      keep.type = 'button';
+      keep.addEventListener('click', () => {
+        const entry = entryNow();
+        writeSaved([entry, ...readSaved().filter((f) => !sameRoll(f, entry))].slice(0, 12));
+        drawRecent();
+      });
+      recent.append(keep);
+    }
+    recent.hidden = !recent.childElementCount;
+  }
+
+  // ---- The picker (pages without the sheet): tabs of Attributes, Skills, Disciplines.
+  const COLUMNS = [
+    ['physical', ['strength', 'dexterity', 'stamina']],
+    ['social', ['charisma', 'manipulation', 'composure']],
+    ['mental', ['intelligence', 'wits', 'resolve']],
+  ];
+  let tab = 'attributes';
+  function drawPicker() {
+    if (!picker || !options) return;
+    pickerBox.replaceChildren();
+    const second = options.second ?? [];
+    const kinds = (...k) => second.filter((c) => k.some((x) => c.value.startsWith(`${x}:`)));
+    const tabs = [
+      ['attributes', text('tabAttributes')],
+      ['skills', text('tabSkills')],
+      ['disciplines', text('tabDisciplines')],
+    ];
+    if (kinds('life').length) tabs.push(['other', text('tabOther')]);
+    const tabsRow = el('div', 'roll-tabs');
+    for (const [key, label] of tabs) {
+      const b = el('button', key === tab ? 'on' : '', label);
+      b.type = 'button';
+      b.addEventListener('click', () => {
+        tab = key;
+        drawPicker();
+      });
+      tabsRow.append(b);
+    }
+    const grid = el('div', 'roll-grid');
+    const chosen = (v) => v === state.attribute || v === state.with;
+    const cell = (c) => {
+      const m = /^(.*?) (\d+)(.*)$/.exec(c.name);
+      const b = el('button', chosen(c.value) ? 'on' : '');
+      b.type = 'button';
+      b.append(el('span', '', m ? m[1] : c.name), el('i', '', m ? m[2] : ''));
+      b.title = c.name;
+      b.addEventListener('click', () => bar.toggle(c.value, m ? m[1] : c.name));
+      return b;
+    };
+    if (tab === 'attributes') {
+      grid.classList.add('attrs');
+      for (const [key] of COLUMNS) grid.append(el('b', '', text(key)));
+      const byId = new Map(options.attributes.map((c) => [c.value, c]));
+      for (let r = 0; r < 3; r++) {
+        for (const [, ids] of COLUMNS) {
+          const c = byId.get(`attr:${ids[r]}`);
+          if (c) grid.append(cell(c));
+        }
+      }
+    } else {
+      const list =
+        tab === 'skills'
+          ? kinds('skill')
+          : tab === 'disciplines'
+            ? kinds('disc', 'power')
+            : kinds('life');
+      for (const c of list) grid.append(cell(c));
+    }
+    pickerBox.append(tabsRow, grid);
+  }
+
   function query() {
     const q = new URLSearchParams();
     if (state.attribute) q.set('attribute', state.attribute);
@@ -368,11 +580,13 @@ export function createRollBar({ characterId, csrf, lang }) {
 
   async function refresh() {
     drawParts();
+    drawRecent();
     const response = await fetch(`/api/characters/${characterId}/roll-options?${query()}`, {
       credentials: 'same-origin',
     });
     if (!response.ok) return;
     options = await response.json();
+    drawPicker();
     fill(specialization, options.specialties, state.specialization, text('none'));
     specialtyField.hidden = !options.specialties.length;
     state.specialization = specialization.value;
@@ -645,6 +859,7 @@ export function createRollBar({ characterId, csrf, lang }) {
       if (response.ok) {
         retryDifficulty = null;
         warning.hidden = true;
+        remember();
         current = { token: data.token, actions: data.actions, link: data.link };
         showResult(data.roll, data.link, { automaticWin: data.automaticWin });
         // A Blood Surge lasts the scene: it is not picked again by mistake.
@@ -1022,6 +1237,28 @@ export function createRollBar({ characterId, csrf, lang }) {
 
   const bar = {
     element: root,
+    head,
+    title: head.firstChild,
+    /** Open the bar with its picker, or just redraw it. */
+    open() {
+      root.hidden = false;
+      drawRecent();
+      return refresh();
+    },
+    /** A trait of the picker: a second tap takes it out again. */
+    toggle(value, label) {
+      state.labels[value] = label;
+      if (state.attribute === value) {
+        state.attribute = state.with?.startsWith('attr:') ? state.with : null;
+        if (state.attribute) state.with = null;
+      } else if (state.with === value) {
+        state.with = null;
+        state.specialization = '';
+      } else {
+        return bar.pick(value, label);
+      }
+      refresh();
+    },
     text,
     onRolled: undefined,
     /**
@@ -1042,5 +1279,6 @@ export function createRollBar({ characterId, csrf, lang }) {
       refresh();
     },
   };
+  drawRecent();
   return bar;
 }
