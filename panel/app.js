@@ -71,6 +71,31 @@ const TEXT = {
     'portrait.change': 'Cambia ritratto',
     'portrait.remove': 'Togli il ritratto',
     'portrait.bad': 'Immagine non valida: usa PNG, JPEG o WebP.',
+    'portrait.framed': 'inquadrato',
+    'portrait.frame': 'Inquadra',
+    'portrait.frameLong': 'Inquadra ritratto',
+    'crop.title': 'Inquadra il ritratto',
+    'crop.cam': 'Cam 16:9',
+    'crop.face': 'Avatar tondo',
+    'crop.faceShort': 'Avatar',
+    'crop.hint':
+      'Trascina la cornice per spostarla, gli angoli per ridimensionarla. Rotellina = zoom.',
+    'crop.hintTouch': 'Trascina col dito per spostare, pizzica per ingrandire o rimpicciolire.',
+    'crop.preview': 'Anteprima in scena (webcam spenta)',
+    'crop.previewFace': 'Avatar sulla targhetta e nel pannello',
+    'crop.camBox': 'Cornice cam 16:9',
+    'crop.zoom': 'Zoom',
+    'crop.x': 'Orizzontale',
+    'crop.y': 'Verticale',
+    'crop.centre': 'Centra',
+    'crop.fullWidth': 'Larghezza piena',
+    'crop.onFace': 'Centra sull’avatar',
+    'crop.inCam': 'Centra nella cam',
+    'crop.note': 'L’immagine originale resta intatta: puoi rifare l’inquadratura quando vuoi.',
+    'crop.reset': 'Ripristina',
+    'crop.cancel': 'Annulla',
+    'crop.save': 'Salva inquadratura',
+    'crop.close': 'Chiudi',
     'stage.title': 'Scena',
     'stage.resolution': 'Risoluzione',
     'stage.rollBox': 'Riquadro con l’ultimo tiro in basso',
@@ -300,6 +325,30 @@ const TEXT = {
     'portrait.change': 'Change portrait',
     'portrait.remove': 'Remove the portrait',
     'portrait.bad': 'Invalid image: use PNG, JPEG or WebP.',
+    'portrait.framed': 'framed',
+    'portrait.frame': 'Frame',
+    'portrait.frameLong': 'Frame portrait',
+    'crop.title': 'Frame the portrait',
+    'crop.cam': 'Cam 16:9',
+    'crop.face': 'Round avatar',
+    'crop.faceShort': 'Avatar',
+    'crop.hint': 'Drag the frame to move it, its corners to resize it. Mouse wheel = zoom.',
+    'crop.hintTouch': 'Drag with a finger to move, pinch to zoom in or out.',
+    'crop.preview': 'On the scene (webcam off)',
+    'crop.previewFace': 'Avatar on the plate and in the panel',
+    'crop.camBox': '16:9 cam frame',
+    'crop.zoom': 'Zoom',
+    'crop.x': 'Horizontal',
+    'crop.y': 'Vertical',
+    'crop.centre': 'Centre',
+    'crop.fullWidth': 'Full width',
+    'crop.onFace': 'Centre on the avatar',
+    'crop.inCam': 'Centre in the cam',
+    'crop.note': 'The original image stays as it is: you can frame it again whenever you like.',
+    'crop.reset': 'Reset',
+    'crop.cancel': 'Cancel',
+    'crop.save': 'Save framing',
+    'crop.close': 'Close',
     'stage.title': 'Scene',
     'stage.resolution': 'Resolution',
     'stage.rollBox': 'Box with the last roll at the bottom',
@@ -897,24 +946,42 @@ async function shrinkImage(file) {
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.88));
 }
 
-/** The character's portrait for the overlay: a thumbnail, upload and remove. */
+/** The character's portrait for the overlay: a thumbnail, framing, upload and remove. */
 function portraitBox(c) {
   const box = el('details', 'portrait-box');
-  box.append(
-    el(
-      'summary',
-      '',
-      c.portrait ? `${tr('portrait.title')} · ${tr('portrait.on')}` : tr('portrait.title'),
-    ),
-  );
+  const state = c.portrait
+    ? [tr('portrait.title'), tr('portrait.on'), ...(c.portraitCrop ? [tr('portrait.framed')] : [])]
+    : [tr('portrait.title')];
+  box.append(el('summary', '', state.join(' · ')));
   const path = `/api/characters/${c.id}/portrait`;
   if (c.portrait) {
-    const img = el('img', 'portrait-thumb');
-    img.alt = '';
-    img.src = `${path}?t=${c.portrait}`;
-    box.append(img);
+    // The round part chosen with "Frame", as on the overlay plate.
+    const thumb = el('div', 'portrait-thumb');
+    thumb.setAttribute('role', 'img');
+    thumb.setAttribute('aria-label', tr('portrait.title'));
+    window.ELDER?.portraitBackground(thumb, `${path}?t=${c.portrait}`, c.portraitCrop, 'face', 1);
+    box.append(thumb);
   }
   box.append(el('p', 'note', tr('portrait.note')));
+  const file = portraitPicker(c);
+  const actions = el('div', 'actions');
+  if (c.portrait) actions.append(button(tr('portrait.frame'), () => openCropper(c), 'primary'));
+  actions.append(
+    button(tr(c.portrait ? 'portrait.change' : 'portrait.upload'), () => file.click()),
+    file,
+  );
+  if (c.portrait)
+    actions.append(confirmButton(tr('portrait.remove'), () => change('DELETE', path)));
+  box.append(actions);
+  return box;
+}
+
+/**
+ * A hidden file field that uploads a new portrait for `c` (owner or Storyteller), then opens
+ * the framing editor on it. Call its click() to ask for the file.
+ */
+function portraitPicker(c) {
+  const path = `/api/characters/${c.id}/portrait`;
   const file = el('input');
   file.type = 'file';
   file.accept = 'image/png,image/jpeg,image/webp';
@@ -931,17 +998,369 @@ function portraitBox(c) {
       body: image,
     });
     if (!response.ok) return notify(tr(response.status === 415 ? 'portrait.bad' : 'error.change'));
+    const data = await response.json().catch(() => ({}));
     await loadPanel();
+    // A new picture starts with the automatic framing: offer to frame it straight away.
+    if (data.portrait) openCropper({ ...c, portrait: data.portrait, portraitCrop: null });
   });
-  const actions = el('div', 'actions');
-  actions.append(
-    button(tr(c.portrait ? 'portrait.change' : 'portrait.upload'), () => file.click()),
-    file,
+  return file;
+}
+
+/** The ⋯ menu entries for a portrait: frame it, upload or change it. */
+function portraitMenu(c) {
+  const file = portraitPicker(c);
+  const upload = button(tr(c.portrait ? 'portrait.change' : 'portrait.upload'), () => file.click());
+  // The field sits beside its button, not in it: a click on it must not reach the button.
+  return c.portrait
+    ? [button(tr('portrait.frameLong'), () => openCropper(c)), upload, file]
+    : [upload, file];
+}
+
+/** A small round avatar (the framed face), or nothing without a portrait. */
+function miniAvatar(c, size = 32) {
+  if (!c.portrait) return null;
+  const face = el('span', 'mini-avatar');
+  face.style.width = `${size}px`;
+  face.style.height = `${size}px`;
+  window.ELDER?.portraitBackground(
+    face,
+    `/api/characters/${c.id}/portrait?t=${c.portrait}`,
+    c.portraitCrop,
+    'face',
+    1,
   );
-  if (c.portrait)
-    actions.append(confirmButton(tr('portrait.remove'), () => change('DELETE', path)));
-  box.append(actions);
-  return box;
+  return face;
+}
+
+/**
+ * The framing of a portrait (all in fractions of the image): `cam` is a 16:9 rect, `face` a
+ * square one. Without a saved framing it starts as the overlay showed it so far: as large as
+ * fits, centred across and a quarter of the way down.
+ */
+function autoCrop(aspect) {
+  const fit = (ratio) => {
+    // ratio = the rect's height / width, both as fractions of the image.
+    const w = Math.min(1, 1 / ratio);
+    const h = w * ratio;
+    return { x: (1 - w) / 2, y: (1 - h) * 0.25, w, h };
+  };
+  return { cam: fit((aspect * 9) / 16), face: fit(aspect) };
+}
+
+/**
+ * The portrait editor: the picture stays still and two guides sit over it, the 16:9 cam frame
+ * and the round avatar. The one picked on top moves with a drag, resizes from its corners, the
+ * mouse wheel or a pinch, or by the numbers. Only the framing is saved, never a new image.
+ */
+async function openCropper(c) {
+  const url = `/api/characters/${c.id}/portrait?t=${c.portrait}`;
+  const picture = new window.Image();
+  picture.src = url;
+  try {
+    await picture.decode();
+  } catch {
+    return notify(tr('error.change'));
+  }
+  const aspect = picture.naturalWidth / picture.naturalHeight;
+  // h / w of each rect, in fractions of the image, so that it keeps its shape in pixels.
+  const RATIO = { cam: (aspect * 9) / 16, face: aspect };
+  const start = c.portraitCrop ?? autoCrop(aspect);
+  const crop = { cam: { ...start.cam }, face: { ...start.face } };
+  let mode = 'cam';
+
+  const maxW = (which) => Math.min(1, 1 / RATIO[which]);
+  /** Keeps a rect's shape, size limits and place inside the image. */
+  function settle(which, cx, cy, w) {
+    w = Math.min(maxW(which), Math.max(0.05, w));
+    const h = w * RATIO[which];
+    const x = Math.min(1 - w, Math.max(0, cx - w / 2));
+    const y = Math.min(1 - h, Math.max(0, cy - h / 2));
+    crop[which] = { x, y, w, h };
+    draw();
+  }
+  const centre = (r) => ({ cx: r.x + r.w / 2, cy: r.y + r.h / 2 });
+
+  const dialog = el('dialog', 'crop-dialog');
+  const head = el('div', 'crop-head');
+  const title = el('h2', '', `${tr('crop.title')} `);
+  title.append(el('span', 'quiet', `· ${c.name}`));
+  const close = button('✕', () => dialog.close());
+  close.setAttribute('aria-label', tr('crop.close'));
+  head.append(title, close);
+
+  const body = el('div', 'crop-body');
+  const left = el('div', 'crop-left');
+  const seg = el('div', 'seg');
+  seg.setAttribute('role', 'tablist');
+  const tabs = {};
+  for (const [which, label] of [
+    ['cam', 'crop.cam'],
+    ['face', 'crop.face'],
+  ]) {
+    const tab = button('', () => {
+      mode = which;
+      draw();
+    });
+    tab.setAttribute('role', 'tab');
+    tab.append(el('i', which === 'face' ? 'c' : ''), tr(label));
+    tabs[which] = tab;
+    seg.append(tab);
+  }
+  const stage = el('div', 'crop-stage');
+  const img = el('img');
+  img.src = url;
+  img.alt = '';
+  img.draggable = false;
+  stage.append(img);
+  const guides = {};
+  for (const which of ['cam', 'face']) {
+    const g = el('div', `guide ${which}`);
+    g.dataset.which = which;
+    g.append(el('span', 'lab', tr(which === 'cam' ? 'crop.cam' : 'crop.faceShort')));
+    if (which === 'cam') {
+      for (const f of [1, 2]) {
+        const v = el('i', 'third v');
+        v.style.left = `${(f * 100) / 3}%`;
+        const h = el('i', 'third h');
+        h.style.top = `${(f * 100) / 3}%`;
+        g.append(v, h);
+      }
+    }
+    for (const corner of ['nw', 'ne', 'sw', 'se']) {
+      const handle = el('i', `handle ${corner}`);
+      handle.dataset.corner = corner;
+      g.append(handle);
+    }
+    g.append(el('i', 'cross'));
+    guides[which] = g;
+    stage.append(g);
+  }
+  const touch = window.matchMedia('(pointer: coarse)').matches;
+  left.append(seg, stage, el('p', 'hint', tr(touch ? 'crop.hintTouch' : 'crop.hint')));
+
+  const side = el('div', 'crop-side');
+  const previews = el('div', 'pv-wrap');
+  const sceneBox = el('div');
+  const scene = el('div', 'pv');
+  const sceneBg = el('div', 'pv-bg');
+  const sceneFace = el('div', 'pv-face');
+  const plate = el('div', 'pv-plate');
+  plate.append(el('b', '', c.name), ` · ${c.clan}`);
+  scene.append(sceneBg, sceneFace, plate);
+  sceneBox.append(el('h3', '', tr('crop.preview')), scene);
+  const round = el('div', 'pv-round');
+  const roundRow = el('div', 'pv-row');
+  roundRow.append(round, el('span', 'hint', tr('crop.previewFace')));
+  previews.append(sceneBox, roundRow);
+  const subtitle = el('h3', 'crop-sub');
+  const numbers = el('div', 'crop-nums');
+  /** A number with − and +, typed or stepped; `set` gets the new value. */
+  const field = (label, step, set) => {
+    const input = el('input');
+    input.type = 'number';
+    input.inputMode = 'numeric';
+    input.step = String(step);
+    input.addEventListener('change', () => {
+      const n = Number(input.value);
+      if (Number.isFinite(n)) set(n);
+    });
+    const id = `crop-${label}`;
+    input.id = id;
+    const name = el('label', '', tr(`crop.${label}`));
+    name.htmlFor = id;
+    const wrap = el('div', 'num');
+    wrap.append(
+      button('−', () => set(Number(input.value) - step)),
+      input,
+      el('span', 'unit', '%'),
+      button('+', () => set(Number(input.value) + step)),
+    );
+    numbers.append(name, wrap);
+    return input;
+  };
+  // Zoom 100 % = the largest rect that fits; 200 % = half as wide, and so on.
+  const zoomField = field('zoom', 10, (z) => {
+    const { cx, cy } = centre(crop[mode]);
+    settle(mode, cx, cy, maxW(mode) / (Math.max(100, z) / 100));
+  });
+  const xField = field('x', 1, (v) => {
+    const { cy } = centre(crop[mode]);
+    settle(mode, v / 100, cy, crop[mode].w);
+  });
+  const yField = field('y', 1, (v) => {
+    const { cx } = centre(crop[mode]);
+    settle(mode, cx, v / 100, crop[mode].w);
+  });
+  const tools = el('div', 'crop-tools');
+  side.append(previews, subtitle, numbers, tools);
+  body.append(left, side);
+
+  const foot = el('div', 'crop-foot');
+  const save = async (framing) => {
+    const ok = await change('PUT', `/api/characters/${c.id}/portrait/crop`, framing);
+    if (ok !== false) dialog.close();
+  };
+  const buttons = el('div', 'btns');
+  buttons.append(
+    button(tr('crop.reset'), () => save(null)),
+    button(tr('crop.cancel'), () => dialog.close()),
+    button(tr('crop.save'), () => save(crop), 'primary'),
+  );
+  foot.append(el('p', 'note', tr('crop.note')), buttons);
+  dialog.append(head, body, foot);
+
+  /** Fits the picture in the space left for it, keeping its shape. */
+  function sizeStage() {
+    const phone = window.innerWidth < 640;
+    const maxH = phone
+      ? Math.min(360, window.innerHeight * 0.45)
+      : Math.min(560, window.innerHeight * 0.62);
+    const room = Math.max(160, left.clientWidth || window.innerWidth - 24);
+    let h = maxH;
+    let w = h * aspect;
+    if (w > room) {
+      w = room;
+      h = w / aspect;
+    }
+    stage.style.width = `${w}px`;
+    stage.style.height = `${h}px`;
+  }
+
+  function draw() {
+    for (const which of ['cam', 'face']) {
+      const r = crop[which];
+      const g = guides[which];
+      g.style.left = `${r.x * 100}%`;
+      g.style.top = `${r.y * 100}%`;
+      g.style.width = `${r.w * 100}%`;
+      g.style.height = `${r.h * 100}%`;
+      g.classList.toggle('on', which === mode);
+      tabs[which].classList.toggle('on', which === mode);
+      tabs[which].setAttribute('aria-selected', String(which === mode));
+    }
+    // The picked guide on top, so its corners can always be grabbed.
+    stage.append(guides[mode]);
+    const r = crop[mode];
+    const { cx, cy } = centre(r);
+    zoomField.value = String(Math.round((maxW(mode) / r.w) * 100));
+    xField.value = String(Math.round(cx * 100));
+    yField.value = String(Math.round(cy * 100));
+    subtitle.textContent = tr(mode === 'cam' ? 'crop.camBox' : 'crop.face');
+    tools.replaceChildren(
+      button(tr('crop.centre'), () => settle(mode, 0.5, centre(crop[mode]).cy, crop[mode].w)),
+      ...(mode === 'cam'
+        ? [
+            button(tr('crop.fullWidth'), () => settle('cam', 0.5, centre(crop.cam).cy, 1)),
+            button(tr('crop.onFace'), () => {
+              const f = centre(crop.face);
+              settle('cam', f.cx, f.cy, crop.cam.w);
+            }),
+          ]
+        : [
+            button(tr('crop.inCam'), () => {
+              const k = centre(crop.cam);
+              settle('face', k.cx, k.cy, crop.face.w);
+            }),
+          ]),
+    );
+    const show = window.ELDER.portraitBackground;
+    show(sceneBg, url, crop, 'cam', 16 / 9);
+    show(sceneFace, url, crop, 'face', 1);
+    show(round, url, crop, 'face', 1);
+  }
+
+  // Dragging: one finger or the mouse moves the picked guide (or resizes it from a corner);
+  // two fingers pinch it bigger or smaller.
+  const pointers = new Map();
+  let gesture = null;
+  const toImage = (e) => {
+    const box = stage.getBoundingClientRect();
+    return { x: (e.clientX - box.left) / box.width, y: (e.clientY - box.top) / box.height };
+  };
+  const spread = () => {
+    const [a, b] = [...pointers.values()];
+    return Math.hypot(a.x - b.x, (a.y - b.y) / aspect);
+  };
+  stage.addEventListener('pointerdown', (e) => {
+    const target = e.target instanceof window.Element ? e.target : null;
+    // A tap on the other guide picks it.
+    const other = target?.closest('.guide');
+    if (other && other.dataset.which !== mode) {
+      mode = other.dataset.which;
+      draw();
+    }
+    stage.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, toImage(e));
+    const r = crop[mode];
+    if (pointers.size === 2) {
+      gesture = { kind: 'pinch', spread: spread(), w: r.w, ...centre(r) };
+    } else if (target?.dataset.corner && target.closest('.guide')?.dataset.which === mode) {
+      // Resize around the opposite handle: a corner of the cam frame, a point at 45° on the
+      // circle. `fx`, `fy` place that handle along the rect's width and height.
+      const corner = target.dataset.corner;
+      const k = mode === 'face' ? Math.SQRT1_2 : 1;
+      const fx = corner.includes('w') ? (1 + k) / 2 : (1 - k) / 2;
+      const fy = corner.includes('n') ? (1 + k) / 2 : (1 - k) / 2;
+      gesture = { kind: 'resize', k, fx, fy, ax: r.x + r.w * fx, ay: r.y + r.h * fy };
+    } else {
+      gesture = { kind: 'move', from: toImage(e), ...centre(r) };
+    }
+    e.preventDefault();
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (!pointers.has(e.pointerId) || !gesture) return;
+    const p = toImage(e);
+    pointers.set(e.pointerId, p);
+    if (gesture.kind === 'pinch' && pointers.size === 2) {
+      settle(mode, gesture.cx, gesture.cy, gesture.w * (gesture.spread / Math.max(0.01, spread())));
+    } else if (gesture.kind === 'move') {
+      settle(
+        mode,
+        gesture.cx + p.x - gesture.from.x,
+        gesture.cy + p.y - gesture.from.y,
+        crop[mode].w,
+      );
+    } else if (gesture.kind === 'resize') {
+      // The width follows the pointer, across or down, whichever asks for more; the
+      // opposite handle stays where it is.
+      const { k, fx, fy, ax, ay } = gesture;
+      const span = Math.max(Math.abs(p.x - ax), Math.abs(p.y - ay) / RATIO[mode]) / k;
+      const w = Math.min(maxW(mode), Math.max(0.05, span));
+      const h = w * RATIO[mode];
+      settle(mode, ax - w * fx + w / 2, ay - h * fy + h / 2, w);
+    }
+  });
+  const lift = (e) => {
+    pointers.delete(e.pointerId);
+    // After a pinch the finger left behind goes on moving.
+    if (pointers.size === 1) {
+      const [p] = pointers.values();
+      gesture = { kind: 'move', from: p, ...centre(crop[mode]) };
+    } else if (!pointers.size) gesture = null;
+  };
+  stage.addEventListener('pointerup', lift);
+  stage.addEventListener('pointercancel', lift);
+  stage.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      const r = crop[mode];
+      const { cx, cy } = centre(r);
+      settle(mode, cx, cy, r.w * (e.deltaY > 0 ? 1.06 : 1 / 1.06));
+    },
+    { passive: false },
+  );
+
+  const resize = () => sizeStage();
+  window.addEventListener('resize', resize);
+  dialog.addEventListener('close', () => {
+    window.removeEventListener('resize', resize);
+    dialog.remove();
+  });
+  document.body.append(dialog);
+  dialog.showModal();
+  sizeStage();
+  draw();
 }
 
 /** Channels or people of a Discord server, asked when a form opens. */
@@ -1250,7 +1669,18 @@ function characterTable(ch) {
     const who = el('div', 'pc-name');
     const name = el('strong', '', c.name);
     if (c.pending) name.append(el('span', 'badge', tr('characters.pending')));
-    who.append(
+    const avatar = miniAvatar(c);
+    if (avatar && c.editable) {
+      // A tap on the avatar opens the framing editor.
+      const open = button('', () => openCropper(c), 'avatar-button');
+      open.setAttribute('aria-label', `${tr('portrait.frameLong')}: ${c.name}`);
+      open.title = tr('portrait.frameLong');
+      open.append(avatar);
+      who.append(open);
+    } else if (avatar) who.append(avatar);
+    const text = el('div', 'pc-who');
+    who.append(text);
+    text.append(
       name,
       el(
         'span',
@@ -1281,6 +1711,7 @@ function characterTable(ch) {
           loadPanel();
         },
       ),
+      ...(c.editable ? portraitMenu(c) : []),
       button(tr('up'), () => change('POST', `${path}/move`, { character: c.id, delta: -1 })),
       button(tr('down'), () => change('POST', `${path}/move`, { character: c.id, delta: 1 })),
       confirmButton(tr('remove'), () => change('POST', `${path}/remove`, { character: c.id })),

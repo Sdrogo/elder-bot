@@ -79,6 +79,8 @@ import {
   MAX_BACKGROUND,
   GRID,
   MAX_PORTRAIT,
+  portraitCrop,
+  type PortraitInfo,
   RESOLUTIONS,
   cleanLayoutName,
   parseLayoutItems,
@@ -335,7 +337,7 @@ export function characterView(
   viewerId = '',
   cam?: string,
   pending = 0,
-  portrait?: string,
+  portrait?: PortraitInfo,
   impairments: readonly string[] = [],
 ) {
   const v = c.values;
@@ -359,7 +361,9 @@ export function characterView(
     // The player's VDO.Ninja links, only for those who may change the character.
     cam: cam && editable ? camLinks(cam, c.name) : null,
     // A short hash of the portrait, for its URL; null without one.
-    portrait: portrait ?? null,
+    portrait: portrait?.tag ?? null,
+    // How the portrait is framed (circle + 16:9 cam); null = automatic.
+    portraitCrop: portrait?.crop ?? null,
     attributes: { stamina: v.stamina, composure: v.composure, resolve: v.resolve },
     health: { current: v.health, max: healthMax(v), baneful: v.baneful },
     vitae: { current: v.vitae, max: vitaeMax(v) },
@@ -452,6 +456,7 @@ export function overlayView(store: Store, userId: string) {
         hunger: hungerDice(v),
         cam: store.stage.camOf(c.id) ?? null,
         portrait: store.stage.portraitTag(c.id) ?? null,
+        portraitCrop: store.stage.portraitInfo(c.id)?.crop ?? null,
       };
     }),
   };
@@ -1139,7 +1144,7 @@ export function createPanelHandler(deps: PanelDeps) {
           me.userId,
           undefined,
           pendingOf(c),
-          store.stage.portraitTag(c.id),
+          store.stage.portraitInfo(c.id),
           campaign.getImpairments(c.id),
         ),
         sheet: {
@@ -1273,6 +1278,40 @@ export function createPanelHandler(deps: PanelDeps) {
     if (!type) return json(res, 415, { error: 'PNG, JPEG or WebP only' });
     store.stage.setPortrait(id, data, type);
     return json(res, 200, { ok: true, portrait: store.stage.portraitTag(id) });
+  }
+
+  /**
+   * How a portrait is framed: PUT {cam, face} (fractions of the image) saves it, PUT null goes
+   * back to the automatic framing. The image itself is never changed.
+   */
+  async function portraitCropApi(
+    req: IncomingMessage,
+    res: ServerResponse,
+    me: WebSession,
+    method: string,
+    id: number,
+  ) {
+    if (method !== 'PUT') return json(res, 404, { error: 'not found' });
+    const raw = await readBody(req);
+    if (raw === undefined) return json(res, 413, { error: 'body too large' });
+    if (!trustedChange(req, me)) return json(res, 403, { error: 'forbidden' });
+    if (!limiter.allow(`change:${me.userId}`, RATE_LIMIT)) {
+      return json(res, 429, { error: 'too many requests' });
+    }
+    const character = store.campaign.getCharacter(id);
+    const allowed =
+      !!character && canEditOnPanel(me.userId, character, (c) => store.campaign.getChronicle(c));
+    if (!allowed) return json(res, 404, { error: 'not found' });
+    let body: unknown;
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      return json(res, 400, { error: 'bad framing' });
+    }
+    const crop = body === null ? null : portraitCrop(body);
+    if (crop === undefined) return json(res, 400, { error: 'bad framing' });
+    if (!store.stage.setPortraitCrop(id, crop)) return json(res, 404, { error: 'no portrait' });
+    return json(res, 200, { ok: true, crop });
   }
 
   /** The Storyteller's scene: size, layout, roll box, their webcam and the background. */
@@ -2772,7 +2811,7 @@ export function createPanelHandler(deps: PanelDeps) {
           me.userId,
           store.stage.camOf(c.id),
           pendingOf(c),
-          store.stage.portraitTag(c.id),
+          store.stage.portraitInfo(c.id),
           campaign.getImpairments(c.id),
         );
       const stage = store.stage.settings(me.userId);
@@ -2943,8 +2982,12 @@ export function createPanelHandler(deps: PanelDeps) {
     );
     if (stagePath) return stageChange(req, res, me, stagePath[1], stagePath[2]);
 
-    const portraitPath = /^\/api\/characters\/(\d{1,12})\/portrait$/.exec(path);
-    if (portraitPath) return portraitApi(req, res, me, method, Number(portraitPath[1]));
+    const portraitPath = /^\/api\/characters\/(\d{1,12})\/portrait(\/crop)?$/.exec(path);
+    if (portraitPath) {
+      const id = Number(portraitPath[1]);
+      if (portraitPath[2]) return portraitCropApi(req, res, me, method, id);
+      return portraitApi(req, res, me, method, id);
+    }
 
     const stepPath = /^\/api\/rolls\/([A-Za-z0-9_-]{22})\/(willpower|bargain|retry)$/.exec(path);
     if (stepPath) {
@@ -3025,7 +3068,7 @@ export function createPanelHandler(deps: PanelDeps) {
           me.userId,
           store.stage.camOf(c.id),
           0,
-          store.stage.portraitTag(c.id),
+          store.stage.portraitInfo(c.id),
           campaign.getImpairments(c.id),
         ),
       });

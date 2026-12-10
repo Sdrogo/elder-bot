@@ -7,7 +7,7 @@ import { learnablePowers } from '../src/game/advancement.js';
 import { MAX_DRAFTS } from '../src/state/drafts.js';
 import { brujah } from './fixtures/sheets.js';
 import { Store } from '../src/state/store.js';
-import { createPanelHandler, versionImports } from '../src/web/server.js';
+import { createPanelHandler, overlayView, versionImports } from '../src/web/server.js';
 
 const PUBLIC = 'https://elder.example.com';
 
@@ -818,6 +818,94 @@ describe('character portraits', () => {
     });
     expect(del.status).toBe(200);
     expect(store.stage.portraitTag(pc.id)).toBeUndefined();
+  });
+
+  it('keep a framing (16:9 cam and round avatar) without touching the image', async () => {
+    const ch = store.campaign.createChronicle({
+      guildId: 'g',
+      storytellerId: '999',
+      name: 'Testament',
+      sect: 'anarch',
+    });
+    const pc = store.campaign.createCharacter({
+      guildId: 'g',
+      ownerId: '111',
+      name: 'Lucrezia',
+      clan: 'toreador',
+      values: newCharacter({ tier: 'neonate', stamina: 3, composure: 4, resolve: 2 }),
+    });
+    const other = store.campaign.createCharacter({
+      guildId: 'g',
+      ownerId: '222',
+      name: 'Altro',
+      clan: 'brujah',
+      values: newCharacter({ tier: 'neonate', stamina: 3, composure: 4, resolve: 2 }),
+    });
+    if (typeof ch !== 'object' || typeof pc !== 'object' || typeof other !== 'object') {
+      throw new Error('setup');
+    }
+    store.campaign.setLive(ch.id);
+    store.campaign.join(ch.id, pc.id);
+    const cookie = await login();
+    const me = (await (await get('/api/me', cookie)).json()) as { csrf: string };
+    const headers = { cookie, 'x-csrf-token': me.csrf, origin: PUBLIC };
+    const frame = (id: number, body: unknown) =>
+      fetch(`${base}/api/characters/${id}/portrait/crop`, {
+        method: 'PUT',
+        headers: { ...headers, 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+    // A 3:4 picture: the cam part is 16:9 in pixels, the face part square.
+    const crop = {
+      cam: { x: 0.03, y: 0.08, w: 0.94, h: 0.39656 },
+      face: { x: 0.33, y: 0.07, w: 0.62, h: 0.465 },
+    };
+
+    // No portrait yet: nothing to frame.
+    expect((await frame(pc.id, crop)).status).toBe(404);
+    await fetch(`${base}/api/characters/${pc.id}/portrait`, { method: 'PUT', headers, body: PNG });
+    const image = store.stage.portrait(pc.id)!.image;
+
+    expect((await frame(other.id, crop)).status).toBe(404);
+    expect((await frame(pc.id, { cam: crop.cam })).status).toBe(400);
+    expect((await frame(pc.id, { ...crop, cam: { x: 0.5, y: 0, w: 0.9, h: 0.4 } })).status).toBe(
+      400,
+    );
+    expect((await frame(pc.id, { ...crop, face: { x: 0, y: 0, w: 0, h: 0 } })).status).toBe(400);
+    expect((await frame(pc.id, crop)).status).toBe(200);
+
+    expect(store.stage.portrait(pc.id)!.image).toEqual(image);
+    expect(store.stage.portraitInfo(pc.id)!.crop).toEqual(crop);
+    const listed = (await (await get('/api/me', cookie)).json()) as {
+      characters: { id: number; portraitCrop: unknown }[];
+    };
+    expect(listed.characters.find((c) => c.id === pc.id)!.portraitCrop).toEqual(crop);
+    expect(overlayView(store, '999').characters[0]!.portraitCrop).toEqual(crop);
+
+    // The Storyteller of the Chronicle uploads and frames a player's portrait too.
+    const mine = store.campaign.createChronicle({
+      guildId: 'g',
+      storytellerId: '111',
+      name: 'Roma',
+      sect: 'camarilla',
+    });
+    if (typeof mine !== 'object') throw new Error('setup');
+    store.campaign.join(mine.id, other.id);
+    const up = await fetch(`${base}/api/characters/${other.id}/portrait`, {
+      method: 'PUT',
+      headers,
+      body: PNG,
+    });
+    expect(up.status).toBe(200);
+    expect((await frame(other.id, crop)).status).toBe(200);
+    expect(store.stage.portraitInfo(other.id)!.crop).toEqual(crop);
+
+    // null goes back to the automatic framing; a new image starts from it too.
+    expect((await frame(pc.id, null)).status).toBe(200);
+    expect(store.stage.portraitInfo(pc.id)!.crop).toBeNull();
+    expect((await frame(pc.id, crop)).status).toBe(200);
+    await fetch(`${base}/api/characters/${pc.id}/portrait`, { method: 'PUT', headers, body: PNG });
+    expect(store.stage.portraitInfo(pc.id)!.crop).toBeNull();
   });
 });
 

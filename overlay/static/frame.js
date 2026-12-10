@@ -6,8 +6,18 @@
 // (https://<panel>/overlay/scena?v=<view key>), so every address here is relative.
 'use strict';
 
-const { CLANS, SECTS, el, sceneLayout, customSlots, rollBoxRect, camUrl, trackerIcon, die } =
-  window.ELDER;
+const {
+  CLANS,
+  SECTS,
+  el,
+  sceneLayout,
+  customSlots,
+  rollBoxRect,
+  camUrl,
+  trackerIcon,
+  die,
+  portraitBackground,
+} = window.ELDER;
 const sceneMode = window.location.pathname.endsWith('/scena');
 const params = new URLSearchParams(window.location.search);
 // The bot's view key; the overlay program needs none.
@@ -177,7 +187,10 @@ function toast(frame, text) {
 function renderCharacter(c, before) {
   const frame = el('div', 'frame');
   if (c.cam) frame.dataset.cam = c.cam;
-  if (c.portrait) frame.dataset.portrait = portraitUrl(c);
+  if (c.portrait) {
+    frame.dataset.portrait = portraitUrl(c);
+    if (c.portraitCrop) frame.dataset.crop = JSON.stringify(c.portraitCrop);
+  }
   frame.style.setProperty('--clan', (CLANS[c.clan] || CLANS.caitiff).hue);
   const now = boxClasses(c);
   const old = before ? boxClasses(before) : null;
@@ -204,9 +217,9 @@ function renderCharacter(c, before) {
   } else rail = numbers(c, before);
   frame.append(el('i', 'pp'), plate, rail);
   if (c.portrait) {
-    const face = el('img', 'face');
-    face.alt = '';
-    face.src = portraitUrl(c);
+    // The round part chosen in the panel (or the automatic one), as the circle's background.
+    const face = el('div', 'face');
+    portraitBackground(face, portraitUrl(c), c.portraitCrop, 'face', 1);
     frame.classList.add('has-face');
     frame.append(face);
   }
@@ -574,13 +587,20 @@ function placeCams() {
     seenPortraits.add(src);
     let img = portraitImgs.get(src);
     if (!img) {
-      img = el('img', 'portrait');
-      img.alt = '';
-      img.src = src;
+      img = el('div', 'portrait');
       portraitImgs.set(src, img);
       cams.prepend(img);
     }
-    place(img, frameRect(frame));
+    const r = frameRect(frame);
+    place(img, r);
+    // The 16:9 part chosen in the panel, widened to the frame's own shape.
+    let crop;
+    try {
+      crop = frame.dataset.crop ? JSON.parse(frame.dataset.crop) : null;
+    } catch {
+      crop = null;
+    }
+    portraitBackground(img, src, crop, 'cam', r.h > 0 ? r.w / r.h : 16 / 9);
   }
   if (showCams) {
     for (const frame of root.querySelectorAll('.frame[data-cam]')) {
