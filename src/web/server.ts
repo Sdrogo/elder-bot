@@ -2046,6 +2046,7 @@ export function createPanelHandler(deps: PanelDeps) {
       ![
         '/api/overlay/adjust',
         '/api/overlay/live',
+        '/api/overlay/scene-end',
         '/api/overlay/layout',
         '/api/overlay/document/hide',
         '/api/overlay/screen',
@@ -2072,6 +2073,20 @@ export function createPanelHandler(deps: PanelDeps) {
       const target = runs.find((c) => c.slug === body.chronicle);
       if (!target) return json(res, 404, { error: 'no Chronicle with that id' });
       campaign.setLive(target.id);
+      return json(res, 200, { ok: true });
+    }
+
+    if (path === '/api/overlay/scene-end') {
+      // Stream Deck: ?cronaca=<id> ends the scene of that Chronicle (the one on air without it):
+      // every Blood Surge and every Impairment from the Storyteller ends. The session goes on.
+      const onAir = runs.find((c) => campaign.liveChronicle(c.guildId, userId)?.id === c.id);
+      const target =
+        body.chronicle === undefined ? onAir : runs.find((c) => c.slug === body.chronicle);
+      if (!target) {
+        return json(res, 404, { error: 'no Chronicle with that id' });
+      }
+      campaign.clearChronicleSurges(target.id);
+      campaign.clearChronicleImpairments(target.id);
       return json(res, 200, { ok: true });
     }
 
