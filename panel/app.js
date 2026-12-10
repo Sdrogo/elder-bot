@@ -285,6 +285,7 @@ const TEXT = {
     'editor.storyteller': 'Narratore',
     'editor.player': 'Giocatore',
     'editor.roll': 'Tiri',
+    'editor.music': 'Musica',
     'editor.save': 'Salva',
     'editor.saveUse': 'Salva e metti in scena',
     'editor.delete': 'Elimina layout',
@@ -651,6 +652,7 @@ const TEXT = {
     'editor.storyteller': 'Storyteller',
     'editor.player': 'Player',
     'editor.roll': 'Rolls',
+    'editor.music': 'Music',
     'editor.save': 'Save',
     'editor.saveUse': 'Save and put on the scene',
     'editor.delete': 'Delete layout',
@@ -2103,6 +2105,12 @@ function copyField(label, value) {
  */
 let layoutDraft = null;
 
+/** A layout in the editor always has a music block: a new one is a visible box at the bottom left. */
+function withMusic(items) {
+  items.music ??= { x: 0, y: 16, w: 9, h: 2 };
+  return items;
+}
+
 /** The tab of the OBS scene page that was open, and the frames ticked in the editor. */
 let sceneTab = 'onair';
 let musicSeen = false;
@@ -2139,6 +2147,7 @@ const thumbBoxes = (items) =>
     ...items.players.map((b, i) => ({ key: `p${i}`, b, cls: '' })),
     { key: 'st', b: items.storyteller, cls: 'st' },
     { key: 'roll', b: items.roll, cls: 'roll' },
+    ...(items.music ? [{ key: 'music', b: items.music, cls: 'music' }] : []),
   ].filter(({ b }) => b && !b.hidden);
 
 /**
@@ -2900,7 +2909,11 @@ function onAirPane(pages) {
             live ? '' : 'primary',
           ),
           button(tr('onair.edit'), () => {
-            layoutDraft = { id: l.id, name: l.name, items: JSON.parse(JSON.stringify(l.items)) };
+            layoutDraft = {
+              id: l.id,
+              name: l.name,
+              items: withMusic(JSON.parse(JSON.stringify(l.items))),
+            };
             picked = new Set();
             sceneTab = 'editor';
             return loadPanel();
@@ -2987,7 +3000,7 @@ function editorPane(pages) {
   const fresh = (players = defaultPlayers) => ({
     id: undefined,
     name: '',
-    items: E.presetItems(players, 'grid', grid),
+    items: withMusic(E.presetItems(players, 'grid', grid)),
   });
   // A draft of a layout that was deleted meanwhile starts again from scratch.
   if (layoutDraft && layoutDraft.id !== undefined && !saved.some((l) => l.id === layoutDraft.id)) {
@@ -3006,7 +3019,11 @@ function editorPane(pages) {
   which.addEventListener('change', () => {
     const found = saved.find((l) => String(l.id) === which.value);
     layoutDraft = found
-      ? { id: found.id, name: found.name, items: JSON.parse(JSON.stringify(found.items)) }
+      ? {
+          id: found.id,
+          name: found.name,
+          items: withMusic(JSON.parse(JSON.stringify(found.items))),
+        }
       : fresh();
     picked = new Set();
     loadPanel();
@@ -3041,7 +3058,7 @@ function editorPane(pages) {
   for (const id of pages.layouts) {
     presets.append(
       button(tr(`layout.${id}`).split(':')[0], () => {
-        draft.items = E.presetItems(draft.items.players.length, id, grid);
+        draft.items = withMusic(E.presetItems(draft.items.players.length, id, grid));
         draw();
       }),
     );
@@ -3073,6 +3090,7 @@ function editorPane(pages) {
     })),
     { key: 'st', b: draft.items.storyteller, label: tr('editor.storyteller'), cls: 'st' },
     { key: 'roll', b: draft.items.roll, label: tr('editor.roll'), cls: 'roll' },
+    { key: 'music', b: draft.items.music, label: tr('editor.music'), cls: 'music' },
   ];
 
   /** Keeps a box inside the grid, at least two cells each way. */

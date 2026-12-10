@@ -181,7 +181,7 @@ Il riquadro "Ora in riproduzione" mostra nella scena il brano che il Narratore a
 
 1. Il Narratore crea la **propria** app su [developer.spotify.com](https://developer.spotify.com/dashboard) (API "Web API"), inserisce come Redirect URI `https://<pannello>/spotify/callback`, aggiunge la propria email in _Users and Access_ e copia il **Client ID**. Il Client Secret non serve: il login usa PKCE, quindi sul bot non c'è nessun segreto di un'app. Ogni Narratore ha la sua app e non ci sono tetti di utenti.
 2. Salva il Client ID nel pannello e preme _Collega Spotify_. Il bot chiede solo il permesso `user-read-currently-playing`.
-3. Sceglie stile (scheda o striscia), posizione, se mostrarlo sempre o solo ai cambi brano, e se nasconderlo nelle schermate Starting e Pausa. Per una Browser Source a sé: `/overlay/scena` con `?pg=musica` al posto di `scena`.
+3. Sceglie stile (scheda o striscia), posizione, se mostrarlo sempre o solo ai cambi brano, e se nasconderlo nelle schermate Starting e Pausa. Nei layout salvati (editor) la musica è un blocco come i tiri: lo si sposta e ridimensiona sulla griglia, o lo si nasconde; i layout salvati prima non ce l'hanno e usano la posizione scelta nella scheda Musica. Per una Browser Source a sé: `/overlay/scena` con `?pg=musica` al posto di `scena`.
 
 Il permesso di accesso (refresh token) è salvato cifrato come la chiave Ex Libris, non viene mai mostrato né inviato al browser o a OBS; "Scollega" lo cancella. Il bot legge Spotify ogni 4 secondi, solo mentre una sorgente OBS del Narratore è aperta. Dal 2026 Spotify richiede Premium per usare un'app in modalità sviluppo.
 

@@ -9,6 +9,7 @@ import {
   camLinks,
   imageType,
   isCamId,
+  parseLayoutItems,
   Stage,
   TRANSITION_HOLD,
   type SavedLayout,
@@ -242,6 +243,31 @@ describe('roll box', () => {
     const stranger = { guildId: 'g', channelId: 'unbound', userId: '999', displayName: 'X' };
     showRoll(store, stranger, (who) => shownTest(who, 'Other', judge(request, [2], [])));
     expect(overlayView(store, '111').roll!.label).toBe('NPC');
+  });
+});
+
+describe('the music block in a saved layout', () => {
+  const base = {
+    players: [{ x: 20, y: 0, w: 8, h: 6 }],
+    storyteller: { x: 0, y: 0, w: 20, h: 13 },
+    roll: { x: 28, y: 0, w: 4, h: 18 },
+  };
+
+  it('is optional, so layouts saved before it still load', () => {
+    expect(parseLayoutItems(base)).toEqual(base);
+    expect(parseLayoutItems({ ...base, music: { x: 0, y: 16, w: 9, h: 2 } })).toEqual({
+      ...base,
+      music: { x: 0, y: 16, w: 9, h: 2 },
+    });
+    expect(parseLayoutItems({ ...base, music: { x: 0, y: 16, w: 9, h: 2, hidden: true } })).toEqual(
+      { ...base, music: { x: 0, y: 16, w: 9, h: 2, hidden: true } },
+    );
+  });
+
+  it('must sit on the grid like every other box', () => {
+    for (const music of [{ x: 30, y: 0, w: 4, h: 2 }, { x: 0, y: 0, w: 1, h: 2 }, 'x', null]) {
+      expect(parseLayoutItems({ ...base, music })).toBeUndefined();
+    }
   });
 });
 
