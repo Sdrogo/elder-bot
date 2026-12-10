@@ -658,76 +658,159 @@ a.button.primary {
   padding: 0 16px 12px;
 }
 
-/* Ex Libris: search, filters, a list of Documents and a preview */
+/* Ex Libris: a one-line head, what is on air, the filters, then the Documents and a preview.
+   Built to put the Documents near the top, above all on a phone. */
+body[data-page='exlibris'] main {
+  padding-top: 10px;
+}
+
+.ex-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ex-head h2 {
+  margin: 0;
+}
+
+.ex-who {
+  margin-left: auto;
+  font-size: 13px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .ex-onair {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 8px;
-  padding: 8px 12px;
-  margin-top: 12px;
+  padding: 6px 10px;
+  margin-top: 8px;
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
+  font-size: 14px;
 }
 
 .ex-onair p {
   margin: 0;
+  font-size: 13px;
+}
+
+.ex-onair.live {
+  border-color: var(--blood);
+}
+
+.ex-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff3b55;
+  box-shadow: 0 0 6px #ff3b55;
+}
+
+.ex-onair-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  align-items: baseline;
+}
+
+.ex-onair-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.ex-onair-text .note {
+  font-size: 12px;
+}
+
+.ex-onair button {
+  flex: none;
 }
 
 .ex-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   align-items: flex-end;
-  margin: 12px 0 8px;
+  margin: 8px 0 6px;
 }
 
 .ex-field {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0;
   min-width: 0;
+  font-size: 12px;
 }
 
 .ex-bar select,
 .ex-other {
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 8px;
   max-width: 100%;
 }
 
 .ex-search {
   box-sizing: border-box;
-  width: 100%;
+  flex: 1 1 240px;
+  min-width: 0;
   font: inherit;
   font-size: 16px;
   color: var(--text);
   background: #0d0b0f;
   border: 1px solid var(--blood);
   border-radius: 8px;
-  padding: 10px 12px;
+  padding: 7px 12px;
 }
 
 .ex-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  margin: 10px 0;
+  margin: 0 0 8px;
 }
 
+/* The Tags stay on one line: on a narrow screen they scroll sideways. */
 .ex-pills {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.ex-pills::-webkit-scrollbar {
+  display: none;
 }
 
 .ex-pill {
+  flex: none;
   display: inline-flex;
   gap: 6px;
   align-items: baseline;
   border-radius: 8px;
-  padding: 5px 12px;
+  padding: 4px 10px;
+  font-size: 14px;
   font-weight: 600;
+  white-space: nowrap;
+}
+
+.ex-pills .ex-other {
+  flex: none;
+  padding: 4px 8px;
 }
 
 .ex-pill .ex-count {
@@ -747,27 +830,38 @@ a.button.primary {
 
 .ex-picker {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 380px);
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 360px);
   gap: 16px;
   align-items: start;
+}
+
+.ex-list-column,
+.ex-preview {
+  min-width: 0;
+}
+
+.ex-list-column > .note:first-child {
+  margin: 0 0 4px;
+  font-size: 13px;
 }
 
 .ex-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  max-height: 60vh;
+  gap: 2px;
+  max-height: calc(100vh - 250px);
+  min-height: 240px;
   overflow-y: auto;
 }
 
 .ex-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
   text-align: left;
   border-radius: 10px;
-  padding: 6px 10px;
+  padding: 5px 8px;
   border-color: transparent;
 }
 
@@ -784,8 +878,8 @@ a.button.primary {
 }
 
 .ex-thumb {
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   border-radius: 8px;
 }
 
@@ -849,50 +943,63 @@ a.button.primary {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 10px;
-  padding: 14px;
+  padding: 12px;
   min-height: 120px;
   position: sticky;
   top: 8px;
 }
 
+.ex-preview-card {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.ex-preview-card > * {
+  min-width: 0;
+}
+
 .ex-photo {
   display: block;
   width: 100%;
-  max-height: 340px;
-  aspect-ratio: 1;
+  aspect-ratio: 4 / 3;
+  max-height: 240px;
   border-radius: 8px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .ex-photo.ex-initial {
   display: flex;
-  font-size: 64px;
-  max-height: 160px;
+  font-size: 56px;
+  max-height: 120px;
 }
 
 .ex-preview h3 {
-  margin: 0 0 2px;
-  font-size: 20px;
+  margin: 0;
+  font-size: 18px;
+}
+
+.ex-preview-card > .note {
+  margin: 0;
 }
 
 .ex-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin: 8px 0;
+  margin: 6px 0;
 }
 
 .ex-warning {
   border: 1px solid #8a6d1d;
   background: #3a2f0e;
   border-radius: 8px;
-  padding: 8px 10px;
-  margin: 8px 0;
-  font-size: 14px;
+  padding: 6px 10px;
+  margin: 6px 0;
+  font-size: 13px;
 }
 
 .ex-description {
-  margin: 8px 0;
+  margin: 6px 0;
   font-size: 14px;
   color: var(--quiet);
   overflow-wrap: anywhere;
@@ -900,26 +1007,137 @@ a.button.primary {
   overflow-y: auto;
 }
 
-.ex-keys {
-  margin-top: 8px;
+.ex-preview .actions {
+  margin-top: 6px;
 }
 
+.ex-preview .actions button {
+  flex: 1;
+}
+
+.ex-keys {
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+/* No keyboard on a touch screen or a phone: no keyboard hints. */
+@media (hover: none), (max-width: 760px) {
+  .ex-keys {
+    display: none;
+  }
+}
+
+/* Phone: the list takes the page and scrolls with it; the chosen Document sits in a compact
+   card stuck above the nav bar, with the button under the thumb. */
 @media (max-width: 760px) {
   .ex-picker {
     grid-template-columns: 1fr;
-  }
-
-  .ex-preview {
-    position: static;
-    order: -1;
+    gap: 8px;
   }
 
   .ex-list {
-    max-height: 45vh;
+    max-height: none;
+    min-height: 0;
+    overflow: visible;
   }
 
   .ex-side .ex-chip {
     display: none;
+  }
+
+  .ex-bar .ex-field {
+    flex: 1 1 0;
+  }
+
+  .ex-bar select {
+    width: 100%;
+  }
+
+  .ex-search {
+    flex-basis: 100%;
+  }
+
+  .ex-onair-text .note {
+    display: none;
+  }
+
+  .ex-preview {
+    position: sticky;
+    top: auto;
+    bottom: 8px;
+    z-index: 5;
+    min-height: 0;
+    padding: 8px;
+    box-shadow: 0 -8px 24px #000a;
+  }
+
+  body.with-nav .ex-preview {
+    bottom: calc(66px + env(safe-area-inset-bottom));
+  }
+
+  .ex-preview-card {
+    grid-template-columns: 72px minmax(0, 1fr);
+    column-gap: 10px;
+    align-items: start;
+  }
+
+  .ex-preview-card > * {
+    grid-column: 2;
+  }
+
+  .ex-photo,
+  .ex-photo.ex-initial {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    width: 72px;
+    height: 72px;
+    aspect-ratio: 1;
+    margin: 0;
+    font-size: 32px;
+  }
+
+  .ex-preview h3 {
+    font-size: 16px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ex-preview-card > .note {
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The row already says what kind of Document it is. */
+  .ex-preview .ex-tags {
+    display: none;
+  }
+
+  .ex-warning {
+    font-size: 12px;
+    padding: 4px 8px;
+    margin: 4px 0 0;
+  }
+
+  .ex-description {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    max-height: none;
+    font-size: 13px;
+    margin: 4px 0 0;
+  }
+
+  .ex-preview .actions {
+    grid-column: 1 / -1;
+    margin-top: 8px;
+  }
+
+  .ex-preview .actions button {
+    padding: 8px 12px;
   }
 }
 

@@ -315,7 +315,7 @@ async function browse(root) {
   const otherTags = el('select', 'ex-other');
   otherTags.setAttribute('aria-label', tr('otherTags'));
   const filters = el('div', 'ex-filters');
-  filters.append(pills, otherTags);
+  filters.append(pills);
 
   const onAirBox = el('div', 'ex-onair');
   const list = el('div', 'ex-list');
@@ -328,7 +328,8 @@ async function browse(root) {
   const listColumn = el('div', 'ex-list-column');
   listColumn.append(status, list, moreButton, el('p', 'note ex-keys', tr('keys')));
   picker.append(listColumn, previewBox);
-  box.append(onAirBox, bar, search, filters, picker);
+  bar.append(search);
+  box.append(onAirBox, bar, filters, picker);
 
   /** What is on air for the chosen Chronicle, and the button that takes it off. */
   async function refreshOnAir() {
@@ -338,12 +339,13 @@ async function browse(root) {
     if (!result) return;
     const current = result.onAir[chronicle];
     onAirBox.replaceChildren();
+    onAirBox.classList.toggle('live', Boolean(current));
     if (!current) {
       onAirBox.append(el('p', 'note', tr('onAirNone')));
       return;
     }
     const title = current.subtitle ? `${current.name} · ${current.subtitle}` : current.name;
-    const out = el('button', '', tr('hide'));
+    const out = el('button', 'small', tr('hide'));
     out.type = 'button';
     out.addEventListener('click', async () => {
       const response = await fetch(
@@ -357,11 +359,9 @@ async function browse(root) {
       if (response.ok) notify(tr('hidden'));
       refreshOnAir();
     });
-    onAirBox.append(
-      el('strong', '', `${tr('onAir')}: ${title}`),
-      el('span', 'note', ` ${tr('onAirHint')} `),
-      out,
-    );
+    const what = el('span', 'ex-onair-text');
+    what.append(el('strong', '', `${tr('onAir')}: ${title}`), el('span', 'note', tr('onAirHint')));
+    onAirBox.append(el('span', 'ex-dot'), what, out);
   }
 
   async function showOnAir(d) {
@@ -469,7 +469,7 @@ async function browse(root) {
 
   function setTag(id) {
     tagId = id;
-    for (const pill of pills.children)
+    for (const pill of pills.querySelectorAll('.ex-pill'))
       pill.setAttribute('aria-pressed', String(pill.dataset.tag === id));
     otherTags.value = [...otherTags.options].some((o) => o.value === id) ? id : '';
     fetchPage(false);
@@ -505,6 +505,7 @@ async function browse(root) {
         });
       }
     }
+    pills.append(otherTags);
     for (const t of tags.filter((x) => !shownTags.includes(x))) {
       otherTags.append(new Option(t.category ? `${t.category}: ${t.name}` : t.name, t.id));
     }
@@ -555,7 +556,9 @@ async function browse(root) {
 
 async function show(message) {
   const root = document.getElementById('exlibris');
-  root.replaceChildren(el('h2', '', tr('title')), el('p', 'note', tr('intro')));
+  const head = el('div', 'ex-head');
+  head.append(el('h2', '', tr('title')));
+  root.replaceChildren(head);
   document.getElementById('notice').hidden = true;
   if (message) notify(message);
   const response = await fetch('/api/exlibris', { credentials: 'same-origin' });
@@ -569,10 +572,12 @@ async function show(message) {
   }
   const link = await response.json();
   if (link.state === 'ok') {
+    // Linked: one short line beside the title, so the Documents start near the top.
     const when = new Date(link.linkedAt).toLocaleDateString(lang);
-    root.append(el('p', '', `${tr('linked')} ${link.name} ${tr('since')} ${when}.`));
+    const who = el('span', 'note ex-who', `${tr('linked')} ${link.name}`);
+    who.title = `${tr('linked')} ${link.name} ${tr('since')} ${when}.`;
     let armed = false;
-    const out = el('button', '', tr('unlink'));
+    const out = el('button', 'small', tr('unlink'));
     out.type = 'button';
     out.addEventListener('click', async () => {
       if (!armed) {
@@ -582,10 +587,12 @@ async function show(message) {
       }
       if (await send('DELETE')) await show(tr('unlinked'));
     });
-    root.append(out);
+    head.append(who, out);
     browse(root);
     return;
   }
+  // Not linked yet: the explanation is needed only here.
+  root.append(el('p', 'note', tr('intro')));
   if (link.state === 'invalid') root.append(el('p', 'notice', tr('reconnect')));
   keyForm(root);
 }
