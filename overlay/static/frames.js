@@ -533,6 +533,147 @@
     face.after(svg);
   }
 
+  /**
+   * Dresses a box that is not a webcam frame (the roll box, a Document, the music block) in
+   * the theme on the table: the same corners, band, lines, glow and ornaments, drawn behind
+   * its content. `tone` draws the roll's outcome colour as a bar inside the left edge.
+   */
+  function dressBox(box, look, who, { tone = false } = {}) {
+    box.querySelectorAll(':scope > .box-chrome').forEach((n) => n.remove());
+    for (const k of [...box.classList]) {
+      if (/^(th|band)-/.test(k)) box.classList.remove(k);
+    }
+    const W = box.offsetWidth;
+    const H = box.offsetHeight;
+    if (!W || !H) return;
+    const virt = box.closest('.virt');
+    const cq = virt ? virt.getBoundingClientRect().width / 100 : 19.2;
+    box.classList.add('themed-box', `th-${look.theme}`, `band-${look.band}`);
+    const colors = accentColors(look, who);
+    box.style.setProperty('--a1', colors[0]);
+    const line = Math.max(1, look.line * 0.05 * cq);
+    const R = look.radius * (look.corners === 'chamfer' ? 0.1 : 0.07) * cq;
+    const id = `bx${(ids += 1)}`;
+    const svg = svgEl('svg', {
+      class: 'box-chrome',
+      width: r2(W),
+      height: r2(H),
+      viewBox: `0 0 ${r2(W)} ${r2(H)}`,
+      'aria-hidden': 'true',
+    });
+    const defs = svgEl('defs', {}, svg);
+    const grad = svgEl(
+      'linearGradient',
+      { id: `${id}a`, gradientUnits: 'userSpaceOnUse', x1: 0, y1: 0, x2: r2(W), y2: r2(H) },
+      defs,
+    );
+    const stops = colors.length > 1 ? colors : [colors[0], colors[0]];
+    stops.forEach((c, i) =>
+      svgEl('stop', { offset: r2(i / (stops.length - 1)), 'stop-color': c }, grad),
+    );
+    const A = `url(#${id}a)`;
+    const [top, bottom] = BAND[look.theme] || BAND.passe;
+    const fill = svgEl(
+      look.theme === 'vitae' ? 'radialGradient' : 'linearGradient',
+      look.theme === 'vitae'
+        ? { id: `${id}b`, cx: 0.5, cy: 0, r: 1.1 }
+        : { id: `${id}b`, x1: 0, y1: 0, x2: 0, y2: 1 },
+      defs,
+    );
+    svgEl('stop', { offset: 0, 'stop-color': top }, fill);
+    svgEl('stop', { offset: 1, 'stop-color': bottom }, fill);
+    // No band on the frames still keeps a dark glass here: the words must stay readable.
+    svgEl(
+      'path',
+      {
+        d: rectPath(0, 0, W, H, R, look.corners),
+        fill: `url(#${id}b)`,
+        opacity: look.band === 'solid' ? 0.92 : look.band === 'glass' ? 0.6 : 0.5,
+      },
+      svg,
+    );
+    const lines = svgEl('g', { class: 'lines' }, svg);
+    if (look.glow > 0) {
+      lines.style.filter = `drop-shadow(0 0 ${r2(look.glow * 0.12 * cq)}px ${colors[0]})`;
+    }
+    const stroke = (d, width, extra = {}) =>
+      svgEl('path', { d, fill: 'none', stroke: A, 'stroke-width': r2(width), ...extra }, lines);
+    const at = (k) => rectPath(k, k, W - 2 * k, H - 2 * k, Math.max(0, R - k), look.corners);
+    const outer = at(line / 2);
+    const t = look.theme;
+    if (t === 'passe') {
+      svgEl(
+        'path',
+        { d: outer, fill: 'none', stroke: 'rgba(236,230,220,.4)', 'stroke-width': r2(0.07 * cq) },
+        svg,
+      );
+    } else {
+      stroke(outer, line);
+    }
+    if (t === 'elysium') {
+      stroke(at(0.25 * cq), line * 0.4, { opacity: 0.7 });
+      const s = Math.min(0.7 * cq, H * 0.22);
+      const c = 0.4 * cq;
+      curl(lines, c, c, 1, 1, s, A, line * 0.6);
+      curl(lines, W - c, c, -1, 1, s, A, line * 0.6);
+      curl(lines, c, H - c, 1, -1, s, A, line * 0.6);
+      curl(lines, W - c, H - c, -1, -1, s, A, line * 0.6);
+    } else if (t === 'reliq') {
+      stroke(at(0.25 * cq), line * 0.35, { opacity: 0.6 });
+      const k = look.corners === 'chamfer' ? R / 2 + 0.12 * cq : 0.35 * cq;
+      for (const [x, y] of [
+        [k, k],
+        [W - k, k],
+        [k, H - k],
+        [W - k, H - k],
+      ]) {
+        svgEl('circle', { cx: r2(x), cy: r2(y), r: r2(0.13 * cq), fill: A, stroke: '#000' }, lines);
+      }
+    } else if (t === 'neon') {
+      svgEl(
+        'path',
+        { d: outer, fill: 'none', stroke: '#fff', 'stroke-width': r2(line * 0.3), opacity: 0.85 },
+        svg,
+      );
+    } else if (t === 'vitae') {
+      [
+        [0.12, 0.5],
+        [0.3, 0.9],
+        [0.78, 0.65],
+      ].forEach(([fx, len]) => {
+        const x = W * fx;
+        const L = Math.min(len * cq, H * 0.3);
+        const dw = 0.16 * cq;
+        svgEl(
+          'path',
+          {
+            d:
+              `M${r2(x - dw)} 0C${r2(x - dw)} ${r2(L * 0.6)} ${r2(x - dw * 0.6)} ${r2(L)} ${r2(x)} ${r2(L)}` +
+              `C${r2(x + dw * 0.6)} ${r2(L)} ${r2(x + dw)} ${r2(L * 0.6)} ${r2(x + dw)} 0Z`,
+            fill: A,
+          },
+          lines,
+        );
+      });
+    }
+    if (tone) {
+      // The roll's outcome, as before: a bar inside the left edge, in the outcome's colour.
+      const x = line + 0.22 * cq;
+      const bar = svgEl(
+        'path',
+        {
+          d: `M${r2(x)} ${r2(Math.max(R, 0.35 * cq))}V${r2(H - Math.max(R, 0.35 * cq))}`,
+          fill: 'none',
+          'stroke-width': r2(0.3 * cq),
+          'stroke-linecap': 'round',
+        },
+        svg,
+      );
+      bar.style.stroke = 'var(--tone)';
+    }
+    box.prepend(svg);
+  }
+
   /** A look's frame drawn small for the panel's theme cards: the band, lines and a grey webcam. */
   function thumbnail(look, clanHue) {
     const box = el('div', 'frame-thumb');
@@ -549,5 +690,5 @@
     return box;
   }
 
-  window.ELDER.frames = { dressFrame, rectPath, thumbnail, accentColors };
+  window.ELDER.frames = { dressFrame, dressBox, rectPath, thumbnail, accentColors };
 })();

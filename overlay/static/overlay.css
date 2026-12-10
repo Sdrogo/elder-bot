@@ -1235,12 +1235,12 @@ body.screen-on #cams {
   padding: calc(var(--bh) * 0.08);
   gap: calc(var(--bh) * 0.1);
   transform: none;
-  transition:
-    opacity 350ms ease,
-    left 600ms ease,
-    top 600ms ease,
-    width 600ms ease,
-    height 600ms ease;
+}
+/* Registered, so the text grows and shrinks with the block while a layout slides it. */
+@property --bh {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
 }
 .np.placed .np-cover {
   width: auto;
@@ -1289,8 +1289,37 @@ body.screen-on #cams {
   z-index: 4;
 }
 /* The name in the middle of the top band. */
+/* Centred name: three columns, so the middle item sits on the frame's centre line whatever
+   the lengths on its sides (the name with symbol left and clan right, or the shield between
+   name and clan). */
 .frame.name-center > .plate {
-  justify-content: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  /* One row as tall as the band: a taller shield overflows it, as in the plain plate. */
+  grid-template-rows: 100%;
+  justify-content: stretch;
+}
+.frame.name-center > .plate > * {
+  grid-row: 1;
+}
+.frame.name-center > .plate > .sym,
+.frame.name-center > .plate > .dropb {
+  grid-column: 1;
+  justify-self: end;
+}
+.frame.name-center > .plate > .nm {
+  grid-column: 2;
+}
+.frame.name-center > .plate > .cl {
+  grid-column: 3;
+  justify-self: start;
+}
+.frame.name-center.sym-shield > .plate > .nm {
+  grid-column: 1;
+  justify-self: end;
+}
+.frame.name-center.sym-shield > .plate > .badge {
+  grid-column: 2;
 }
 /* The name as a tag sitting on the line, the trackers in a box resting on the bottom edge. */
 .frame.name-tag > .plate {
@@ -1450,4 +1479,49 @@ body.screen-on #cams {
 }
 .frame.face-none.has-face > .rail {
   left: 0.5cqw;
+}
+
+/* The roll box, a Document and the music block in the frames' theme (frames.js dressBox):
+   the SVG behind the content takes the place of the plain background and edge. */
+.themed-box {
+  isolation: isolate;
+  background: none;
+  box-shadow: none;
+}
+.roll.doc.themed-box {
+  box-shadow: none;
+}
+.themed-box > svg.box-chrome {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: visible;
+}
+.music-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--canvas, 1920px) * var(--scale, 1));
+  height: 0;
+  pointer-events: none;
+}
+.np.themed-box {
+  overflow: visible;
+}
+.np.themed-box .np-bar i {
+  background: var(--a1);
+}
+.themed-box.th-neon .np-title,
+.themed-box.th-neon .rhead .what {
+  text-shadow: 0 0 0.4cqw var(--a1);
+}
+.np.themed-box .np-kicker,
+.themed-box.th-elysium .rhead .what {
+  color: var(--a1);
+}
+/* Red on red reads poorly: a pale kicker on Vitae. */
+.np.themed-box.th-vitae .np-kicker {
+  color: #f2c4c7;
 }
