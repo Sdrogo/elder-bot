@@ -100,6 +100,8 @@ export const fr: Messages = {
   'prolonged.cancelled': 'Tâche prolongée « {name} » fermée.',
   'prolonged.noDice':
     "Ta réserve n'a aucun dé : cherche des avantages qui te donnent des dés en plus, ou fais-toi aider. Le jet n'a pas été compté.",
+  'prolonged.willpowerStale':
+    'La Willpower ne peut relancer que ton dernier test de la tâche, une seule fois.',
   'prolonged.disaster': 'Painful ou Bestial Failure : la tâche échoue aussitôt.',
   'prolonged.completed': 'Terminé !',
   'prolonged.failed': 'Plus de jets : tâche échouée.',

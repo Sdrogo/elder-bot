@@ -96,6 +96,7 @@ export const en = {
   'prolonged.cancelled': 'Prolonged task "{name}" closed.',
   'prolonged.noDice':
     'Your pool has no dice: look for advantages that give you extra dice, or get help. The roll was not counted.',
+  'prolonged.willpowerStale': 'Willpower can only reroll your last test of the task, once.',
   'prolonged.disaster': 'Painful or Bestial Failure: the task fails at once.',
   'prolonged.completed': 'Completed!',
   'prolonged.failed': 'Out of rolls: task failed.',

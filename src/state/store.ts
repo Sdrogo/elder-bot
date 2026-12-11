@@ -2,6 +2,19 @@ import Database from 'better-sqlite3';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { ProlongedTask } from '../dice/prolonged.js';
+import type { RollRequest } from '../game/roll.js';
+
+/** A player's last prolonged test: the task before it and its dice, for a Willpower reroll. */
+export interface ProlongedLastTest {
+  before: ProlongedTask;
+  request: Omit<RollRequest, 'channelId'>;
+  normal: number[];
+  hunger: number[];
+  /** Willpower already spent on it. */
+  used: boolean;
+  /** Its message on Discord, when posted from the panel, to keep it in step. */
+  posted?: { channelId: string; messageId: string };
+}
 import { Campaign } from './campaign.js';
 import { Drafts } from './drafts.js';
 import { OverlayKeys, ViewKeys } from './overlayKeys.js';
@@ -52,6 +65,9 @@ export class Store {
       DROP TABLE IF EXISTS bargains;
       CREATE TABLE IF NOT EXISTS prolonged (
         channel_id TEXT NOT NULL, user_id TEXT NOT NULL, task TEXT NOT NULL,
+        PRIMARY KEY (channel_id, user_id));
+      CREATE TABLE IF NOT EXISTS prolonged_last (
+        channel_id TEXT NOT NULL, user_id TEXT NOT NULL, test TEXT NOT NULL,
         PRIMARY KEY (channel_id, user_id));
       CREATE TABLE IF NOT EXISTS masquerade (
         channel_id TEXT PRIMARY KEY, value INTEGER NOT NULL);
@@ -160,6 +176,29 @@ export class Store {
       .run(channelId, userId, JSON.stringify(task));
   }
 
+  /** The player's last prolonged test, kept so Willpower can reroll it (even if it ended the task). */
+  getProlongedLast(channelId: string, userId: string): ProlongedLastTest | undefined {
+    const row = this.db
+      .prepare('SELECT test FROM prolonged_last WHERE channel_id = ? AND user_id = ?')
+      .get(channelId, userId) as { test: string } | undefined;
+    return row ? (JSON.parse(row.test) as ProlongedLastTest) : undefined;
+  }
+
+  saveProlongedLast(channelId: string, userId: string, test: ProlongedLastTest): void {
+    this.db
+      .prepare(
+        `INSERT INTO prolonged_last (channel_id, user_id, test) VALUES (?, ?, ?)
+         ON CONFLICT (channel_id, user_id) DO UPDATE SET test = excluded.test`,
+      )
+      .run(channelId, userId, JSON.stringify(test));
+  }
+
+  deleteProlongedLast(channelId: string, userId: string): void {
+    this.db
+      .prepare('DELETE FROM prolonged_last WHERE channel_id = ? AND user_id = ?')
+      .run(channelId, userId);
+  }
+
   deleteProlonged(channelId: string, userId: string): void {
     this.db
       .prepare('DELETE FROM prolonged WHERE channel_id = ? AND user_id = ?')
@@ -172,6 +211,7 @@ export class Store {
    */
   endSession(channelId: string): void {
     this.db.prepare('DELETE FROM prolonged WHERE channel_id = ?').run(channelId);
+    this.db.prepare('DELETE FROM prolonged_last WHERE channel_id = ?').run(channelId);
     // Blood Surge lasts a scene at most: none survives the end of the session.
     const chronicle = this.campaign.chronicleByChannel(channelId);
     if (chronicle) {

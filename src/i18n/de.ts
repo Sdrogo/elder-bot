@@ -103,6 +103,8 @@ export const de: Messages = {
   'prolonged.cancelled': 'Langwierige Aufgabe „{name}“ geschlossen.',
   'prolonged.noDice':
     'Dein Pool hat keine Würfel: such Vorteile, die dir Extrawürfel geben, oder hol dir Hilfe. Der Wurf wurde nicht gezählt.',
+  'prolonged.willpowerStale':
+    'Willpower kann nur deinen letzten Test der Aufgabe neu würfeln, einmal.',
   'prolonged.disaster': 'Painful oder Bestial Failure: die Aufgabe scheitert sofort.',
   'prolonged.completed': 'Geschafft!',
   'prolonged.failed': 'Keine Würfe mehr: Aufgabe gescheitert.',

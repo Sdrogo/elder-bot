@@ -11,7 +11,11 @@ import {
 import { commands } from './commands/index.js';
 import { autocompleteElder, runElder } from './commands/elder.js';
 import { handleMasqueradeButton, isMasqueradeId } from './commands/masquerade.js';
-import { handleProlongedButton, isProlongedId } from './commands/prolonged.js';
+import {
+  handleProlongedButton,
+  handleProlongedSelect,
+  isProlongedId,
+} from './commands/prolonged.js';
 import { handleSurgeButton, isSurgeId } from './interactions/surgeButtons.js';
 import type { Context } from './commands/types.js';
 import { loadConfig } from './config.js';
@@ -62,6 +66,7 @@ client.on(Events.InteractionCreate, async (interaction: Interaction) => {
       else await handleRollButton(interaction, ctx);
     } else if (interaction.isStringSelectMenu()) {
       if (isCampaignId(interaction.customId)) await handleCampaignSelect(interaction, ctx);
+      else if (isProlongedId(interaction.customId)) await handleProlongedSelect(interaction, ctx);
       else await handleRollSelect(interaction, ctx);
     } else if (interaction.isModalSubmit()) {
       await handleRollModal(interaction, ctx);
