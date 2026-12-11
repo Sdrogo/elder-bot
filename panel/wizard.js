@@ -634,11 +634,22 @@ function more(text, label = tr('more')) {
 
 /** A choice card, with its longer explanation folded underneath when there is one. */
 function choiceCard({ more: text, ...card }) {
+  if (isHidden(card)) return document.createDocumentFragment();
   const pick = choiceButton(card);
   if (!text) return pick;
   const wrap = el('div', 'choice-wrap');
   wrap.append(pick, more(text));
   return wrap;
+}
+
+/**
+ * Options the character can never take (wrong clan, tier, prerequisites…) are not shown at all.
+ * Ones that are only closed by a limit (no points left, all lifepaths chosen) stay greyed with
+ * that reason, so the player sees why; a card already chosen always stays.
+ */
+function isHidden({ selected, available = true, reasons = [] }) {
+  if (available || selected) return false;
+  return !reasons.some((r) => r.kind === 'budget' || r.kind === 'full');
 }
 
 function choiceButton({ title, lines = [], selected, available = true, reasons = [], onPick }) {
@@ -1095,7 +1106,7 @@ const VIEWS = {
     list.append(el('summary', '', tr('lp.all')));
     box.append(list);
     for (const group of ['mortal', 'neonate', 'ancilla']) {
-      list.append(el('h3', '', tr(`group.${group}`)));
+      const head = el('h3', '', tr(`group.${group}`));
       const grid = el('div', 'choices');
       for (const lp of LIFEPATHS.filter((l) => l.group === group)) {
         const o = options.get(lp.id);
@@ -1117,7 +1128,7 @@ const VIEWS = {
           }),
         );
       }
-      list.append(grid);
+      if (grid.childElementCount) list.append(head, grid);
     }
     // A lifepath the player writes (p. 29).
     const custom = el('div', 'card');
@@ -1276,7 +1287,7 @@ const VIEWS = {
             }),
           );
         }
-        card.append(grid);
+        if (grid.childElementCount) card.append(grid);
       }
       box.append(card);
     }
