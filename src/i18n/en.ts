@@ -196,6 +196,8 @@ export const en = {
   'sheetRoll.issue.sameAttribute': 'Pick two different Attributes.',
   'sheetRoll.issue.unknownTrait': 'That trait is not on the sheet: pick one from the list.',
   'sheetRoll.issue.noPower': 'Your character does not know that power.',
+  'sheetRoll.issue.passivePower':
+    'That power has no Power test of its own, so there is nothing to roll.',
   'sheetRoll.issue.noDiscipline': 'Your character has no dots in that Discipline.',
   'sheetRoll.issue.noSpecialty':
     'That specialty is not on the sheet any more: pick again from the list.',

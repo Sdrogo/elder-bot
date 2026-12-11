@@ -49,6 +49,11 @@ export interface Power {
   attribute: Attribute;
   /** Has a [Maturing] aspect that grows with more dots. */
   maturing: boolean;
+  /**
+   * False when the power's text has no Power test of its own (it only changes the numbers of
+   * other tests, or just happens). Such powers stay on the sheet but are not offered as rolls.
+   */
+  rollable?: false;
   it: string;
 }
 
@@ -62,6 +67,7 @@ export const POWERS: readonly Power[] = [
     category: 'physical',
     attribute: 'wits',
     maturing: true,
+    rollable: false,
     it: 'Assumi un tratto animale.',
   },
   {
@@ -72,6 +78,7 @@ export const POWERS: readonly Power[] = [
     category: 'mental',
     attribute: 'wits',
     maturing: true,
+    rollable: false,
     it: 'Percepisci ciò che è innaturale.',
   },
   {
@@ -112,6 +119,7 @@ export const POWERS: readonly Power[] = [
     category: 'physical',
     attribute: 'strength',
     maturing: true,
+    rollable: false,
     it: 'Ti spuntano artigli o zanne.',
   },
   {
@@ -122,6 +130,7 @@ export const POWERS: readonly Power[] = [
     category: 'physical',
     attribute: 'stamina',
     maturing: true,
+    rollable: false,
     it: 'Ti trasformi in un animale.',
   },
   {
@@ -142,6 +151,7 @@ export const POWERS: readonly Power[] = [
     category: 'mental',
     attribute: 'intelligence',
     maturing: true,
+    rollable: false,
     it: 'Ricavi da un oggetto ciò che sa.',
   },
   {
@@ -152,6 +162,7 @@ export const POWERS: readonly Power[] = [
     category: 'mental',
     attribute: 'wits',
     maturing: true,
+    rollable: false,
     it: 'Potenzi i tuoi sensi.',
   },
   {
@@ -172,6 +183,7 @@ export const POWERS: readonly Power[] = [
     category: 'mental',
     attribute: 'wits',
     maturing: false,
+    rollable: false,
     it: 'Intravedi frammenti di futuro.',
   },
   {
@@ -202,6 +214,7 @@ export const POWERS: readonly Power[] = [
     category: 'mental',
     attribute: 'wits',
     maturing: true,
+    rollable: false,
     it: 'Proietti i tuoi sensi lontano.',
   },
   {
@@ -222,6 +235,7 @@ export const POWERS: readonly Power[] = [
     category: 'physical',
     attribute: 'dexterity',
     maturing: true,
+    rollable: false,
     it: 'Corri su superfici strettissime.',
   },
   {
@@ -252,6 +266,7 @@ export const POWERS: readonly Power[] = [
     category: 'physical',
     attribute: 'dexterity',
     maturing: true,
+    rollable: false,
     it: 'Ti sposti a velocità accecante.',
   },
   {
@@ -272,6 +287,7 @@ export const POWERS: readonly Power[] = [
     category: 'mental',
     attribute: 'resolve',
     maturing: true,
+    rollable: false,
     it: 'Affini riflessi e grazia.',
   },
   {
@@ -282,6 +298,7 @@ export const POWERS: readonly Power[] = [
     category: 'physical',
     attribute: 'dexterity',
     maturing: true,
+    rollable: false,
     it: 'Attraversi oggetti solidi.',
   },
   {
@@ -292,6 +309,7 @@ export const POWERS: readonly Power[] = [
     category: 'physical',
     attribute: 'dexterity',
     maturing: true,
+    rollable: false,
     it: 'Agisci il doppio degli altri.',
   },
   {
@@ -472,6 +490,7 @@ export const POWERS: readonly Power[] = [
     category: 'physical',
     attribute: 'stamina',
     maturing: false,
+    rollable: false,
     it: 'Riduci i danni subiti.',
   },
   {
@@ -482,6 +501,7 @@ export const POWERS: readonly Power[] = [
     category: 'mental',
     attribute: 'composure',
     maturing: false,
+    rollable: false,
     it: 'Resisti a fascino e coercizione.',
   },
   {
@@ -492,6 +512,7 @@ export const POWERS: readonly Power[] = [
     category: 'physical',
     attribute: 'stamina',
     maturing: true,
+    rollable: false,
     it: 'Ripristini arti danneggiati o persi.',
   },
   {
@@ -502,6 +523,7 @@ export const POWERS: readonly Power[] = [
     category: 'physical',
     attribute: 'stamina',
     maturing: false,
+    rollable: false,
     it: 'Doni a un altro la tua resistenza.',
   },
   {
@@ -512,6 +534,7 @@ export const POWERS: readonly Power[] = [
     category: 'physical',
     attribute: 'stamina',
     maturing: false,
+    rollable: false,
     it: 'Nessuno riesce a spostarti.',
   },
   {
@@ -532,6 +555,7 @@ export const POWERS: readonly Power[] = [
     category: 'physical',
     attribute: 'stamina',
     maturing: true,
+    rollable: false,
     it: 'Rimandi indietro i danni subiti.',
   },
   {
@@ -552,6 +576,7 @@ export const POWERS: readonly Power[] = [
     category: 'mental',
     attribute: 'dexterity',
     maturing: true,
+    rollable: false,
     it: 'Annulli i rumori che fai.',
   },
   {
@@ -562,6 +587,7 @@ export const POWERS: readonly Power[] = [
     category: 'mental',
     attribute: 'dexterity',
     maturing: true,
+    rollable: false,
     it: 'Ti rendi invisibile agli altri.',
   },
   {
@@ -622,6 +648,7 @@ export const POWERS: readonly Power[] = [
     category: 'mental',
     attribute: 'intelligence',
     maturing: true,
+    rollable: false,
     it: 'Crei un’oscurità che nasconde.',
   },
   {
@@ -632,6 +659,7 @@ export const POWERS: readonly Power[] = [
     category: 'mental',
     attribute: 'intelligence',
     maturing: true,
+    rollable: false,
     it: 'Plasmi le ombre in immagini.',
   },
   {
@@ -642,6 +670,7 @@ export const POWERS: readonly Power[] = [
     category: 'physical',
     attribute: 'dexterity',
     maturing: true,
+    rollable: false,
     it: 'Crei oggetti solidi d’ombra.',
   },
   {
@@ -702,6 +731,7 @@ export const POWERS: readonly Power[] = [
     category: 'physical',
     attribute: 'strength',
     maturing: true,
+    rollable: false,
     it: 'Carichi e abbatti qualcuno.',
   },
   {
@@ -712,6 +742,7 @@ export const POWERS: readonly Power[] = [
     category: 'physical',
     attribute: 'strength',
     maturing: true,
+    rollable: false,
     it: 'Ti aggrappi a qualunque superficie.',
   },
   {
@@ -732,6 +763,7 @@ export const POWERS: readonly Power[] = [
     category: 'physical',
     attribute: 'strength',
     maturing: true,
+    rollable: false,
     it: 'Spezzi le ossa a qualcuno.',
   },
   {
@@ -752,6 +784,7 @@ export const POWERS: readonly Power[] = [
     category: 'physical',
     attribute: 'strength',
     maturing: false,
+    rollable: false,
     it: 'Potenzi il prossimo attacco.',
   },
   {
@@ -762,6 +795,7 @@ export const POWERS: readonly Power[] = [
     category: 'physical',
     attribute: 'strength',
     maturing: false,
+    rollable: false,
     it: 'Non puoi mancare il colpo.',
   },
   {
@@ -822,6 +856,7 @@ export const POWERS: readonly Power[] = [
     category: 'social',
     attribute: 'composure',
     maturing: true,
+    rollable: false,
     it: 'Il tuo tocco infonde coraggio.',
   },
   {
@@ -892,6 +927,7 @@ export const POWERS: readonly Power[] = [
     category: 'physical',
     attribute: 'stamina',
     maturing: false,
+    rollable: false,
     it: 'La terra ti protegge dai danni.',
   },
   {
@@ -952,6 +988,7 @@ export const POWERS: readonly Power[] = [
     category: 'physical',
     attribute: 'stamina',
     maturing: true,
+    rollable: false,
     it: 'Stacchi organi di senso.',
   },
   {
@@ -962,6 +999,7 @@ export const POWERS: readonly Power[] = [
     category: 'physical',
     attribute: 'stamina',
     maturing: true,
+    rollable: false,
     it: 'Riduci massa e densità.',
   },
   {
@@ -972,6 +1010,7 @@ export const POWERS: readonly Power[] = [
     category: 'physical',
     attribute: 'strength',
     maturing: true,
+    rollable: false,
     it: 'Trasformi una parte del corpo in arma.',
   },
   {

@@ -202,6 +202,7 @@ export const it: Messages = {
   'sheetRoll.issue.sameAttribute': 'Scegli due Attributi diversi.',
   'sheetRoll.issue.unknownTrait': 'Questo tratto non è sulla scheda: scegline uno dalla lista.',
   'sheetRoll.issue.noPower': 'Il tuo personaggio non conosce questo potere.',
+  'sheetRoll.issue.passivePower': 'Questo potere non richiede un Power test: non si tira.',
   'sheetRoll.issue.noDiscipline': 'Il tuo personaggio non ha punti in questa Disciplina.',
   'sheetRoll.issue.noSpecialty':
     'Questa specialità non è più sulla scheda: scegli di nuovo dalla lista.',

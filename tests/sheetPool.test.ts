@@ -44,14 +44,14 @@ describe('buildSheetPool', () => {
   });
 
   it('builds a Power test from the power alone, with its own Attribute', () => {
-    const p = pool({ second: { kind: 'power', id: 'bull-rush' } });
-    expect(recipe(p)).toBe('Strength 4 + Potence 2 = 6');
+    const p = pool({ second: { kind: 'power', id: 'rapid-reflexes' } });
+    expect(recipe(p)).toBe('Dexterity 3 + Celerity 1 = 4');
     expect(p.powerAttribute).toBeUndefined();
     const other = pool({
-      attribute: { kind: 'attr', id: 'dexterity' },
-      second: { kind: 'power', id: 'bull-rush' },
+      attribute: { kind: 'attr', id: 'strength' },
+      second: { kind: 'power', id: 'rapid-reflexes' },
     });
-    expect([other.dice, other.powerAttribute]).toEqual([5, 'strength']);
+    expect([other.dice, other.powerAttribute]).toEqual([5, 'dexterity']);
   });
 
   it('takes two Attributes, a Discipline or a lifepath worth 2', () => {
@@ -139,10 +139,10 @@ describe('buildSheetPool', () => {
 
   it('counts active Blood Surges on Attributes and Disciplines', () => {
     const p = pool({
-      second: { kind: 'power', id: 'bull-rush' },
-      surges: { 'attr:strength': 1, 'disc:potence': 1 },
+      second: { kind: 'power', id: 'rapid-reflexes' },
+      surges: { 'attr:dexterity': 1, 'disc:celerity': 1 },
     });
-    expect(recipe(p)).toBe('Strength 4 (+1 Blood Surge) + Potence 2 (+1 Blood Surge) = 8');
+    expect(recipe(p)).toBe('Dexterity 3 (+1 Blood Surge) + Celerity 1 (+1 Blood Surge) = 6');
   });
 });
 
@@ -219,7 +219,7 @@ describe('choices', () => {
     const names = secondChoices(sheet(), fine).map((c) => c.name);
     expect(names).toContain('Fighting 2 (Hand-to-Hand)');
     expect(names.filter((n) => n.startsWith('Fighting'))).toHaveLength(1);
-    expect(names).toContain('Bull Rush (Strength + Potence = 6)');
+    expect(names).toContain('Rapid Reflexes (Dexterity + Celerity = 4)');
     expect(names).toContain('Lifepath: Criminal 2');
     expect(secondChoices(sheet(), fine, {}, 'wits').some((c) => c.value === 'attr:wits')).toBe(
       false,
@@ -231,7 +231,21 @@ describe('choices', () => {
       .slice(0, 25)
       .map((c) => c.value);
     expect(first.slice(0, 3)).toEqual(['disc:celerity', 'disc:potence', 'disc:presence']);
-    for (const id of sheet().powers) expect(first).toContain(`power:${id}`);
+    expect(first).toContain('power:rapid-reflexes');
+    expect(first).toContain('power:awe');
+  });
+
+  it('leave out powers with no Power test of their own', () => {
+    const values = secondChoices(sheet(), fine).map((c) => c.value);
+    expect(values).not.toContain('power:bull-rush');
+    expect(values).not.toContain('power:bone-breaker');
+    expect(
+      buildSheetPool({
+        sheet: sheet(),
+        values: fine,
+        second: { kind: 'power', id: 'bull-rush' },
+      }),
+    ).toBe('passive-power');
   });
 
   it('list the specialties of the Skill in with, and nothing else', () => {

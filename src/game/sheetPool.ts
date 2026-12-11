@@ -195,6 +195,7 @@ export type PoolIssue =
   | 'same-attribute'
   | 'unknown-trait'
   | 'no-power'
+  | 'passive-power'
   | 'no-discipline'
   | 'no-specialty'
   | 'surge-no-discipline'
@@ -238,6 +239,7 @@ export function buildSheetPool(input: PoolInput): SheetPool | PoolIssue {
   if (second?.kind === 'power') {
     power = POWERS_BY_ID.get(second.id);
     if (!power || !sheet.powers.includes(power.id)) return 'no-power';
+    if (power.rollable === false) return 'passive-power';
   }
   const attribute = (input.attribute?.id as Attribute | undefined) ?? power?.attribute;
   if (!attribute) return 'need-attribute';
@@ -412,7 +414,7 @@ export function secondChoices(
   const powers: TraitChoice[] = [];
   for (const id of sheet.powers) {
     const power = POWERS_BY_ID.get(id);
-    if (!power) continue;
+    if (!power || power.rollable === false) continue;
     const pool = buildSheetPool({
       sheet,
       values,

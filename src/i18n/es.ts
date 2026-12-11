@@ -204,6 +204,8 @@ export const es: Messages = {
   'sheetRoll.issue.sameAttribute': 'Elige dos Atributos distintos.',
   'sheetRoll.issue.unknownTrait': 'Ese rasgo no está en la ficha: elige uno de la lista.',
   'sheetRoll.issue.noPower': 'Tu personaje no conoce ese poder.',
+  'sheetRoll.issue.passivePower':
+    'Ese poder no tiene una tirada de poder propia: no hay nada que tirar.',
   'sheetRoll.issue.noDiscipline': 'Tu personaje no tiene puntos en esa Disciplina.',
   'sheetRoll.issue.noSpecialty':
     'Esa especialidad ya no está en la ficha: elige de nuevo de la lista.',
