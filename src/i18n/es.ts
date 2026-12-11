@@ -100,6 +100,8 @@ export const es: Messages = {
   'prolonged.cancelled': 'Tarea prolongada "{name}" cerrada.',
   'prolonged.noDice':
     'Tu reserva no tiene dados: busca ventajas que te den dados extra, o pide ayuda. La tirada no se ha contado.',
+  'prolonged.willpowerStale':
+    'La Willpower solo puede volver a tirar tu último test de la tarea, una vez.',
   'prolonged.disaster': 'Painful o Bestial Failure: la tarea falla de inmediato.',
   'prolonged.completed': '¡Completado!',
   'prolonged.failed': 'Sin tiradas: tarea fallida.',

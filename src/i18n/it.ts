@@ -98,6 +98,8 @@ export const it: Messages = {
   'prolonged.cancelled': 'Compito prolungato "{name}" chiuso.',
   'prolonged.noDice':
     'Il tuo pool non ha dadi: cerca vantaggi che ti diano dadi extra, o fatti aiutare. Il tiro non è stato contato.',
+  'prolonged.willpowerStale':
+    "La Willpower si può usare solo sull'ultimo test del task, una volta.",
   'prolonged.disaster': 'Painful o Bestial Failure: il compito fallisce subito.',
   'prolonged.completed': 'Completato!',
   'prolonged.failed': 'Tiri esauriti: compito fallito.',

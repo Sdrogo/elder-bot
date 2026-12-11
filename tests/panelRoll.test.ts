@@ -461,6 +461,82 @@ describe('rolls from the panel', () => {
     expect(store.campaign.getSurges(character.id)).toEqual({});
   });
 
+  it('spends Willpower on a prolonged test, recounting the task, once', async () => {
+    const { character } = setUp();
+    const user = await asUser();
+    const base = `/api/characters/${character.id}`;
+    store.campaign.setTrack(character.id, 'vitae', 8, '111');
+    await user.post(`${base}/prolonged`, {
+      action: 'start',
+      name: 'Cassaforte',
+      target: 3,
+      tests: 3,
+    });
+    // No success: a painful failure, which ends the task.
+    faces = [2];
+    const first = (await (
+      await user.post(`${base}/prolonged`, {
+        action: 'roll',
+        attribute: 'attr:dexterity',
+        with: 'skill:fighting',
+      })
+    ).json()) as { status: string; willpower: { failed: number } | null };
+    expect(first.status).toBe('failed');
+    expect(first.willpower).toEqual({ failed: 3 });
+    // The Discord message offers Willpower too.
+    expect(JSON.stringify(posted.at(-1)!.message.components)).toContain('pl:wp:a:111:2222:2');
+
+    // Willpower on three failures: three successes, the task is done after all.
+    faces = [8];
+    const before = store.campaign.getCharacter(character.id)!.values.willpower;
+    const wp = await user.post(`${base}/prolonged`, { action: 'willpower' });
+    expect(wp.status).toBe(200);
+    const body = (await wp.json()) as {
+      status: string;
+      progress: { successes: number; testsDone: number };
+      rerolled: unknown[];
+    };
+    expect(body).toMatchObject({ status: 'completed', progress: { successes: 3, testsDone: 1 } });
+    expect(body.rerolled).toHaveLength(3);
+    expect(store.campaign.getCharacter(character.id)!.values.willpower).toBe(before - 1);
+    // The Discord message shows the reroll and loses its buttons.
+    expect(edited.at(-1)).toMatchObject({ channelId: 'table', messageId: `m${posted.length}` });
+    // Once per test.
+    expect((await user.post(`${base}/prolonged`, { action: 'willpower' })).status).toBe(422);
+  });
+
+  it('keeps a prolonged task going when Willpower turns a painful failure into successes', async () => {
+    const { character } = setUp({ channel: false });
+    const user = await asUser();
+    const base = `/api/characters/${character.id}`;
+    store.campaign.setTrack(character.id, 'vitae', 8, '111');
+    await user.post(`${base}/prolonged`, {
+      action: 'start',
+      name: 'Archivio',
+      target: 10,
+      tests: 3,
+    });
+    faces = [2];
+    await user.post(`${base}/prolonged`, {
+      action: 'roll',
+      attribute: 'attr:dexterity',
+      with: 'skill:fighting',
+    });
+    expect(((await (await user.get(`${base}/prolonged`)).json()) as { task: unknown }).task).toBe(
+      null,
+    );
+    faces = [7];
+    const wp = (await (
+      await user.post(`${base}/prolonged`, { action: 'willpower', dice: [0] })
+    ).json()) as { status: string; task: { successes: number; testsDone: number } };
+    expect(wp.status).toBe('ongoing');
+    expect(wp.task).toMatchObject({ successes: 1, testsDone: 1 });
+    expect(
+      ((await (await user.get(`${base}/prolonged`)).json()) as { task: { successes: number } }).task
+        .successes,
+    ).toBe(1);
+  });
+
   it('rolls Frenzy, a prolonged task and a contest from "Altri tiri"', async () => {
     const { character, chronicle } = setUp();
     const rival = store.campaign.createCharacter({

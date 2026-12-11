@@ -135,12 +135,12 @@ import {
   PANEL_NAMES,
 } from '../commands/panelRoll.js';
 import { FRENZY_TYPES, frenzyTest, type FrenzyType } from '../commands/frenzy.js';
-import { prolongedRoll, prolongedStart } from '../commands/prolonged.js';
+import { prolongedRoll, prolongedStart, prolongedWillpower } from '../commands/prolonged.js';
 import { contestRoll, type ContestInput } from '../commands/contest.js';
 import { rollFromSheet } from '../commands/sheetRoll.js';
 import { PROLONGED_TARGETS, PROLONGED_TESTS } from '../dice/prolonged.js';
 import { claimRollStep, releaseRollStep } from '../interactions/rollButtons.js';
-import { WILLPOWER_REROLL } from '../game/roll.js';
+import { WILLPOWER_REROLL, failedDice } from '../game/roll.js';
 import { shownTest } from '../game/shownRoll.js';
 import type { DieRoller } from '../dice/roller.js';
 import type { RollMessage } from '../ui/format.js';
@@ -2951,8 +2951,10 @@ export function createPanelHandler(deps: PanelDeps) {
       message: Parameters<NonNullable<PanelDeps['postRoll']>>[1],
       shown?: Parameters<typeof store.stage.recordRoll>[1],
       extra: Record<string, unknown> = {},
+      onPosted?: (posted: { channelId: string; id: string }) => void,
     ) => {
       const { posted, discord } = await publish(chronicle, message);
+      if (posted) onPosted?.(posted);
       if (shown) {
         recordShown(chronicle, shown, {
           userId: me.userId,
@@ -3004,7 +3006,52 @@ export function createPanelHandler(deps: PanelDeps) {
     if (sub === 'prolonged') {
       if (body.action === 'cancel') {
         store.deleteProlonged(channelId, me.userId);
+        store.deleteProlongedLast(channelId, me.userId);
         return json(res, 200, { task: null });
+      }
+      // Willpower on the last test of the task: {dice?: number[]} (none: up to 3 failures).
+      if (body.action === 'willpower') {
+        const last = store.getProlongedLast(channelId, me.userId);
+        if (!last) return refused({ refuse: 'prolonged.willpowerStale' });
+        let picked: number[] | 'auto' = 'auto';
+        if (body.dice !== undefined) {
+          const dice = body.dice;
+          if (
+            !Array.isArray(dice) ||
+            !dice.length ||
+            dice.length > WILLPOWER_REROLL ||
+            !dice.every((i) => isInt(i, 0, last.normal.length - 1))
+          ) {
+            return json(res, 400, { error: 'invalid', field: 'dice' });
+          }
+          picked = dice as number[];
+        }
+        const done = prolongedWillpower(store, locale, channelId, me.userId, character.name, {
+          faces: { normal: last.normal, hunger: last.hunger },
+          picked,
+          // The roll was made from this sheet: this character pays.
+          spender: campaign.getCharacter(character.id)!,
+          actorId: me.userId,
+          ...(ctx.roller ? { roller: ctx.roller } : {}),
+        });
+        if ('refuse' in done) return refused(done);
+        // The test's message on Discord shows the reroll too, and loses its buttons.
+        if (last.posted && deps.editRoll) {
+          await deps
+            .editRoll(last.posted.channelId, last.posted.messageId, done.message)
+            .catch((error: Error) =>
+              console.error('Messaggio del Prolonged task non aggiornato:', error.message),
+            );
+        }
+        const shown = done.shown(character.name);
+        recordShown(chronicle, shown, { userId: me.userId, characterId: character.id, link: null });
+        return json(res, 200, {
+          roll: shown,
+          rerolled: done.rerolled,
+          task: done.status === 'ongoing' ? done.task : null,
+          status: done.status,
+          progress: done.task,
+        });
       }
       if (body.action === 'start') {
         const name = str(body.name, 80)?.replace(/\s+/g, ' ').trim();
@@ -3048,11 +3095,28 @@ export function createPanelHandler(deps: PanelDeps) {
         ...(ctx.roller ? { roller: ctx.roller } : {}),
       });
       if ('refuse' in done) return refused(done);
-      return post(done.message, done.shown(character.name), {
-        task: done.status === 'ongoing' ? done.task : null,
-        status: done.status,
-        progress: done.task,
-      });
+      return post(
+        done.message,
+        done.shown(character.name),
+        {
+          task: done.status === 'ongoing' ? done.task : null,
+          status: done.status,
+          progress: done.task,
+          // Willpower on this test, as on any roll (p. 104).
+          willpower: done.response.willpowerAvailable
+            ? { failed: failedDice(done.response.result.dice).length }
+            : null,
+        },
+        (posted) => {
+          const last = store.getProlongedLast(channelId, me.userId);
+          if (last) {
+            store.saveProlongedLast(channelId, me.userId, {
+              ...last,
+              posted: { channelId: posted.channelId, messageId: posted.id },
+            });
+          }
+        },
+      );
     }
 
     if (sub === 'contest') {

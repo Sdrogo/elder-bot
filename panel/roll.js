@@ -979,6 +979,79 @@ export function createRollBar({
     result.hidden = false;
   }
 
+  /** A prolonged test: its dice, the task's progress and, once, Willpower (p. 104). */
+  function showProlonged(data) {
+    const notes = [];
+    if (data.rerolled?.length) {
+      notes.push(text('rerolled', data.rerolled.map(([a, b]) => `${a} → ${b}`).join(', ')));
+    }
+    notes.push(text('taskProgress', data.progress));
+    if (data.status === 'completed') notes.push(text('taskDone'));
+    if (data.status === 'failed') notes.push(text('taskFailed'));
+    showOther(data.roll, data.link, notes, data.discord);
+    if (data.willpower) result.insertBefore(prolongedWillpower(data), result.children[2] ?? null);
+  }
+
+  function prolongedWillpower(data) {
+    const url = `/api/characters/${characterId}/prolonged`;
+    const steps = el('div', 'roll-steps');
+    const spend = (button, dice) =>
+      act(button, url, { action: 'willpower', ...(dice ? { dice } : {}) }, (next) => {
+        showProlonged(next);
+        openOther('prolonged');
+      });
+    const draw = () => {
+      steps.replaceChildren();
+      if (data.willpower.failed) {
+        const auto = small(
+          text('wpAuto', Math.min(3, data.willpower.failed)),
+          () => spend(auto),
+          'button small primary',
+        );
+        steps.append(auto);
+      }
+      steps.append(small(text('wpPick'), pick));
+    };
+    // Picking: the normal dice become buttons, up to 3, then confirm.
+    const pick = () => {
+      const chosen = new Set();
+      const dice = result.querySelector('.roll-dice');
+      const faces = data.roll.sides[0].normal;
+      [...dice.children].slice(0, faces.length).forEach((d, i) => {
+        d.classList.add('pickable');
+        d.setAttribute('role', 'button');
+        d.tabIndex = 0;
+        const toggle = () => {
+          if (chosen.has(i)) chosen.delete(i);
+          else if (chosen.size < 3) chosen.add(i);
+          d.classList.toggle('picked', chosen.has(i));
+          confirm.disabled = !chosen.size;
+          confirm.textContent = text('wpConfirm', chosen.size);
+        };
+        d.addEventListener('click', toggle);
+        d.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggle();
+          }
+        });
+      });
+      const confirm = small(
+        text('wpConfirm', 0),
+        () => spend(confirm, [...chosen]),
+        'button small primary',
+      );
+      confirm.disabled = true;
+      steps.replaceChildren(
+        el('p', 'quiet', text('wpPickHint')),
+        confirm,
+        small(text('cancel'), () => showProlonged(data)),
+      );
+    };
+    draw();
+    return steps;
+  }
+
   const select = (choices, value) => {
     const s = el('select');
     for (const [v, label] of choices) {
@@ -1093,10 +1166,7 @@ export function createRollBar({
               bonus: Number(bonus.value) || 0,
             },
             (data) => {
-              const notes = [text('taskProgress', data.progress)];
-              if (data.status === 'completed') notes.push(text('taskDone'));
-              if (data.status === 'failed') notes.push(text('taskFailed'));
-              showOther(data.roll, data.link, notes, data.discord);
+              showProlonged(data);
               openOther('prolonged');
             },
           ),
