@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>ElderBot · Tira</title>
+    <link rel="stylesheet" href="/panel.css?v=72" />
+    <link rel="stylesheet" href="/roll.css?v=4" />
+    <script src="/nav.js?v=5" defer></script>
+    <script type="module" src="/tira.js?v=1"></script>
+  </head>
+  <body data-page="roll">
+    <header class="top">
+      <h1>ElderBot</h1>
+      <a class="button" href="/">← Pannello</a>
+      <span id="user"></span>
+    </header>
+    <main class="tira">
+      <p class="notice" id="notice" role="status" hidden></p>
+      <div class="tira-tabs" role="tablist" hidden>
+        <button type="button" role="tab" data-tab="roll" aria-selected="true"></button>
+        <button type="button" role="tab" data-tab="history" aria-selected="false"></button>
+      </div>
+      <div class="tira-split" data-show="roll">
+        <div class="tira-roll" id="roll"></div>
+        <div class="tira-history" id="history"></div>
+      </div>
+    </main>
+  </body>
+</html>

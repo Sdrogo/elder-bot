@@ -86,7 +86,8 @@ async function asUser() {
     csrf: string;
   };
   return {
-    get: (path: string) => fetch(base + path, { headers: { cookie } }),
+    get: (path: string, signal?: AbortSignal) =>
+      fetch(base + path, { headers: { cookie }, ...(signal ? { signal } : {}) }),
     post: (path: string, body: unknown) =>
       fetch(base + path, {
         method: 'POST',
@@ -208,7 +209,7 @@ describe('rolls from the panel', () => {
     expect(body.second.map((a) => a.value)).toContain('skill:fighting');
     expect(body.table.channel).toBe(true);
     expect(body.pool).toEqual({ recipe: 'Dexterity 3 + Fighting 2 = 5', dice: 5 });
-    for (const file of ['/roll.js', '/roll-dock.js', '/roll.css']) {
+    for (const file of ['/roll.js', '/roll.css', '/tira.js', '/history.js']) {
       expect((await fetch(base + file)).status).toBe(200);
     }
     expect(body.enabled).toBe(true);
@@ -301,9 +302,50 @@ describe('rolls from the panel', () => {
     expect(history.rolls).toHaveLength(2);
     expect(history.rolls[0]!.label).toContain('Willpower');
     expect(history.rolls[1]).toMatchObject({ characterId: character.id, link: null });
-    const page = await user.get('/tiri');
+    const page = await user.get('/tira');
     expect(page.status).toBe(200);
-    expect((await fetch(base + '/tiri.js')).status).toBe(200);
+    expect(await page.text()).toContain('tira.js');
+    // The first history address leads to the Tira page.
+    const old = await fetch(base + '/tiri?pg=3', { redirect: 'manual' });
+    expect(old.headers.get('location')).toBe('/tira?pg=3');
+  });
+
+  it('streams each new roll of the user to the Tira page as it happens', async () => {
+    const { character } = setUp({ channel: false });
+    const user = await asUser();
+    const controller = new AbortController();
+    const stream = await user.get('/api/roll-history/events', controller.signal);
+    expect(stream.headers.get('content-type')).toContain('text/event-stream');
+    const reader = stream.body!.getReader();
+    const decoder = new TextDecoder();
+    let text = '';
+    const next = async (until: string) => {
+      while (!text.includes(until)) text += decoder.decode((await reader.read()).value);
+    };
+    await next('retry:');
+    // Someone else's roll does not reach this user.
+    store.stage.recordRoll(
+      null,
+      { label: 'Altro', sides: [], outcome: '', tone: 'neutral' },
+      {
+        userId: '222',
+        guildId: 'g',
+      },
+    );
+    await user.post(`/api/characters/${character.id}/roll`, {
+      attribute: 'attr:dexterity',
+      with: 'skill:fighting',
+    });
+    await next('\n\ndata: ');
+    await next('}\n\n');
+    const event = JSON.parse(text.split('data: ')[1]!.split('\n')[0]!) as {
+      characterId: number;
+      label: string;
+      id: number;
+    };
+    expect(event.characterId).toBe(character.id);
+    expect(text).not.toContain('Altro');
+    controller.abort();
   });
 
   it('keeps the Discord link of a posted roll in the history, per character', async () => {

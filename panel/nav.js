@@ -52,17 +52,11 @@
     }
   };
 
-  /** Opens the roll bar: the sheet's own, or the dock the other pages load on first use. */
-  async function openRoll() {
-    if (window.ELDER_ROLL) return window.ELDER_ROLL.open();
-    const dock = await import('./roll-dock.js');
-    return dock.openDock();
-  }
-
   /** Which item is the current page: the home's view, or the page itself. */
   function current() {
     const page = document.body.dataset.page;
     if (page === 'exlibris') return 'exlibris';
+    if (page === 'roll') return 'roll';
     if (page === 'panel') {
       if (location.hash === '#narratore') return 'storyteller';
       if (location.hash === '#scena') return 'scene';
@@ -77,7 +71,8 @@
   function draw() {
     const items = [
       ['characters', '/#personaggi'],
-      ...(roller() ? [['roll', null]] : []),
+      // The Tira page: the roll and the live history of rolls.
+      ...(roller() || current() === 'roll' ? [['roll', '/tira']] : []),
       ['storyteller', '/#narratore'],
       // Scene and Ex Libris are for Storytellers.
       ...(storyteller() || current() === 'scene' ? [['scene', '/#scena']] : []),
@@ -86,12 +81,8 @@
     const here = current();
     nav.replaceChildren(
       ...items.map(([key, href]) => {
-        const a = document.createElement(href ? 'a' : 'button');
-        if (href) a.href = href;
-        else {
-          a.type = 'button';
-          a.addEventListener('click', () => openRoll());
-        }
+        const a = document.createElement('a');
+        a.href = href;
         if (key === here) a.setAttribute('aria-current', 'page');
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.setAttribute('viewBox', '0 0 24 24');
