@@ -206,6 +206,8 @@ export const de: Messages = {
   'sheetRoll.issue.unknownTrait':
     'Dieser Wert steht nicht auf dem Bogen: wähle einen aus der Liste.',
   'sheetRoll.issue.noPower': 'Dein Charakter kennt diese Kraft nicht.',
+  'sheetRoll.issue.passivePower':
+    'Diese Kraft hat keinen eigenen Machttest, es gibt nichts zu würfeln.',
   'sheetRoll.issue.noDiscipline': 'Dein Charakter hat keine Punkte in dieser Disziplin.',
   'sheetRoll.issue.noSpecialty':
     'Diese Spezialisierung steht nicht mehr auf dem Bogen: wähle neu aus der Liste.',

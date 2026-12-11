@@ -40,6 +40,7 @@ export const ISSUE_KEYS: Record<PoolIssue, MessageKey> = {
   'same-attribute': 'sheetRoll.issue.sameAttribute',
   'unknown-trait': 'sheetRoll.issue.unknownTrait',
   'no-power': 'sheetRoll.issue.noPower',
+  'passive-power': 'sheetRoll.issue.passivePower',
   'no-discipline': 'sheetRoll.issue.noDiscipline',
   'no-specialty': 'sheetRoll.issue.noSpecialty',
   'surge-no-discipline': 'sheetRoll.issue.surgeNoDiscipline',

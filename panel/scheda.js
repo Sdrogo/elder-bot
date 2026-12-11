@@ -894,7 +894,7 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
           `${DISCIPLINE_NAMES[disc]} ${n} + ${ATTRIBUTE_NAMES[p.attribute]} ${attr} = ${n + attr}`,
         ),
       );
-      rollable(top, `power:${p.id}`, p.name);
+      if (p.rollable !== false) rollable(top, `power:${p.id}`, p.name);
       line.append(top, el('span', 'quiet', p.it));
       box.append(fold(line, POWER_DETAILS[p.id]));
     }
