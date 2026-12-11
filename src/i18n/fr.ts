@@ -185,8 +185,6 @@ export const fr: Messages = {
   'sheetRoll.pool': 'Réserve',
   'sheetRoll.mixed':
     'Utilise `dice` ou les options de la fiche (`attribute`, `with`, `surge`), pas les deux.',
-  'panelRoll.noChannel':
-    "Cette Chronique n'a pas encore de salon de table : le Conteur le choisit sur le panneau, puis on pourra lancer d'ici.",
   'sheetRoll.needPool':
     'Indique la réserve : `dice`, ou `attribute` + `with` depuis la fiche de ton personnage.',
   'sheetRoll.npc':

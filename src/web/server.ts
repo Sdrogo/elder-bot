@@ -129,6 +129,7 @@ import {
   rollForStoryteller,
   rollOptions,
   chronicleLocale,
+  tableKey,
   type PanelRoll,
   type PanelRollState,
   PANEL_NAMES,
@@ -255,6 +256,9 @@ const SECURITY_HEADERS = {
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
 };
+
+/** What became of a panel roll's message on Discord. */
+export type DiscordPost = 'posted' | 'no-channel' | 'cannot-post' | 'failed' | 'off';
 
 export interface PanelDeps {
   store: Store;
@@ -2440,14 +2444,10 @@ export function createPanelHandler(deps: PanelDeps) {
     if (kind === 'chronicles' && (!chronicle || chronicle.storytellerId !== me.userId)) {
       return json(res, 404, { error: 'not found' });
     }
+    // The table: the roll is made on the panel either way; `channel` says if it also goes
+    // to Discord.
     const where = chronicle
-      ? {
-          chronicle: chronicle.name,
-          channel: Boolean(chronicle.channelId),
-          ...(chronicle.channelId
-            ? {}
-            : { reason: refusal(chronicleLocale(chronicle), { refuse: 'panelRoll.noChannel' }) }),
-        }
+      ? { chronicle: chronicle.name, channel: Boolean(chronicle.channelId && deps.postRoll) }
       : null;
 
     if (sub === 'roll-options') {
@@ -2464,7 +2464,7 @@ export function createPanelHandler(deps: PanelDeps) {
         chronicle ? chronicleLocale(chronicle) : 'en',
       );
       if (!options) return json(res, 409, { error: 'no sheet' });
-      return json(res, 200, { ...options, table: where, enabled: Boolean(deps.postRoll) });
+      return json(res, 200, { ...options, table: where, enabled: true });
     }
 
     if (method !== 'POST') return json(res, 404, { error: 'not found' });
@@ -2482,11 +2482,7 @@ export function createPanelHandler(deps: PanelDeps) {
     }
     const body = parseObject(text);
     if (!body) return json(res, 400, { error: 'invalid body' });
-    if (!deps.postRoll) return json(res, 503, { error: 'unavailable' });
     if (!chronicle) return json(res, 409, { error: 'no chronicle' });
-    if (!chronicle.channelId) {
-      return json(res, 409, { error: 'no channel', message: where!.reason });
-    }
     const optional = (v: unknown, max = 100) =>
       v === undefined || v === null || v === ''
         ? null
@@ -2502,11 +2498,6 @@ export function createPanelHandler(deps: PanelDeps) {
     if (bonus === undefined) return json(res, 400, { error: 'invalid', field: 'bonus' });
     if (reason === undefined) return json(res, 400, { error: 'invalid', field: 'reason' });
     const cleanReason = reason?.replace(/\s+/g, ' ').trim() || null;
-
-    // The channel is checked first: a Blood Surge spends Vitae before the dice are rolled.
-    if (deps.canPost && !(await deps.canPost(chronicle.channelId))) {
-      return json(res, 409, { error: 'cannot post' });
-    }
 
     let rolled:
       | PanelRoll
@@ -2584,9 +2575,33 @@ export function createPanelHandler(deps: PanelDeps) {
   }
 
   /**
-   * Posts a panel roll, puts it on the overlay and answers the browser with the dice and the
-   * steps the roll still offers. A character's roll is kept for those steps (Willpower,
-   * Beast's Bargain, Try again); the Storyteller's free rolls keep theirs on Discord.
+   * Posts a message of a panel roll in the Chronicle's table channel, when there is one the bot
+   * can write in. Never in the way of the roll: `discord` says what happened, for the panel.
+   */
+  async function publish(
+    chronicle: Chronicle,
+    message: RollMessage,
+  ): Promise<{ posted?: { url: string; id: string; channelId: string }; discord: DiscordPost }> {
+    const channelId = chronicle.channelId;
+    if (!deps.postRoll) return { discord: 'off' };
+    if (!channelId) return { discord: 'no-channel' };
+    if (deps.canPost && !(await deps.canPost(channelId).catch(() => false))) {
+      return { discord: 'cannot-post' };
+    }
+    try {
+      const posted = await deps.postRoll(channelId, message);
+      return { posted: { ...posted, channelId }, discord: 'posted' };
+    } catch (error) {
+      console.error('Tiro dal pannello non inviato su Discord:', (error as Error).message);
+      return { discord: 'failed' };
+    }
+  }
+
+  /**
+   * Shows a panel roll on the overlay, posts it on Discord when it can, and answers the browser
+   * with the dice and the steps the roll still offers. A character's roll is kept for those
+   * steps (Willpower, Beast's Bargain, Try again); the Storyteller's free rolls keep theirs on
+   * Discord.
    */
   async function finishRoll(
     res: ServerResponse,
@@ -2600,19 +2615,15 @@ export function createPanelHandler(deps: PanelDeps) {
       reason: string | null;
     },
   ) {
-    let posted: { url: string; id: string };
-    try {
-      posted = await deps.postRoll!(rolled.channelId, rolled.message);
-    } catch (error) {
-      console.error('Tiro dal pannello non inviato:', (error as Error).message);
-      return json(res, 502, { error: 'not posted' });
-    }
     const shown = rolled.shown(who);
     recordShown(chronicle.id, shown);
+    const { posted, discord } = await publish(chronicle, rolled.message);
     if (!owner || rolled.response.kind !== 'rolled') {
-      return json(res, 200, { roll: shown, link: posted.url });
+      return json(res, 200, { roll: shown, link: posted?.url, discord });
     }
     const actions = actionsOf(rolled.response);
+    // The Storyteller answers a Beast's Bargain on the Discord message: none, no Bargain.
+    if (!posted) actions.bargain = false;
     const token = randomBytes(16).toString('base64url');
     rememberRoll(token, {
       ownerId: owner.ownerId,
@@ -2620,7 +2631,7 @@ export function createPanelHandler(deps: PanelDeps) {
       chronicleId: chronicle.id,
       guildId: chronicle.guildId,
       channelId: rolled.channelId,
-      messageId: posted.id,
+      posted: posted ? { channelId: posted.channelId, messageId: posted.id } : null,
       locale: chronicleLocale(chronicle),
       label: shown.label,
       title: rolled.message.embeds[0]!.toJSON().title ?? shown.label,
@@ -2634,7 +2645,8 @@ export function createPanelHandler(deps: PanelDeps) {
     });
     return json(res, 200, {
       roll: shown,
-      link: posted.url,
+      link: posted?.url,
+      discord,
       token,
       actions,
       ...autoWin(rolled.response),
@@ -2645,7 +2657,7 @@ export function createPanelHandler(deps: PanelDeps) {
     try {
       store.stage.recordRoll(chronicleId, shown);
     } catch (error) {
-      // The roll on Discord matters more than the overlay.
+      // The roll itself matters more than the overlay.
       console.error('Tiro non salvato per l’overlay:', (error as Error).message);
     }
   }
@@ -2694,8 +2706,9 @@ export function createPanelHandler(deps: PanelDeps) {
     if (!state || state.ownerId !== me.userId || state.at < now() - PANEL_ROLL_MS) {
       return json(res, 404, { error: 'not found' });
     }
-    if (!deps.postRoll || !deps.editRoll) return json(res, 503, { error: 'unavailable' });
     const ctx = { store, ...(deps.roller ? { roller: deps.roller } : {}) };
+    // A step is taken once, on the panel or by the button of the Discord message.
+    const claimKey = state.posted?.messageId ?? `panel:${token}`;
     const refused = (r: {
       refuse: Parameters<typeof refusal>[1]['refuse'];
       params?: Record<string, string | number>;
@@ -2703,8 +2716,9 @@ export function createPanelHandler(deps: PanelDeps) {
     const used = () =>
       json(res, 409, { error: 'used', message: t(state.locale, 'button.alreadyUsed') });
     const edit = async (message: Parameters<NonNullable<PanelDeps['editRoll']>>[2]) => {
+      if (!state.posted || !deps.editRoll) return;
       try {
-        await deps.editRoll!(state.channelId, state.messageId, message);
+        await deps.editRoll(state.posted.channelId, state.posted.messageId, message);
       } catch (error) {
         console.error('Messaggio del tiro non aggiornato:', (error as Error).message);
       }
@@ -2725,13 +2739,13 @@ export function createPanelHandler(deps: PanelDeps) {
         }
         picked = dice as number[];
       }
-      if (!claimRollStep(state.messageId, 'willpower')) {
+      if (!claimRollStep(claimKey, 'willpower')) {
         state.actions.willpower = false;
         return used();
       }
       const done = panelWillpower(ctx, state, picked);
       if ('refuse' in done) {
-        releaseRollStep(state.messageId, 'willpower');
+        releaseRollStep(claimKey, 'willpower');
         return refused(done);
       }
       await edit({ content: done.message.content ?? '', ...done.message });
@@ -2753,7 +2767,7 @@ export function createPanelHandler(deps: PanelDeps) {
     }
 
     if (step === 'bargain') {
-      if (!state.actions.bargain || !claimRollStep(state.messageId, 'bargain')) {
+      if (!state.actions.bargain || !claimRollStep(claimKey, 'bargain')) {
         state.actions.bargain = false;
         return used();
       }
@@ -2782,13 +2796,10 @@ export function createPanelHandler(deps: PanelDeps) {
     }
     const character = store.campaign.getCharacter(state.characterId);
     const chronicle = store.campaign.getChronicle(state.chronicleId);
-    if (!character || character.ownerId !== me.userId || !chronicle?.channelId) {
+    if (!character || character.ownerId !== me.userId || !chronicle) {
       return json(res, 404, { error: 'not found' });
     }
-    if (deps.canPost && !(await deps.canPost(chronicle.channelId))) {
-      return json(res, 409, { error: 'cannot post' });
-    }
-    if (!claimRollStep(state.messageId, 'retry')) {
+    if (!claimRollStep(claimKey, 'retry')) {
       state.actions.retry = false;
       return used();
     }
@@ -2805,7 +2816,7 @@ export function createPanelHandler(deps: PanelDeps) {
       retryOf: state.label,
     });
     if ('refuse' in rolled) {
-      releaseRollStep(state.messageId, 'retry');
+      releaseRollStep(claimKey, 'retry');
       return refused(rolled);
     }
     // Only one second attempt: the first roll loses its buttons, as on Discord.
@@ -2845,7 +2856,8 @@ export function createPanelHandler(deps: PanelDeps) {
       character.chronicleId === undefined
         ? undefined
         : campaign.getChronicle(character.chronicleId);
-    const channelId = chronicle?.channelId;
+    // The table key: the Discord channel, or the Chronicle's own key without one.
+    const channelId = chronicle ? tableKey(chronicle) : undefined;
     const locale = chronicle ? chronicleLocale(chronicle) : 'en';
     const others = () =>
       chronicle ? campaign.members(chronicle.id).filter((c) => c.ownerId !== me.userId) : [];
@@ -2896,14 +2908,7 @@ export function createPanelHandler(deps: PanelDeps) {
     }
     const body = text.trim() ? parseObject(text) : {};
     if (!body) return json(res, 400, { error: 'invalid body' });
-    if (!deps.postRoll) return json(res, 503, { error: 'unavailable' });
-    if (!chronicle) return json(res, 409, { error: 'no chronicle' });
-    if (!channelId) {
-      return json(res, 409, {
-        error: 'no channel',
-        message: refusal(locale, { refuse: 'panelRoll.noChannel' }),
-      });
-    }
+    if (!chronicle || !channelId) return json(res, 409, { error: 'no chronicle' });
     const str = (v: unknown, max = 80) =>
       v === undefined || v === null || v === ''
         ? null
@@ -2927,18 +2932,14 @@ export function createPanelHandler(deps: PanelDeps) {
       shown?: Parameters<typeof store.stage.recordRoll>[1],
       extra: Record<string, unknown> = {},
     ) => {
-      if (deps.canPost && !(await deps.canPost(channelId))) {
-        return json(res, 409, { error: 'cannot post' });
-      }
-      let posted: { url: string; id: string };
-      try {
-        posted = await deps.postRoll!(channelId, message);
-      } catch (error) {
-        console.error('Tiro dal pannello non inviato:', (error as Error).message);
-        return json(res, 502, { error: 'not posted' });
-      }
       if (shown) recordShown(chronicle.id, shown);
-      return json(res, 200, { ...(shown ? { roll: shown } : {}), link: posted.url, ...extra });
+      const { posted, discord } = await publish(chronicle, message);
+      return json(res, 200, {
+        ...(shown ? { roll: shown } : {}),
+        link: posted?.url,
+        discord,
+        ...extra,
+      });
     };
 
     if (sub === 'frenzy') {
@@ -2955,9 +2956,6 @@ export function createPanelHandler(deps: PanelDeps) {
         return refused({
           refuse: type === 'hunger' ? 'frenzy.error.noHunger' : 'frenzy.error.difficulty',
         });
-      }
-      if (deps.canPost && !(await deps.canPost(channelId))) {
-        return json(res, 409, { error: 'cannot post' });
       }
       const done = frenzyTest({
         locale,
@@ -2991,9 +2989,6 @@ export function createPanelHandler(deps: PanelDeps) {
         if (!(PROLONGED_TESTS as readonly unknown[]).includes(body.tests)) {
           return json(res, 400, { error: 'invalid', field: 'tests' });
         }
-        if (deps.canPost && !(await deps.canPost(channelId))) {
-          return json(res, 409, { error: 'cannot post' });
-        }
         const started = prolongedStart(store, locale, channelId, me.userId, character.name, {
           name,
           target: body.target as number,
@@ -3020,9 +3015,6 @@ export function createPanelHandler(deps: PanelDeps) {
         PANEL_NAMES,
       );
       if ('refuse' in side) return refused(side);
-      if (deps.canPost && !(await deps.canPost(channelId))) {
-        return json(res, 409, { error: 'cannot post' });
-      }
       const done = prolongedRoll(store, locale, channelId, me.userId, character.name, {
         dice: side.pool.dice,
         bonus,
@@ -3089,9 +3081,6 @@ export function createPanelHandler(deps: PanelDeps) {
           specialty: null,
           hunger: null,
         };
-      }
-      if (deps.canPost && !(await deps.canPost(channelId))) {
-        return json(res, 409, { error: 'cannot post' });
       }
       const done = contestRoll(
         ctx,

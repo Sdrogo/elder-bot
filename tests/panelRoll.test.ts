@@ -154,8 +154,8 @@ describe('rolls from the panel', () => {
     expect(store.stage.lastRoll(chronicle.id)?.label).toBe('Colpo al volto');
   });
 
-  it('spends Vitae on a Blood Surge, but only when the roll can be posted', async () => {
-    const { character } = setUp();
+  it('rolls on the panel and the overlay even when the bot cannot post on Discord', async () => {
+    const { character, chronicle } = setUp();
     const user = await asUser();
     const roll = {
       attribute: 'attr:strength',
@@ -164,11 +164,30 @@ describe('rolls from the panel', () => {
       surge_bonus: '1',
     };
     postable = false;
-    expect((await user.post(`/api/characters/${character.id}/roll`, roll)).status).toBe(409);
-    expect(store.campaign.getCharacter(character.id)!.values.vitae).toBe(8);
-    postable = true;
-    expect((await user.post(`/api/characters/${character.id}/roll`, roll)).status).toBe(200);
+    const res = await user.post(`/api/characters/${character.id}/roll`, roll);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      roll: unknown;
+      link?: string;
+      discord: string;
+      token: string;
+      actions: { bargain: boolean };
+    };
+    expect(body.discord).toBe('cannot-post');
+    expect(body.link).toBeUndefined();
+    expect(body.roll).toBeTruthy();
+    // The Beast's Bargain is answered on the Discord message: without one, it is not offered.
+    expect(body.actions.bargain).toBe(false);
+    expect(posted).toHaveLength(0);
     expect(store.campaign.getCharacter(character.id)!.values.vitae).toBe(7);
+    expect(store.stage.lastRoll(chronicle.id)).toBeTruthy();
+    postable = true;
+    const again = await user.post(`/api/characters/${character.id}/roll`, {
+      attribute: 'attr:strength',
+      with: 'skill:fighting',
+    });
+    expect(((await again.json()) as { discord: string }).discord).toBe('posted');
+    expect(posted).toHaveLength(1);
   });
 
   it('lists the choices of the roll bar', async () => {
@@ -195,15 +214,17 @@ describe('rolls from the panel', () => {
     expect(body.enabled).toBe(true);
   });
 
-  it('refuses without a table channel, an invalid pool or a character of someone else', async () => {
-    const { character } = setUp({ channel: false });
+  it('rolls without a table channel; refuses an invalid pool or a character of someone else', async () => {
+    const { character, chronicle } = setUp({ channel: false });
     const user = await asUser();
     const noChannel = await user.post(`/api/characters/${character.id}/roll`, {
       attribute: 'attr:dexterity',
       with: 'skill:fighting',
     });
-    expect(noChannel.status).toBe(409);
-    expect(((await noChannel.json()) as { message: string }).message).toContain('table channel');
+    expect(noChannel.status).toBe(200);
+    expect(((await noChannel.json()) as { discord: string }).discord).toBe('no-channel');
+    expect(posted).toHaveLength(0);
+    expect(store.stage.lastRoll(chronicle.id)).toBeTruthy();
 
     const other = setUp({ owner: '222' });
     expect(
@@ -247,6 +268,31 @@ describe('rolls from the panel', () => {
     expect(
       (await user.post(`/api/chronicles/${other.chronicle.id}/roll`, { dice: 4 })).status,
     ).toBe(404);
+  });
+
+  it('takes Willpower and Try again on the panel without a table channel', async () => {
+    const { character } = setUp({ channel: false });
+    const user = await asUser();
+    store.campaign.setTrack(character.id, 'vitae', 8, '111');
+    faces = [2];
+    const first = await user.post(`/api/characters/${character.id}/roll`, {
+      attribute: 'attr:dexterity',
+      with: 'skill:fighting',
+      difficulty: 3,
+    });
+    const roll = (await first.json()) as {
+      token: string;
+      actions: { willpower: boolean; bargain: boolean; retry: boolean };
+    };
+    expect(roll.actions).toMatchObject({ willpower: true, retry: true, bargain: false });
+    const before = store.campaign.getCharacter(character.id)!.values.willpower;
+    faces = [8];
+    expect((await user.post(`/api/rolls/${roll.token}/willpower`, {})).status).toBe(200);
+    expect(store.campaign.getCharacter(character.id)!.values.willpower).toBe(before - 1);
+    // Once only, as on Discord.
+    expect((await user.post(`/api/rolls/${roll.token}/willpower`, {})).status).toBe(409);
+    expect(posted).toHaveLength(0);
+    expect(edited).toHaveLength(0);
   });
 
   it('takes the Discord buttons’ steps on the panel: Willpower, Bargain, Try again', async () => {
