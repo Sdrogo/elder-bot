@@ -260,7 +260,14 @@ export function addButton(bar, value, label) {
 }
 
 /** The bar fixed at the bottom of the page; hidden until a trait is picked. */
-export function createRollBar({ characterId, csrf, lang, name = '', picker = false }) {
+export function createRollBar({
+  characterId,
+  csrf,
+  lang,
+  name = '',
+  picker = false,
+  inline = false,
+}) {
   const text = (key, ...args) => {
     const v = TEXT[lang]?.[key] ?? TEXT.en[key] ?? key;
     return typeof v === 'function' ? v(...args) : v;
@@ -276,8 +283,9 @@ export function createRollBar({ characterId, csrf, lang, name = '', picker = fal
   let options;
   let busy = false;
 
-  const root = el('aside', 'roll-bar');
-  root.hidden = true;
+  // Inline: a column of the Tira page, always open, instead of a bar over the sheet.
+  const root = el(inline ? 'section' : 'aside', inline ? 'roll-bar inline' : 'roll-bar');
+  root.hidden = !inline;
   root.setAttribute('aria-label', text('title'));
 
   const head = el('div', 'roll-head');
@@ -289,12 +297,13 @@ export function createRollBar({ characterId, csrf, lang, name = '', picker = fal
   close.type = 'button';
   close.title = text('close');
   close.setAttribute('aria-label', text('close'));
-  // Every roll stays in the history page, also those not posted on Discord.
+  // Every roll stays in the history of the Tira page, also those not posted on Discord.
   const history = el('a', 'button small', text('history'));
-  history.href = `/tiri?pg=${encodeURIComponent(characterId)}`;
+  history.href = `/tira?pg=${encodeURIComponent(characterId)}`;
   history.title = text('historyTitle');
   const headButtons = el('div', 'roll-head-buttons');
-  headButtons.append(history, clear, close);
+  if (inline) headButtons.append(clear);
+  else headButtons.append(history, clear, close);
   head.append(el('span', 'roll-spacer'), headButtons);
 
   // The last rolls of this character on this device: one tap puts one back in the bar.

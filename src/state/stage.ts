@@ -973,11 +973,35 @@ export class Stage {
    * made it (when known).
    */
   recordRoll(chronicleId: number | null, roll: Omit<ShownRoll, 'at'>, owner?: RollOwner): void {
-    this.db.transaction(() => {
+    const id = this.db.transaction(() => {
       const at = this.now();
       if (chronicleId !== null) this.recordRollNow(chronicleId, roll, at);
-      if (owner) this.recordUserRoll(chronicleId, roll, owner, at);
+      return owner ? this.recordUserRoll(chronicleId, roll, owner, at) : undefined;
     })();
+    if (owner && id !== undefined && this.rollListeners.size) {
+      const saved = this.userRoll(owner.userId, id);
+      if (saved) {
+        for (const listener of this.rollListeners) {
+          try {
+            listener(owner.userId, saved);
+          } catch (error) {
+            console.error('Cronologia non avvisata:', (error as Error).message);
+          }
+        }
+      }
+    }
+  }
+
+  private readonly rollListeners = new Set<(userId: string, roll: HistoryRoll) => void>();
+
+  /** Called with every roll that enters a user's history; returns the way to stop. */
+  onUserRoll(listener: (userId: string, roll: HistoryRoll) => void): () => void {
+    this.rollListeners.add(listener);
+    return () => this.rollListeners.delete(listener);
+  }
+
+  private userRoll(userId: string, id: number): HistoryRoll | undefined {
+    return this.userRolls(userId, { before: id + 1, limit: 1 }).rolls.find((r) => r.id === id);
   }
 
   private recordUserRoll(
@@ -985,8 +1009,8 @@ export class Stage {
     roll: Omit<ShownRoll, 'at'>,
     owner: RollOwner,
     at: number,
-  ): void {
-    this.db
+  ): number {
+    const { lastInsertRowid } = this.db
       .prepare(
         `INSERT INTO user_rolls (user_id, guild_id, chronicle_id, character_id, roll, link, at)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -1006,6 +1030,7 @@ export class Stage {
            SELECT id FROM user_rolls WHERE user_id = ? ORDER BY id DESC LIMIT 1 OFFSET ?)`,
       )
       .run(owner.userId, owner.userId, USER_ROLL_HISTORY);
+    return Number(lastInsertRowid);
   }
 
   /** A user's own rolls, newest first; `before` (an id) for the next page. */

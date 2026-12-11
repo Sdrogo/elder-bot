@@ -510,7 +510,7 @@ body.with-roll-bar main {
   color: var(--quiet);
 }
 
-/* The roll history page (/tiri). */
+/* The roll history, on the Tira page (/tira). */
 .history-filter {
   margin: 0 0 12px;
 }
@@ -578,4 +578,165 @@ body.with-roll-bar main {
 
 .history-list + .button {
   margin-top: 16px;
+}
+
+.history-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.history-top h2 {
+  margin: 0;
+}
+
+.history-live {
+  font-size: 13px;
+  color: var(--quiet);
+  white-space: nowrap;
+}
+
+.history-live::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--quiet);
+}
+
+.history-live.on::before {
+  background: #43c45a;
+  box-shadow: 0 0 0 3px #43c45a33;
+}
+
+.history-roll.fresh {
+  animation: history-fresh 2.4s ease-out;
+}
+
+@keyframes history-fresh {
+  from {
+    background: #3a2a40;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .history-roll.fresh {
+    animation: none;
+  }
+}
+
+/* The Tira page: the roll on the left, the live history on the right; tabs on a phone. */
+main.tira {
+  max-width: 1400px;
+}
+
+.tira-split {
+  display: grid;
+  grid-template-columns: minmax(380px, 560px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+/* The roll stays in sight while the history scrolls. */
+.tira-roll {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+.roll-bar.inline {
+  position: static;
+  transform: none;
+  width: auto;
+  max-height: none;
+  overflow: visible;
+  border-bottom: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.roll-bar.inline .roll-head {
+  position: static;
+}
+
+.roll-pc {
+  font: inherit;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+  max-width: 60%;
+}
+
+.roll-pc:disabled {
+  opacity: 1;
+  border-color: transparent;
+  appearance: none;
+  padding-left: 0;
+}
+
+.tira-tabs {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .tira-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tira-roll {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .tira-split[data-show='roll'] .tira-history,
+  .tira-split[data-show='history'] .tira-roll {
+    display: none;
+  }
+
+  .tira-tabs:not([hidden]) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    margin-bottom: 12px;
+    padding: 4px;
+    border-radius: 10px;
+    background: var(--card);
+    border: 1px solid var(--line);
+  }
+
+  .tira-tabs button {
+    position: relative;
+    font: inherit;
+    font-weight: 600;
+    padding: 8px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--quiet);
+  }
+
+  .tira-tabs button[aria-selected='true'] {
+    background: var(--blood);
+    color: #fff;
+  }
+
+  .tira-tabs button.unseen::after {
+    content: '';
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #43c45a;
+  }
 }

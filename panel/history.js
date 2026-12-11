@@ -1,12 +1,13 @@
-/* global document, fetch, location, navigator, URLSearchParams, Option */
-// The user's own rolls, from the panel and from Discord, newest first, grouped by day.
-// Every text goes in with textContent.
+/* global document, fetch, navigator, URLSearchParams, Option, EventSource */
+// The user's own rolls, from the panel and from Discord, newest first, grouped by day; new
+// ones come in live. Every text goes in with textContent.
 
 const TEXT = {
   it: {
     title: 'Cronologia dei tiri',
-    intro:
-      'I tuoi tiri, fatti dal pannello o su Discord. I più recenti in alto; restano gli ultimi 300.',
+    intro: 'Dal pannello e da Discord, in tempo reale. Restano gli ultimi 300.',
+    live: 'In diretta',
+    offline: 'Riconnessione…',
     all: 'Tutti i personaggi',
     none: 'Ancora nessun tiro.',
     more: 'Carica altri',
@@ -23,7 +24,9 @@ const TEXT = {
   },
   en: {
     title: 'Roll history',
-    intro: 'Your rolls, made on the panel or on Discord. Newest first; the last 300 are kept.',
+    intro: 'From the panel and from Discord, live. The last 300 are kept.',
+    live: 'Live',
+    offline: 'Reconnecting…',
     all: 'All characters',
     none: 'No rolls yet.',
     more: 'Load more',
@@ -104,8 +107,8 @@ function dayOf(at) {
   return d.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
-function entry(roll) {
-  const item = el('li', `history-roll tone-${roll.tone}`);
+function entry(roll, fresh = false) {
+  const item = el('li', `history-roll tone-${roll.tone}${fresh ? ' fresh' : ''}`);
   const head = el('div', 'history-head');
   head.append(
     el(
@@ -143,32 +146,43 @@ function entry(roll) {
   return item;
 }
 
-async function start() {
-  const response = await fetch('/api/me', { credentials: 'same-origin' });
-  if (!response.ok) {
-    location.href = '/';
-    return;
-  }
-  const me = await response.json();
-  document.getElementById('user').textContent = me.user.name;
-
-  const root = document.getElementById('history');
-  root.append(el('h2', '', tr('title')), el('p', 'note', tr('intro')));
+/**
+ * The history panel: `characters` for the filter, `selected` to start on one of them.
+ * `onNew` is called for each roll that arrives live (for a badge on a hidden tab).
+ */
+export function createHistory({ characters = [], selected = '', onNew } = {}) {
+  const root = el('section', 'history');
+  const head = el('div', 'history-top');
+  const status = el('span', 'history-live', tr('offline'));
+  head.append(el('h2', '', tr('title')), status);
   const filter = el('select', 'history-filter');
+  filter.setAttribute('aria-label', tr('all'));
   filter.append(new Option(tr('all'), ''));
-  for (const c of me.characters ?? []) filter.append(new Option(c.name, String(c.id)));
-  filter.hidden = (me.characters ?? []).length < 2;
-  const params = new URLSearchParams(location.search);
-  if (params.get('pg')) filter.value = params.get('pg');
+  for (const c of characters) filter.append(new Option(c.name, String(c.id)));
+  filter.hidden = characters.length < 2;
+  filter.value = characters.some((c) => String(c.id) === String(selected)) ? String(selected) : '';
   const list = el('div', 'history-list');
   const more = el('button', 'button', tr('more'));
   more.type = 'button';
   more.hidden = true;
-  root.append(filter, list, more);
+  const notice = el('p', 'notice');
+  notice.hidden = true;
+  root.append(head, el('p', 'note', tr('intro')), filter, notice, list, more);
 
   let before = null;
-  let lastDay = null;
-  let group = null;
+  let shown = 0;
+
+  /** The day's group at the top or bottom of the list, made when the day changes. */
+  function groupFor(day, atTop) {
+    const heads = list.querySelectorAll('.history-day');
+    const edge = atTop ? heads[0] : heads[heads.length - 1];
+    if (edge?.textContent === day) return edge.nextElementSibling;
+    const h = el('h3', 'history-day', day);
+    const group = el('ol', 'history-group');
+    if (atTop) list.prepend(h, group);
+    else list.append(h, group);
+    return group;
+  }
 
   async function load() {
     more.disabled = true;
@@ -178,35 +192,69 @@ async function start() {
     const res = await fetch(`/api/roll-history?${q}`, { credentials: 'same-origin' });
     more.disabled = false;
     if (!res.ok) {
-      const notice = document.getElementById('notice');
       notice.textContent = tr('error');
       notice.hidden = false;
       return;
     }
+    notice.hidden = true;
     const page = await res.json();
-    if (!before && !page.rolls.length) list.append(el('p', 'quiet', tr('none')));
+    list.querySelector('.history-empty')?.remove();
     for (const roll of page.rolls) {
-      const day = dayOf(roll.at);
-      if (day !== lastDay) {
-        lastDay = day;
-        list.append(el('h3', 'history-day', day));
-        group = el('ol', 'history-group');
-        list.append(group);
-      }
-      group.append(entry(roll));
+      const item = entry(roll);
+      item.dataset.id = String(roll.id);
+      groupFor(dayOf(roll.at), false).append(item);
       before = roll.id;
+      shown += 1;
     }
+    if (!shown) list.append(el('p', 'quiet history-empty', tr('none')));
     more.hidden = !page.more;
   }
 
-  filter.addEventListener('change', () => {
+  function reload() {
     before = null;
-    lastDay = null;
+    shown = 0;
     list.replaceChildren();
-    load();
-  });
-  more.addEventListener('click', load);
-  await load();
-}
+    return load();
+  }
 
-start();
+  /** A roll that just happened, on top. */
+  function add(roll) {
+    if (filter.value && String(roll.characterId) !== filter.value) return;
+    if (list.querySelector(`[data-id="${roll.id}"]`)) return;
+    list.querySelector('.history-empty')?.remove();
+    const item = entry(roll, true);
+    item.dataset.id = String(roll.id);
+    groupFor(dayOf(roll.at), true).prepend(item);
+    shown += 1;
+    onNew?.(roll);
+  }
+
+  filter.addEventListener('change', reload);
+  more.addEventListener('click', load);
+
+  // New rolls as they happen. EventSource reconnects by itself; after a drop the list is
+  // read again, so nothing made meanwhile is missing.
+  let dropped = false;
+  const events = new EventSource('/api/roll-history/events');
+  events.addEventListener('open', () => {
+    status.textContent = tr('live');
+    status.classList.add('on');
+    if (dropped) reload();
+    dropped = false;
+  });
+  events.addEventListener('error', () => {
+    status.textContent = tr('offline');
+    status.classList.remove('on');
+    dropped = true;
+  });
+  events.addEventListener('message', (event) => {
+    try {
+      add(JSON.parse(event.data));
+    } catch {
+      // A broken event: the next reload shows the roll anyway.
+    }
+  });
+
+  load();
+  return { element: root, reload, add };
+}

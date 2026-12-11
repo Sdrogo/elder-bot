@@ -216,9 +216,9 @@ const STATIC_FILES: Record<string, string> = {
   '/roll.css': 'text/css; charset=utf-8',
   '/scheda.js': 'text/javascript; charset=utf-8',
   '/roll.js': 'text/javascript; charset=utf-8',
-  '/roll-dock.js': 'text/javascript; charset=utf-8',
   '/exlibris.js': 'text/javascript; charset=utf-8',
-  '/tiri.js': 'text/javascript; charset=utf-8',
+  '/tira.js': 'text/javascript; charset=utf-8',
+  '/history.js': 'text/javascript; charset=utf-8',
 };
 
 /**
@@ -817,6 +817,8 @@ export function createPanelHandler(deps: PanelDeps) {
     return json(res, 404, { error: 'not found' });
   }
   const guildCache = new Map<string, { at: number; guilds: Guild[] }>();
+  /** Open roll-history streams per user. */
+  const historyStreams = new Map<string, number>();
 
   /** Servers where the user may create a character: shared with the bot, or already used. */
   async function guildsFor(userId: string): Promise<Guild[]> {
@@ -3161,8 +3163,13 @@ export function createPanelHandler(deps: PanelDeps) {
       return session(req) ? page(res, 'scheda.html') : redirect(res, '/', []);
     }
 
+    // The Tira page: the roll on one side, the live history on the other.
+    if (method === 'GET' && path === '/tira') {
+      return session(req) ? page(res, 'tira.html') : redirect(res, '/', []);
+    }
+    // The first history page's address, kept for links already saved.
     if (method === 'GET' && path === '/tiri') {
-      return session(req) ? page(res, 'tiri.html') : redirect(res, '/', []);
+      return redirect(res, `/tira${url.search}`, []);
     }
 
     if (method === 'GET' && path === '/exlibris') {
@@ -3228,6 +3235,34 @@ export function createPanelHandler(deps: PanelDeps) {
       return send(res, 204, '', 'text/plain; charset=utf-8', {
         'Set-Cookie': cookie(SESSION_COOKIE, '', 0),
       });
+    }
+
+    // The user's new rolls as they happen, for the Tira page (Server-Sent Events).
+    if (method === 'GET' && path === '/api/roll-history/events') {
+      const mine = historyStreams.get(me.userId) ?? 0;
+      if (mine >= MAX_STREAMS_PER_USER) return json(res, 503, { error: 'too many listeners' });
+      historyStreams.set(me.userId, mine + 1);
+      res.writeHead(200, {
+        ...SECURITY_HEADERS,
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-store',
+        // Cloudflare must pass each event on at once instead of buffering the response.
+        'X-Accel-Buffering': 'no',
+        Connection: 'keep-alive',
+      });
+      res.write('retry: 2000\n\n');
+      const stop = store.stage.onUserRoll((userId, roll) => {
+        if (userId === me.userId) res.write(`data: ${JSON.stringify(roll)}\n\n`);
+      });
+      const ping = setInterval(() => res.write(': ping\n\n'), 20_000);
+      req.on('close', () => {
+        clearInterval(ping);
+        stop();
+        const left = (historyStreams.get(me.userId) ?? 1) - 1;
+        if (left > 0) historyStreams.set(me.userId, left);
+        else historyStreams.delete(me.userId);
+      });
+      return;
     }
 
     // The user's own rolls, from the panel and from Discord, newest first.
