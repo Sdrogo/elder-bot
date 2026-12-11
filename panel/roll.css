@@ -740,3 +740,30 @@ main.tira {
     background: #43c45a;
   }
 }
+
+/* Traits on the sheet that are in the roll: lit in the accent colour, with a badge. */
+.pickable {
+  cursor: pointer;
+}
+
+.pickable.picked {
+  background: var(--blood-soft);
+  box-shadow: inset 3px 0 0 var(--blood);
+}
+
+.pick-badge {
+  background: var(--blood);
+  border-radius: 999px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  margin-left: 8px;
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+
+.pickable.picked > .roll-add {
+  background: var(--blood);
+  color: #fff;
+}

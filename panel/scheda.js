@@ -83,6 +83,7 @@ const TEXT = {
     'tab.xp': (n) => `XP · ${n}`,
     'tab.requests': (n) => (n === 1 ? '1 richiesta' : `${n} richieste`),
     'xp.history': 'Storico',
+    picked: 'Nel tiro',
     'spend.pick': 'Cosa vuoi migliorare',
     'spend.power': 'Potere gratuito del nuovo dot',
     'spend.button': (cost) => `Compra (${cost} XP)`,
@@ -187,6 +188,7 @@ const TEXT = {
     'tab.xp': (n) => `XP · ${n}`,
     'tab.requests': (n) => (n === 1 ? '1 request' : `${n} requests`),
     'xp.history': 'History',
+    picked: 'In the roll',
     'spend.pick': 'What to improve',
     'spend.power': 'Free power for the new dot',
     'spend.button': (cost) => `Buy (${cost} XP)`,
@@ -678,6 +680,17 @@ async function answer(index, approved) {
   if (response.ok) await load();
 }
 
+/** The traits in the roll bar are lit up on the sheet, with a badge in the accent colour. */
+function markPicked(node) {
+  const picked = bar?.selected().includes(node.dataset.roll) ?? false;
+  node.classList.toggle('picked', picked);
+  for (const old of node.querySelectorAll('.pick-badge')) old.remove();
+  if (picked) {
+    const badge = el('span', 'pick-badge', tr('picked'));
+    (node.querySelector(':scope > .disc-title') ?? node).append(badge);
+  }
+}
+
 function draw({ character, sheet, canApprove, xp, coterie }) {
   const d = sheet.data;
   const t = TIER_RULES[d.tier];
@@ -685,6 +698,9 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
     bar = createRollBar({ characterId: character.id, csrf: me.csrf, lang, name: character.name });
     // A Blood Surge spends Vitae: the trackers on top must show it.
     bar.onRolled = () => load().catch(() => undefined);
+    bar.onChange = () => {
+      for (const node of document.querySelectorAll('[data-roll]')) markPicked(node);
+    };
     document.body.append(bar.element);
     document.body.classList.add('with-roll-bar');
     // "Tira" in the navigation opens this bar; a sheet that rolls also shows it there.
@@ -703,7 +719,17 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
   }
   /** The die beside a trait that puts it in the roll; nothing for whoever only reads the sheet. */
   const rollable = (node, value, label) => {
-    if (bar) node.append(addButton(bar, value, label));
+    if (!bar) return node;
+    node.append(addButton(bar, value, label));
+    node.dataset.roll = value;
+    // Tapping the line picks the trait; on a fold the arrow at its end still opens the explanation.
+    node.classList.add('pickable');
+    node.addEventListener('click', (event) => {
+      if (event.target.closest('button, a, input, select')) return;
+      event.preventDefault();
+      bar.toggle(value, label);
+    });
+    markPicked(node);
     return node;
   };
   const ev = evaluate(d);
