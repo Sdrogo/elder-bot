@@ -12,6 +12,7 @@ import {
   parseLayoutItems,
   Stage,
   TRANSITION_HOLD,
+  USER_ROLL_HISTORY,
   type SavedLayout,
 } from '../src/state/stage.js';
 import { Store } from '../src/state/store.js';
@@ -608,6 +609,52 @@ describe('saved layouts', () => {
     expect(rolls).toHaveLength(10);
     expect(rolls[0]!.label).toBe('Tiro 11');
     expect(rolls[9]!.label).toBe('Tiro 2');
+  });
+
+  it('keep each user’s own rolls, with or without a Chronicle, in pages and per character', () => {
+    const ch = chronicle();
+    const roll = (label: string) => ({
+      label,
+      sides: [],
+      outcome: '',
+      tone: 'neutral' as const,
+    });
+    store.stage.recordRoll(ch.id, roll('In cronaca'), {
+      userId: '111',
+      guildId: 'g',
+      characterId: null,
+      link: 'https://discord.com/channels/g/c/1',
+    });
+    store.stage.recordRoll(null, roll('Fuori'), { userId: '111', guildId: 'g' });
+    store.stage.recordRoll(null, roll('Altro utente'), { userId: '222', guildId: 'g' });
+    // Without an owner, only the overlay keeps it.
+    store.stage.recordRoll(ch.id, roll('Anonimo'));
+    const mine = store.stage.userRolls('111');
+    expect(mine.rolls.map((r) => r.label)).toEqual(['Fuori', 'In cronaca']);
+    expect(mine.rolls[1]).toMatchObject({
+      chronicle: ch.name,
+      link: 'https://discord.com/channels/g/c/1',
+    });
+    expect(mine.more).toBe(false);
+    const first = store.stage.userRolls('111', { limit: 1 });
+    expect(first).toMatchObject({ more: true, rolls: [{ label: 'Fuori' }] });
+    expect(
+      store.stage.userRolls('111', { before: first.rolls[0]!.id }).rolls.map((r) => r.label),
+    ).toEqual(['In cronaca']);
+    expect(store.stage.recentRolls(ch.id).map((r) => r.label)).toEqual(['Anonimo', 'In cronaca']);
+  });
+
+  it('drop the oldest rolls past the user’s limit', () => {
+    for (let i = 0; i < USER_ROLL_HISTORY + 5; i++) {
+      store.stage.recordRoll(
+        null,
+        { label: `Tiro ${i}`, sides: [], outcome: '', tone: 'neutral' },
+        { userId: '111', guildId: 'g' },
+      );
+    }
+    const all = store.stage.userRolls('111', { limit: 1000 });
+    expect(all.rolls).toHaveLength(USER_ROLL_HISTORY);
+    expect(all.rolls.at(-1)!.label).toBe('Tiro 5');
   });
 });
 

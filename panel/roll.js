@@ -41,6 +41,8 @@ const TEXT = {
     successes: (n) => `${n} ${n === 1 ? 'successo' : 'successi'}`,
     failed: 'Tiro non riuscito. Riprova tra poco.',
     notPosted: 'Il bot non riesce a scrivere nel canale del tavolo.',
+    history: 'Cronologia',
+    historyTitle: 'Tutti i tuoi tiri, dal pannello e da Discord',
     'discord.no-channel':
       'Tiro fatto qui e in overlay. Non è su Discord: la Cronaca non ha un canale del tavolo.',
     'discord.cannot-post':
@@ -143,6 +145,8 @@ const TEXT = {
     successes: (n) => `${n} ${n === 1 ? 'success' : 'successes'}`,
     failed: 'The roll failed. Try again in a moment.',
     notPosted: 'The bot cannot write in the table channel.',
+    history: 'History',
+    historyTitle: 'All your rolls, from the panel and from Discord',
     'discord.no-channel':
       'Rolled here and on the overlay. Not on Discord: the Chronicle has no table channel.',
     'discord.cannot-post':
@@ -285,8 +289,12 @@ export function createRollBar({ characterId, csrf, lang, name = '', picker = fal
   close.type = 'button';
   close.title = text('close');
   close.setAttribute('aria-label', text('close'));
+  // Every roll stays in the history page, also those not posted on Discord.
+  const history = el('a', 'button small', text('history'));
+  history.href = `/tiri?pg=${encodeURIComponent(characterId)}`;
+  history.title = text('historyTitle');
   const headButtons = el('div', 'roll-head-buttons');
-  headButtons.append(clear, close);
+  headButtons.append(history, clear, close);
   head.append(el('span', 'roll-spacer'), headButtons);
 
   // The last rolls of this character on this device: one tap puts one back in the bar.

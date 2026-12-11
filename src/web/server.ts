@@ -218,6 +218,7 @@ const STATIC_FILES: Record<string, string> = {
   '/roll.js': 'text/javascript; charset=utf-8',
   '/roll-dock.js': 'text/javascript; charset=utf-8',
   '/exlibris.js': 'text/javascript; charset=utf-8',
+  '/tiri.js': 'text/javascript; charset=utf-8',
 };
 
 /**
@@ -2616,8 +2617,12 @@ export function createPanelHandler(deps: PanelDeps) {
     },
   ) {
     const shown = rolled.shown(who);
-    recordShown(chronicle.id, shown);
     const { posted, discord } = await publish(chronicle, rolled.message);
+    recordShown(chronicle, shown, {
+      userId: owner?.ownerId ?? rolled.response.request.userId,
+      characterId: owner?.characterId ?? null,
+      link: posted?.url ?? null,
+    });
     if (!owner || rolled.response.kind !== 'rolled') {
       return json(res, 200, { roll: shown, link: posted?.url, discord });
     }
@@ -2632,6 +2637,7 @@ export function createPanelHandler(deps: PanelDeps) {
       guildId: chronicle.guildId,
       channelId: rolled.channelId,
       posted: posted ? { channelId: posted.channelId, messageId: posted.id } : null,
+      link: posted?.url ?? null,
       locale: chronicleLocale(chronicle),
       label: shown.label,
       title: rolled.message.embeds[0]!.toJSON().title ?? shown.label,
@@ -2653,9 +2659,14 @@ export function createPanelHandler(deps: PanelDeps) {
     });
   }
 
-  function recordShown(chronicleId: number, shown: Parameters<typeof store.stage.recordRoll>[1]) {
+  /** Puts a panel roll on the overlay and in the history of who made it. */
+  function recordShown(
+    chronicle: Chronicle,
+    shown: Parameters<typeof store.stage.recordRoll>[1],
+    owner: { userId: string; characterId: number | null; link: string | null },
+  ) {
     try {
-      store.stage.recordRoll(chronicleId, shown);
+      store.stage.recordRoll(chronicle.id, shown, { ...owner, guildId: chronicle.guildId });
     } catch (error) {
       // The roll itself matters more than the overlay.
       console.error('Tiro non salvato per l’overlay:', (error as Error).message);
@@ -2750,7 +2761,14 @@ export function createPanelHandler(deps: PanelDeps) {
       }
       await edit({ content: done.message.content ?? '', ...done.message });
       const shown = shownTest(state.who, done.label, done.response);
-      recordShown(state.chronicleId, shown);
+      const chronicle = store.campaign.getChronicle(state.chronicleId);
+      if (chronicle) {
+        recordShown(chronicle, shown, {
+          userId: state.ownerId,
+          characterId: state.characterId,
+          link: state.link,
+        });
+      }
       Object.assign(state, {
         request: done.response.request,
         faces: { normal: done.response.result.dice, hunger: done.response.result.hunger },
@@ -2932,8 +2950,14 @@ export function createPanelHandler(deps: PanelDeps) {
       shown?: Parameters<typeof store.stage.recordRoll>[1],
       extra: Record<string, unknown> = {},
     ) => {
-      if (shown) recordShown(chronicle.id, shown);
       const { posted, discord } = await publish(chronicle, message);
+      if (shown) {
+        recordShown(chronicle, shown, {
+          userId: me.userId,
+          characterId: character.id,
+          link: posted?.url ?? null,
+        });
+      }
       return json(res, 200, {
         ...(shown ? { roll: shown } : {}),
         link: posted?.url,
@@ -3137,6 +3161,10 @@ export function createPanelHandler(deps: PanelDeps) {
       return session(req) ? page(res, 'scheda.html') : redirect(res, '/', []);
     }
 
+    if (method === 'GET' && path === '/tiri') {
+      return session(req) ? page(res, 'tiri.html') : redirect(res, '/', []);
+    }
+
     if (method === 'GET' && path === '/exlibris') {
       return session(req)
         ? page(res, 'exlibris.html', { 'Content-Security-Policy': EXLIBRIS_CSP })
@@ -3200,6 +3228,18 @@ export function createPanelHandler(deps: PanelDeps) {
       return send(res, 204, '', 'text/plain; charset=utf-8', {
         'Set-Cookie': cookie(SESSION_COOKIE, '', 0),
       });
+    }
+
+    // The user's own rolls, from the panel and from Discord, newest first.
+    if (method === 'GET' && path === '/api/roll-history') {
+      const before = Number(url.searchParams.get('before'));
+      const character = Number(url.searchParams.get('character'));
+      const page = store.stage.userRolls(me.userId, {
+        ...(Number.isSafeInteger(before) && before > 0 ? { before } : {}),
+        ...(Number.isSafeInteger(character) && character > 0 ? { characterId: character } : {}),
+        limit: 30,
+      });
+      return json(res, 200, page);
     }
 
     if (method === 'GET' && path === '/api/me') {

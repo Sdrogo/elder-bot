@@ -509,3 +509,73 @@ body.with-roll-bar main {
   border-style: dashed;
   color: var(--quiet);
 }
+
+/* The roll history page (/tiri). */
+.history-filter {
+  margin: 0 0 12px;
+}
+
+.history-day {
+  margin: 20px 0 8px;
+  font-size: 15px;
+  color: var(--quiet);
+  text-transform: capitalize;
+}
+
+.history-group {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.history-roll {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.history-roll.tone-win,
+.history-roll.tone-critical {
+  border-left-color: #2f7d3a;
+}
+
+.history-roll.tone-fail,
+.history-roll.tone-bestial {
+  border-left-color: var(--blood);
+}
+
+.history-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-bottom: 8px;
+}
+
+.history-head time {
+  font-variant-numeric: tabular-nums;
+}
+
+.history-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.history-foot .roll-outcome {
+  margin: 8px 0 0;
+}
+
+.history-roll .roll-side {
+  margin-bottom: 6px;
+}
+
+.history-list + .button {
+  margin-top: 16px;
+}

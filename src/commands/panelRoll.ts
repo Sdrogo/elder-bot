@@ -326,6 +326,8 @@ export interface PanelRollState {
   channelId: string;
   /** The roll's message on Discord, when it was posted there. */
   posted: { channelId: string; messageId: string } | null;
+  /** Its link on Discord, for the history. */
+  link: string | null;
   locale: Locale;
   /** The overlay label and the embed title of the roll as it is now. */
   label: string;

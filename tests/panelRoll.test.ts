@@ -293,6 +293,35 @@ describe('rolls from the panel', () => {
     expect((await user.post(`/api/rolls/${roll.token}/willpower`, {})).status).toBe(409);
     expect(posted).toHaveLength(0);
     expect(edited).toHaveLength(0);
+
+    // Both the roll and its Willpower reroll stay in the player's history.
+    const history = (await (await user.get('/api/roll-history')).json()) as {
+      rolls: { label: string; characterId: number; link: string | null }[];
+    };
+    expect(history.rolls).toHaveLength(2);
+    expect(history.rolls[0]!.label).toContain('Willpower');
+    expect(history.rolls[1]).toMatchObject({ characterId: character.id, link: null });
+    const page = await user.get('/tiri');
+    expect(page.status).toBe(200);
+    expect((await fetch(base + '/tiri.js')).status).toBe(200);
+  });
+
+  it('keeps the Discord link of a posted roll in the history, per character', async () => {
+    const { character } = setUp();
+    const user = await asUser();
+    const res = await user.post(`/api/characters/${character.id}/roll`, {
+      attribute: 'attr:dexterity',
+      with: 'skill:fighting',
+    });
+    expect(res.status).toBe(200);
+    const history = (await (
+      await user.get(`/api/roll-history?character=${character.id}`)
+    ).json()) as { rolls: { link: string | null }[] };
+    expect(history.rolls[0]!.link).toMatch(/^https:\/\/discord\.com\/channels\//);
+    const other = (await (await user.get('/api/roll-history?character=999999')).json()) as {
+      rolls: unknown[];
+    };
+    expect(other.rolls).toHaveLength(0);
   });
 
   it('takes the Discord buttons’ steps on the panel: Willpower, Bargain, Try again', async () => {

@@ -14,7 +14,7 @@ const lang = (document.documentElement.lang || navigator.language || 'en')
 if (!document.querySelector('link[href^="/roll.css"]')) {
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = '/roll.css?v=2';
+  link.href = '/roll.css?v=3';
   document.head.append(link);
 }
 
