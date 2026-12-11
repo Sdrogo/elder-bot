@@ -126,7 +126,9 @@ const panel = config.panel
             if (!ch.permissionsFor(member)?.has(PermissionFlagsBits.ViewChannel)) blocked = 'user';
             else if (!ch.permissionsFor(bot)?.has(PermissionFlagsBits.ViewChannel))
               blocked = 'bot-view';
-            else if (!ch.permissionsFor(bot)?.has(sendFlag)) blocked = 'bot-send';
+            // Rolls are posted as embeds: without Embed Links Discord refuses them.
+            else if (!ch.permissionsFor(bot)?.has([sendFlag, PermissionFlagsBits.EmbedLinks]))
+              blocked = 'bot-send';
             out.push({ id: ch.id, name, ...(blocked ? { blocked } : {}) });
           };
           const sorted = [...channels.values()]
@@ -149,6 +151,7 @@ const panel = config.panel
           return out;
         },
         // Rolls from the panel go to the Chronicle's table channel, as the bot.
+        // Optional: a panel roll is made and shown on the panel and the overlay anyway.
         canPost: async (channelId) => {
           const channel = await client.channels.fetch(channelId).catch(() => null);
           if (!channel || !channel.isTextBased() || channel.isDMBased()) return false;
@@ -157,7 +160,9 @@ const panel = config.panel
             .permissionsFor(me)
             .has([
               PermissionFlagsBits.ViewChannel,
-              PermissionFlagsBits.SendMessages,
+              channel.isThread()
+                ? PermissionFlagsBits.SendMessagesInThreads
+                : PermissionFlagsBits.SendMessages,
               PermissionFlagsBits.EmbedLinks,
             ]);
         },

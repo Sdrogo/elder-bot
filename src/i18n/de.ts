@@ -187,8 +187,6 @@ export const de: Messages = {
   'sheetRoll.pool': 'Pool',
   'sheetRoll.mixed':
     'Nutze `dice` oder die Bogen-Optionen (`attribute`, `with`, `surge`), nicht beides.',
-  'panelRoll.noChannel':
-    'Diese Chronik hat noch keinen Tischkanal: Die Spielleitung wählt ihn im Panel, dann kann von hier gewürfelt werden.',
   'sheetRoll.needPool': 'Gib den Pool an: `dice`, oder `attribute` + `with` vom Charakterbogen.',
   'sheetRoll.npc': 'NSC-Würfe nutzen `dice`: die Bogen-Optionen sind für Spielercharaktere.',
   'sheetRoll.noCharacter':

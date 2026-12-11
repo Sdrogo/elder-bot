@@ -1,7 +1,8 @@
 /* global document, fetch, URLSearchParams, localStorage */
 // The roll bar of the sheet page: the owner picks traits on the sheet (the small die beside each),
-// sets the Difficulty and the rest, and the bot rolls in the Chronicle's table channel, exactly
-// like /elder roll. The server counts the pool; this only shows what it answers.
+// sets the Difficulty and the rest, and the server rolls exactly like /elder roll. The roll is
+// shown here and on the overlay; it also goes to the Chronicle's table channel when the bot can
+// write there. The server counts the pool; this only shows what it answers.
 
 const TEXT = {
   it: {
@@ -40,6 +41,13 @@ const TEXT = {
     successes: (n) => `${n} ${n === 1 ? 'successo' : 'successi'}`,
     failed: 'Tiro non riuscito. Riprova tra poco.',
     notPosted: 'Il bot non riesce a scrivere nel canale del tavolo.',
+    history: 'Cronologia',
+    historyTitle: 'Tutti i tuoi tiri, dal pannello e da Discord',
+    'discord.no-channel':
+      'Tiro fatto qui e in overlay. Non è su Discord: la Cronaca non ha un canale del tavolo.',
+    'discord.cannot-post':
+      "Tiro fatto qui e in overlay. Non è su Discord: al bot mancano nel canale del tavolo 'Visualizza canale', 'Invia messaggi' o 'Incorpora link'.",
+    'discord.failed': 'Tiro fatto qui e in overlay. Discord non ha accettato il messaggio.',
     noChronicle: 'Il PG non è in una Cronaca: entra in una Cronaca per lanciare dal pannello.',
     unavailable: 'I lanci dal pannello non sono attivi su questo server.',
     wpAuto: (n) => `Willpower: rilancia ${n} ${n === 1 ? 'fallito' : 'falliti'}`,
@@ -137,6 +145,13 @@ const TEXT = {
     successes: (n) => `${n} ${n === 1 ? 'success' : 'successes'}`,
     failed: 'The roll failed. Try again in a moment.',
     notPosted: 'The bot cannot write in the table channel.',
+    history: 'History',
+    historyTitle: 'All your rolls, from the panel and from Discord',
+    'discord.no-channel':
+      'Rolled here and on the overlay. Not on Discord: the Chronicle has no table channel.',
+    'discord.cannot-post':
+      "Rolled here and on the overlay. Not on Discord: in the table channel the bot lacks 'View Channel', 'Send Messages' or 'Embed Links'.",
+    'discord.failed': 'Rolled here and on the overlay. Discord did not take the message.',
     noChronicle: 'This character is in no Chronicle: join one to roll from the panel.',
     unavailable: 'Panel rolls are not active on this server.',
     wpAuto: (n) => `Willpower: reroll ${n} ${n === 1 ? 'failure' : 'failures'}`,
@@ -274,8 +289,12 @@ export function createRollBar({ characterId, csrf, lang, name = '', picker = fal
   close.type = 'button';
   close.title = text('close');
   close.setAttribute('aria-label', text('close'));
+  // Every roll stays in the history page, also those not posted on Discord.
+  const history = el('a', 'button small', text('history'));
+  history.href = `/tiri?pg=${encodeURIComponent(characterId)}`;
+  history.title = text('historyTitle');
   const headButtons = el('div', 'roll-head-buttons');
-  headButtons.append(clear, close);
+  headButtons.append(history, clear, close);
   head.append(el('span', 'roll-spacer'), headButtons);
 
   // The last rolls of this character on this device: one tap puts one back in the bar.
@@ -620,13 +639,7 @@ export function createRollBar({ characterId, csrf, lang, name = '', picker = fal
     const pool = options.pool;
     recipe.textContent = pool ? (pool.issue ?? pool.recipe) : '';
     recipe.classList.toggle('issue', Boolean(pool?.issue));
-    const why = !options.enabled
-      ? text('unavailable')
-      : !options.table
-        ? text('noChronicle')
-        : !options.table.channel
-          ? options.table.reason
-          : '';
+    const why = !options.enabled ? text('unavailable') : !options.table ? text('noChronicle') : '';
     if (why || !retrying) {
       warning.textContent = why;
       warning.hidden = !why;
@@ -695,6 +708,11 @@ export function createRollBar({ characterId, csrf, lang, name = '', picker = fal
             ? text('elsewhere')
             : text('failed'));
     warning.hidden = false;
+  }
+
+  /** Why the roll is not on Discord too, when it isn't: the roll itself happened. */
+  function discordNote(discord) {
+    return discord && discord !== 'posted' && discord !== 'off' ? text(`discord.${discord}`) : '';
   }
 
   function showResult(roll, link, extra = {}) {
@@ -776,6 +794,8 @@ export function createRollBar({ characterId, csrf, lang, name = '', picker = fal
       }
     }
     if (steps.childElementCount) result.append(steps);
+    const note = discordNote(current?.discord);
+    if (note) result.append(el('p', 'roll-note', note));
     if (current?.link) {
       const a = el('a', '', text('openDiscord'));
       a.href = current.link;
@@ -860,7 +880,12 @@ export function createRollBar({ characterId, csrf, lang, name = '', picker = fal
         retryDifficulty = null;
         warning.hidden = true;
         remember();
-        current = { token: data.token, actions: data.actions, link: data.link };
+        current = {
+          token: data.token,
+          actions: data.actions,
+          link: data.link,
+          discord: data.discord,
+        };
         showResult(data.roll, data.link, { automaticWin: data.automaticWin });
         // A Blood Surge lasts the scene: it is not picked again by mistake.
         state.surge = '';
@@ -912,7 +937,7 @@ export function createRollBar({ characterId, csrf, lang, name = '', picker = fal
   }
 
   /** A roll from "Altri tiri": dice and outcome, no steps (they have none on Discord either). */
-  function showOther(roll, link, notes = []) {
+  function showOther(roll, link, notes = [], discord) {
     current = null;
     picking = null;
     result.replaceChildren();
@@ -932,7 +957,9 @@ export function createRollBar({ characterId, csrf, lang, name = '', picker = fal
     } else {
       result.append(diceRow(roll.sides[0]), outcomeLine(roll, roll.sides[0]));
     }
-    for (const n of notes) result.append(el('p', 'roll-note', n));
+    for (const n of [...notes, discordNote(discord)].filter(Boolean)) {
+      result.append(el('p', 'roll-note', n));
+    }
     if (link) {
       const a = el('a', '', text('openDiscord'));
       a.href = link;
@@ -1022,7 +1049,12 @@ export function createRollBar({ characterId, csrf, lang, name = '', picker = fal
             bonus: Number(bonus.value) || 0,
           },
           (data) =>
-            showOther(data.roll, data.link, [text(data.resisted ? 'resisted' : 'suffered')]),
+            showOther(
+              data.roll,
+              data.link,
+              [text(data.resisted ? 'resisted' : 'suffered')],
+              data.discord,
+            ),
         ),
       'button primary',
     );
@@ -1055,7 +1087,7 @@ export function createRollBar({ characterId, csrf, lang, name = '', picker = fal
               const notes = [text('taskProgress', data.progress)];
               if (data.status === 'completed') notes.push(text('taskDone'));
               if (data.status === 'failed') notes.push(text('taskFailed'));
-              showOther(data.roll, data.link, notes);
+              showOther(data.roll, data.link, notes, data.discord);
               openOther('prolonged');
             },
           ),
@@ -1215,7 +1247,7 @@ export function createRollBar({ characterId, csrf, lang, name = '', picker = fal
           (data) => {
             state.surge = '';
             state.surgeBonus = '';
-            showOther(data.roll, data.link);
+            showOther(data.roll, data.link, [], data.discord);
           },
         );
       },

@@ -42,7 +42,9 @@ import {
 import type { Context } from './types.js';
 
 // Rolls made from the web panel: the same pool, Hunger, Blood Surge and messages as
-// /elder roll, posted in the Chronicle's table channel so the buttons on them keep working.
+// /elder roll. They are rolled and shown on the panel and the overlay whatever Discord does;
+// the message is also posted in the Chronicle's table channel when it has one the bot can
+// write in, so the buttons on it keep working there.
 
 /** The sheet options as the panel sends them: the same values the Discord autocomplete carries. */
 export const PANEL_NAMES = {
@@ -69,8 +71,17 @@ export interface PanelRollInput {
   retryOf?: string;
 }
 
+/**
+ * The key a Chronicle's table state (prolonged tasks, roll requests) is kept under: its
+ * Discord channel, or a key of its own when it has none, so the panel can roll without one.
+ */
+export function tableKey(chronicle: Chronicle): string {
+  return chronicle.channelId ?? `panel:${chronicle.id}`;
+}
+
 /** What a panel roll produces: the message for the channel and the same roll for the overlay. */
 export interface PanelRoll {
+  /** The table key (see tableKey), not always a Discord channel. */
   channelId: string;
   message: RollMessage;
   response: RollResponse;
@@ -113,8 +124,7 @@ export function rollForCharacter(
   roller = ctx.roller,
 ): PanelRoll | SheetRefusal {
   const locale = chronicleLocale(chronicle);
-  const channelId = chronicle.channelId;
-  if (!channelId) return { refuse: 'panelRoll.noChannel' };
+  const channelId = tableKey(chronicle);
   const { campaign } = ctx.store;
   // Rolling from this sheet makes it the one played, so Hunger, Willpower and the overlay agree.
   if (campaign.activeCharacter(channelId, character.ownerId)?.id !== character.id) {
@@ -182,8 +192,7 @@ export function rollForStoryteller(
   roller = ctx.roller,
 ): PanelRoll | SheetRefusal {
   const locale = chronicleLocale(chronicle);
-  const channelId = chronicle.channelId;
-  if (!channelId) return { refuse: 'panelRoll.noChannel' };
+  const channelId = tableKey(chronicle);
   const request: RollRequest = {
     channelId,
     userId: storytellerId,
@@ -313,8 +322,12 @@ export interface PanelRollState {
   characterId: number;
   chronicleId: number;
   guildId: string;
+  /** The table key (see tableKey). */
   channelId: string;
-  messageId: string;
+  /** The roll's message on Discord, when it was posted there. */
+  posted: { channelId: string; messageId: string } | null;
+  /** Its link on Discord, for the history. */
+  link: string | null;
   locale: Locale;
   /** The overlay label and the embed title of the roll as it is now. */
   label: string;
@@ -341,9 +354,8 @@ export function panelWillpower(
   | { message: RollMessage; response: ReturnType<typeof rerollWithWillpower>; label: string }
   | SheetRefusal {
   const { campaign } = ctx.store;
-  const payer = campaign.willpowerPayer(state.guildId, state.channelId, state.ownerId);
-  if (payer === 'ambiguous') return { refuse: 'willpower.pickCharacter' };
-  const spender = typeof payer === 'object' ? payer.character : undefined;
+  // The roll was made from this character's sheet: they pay, whatever is selected since.
+  const spender = campaign.getCharacter(state.characterId);
   if (spender && spender.values.willpower <= 0) {
     return { refuse: 'willpower.none', params: { name: spender.name } };
   }

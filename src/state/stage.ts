@@ -93,6 +93,25 @@ export const GRID = { cols: 32, rows: 18 } as const;
 export const MAX_LAYOUTS = 10;
 export const MAX_LAYOUT_PLAYERS = 12;
 export const ROLL_HISTORY = 10;
+/** Rolls kept in each user's own history, on the panel. */
+export const USER_ROLL_HISTORY = 300;
+
+/** Who made a roll, for their own history. */
+export interface RollOwner {
+  userId: string;
+  guildId: string | null;
+  characterId?: number | null;
+  /** The roll's message on Discord, when there is one. */
+  link?: string | null;
+}
+
+/** A roll in a user's history: as the overlay shows it, plus where it was made. */
+export interface HistoryRoll extends ShownRoll {
+  id: number;
+  chronicle: string | null;
+  characterId: number | null;
+  link: string | null;
+}
 
 /** One component of a saved layout, in grid cells: the whole frame, bands included. */
 export interface LayoutBox {
@@ -463,6 +482,14 @@ export class Stage {
         chronicle_id INTEGER NOT NULL REFERENCES chronicles (id) ON DELETE CASCADE,
         roll TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS roll_history_chronicle ON roll_history (chronicle_id, id);
+      CREATE TABLE IF NOT EXISTS user_rolls (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id TEXT NOT NULL,
+        guild_id TEXT,
+        chronicle_id INTEGER REFERENCES chronicles (id) ON DELETE SET NULL,
+        character_id INTEGER REFERENCES characters (id) ON DELETE SET NULL,
+        roll TEXT NOT NULL, link TEXT, at INTEGER NOT NULL);
+      CREATE INDEX IF NOT EXISTS user_rolls_user ON user_rolls (user_id, id);
       CREATE TABLE IF NOT EXISTS stage_document (
         chronicle_id INTEGER PRIMARY KEY REFERENCES chronicles (id) ON DELETE CASCADE,
         shown_at INTEGER NOT NULL, card TEXT NOT NULL,
@@ -939,14 +966,90 @@ export class Stage {
     return id === undefined ? undefined : this.layouts(userId).find((l) => l.id === id);
   }
 
-  // The last roll of each Chronicle.
+  // The last roll of each Chronicle, and each user's own history.
 
-  recordRoll(chronicleId: number, roll: Omit<ShownRoll, 'at'>): void {
-    this.db.transaction(() => this.recordRollNow(chronicleId, roll))();
+  /**
+   * Keeps a roll: on the overlay of its Chronicle (when it has one) and in the history of who
+   * made it (when known).
+   */
+  recordRoll(chronicleId: number | null, roll: Omit<ShownRoll, 'at'>, owner?: RollOwner): void {
+    this.db.transaction(() => {
+      const at = this.now();
+      if (chronicleId !== null) this.recordRollNow(chronicleId, roll, at);
+      if (owner) this.recordUserRoll(chronicleId, roll, owner, at);
+    })();
   }
 
-  private recordRollNow(chronicleId: number, roll: Omit<ShownRoll, 'at'>): void {
-    const at = this.now();
+  private recordUserRoll(
+    chronicleId: number | null,
+    roll: Omit<ShownRoll, 'at'>,
+    owner: RollOwner,
+    at: number,
+  ): void {
+    this.db
+      .prepare(
+        `INSERT INTO user_rolls (user_id, guild_id, chronicle_id, character_id, roll, link, at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        owner.userId,
+        owner.guildId,
+        chronicleId,
+        owner.characterId ?? null,
+        JSON.stringify(roll),
+        owner.link ?? null,
+        at,
+      );
+    this.db
+      .prepare(
+        `DELETE FROM user_rolls WHERE user_id = ? AND id <= (
+           SELECT id FROM user_rolls WHERE user_id = ? ORDER BY id DESC LIMIT 1 OFFSET ?)`,
+      )
+      .run(owner.userId, owner.userId, USER_ROLL_HISTORY);
+  }
+
+  /** A user's own rolls, newest first; `before` (an id) for the next page. */
+  userRolls(
+    userId: string,
+    {
+      before,
+      limit = 30,
+      characterId,
+    }: { before?: number; limit?: number; characterId?: number } = {},
+  ) {
+    const rows = this.db
+      .prepare(
+        `SELECT r.id, r.chronicle_id, r.character_id, r.roll, r.link, r.at, ch.name AS chronicle
+         FROM user_rolls r LEFT JOIN chronicles ch ON ch.id = r.chronicle_id
+         WHERE r.user_id = ? AND r.id < ? AND (? IS NULL OR r.character_id = ?)
+         ORDER BY r.id DESC LIMIT ?`,
+      )
+      .all(
+        userId,
+        before ?? Number.MAX_SAFE_INTEGER,
+        characterId ?? null,
+        characterId ?? null,
+        limit + 1,
+      ) as {
+      id: number;
+      character_id: number | null;
+      roll: string;
+      link: string | null;
+      at: number;
+      chronicle: string | null;
+    }[];
+    const rolls: HistoryRoll[] = rows.slice(0, limit).map((r) => ({
+      ...(JSON.parse(r.roll) as Omit<ShownRoll, 'at'>),
+      at: r.at,
+      id: r.id,
+      chronicle: r.chronicle,
+      characterId: r.character_id,
+      link: r.link,
+    }));
+    return { rolls, more: rows.length > limit };
+  }
+
+  private recordRollNow(chronicleId: number, roll: Omit<ShownRoll, 'at'>, at: number): void {
     // A new roll takes the roll box back from the Document on air.
     this.hideDocument(chronicleId);
     this.db

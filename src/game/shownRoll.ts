@@ -66,8 +66,9 @@ export function labelOf(title: string, displayName: string): string {
 }
 
 /**
- * Keeps a roll for the overlay of the Chronicle it belongs to. Shown under the name of the
- * roller's character when they have one there, otherwise their Discord name.
+ * Keeps a roll for the overlay of the Chronicle it belongs to and in the roller's own history.
+ * Shown under the name of the roller's character when they have one there, otherwise their
+ * Discord name.
  */
 export function showRoll(
   store: Store,
@@ -76,8 +77,16 @@ export function showRoll(
 ): void {
   try {
     const found = store.campaign.rollChronicle(where.guildId, where.channelId, where.userId);
-    if (!found) return;
-    store.stage.recordRoll(found.chronicle.id, make(found.character?.name ?? where.displayName));
+    // Outside a Chronicle the roll is not on any overlay, but it stays in the roller's history.
+    store.stage.recordRoll(
+      found?.chronicle.id ?? null,
+      make(found?.character?.name ?? where.displayName),
+      {
+        userId: where.userId,
+        guildId: where.guildId,
+        characterId: found?.character?.id ?? null,
+      },
+    );
   } catch (error) {
     // The roll on Discord matters more than the overlay.
     console.error('Tiro non salvato per l’overlay:', (error as Error).message);
