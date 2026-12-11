@@ -254,7 +254,7 @@ export function addButton(bar, value, label) {
     // Inside a fold the click would also open its explanation.
     event.preventDefault();
     event.stopPropagation();
-    bar.pick(value, label);
+    bar.toggle(value, label);
   });
   return b;
 }
@@ -401,6 +401,7 @@ export function createRollBar({
 
   function drawParts() {
     parts.replaceChildren();
+    Promise.resolve().then(() => bar.onChange?.());
     for (const key of ['attribute', 'with']) {
       const value = state[key];
       if (!value) continue;
@@ -1372,6 +1373,9 @@ export function createRollBar({
     },
     text,
     onRolled: undefined,
+    /** Called whenever the picked traits change (the sheet highlights them). */
+    onChange: undefined,
+    selected: () => [state.attribute, state.with].filter(Boolean),
     /**
      * A trait picked on the sheet. The first Attribute is the pool's Attribute; anything else
      * (a Skill, Discipline, power, lifepath or a second Attribute) goes with it, replacing the
