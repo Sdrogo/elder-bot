@@ -654,7 +654,7 @@ function isHidden({ selected, available = true, reasons = [] }) {
   return !reasons.some((r) => r.kind === 'budget' || r.kind === 'full');
 }
 
-let hideLocked = localStorage.getItem('elder.hideLocked') !== '0';
+let hideLocked = globalThis.localStorage.getItem('elder.hideLocked') !== '0';
 
 function hideSwitch() {
   const wrap = el('label', 'hide-switch');
@@ -663,7 +663,7 @@ function hideSwitch() {
   box.checked = hideLocked;
   box.addEventListener('change', () => {
     hideLocked = box.checked;
-    localStorage.setItem('elder.hideLocked', hideLocked ? '1' : '0');
+    globalThis.localStorage.setItem('elder.hideLocked', hideLocked ? '1' : '0');
     render();
   });
   wrap.append(box, el('span', '', tr('hide.locked')));
