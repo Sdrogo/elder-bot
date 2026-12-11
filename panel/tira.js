@@ -11,12 +11,14 @@ const TEXT = {
     roll: 'Tira',
     history: 'Cronologia',
     character: 'Personaggio',
+    sheet: 'Scheda',
     none: 'Nessun personaggio può tirare dal pannello: serve una scheda completa e una Cronaca.',
   },
   en: {
     roll: 'Roll',
     history: 'History',
     character: 'Character',
+    sheet: 'Sheet',
     none: 'No character can roll from the panel: it needs a full sheet and a Chronicle.',
   },
 };
@@ -105,6 +107,11 @@ async function start() {
       if (next) mount(next);
     });
     bar.title.replaceWith(pick);
+    const sheet = document.createElement('a');
+    sheet.className = 'button small';
+    sheet.href = `/scheda?id=${encodeURIComponent(character.id)}`;
+    sheet.textContent = tr('sheet');
+    bar.head.querySelector('.roll-head-buttons')?.prepend(sheet);
     rollBox.append(bar.element);
     bar.open();
   };

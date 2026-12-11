@@ -33,6 +33,7 @@ import { DISCIPLINE_NAMES, DISCIPLINES, POWERS_BY_ID } from '/game/alpha2/discip
 import { TIER_RULES } from '/game/alpha2/tiers.js';
 import { XP_COSTS, advanceOptions, learnablePowers } from '/game/advancement.js';
 import { addButton, createRollBar } from './roll.js';
+import { createHistory } from './history.js';
 
 const TEXT = {
   it: {
@@ -703,14 +704,36 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
     };
     document.body.append(bar.element);
     document.body.classList.add('with-roll-bar');
+    // On a wide screen the roll and this character's live history sit in a column beside the
+    // sheet, so nothing covers it; narrower, the bar stays over the page as before.
+    const main = document.querySelector('main');
+    const rail = el('aside', 'sheet-rail');
+    main.append(rail);
+    const wide = window.matchMedia('(min-width: 1280px)');
+    const place = () => {
+      main.classList.toggle('with-rail', wide.matches);
+      document.body.classList.toggle('rail-docked', wide.matches);
+      if (wide.matches && !rail.querySelector('.history')) {
+        rail.append(createHistory({ characters: [character], selected: character.id }).element);
+      }
+      if (wide.matches) rail.prepend(bar.element);
+      else document.body.append(bar.element);
+      bar.dock(wide.matches);
+      if (wide.matches) bar.open();
+    };
+    wide.addEventListener('change', place);
+    place();
     // "Tira" in the navigation opens this bar; a sheet that rolls also shows it there.
     window.ELDER_ROLL = {
       open: () => {
+        if (document.body.classList.contains('rail-docked')) return bar.element.scrollIntoView();
         bar.element.hidden = !bar.element.hidden;
         if (!bar.element.hidden) bar.open();
       },
     };
     try {
+      // Tira opens on the same character.
+      window.localStorage.setItem('elder.rollPc', String(character.id));
       window.localStorage.setItem('elder.roller', '1');
     } catch {
       // No storage.

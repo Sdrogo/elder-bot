@@ -767,3 +767,52 @@ main.tira {
   background: var(--blood);
   color: #fff;
 }
+
+/* Wide sheet: the roll and this character's history in a column beside the paper sheet. */
+@media (min-width: 1280px) {
+  main.wizard.with-rail {
+    max-width: 1560px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 440px;
+    gap: 20px;
+    align-items: start;
+  }
+
+  main.wizard.with-rail > .notice {
+    grid-column: 1 / -1;
+  }
+
+  body.rail-docked main {
+    padding-bottom: 24px;
+  }
+
+  .sheet-rail {
+    position: sticky;
+    top: 16px;
+    display: grid;
+    gap: 16px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+  }
+
+  .roll-bar.in-rail .roll-history-link,
+  .roll-bar.in-rail .roll-close {
+    display: none;
+  }
+}
+
+@media (max-width: 1279px) {
+  .sheet-rail {
+    display: none;
+  }
+}
+
+.pickable.picked .disc-title {
+  align-items: center;
+  display: flex;
+  flex-wrap: nowrap;
+}
+
+.pickable.picked .disc-title .pick-badge {
+  flex: none;
+}

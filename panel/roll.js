@@ -293,12 +293,12 @@ export function createRollBar({
   const parts = el('div', 'roll-parts');
   const clear = el('button', 'button small', text('clear'));
   clear.type = 'button';
-  const close = el('button', 'button small', '×');
+  const close = el('button', 'button small roll-close', '×');
   close.type = 'button';
   close.title = text('close');
   close.setAttribute('aria-label', text('close'));
   // Every roll stays in the history of the Tira page, also those not posted on Discord.
-  const history = el('a', 'button small', text('history'));
+  const history = el('a', 'button small roll-history-link', text('history'));
   history.href = `/tira?pg=${encodeURIComponent(characterId)}`;
   history.title = text('historyTitle');
   const headButtons = el('div', 'roll-head-buttons');
@@ -1370,6 +1370,12 @@ export function createRollBar({
         return bar.pick(value, label);
       }
       refresh();
+    },
+    /** In the sheet's side column the bar is always open and not over the page. */
+    dock(on) {
+      root.classList.toggle('inline', on);
+      root.classList.toggle('in-rail', on);
+      root.hidden = on ? false : !state.attribute && !state.with;
     },
     text,
     onRolled: undefined,
