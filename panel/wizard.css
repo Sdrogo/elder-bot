@@ -982,3 +982,13 @@ details.fold > p {
   padding: 2px 10px;
   font-size: 14px;
 }
+
+.hide-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--muted, inherit);
+  cursor: pointer;
+}

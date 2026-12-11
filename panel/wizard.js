@@ -188,6 +188,7 @@ const TEXT = {
     'lp.add': 'Aggiungi',
     'lp.remove': 'Togli',
     'reason.full': 'Hai già tutti i lifepath.',
+    'hide.locked': 'Nascondi le opzioni non selezionabili',
     'lp.skills': 'Skill',
     'lp.resources': 'Resources',
     'lp.detail': 'Di cosa si tratta?',
@@ -413,6 +414,7 @@ const TEXT = {
     'lp.add': 'Add',
     'lp.remove': 'Remove',
     'reason.full': 'You have all your lifepaths.',
+    'hide.locked': 'Hide options that can’t be selected',
     'lp.skills': 'Skills',
     'lp.resources': 'Resources',
     'lp.detail': 'What is it?',
@@ -634,10 +636,37 @@ function more(text, label = tr('more')) {
 
 /** A choice card, with its longer explanation folded underneath when there is one. */
 function choiceCard({ more: text, ...card }) {
+  if (isHidden(card)) return document.createDocumentFragment();
   const pick = choiceButton(card);
   if (!text) return pick;
   const wrap = el('div', 'choice-wrap');
   wrap.append(pick, more(text));
+  return wrap;
+}
+
+/**
+ * Options the character can never take (wrong clan, tier, prerequisites…) are not shown at all.
+ * Ones that are only closed by a limit (no points left, all lifepaths chosen) stay greyed with
+ * that reason, so the player sees why; a card already chosen always stays.
+ */
+function isHidden({ selected, available = true, reasons = [] }) {
+  if (!hideLocked || available || selected) return false;
+  return !reasons.some((r) => r.kind === 'budget' || r.kind === 'full');
+}
+
+let hideLocked = globalThis.localStorage.getItem('elder.hideLocked') !== '0';
+
+function hideSwitch() {
+  const wrap = el('label', 'hide-switch');
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.checked = hideLocked;
+  box.addEventListener('change', () => {
+    hideLocked = box.checked;
+    globalThis.localStorage.setItem('elder.hideLocked', hideLocked ? '1' : '0');
+    render();
+  });
+  wrap.append(box, el('span', '', tr('hide.locked')));
   return wrap;
 }
 
@@ -779,7 +808,7 @@ function render(redraw = true) {
     const at = STEPS.indexOf(step);
     if (at > 0) nav.append(button(tr('prev'), () => go(STEPS[at - 1])));
     if (at < STEPS.length - 1) nav.append(button(tr('next'), () => go(STEPS[at + 1]), 'primary'));
-    document.getElementById('step').replaceChildren(view, nav);
+    document.getElementById('step').replaceChildren(hideSwitch(), view, nav);
   }
   renderSide();
 }
@@ -1095,7 +1124,7 @@ const VIEWS = {
     list.append(el('summary', '', tr('lp.all')));
     box.append(list);
     for (const group of ['mortal', 'neonate', 'ancilla']) {
-      list.append(el('h3', '', tr(`group.${group}`)));
+      const head = el('h3', '', tr(`group.${group}`));
       const grid = el('div', 'choices');
       for (const lp of LIFEPATHS.filter((l) => l.group === group)) {
         const o = options.get(lp.id);
@@ -1117,7 +1146,7 @@ const VIEWS = {
           }),
         );
       }
-      list.append(grid);
+      if (grid.childElementCount) list.append(head, grid);
     }
     // A lifepath the player writes (p. 29).
     const custom = el('div', 'card');
@@ -1276,7 +1305,7 @@ const VIEWS = {
             }),
           );
         }
-        card.append(grid);
+        if (grid.childElementCount) card.append(grid);
       }
       box.append(card);
     }
