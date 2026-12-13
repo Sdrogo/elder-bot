@@ -36,6 +36,8 @@ const TEXT = {
     close: 'Chiudi',
     hunger: (n) => `Hunger ${n} (dalla Vitae)`,
     pickAttribute: 'Scegli un Attributo, poi una Skill, Disciplina o potere.',
+    pickLimit: 'Massimo due scelte: un Attributo e un\u2019altra (Skill, Disciplina, potere).',
+    replaced: (now, before) => `${now} prende il posto di ${before}.`,
     surgeConfirm: (cost) => `Il Blood Surge spende ${cost} Vitae prima del tiro. Confermi?`,
     openDiscord: 'Apri su Discord',
     successes: (n) => `${n} ${n === 1 ? 'successo' : 'successi'}`,
@@ -140,6 +142,8 @@ const TEXT = {
     close: 'Close',
     hunger: (n) => `Hunger ${n} (from Vitae)`,
     pickAttribute: 'Pick an Attribute, then a Skill, Discipline or power.',
+    pickLimit: 'At most two picks: an Attribute and one more (Skill, Discipline, power).',
+    replaced: (now, before) => `${now} replaces ${before}.`,
     surgeConfirm: (cost) => `Blood Surge spends ${cost} Vitae before the roll. Go ahead?`,
     openDiscord: 'Open in Discord',
     successes: (n) => `${n} ${n === 1 ? 'success' : 'successes'}`,
@@ -276,6 +280,7 @@ export function createRollBar({
     attribute: null,
     with: null,
     specialization: '',
+    note: '',
     surge: '',
     surgeBonus: '',
     labels: {},
@@ -382,7 +387,9 @@ export function createRollBar({
   const result = el('div', 'roll-result');
   result.hidden = true;
 
-  root.append(head, recent, pickerBox, parts, recipe, hunger, fields, footer, other, result);
+  const limit = el('p', 'quiet roll-limit');
+  limit.hidden = true;
+  root.append(head, recent, pickerBox, parts, limit, recipe, hunger, fields, footer, other, result);
 
   const fill = (select, choices, value, empty) => {
     select.replaceChildren();
@@ -398,6 +405,11 @@ export function createRollBar({
     }
     select.value = choices.some((c) => c.value === value) ? value : '';
   };
+
+  function showLimit(message) {
+    limit.textContent = message;
+    limit.hidden = !message;
+  }
 
   function drawParts() {
     parts.replaceChildren();
@@ -418,6 +430,8 @@ export function createRollBar({
       parts.append(chip);
     }
     if (!state.attribute && !state.with) parts.append(el('span', 'quiet', text('pickAttribute')));
+    // Both places taken: say so, so a third pick is not a surprise.
+    showLimit(state.note || (state.attribute && state.with ? text('pickLimit') : ''));
   }
 
   // ---- The last five rolls, kept on this device for this character.
@@ -670,7 +684,7 @@ export function createRollBar({
     state.surgeBonus = surgeBonus.value;
   });
   clear.addEventListener('click', () => {
-    Object.assign(state, { attribute: null, with: null, specialization: '', surge: '' });
+    Object.assign(state, { attribute: null, with: null, specialization: '', surge: '', note: '' });
     // Emptying the bar also gives up Try again; the step stays on the last result.
     if (retryDifficulty !== null) {
       retryDifficulty = null;
@@ -1360,6 +1374,7 @@ export function createRollBar({
     /** A trait of the picker: a second tap takes it out again. */
     toggle(value, label) {
       state.labels[value] = label;
+      state.note = '';
       if (state.attribute === value) {
         state.attribute = state.with?.startsWith('attr:') ? state.with : null;
         if (state.attribute) state.with = null;
@@ -1389,11 +1404,17 @@ export function createRollBar({
      */
     pick(value, label) {
       state.labels[value] = label;
+      state.note = '';
       if (value.startsWith('attr:') && !state.attribute) state.attribute = value;
       else if (value.startsWith('attr:') && state.attribute === value) return;
       else {
         if (state.with !== value) state.specialization = '';
+        const before = state.with;
         state.with = value;
+        // A third trait takes the place of the second: say which.
+        if (before && before !== value) {
+          state.note = text('replaced', label, state.labels[before] ?? before);
+        }
       }
       // The last result stays: its Willpower, Bargain and Try again can still be used.
       root.hidden = false;
