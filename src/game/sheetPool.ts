@@ -334,11 +334,13 @@ export function checkSurge(
 ): SurgeCheck | PoolIssue {
   const [kind, id] = pick.key.split(':') as ['attr' | 'disc', string];
   const total = (active[pick.key] ?? 0) + pick.dots;
+  // Duskborn can use Blood Surge beyond any limit (Player Packet, Maximum Discipline, p. 22).
+  const unlimited = values.tier === 'duskborn';
   if (kind === 'disc') {
     const dots = disciplineDots(sheet, id as Discipline);
     if (dots < 1) return 'surge-no-discipline';
-    if (dots + total > TIER_RULES[sheet.tier].maxDiscipline) return 'surge-limit';
-  } else if (total > SURGE_ATTRIBUTE_MAX[values.tier]) {
+    if (!unlimited && dots + total > TIER_RULES[sheet.tier].maxDiscipline) return 'surge-limit';
+  } else if (!unlimited && total > SURGE_ATTRIBUTE_MAX[values.tier]) {
     return 'surge-limit';
   }
   const cost = pick.dots * SURGE_COST[kind];

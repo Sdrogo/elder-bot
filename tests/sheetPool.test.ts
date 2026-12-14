@@ -161,6 +161,19 @@ describe('Blood Surge', () => {
     );
   });
 
+  it('lets Duskborn surge beyond any tier limit, still paying Vitae', () => {
+    const dusk = { tier: 'duskborn' as const, vitae: 10 };
+    expect(checkSurge(sheet(), dusk, {}, { key: 'attr:dexterity', dots: 4 })).toMatchObject({
+      cost: 4,
+    });
+    expect(checkSurge(sheet(), dusk, {}, { key: 'disc:potence', dots: 4 })).toMatchObject({
+      cost: 8,
+    });
+    expect(checkSurge(sheet(), { ...dusk, vitae: 3 }, {}, { key: 'attr:dexterity', dots: 4 })).toBe(
+      'surge-vitae',
+    );
+  });
+
   it('keeps to the tier limits and needs a dot in the Discipline', () => {
     expect(checkSurge(sheet(), values, {}, { key: 'attr:dexterity', dots: 3 })).toBe('surge-limit');
     expect(
