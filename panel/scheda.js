@@ -681,10 +681,29 @@ async function answer(index, approved) {
   if (response.ok) await load();
 }
 
+/** Traits a picked power brings into the pool: its Discipline, and its Attribute if none is picked. */
+function involvedBy(chosen) {
+  const out = new Set();
+  const hasAttribute = chosen.some((v) => v.startsWith('attr:'));
+  for (const value of chosen) {
+    if (!value.startsWith('power:')) continue;
+    const power = POWERS_BY_ID.get(value.slice('power:'.length));
+    if (!power) continue;
+    out.add(`disc:${power.discipline}`);
+    if (!hasAttribute) out.add(`attr:${power.attribute}`);
+  }
+  return out;
+}
+
 /** The traits in the roll bar are lit up on the sheet, with a badge in the accent colour. */
 function markPicked(node) {
-  const picked = bar?.selected().includes(node.dataset.roll) ?? false;
+  const chosen = bar?.selected() ?? [];
+  const picked = chosen.includes(node.dataset.roll);
   node.classList.toggle('picked', picked);
+  // A power alone is a Power test: its Attribute and its Discipline are in the pool, shown
+  // lightly (not picked) so the player sees what is involved.
+  const involved = !picked && involvedBy(chosen).has(node.dataset.roll);
+  node.classList.toggle('involved', involved);
   for (const old of node.querySelectorAll('.pick-badge')) old.remove();
   if (picked) {
     const badge = el('span', 'pick-badge', tr('picked'));

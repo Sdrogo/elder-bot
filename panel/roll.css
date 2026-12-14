@@ -863,3 +863,9 @@ main.tira {
   display: flex;
   gap: 10px;
 }
+
+/* Involved but not picked (a power's own Attribute and Discipline): a light accent outline. */
+.pickable.involved {
+  box-shadow: inset 0 0 0 1px var(--blood);
+  border-radius: 6px;
+}
