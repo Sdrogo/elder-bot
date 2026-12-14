@@ -124,7 +124,7 @@ A character with a full sheet (made with the panel's wizard) can roll without co
 - **Power test**: pick the power in `with`. Its Attribute comes with it, so `attribute` can stay empty. Another Attribute is allowed (the Storyteller decides), and the roll says so.
 - **Two Attributes** (a task everyone knows, like driving) or a **lifepath** (2 dots, when no Skill fits) are in the same list.
 - **Impairment**: at 0 Health the Physical Attributes lose 2 dice, at 0 Willpower the Social and Mental ones do. The bot takes them off and says why.
-- **Blood Surge**: pick the trait in `surge` and the bonus in `surge_bonus` (+1 if left out); both lists show only what your Vitae and your tier allow (an Attribute up to +2 for neonates, +4 ancillae, +6 elders; a Discipline up to the tier maximum). The Vitae are spent before the roll, so Hunger dice already count them. The surge stays on the character for the rest of the scene and is added to the next rolls from the sheet. It ends with the **End Blood Surge** button, when the session ends on the panel, or after 3 hours.
+- **Blood Surge**: pick the trait in `surge` and the bonus in `surge_bonus` (+1 if left out); both lists show only what your Vitae and your tier allow (an Attribute up to +2 for neonates and ghouls, +4 ancillae, +6 elders; a Discipline up to the tier maximum, so total dots never above 5 for neonates; Duskborn have no limit). The Vitae are spent before the roll, so Hunger dice already count them. The surge stays on the character for the rest of the scene and is added to the next rolls from the sheet. It ends with the **End Blood Surge** button, when the session ends on the panel, or after 3 hours.
 - Hunger dice come from the character's Vitae, as always.
 
 ### `/elder contest`
