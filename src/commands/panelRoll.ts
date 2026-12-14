@@ -214,6 +214,8 @@ export interface RollOptions {
   specialties: TraitChoice[];
   surges: TraitChoice[];
   surgeBonuses: TraitChoice[];
+  /** The surge traits already in this roll (the Attribute, the Discipline of a power). */
+  surgeInRoll: SurgeKey[];
   hunger: number;
   vitae: number;
   /** Blood Surges running for the scene: "Strength +1". */
@@ -287,6 +289,7 @@ export function rollOptions(
     specialties: specialtyChoices(sheet, second),
     surges: surgeChoices(sheet, character.values, surges, surgeKeysOf(attribute, second)),
     surgeBonuses: key ? surgeBonusChoices(sheet, character.values, surges, key) : [],
+    surgeInRoll: surgeKeysOf(attribute, second),
     hunger: hungerDice(character.values),
     vitae: character.values.vitae,
     activeSurges: (Object.entries(surges) as [SurgeKey, number][]).map(

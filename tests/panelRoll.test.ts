@@ -204,7 +204,10 @@ describe('rolls from the panel', () => {
       table: { channel: boolean };
       enabled: boolean;
       pool: unknown;
+      surgeInRoll: string[];
     };
+    // The Surge box offers the roll's own Attribute first.
+    expect(body.surgeInRoll).toEqual(['attr:dexterity']);
     expect(body.attributes.map((a) => a.value)).toContain('attr:dexterity');
     expect(body.second.map((a) => a.value)).toContain('skill:fighting');
     expect(body.table.channel).toBe(true);

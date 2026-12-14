@@ -27,6 +27,11 @@ const TEXT = {
     specialization: 'Specializzazione',
     surge: 'Blood Surge',
     surgeBonus: 'Bonus',
+    surgeHelp: 'Rinforza un tratto del tiro:',
+    surgeOther: 'Altro tratto…',
+    surgeVitae: (n) => `Vitae ${n}`,
+    surgeLess: 'Meno',
+    surgeMore: 'Più',
     reason: 'Motivo',
     reasonHint: 'es. Colpo al volto',
     none: 'nessuna',
@@ -133,6 +138,11 @@ const TEXT = {
     specialization: 'Specialization',
     surge: 'Blood Surge',
     surgeBonus: 'Bonus',
+    surgeHelp: 'Strengthen a trait of the roll:',
+    surgeOther: 'Other trait…',
+    surgeVitae: (n) => `Vitae ${n}`,
+    surgeLess: 'Less',
+    surgeMore: 'More',
     reason: 'Reason',
     reasonHint: 'e.g. Punch in the face',
     none: 'none',
@@ -362,6 +372,12 @@ export function createRollBar({
   const surgeField = field(text('surge'), surge);
   const surgeBonus = el('select');
   const surgeBonusField = field(text('surgeBonus'), surgeBonus, 'narrow');
+  // The two lists above stay as the source of truth but are not shown: the Blood Surge box
+  // below offers the traits of the roll as buttons and the bonus as a stepper.
+  surgeField.classList.add('roll-surge-native');
+  surgeBonusField.classList.add('roll-surge-native');
+  const surgeBox = el('div', 'roll-surge-box wide');
+  fields.append(surgeBox);
   const reason = el('input');
   reason.maxLength = 100;
   reason.placeholder = text('reasonHint');
@@ -621,6 +637,72 @@ export function createRollBar({
     return q;
   }
 
+  /** The Blood Surge box: the roll's own traits as buttons, one stepper for the bonus. */
+  function drawSurge(hidden) {
+    surgeBox.replaceChildren();
+    surgeBox.hidden = hidden || !options?.surges?.length;
+    if (surgeBox.hidden) return;
+    const short = (name) => name.split(' (')[0];
+    const inRoll = options.surges.filter((c) => options.surgeInRoll?.includes(c.value));
+    const others = options.surges.filter((c) => !options.surgeInRoll?.includes(c.value));
+    const choose = (value) => {
+      state.surge = value;
+      state.surgeBonus = '';
+      refresh();
+    };
+    const head = el('div', 'roll-surge-head');
+    head.append(
+      el('strong', '', `⚡ ${text('surge')}`),
+      el('span', 'quiet', text('surgeVitae', options.vitae)),
+    );
+    const row = el('div', 'roll-surge-traits');
+    for (const c of inRoll) {
+      const b = el('button', state.surge === c.value ? 'chip selected' : 'chip', short(c.name));
+      b.type = 'button';
+      b.addEventListener('click', () => choose(state.surge === c.value ? '' : c.value));
+      row.append(b);
+    }
+    if (others.length) {
+      const more = el('select', 'roll-surge-other');
+      more.setAttribute('aria-label', text('surgeOther'));
+      more.append(new globalThis.Option(text('surgeOther'), ''));
+      for (const c of others) more.append(new globalThis.Option(short(c.name), c.value));
+      more.value = others.some((c) => c.value === state.surge) ? state.surge : '';
+      more.addEventListener('change', () => choose(more.value));
+      row.append(more);
+    }
+    surgeBox.append(head, el('p', 'quiet', text('surgeHelp')), row);
+    if (state.surge && options.surgeBonuses.length) {
+      const list = options.surgeBonuses;
+      const at = Math.max(
+        0,
+        list.findIndex((c) => c.value === state.surgeBonus),
+      );
+      const stepper = el('div', 'roll-surge-step');
+      const less = el('button', 'button small', '−');
+      less.type = 'button';
+      less.setAttribute('aria-label', text('surgeLess'));
+      const more = el('button', 'button small', '+');
+      more.type = 'button';
+      more.setAttribute('aria-label', text('surgeMore'));
+      more.disabled = at >= list.length - 1;
+      // Below +1 the Surge is dropped.
+      less.addEventListener('click', () => {
+        if (at === 0) return choose('');
+        state.surgeBonus = list[at - 1].value;
+        surgeBonus.value = state.surgeBonus;
+        drawSurge(false);
+      });
+      more.addEventListener('click', () => {
+        state.surgeBonus = list[at + 1].value;
+        surgeBonus.value = state.surgeBonus;
+        drawSurge(false);
+      });
+      stepper.append(less, el('strong', '', list[at].name), more);
+      surgeBox.append(stepper);
+    }
+  }
+
   async function refresh() {
     drawParts();
     drawRecent();
@@ -659,6 +741,7 @@ export function createRollBar({
     plus.disabled = retrying;
     surgeField.hidden = retrying;
     if (retrying) surgeBonusField.hidden = true;
+    drawSurge(retrying);
     rollButton.textContent = retrying ? text('retryRoll') : text('roll');
     const pool = options.pool;
     recipe.textContent = pool ? (pool.issue ?? pool.recipe) : '';
