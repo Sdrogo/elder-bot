@@ -1488,7 +1488,13 @@ export function createRollBar({
     pick(value, label) {
       state.labels[value] = label;
       state.note = '';
-      if (value.startsWith('attr:') && !state.attribute) state.attribute = value;
+      if (value.startsWith('power:') && value !== state.with) {
+        // A power alone is a Power test (its own Attribute + its Discipline): what was picked
+        // before is dropped; the sheet only outlines the Attribute and Discipline involved.
+        state.attribute = null;
+        state.specialization = '';
+        state.with = value;
+      } else if (value.startsWith('attr:') && !state.attribute) state.attribute = value;
       else if (value.startsWith('attr:') && state.attribute === value) return;
       else {
         if (state.with !== value) state.specialization = '';
