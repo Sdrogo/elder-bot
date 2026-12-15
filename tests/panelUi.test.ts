@@ -25,6 +25,20 @@ interface Ui {
   moveLimits(index: number, count: number): { first: boolean; last: boolean };
   sessionXp(picked: string[][]): { total: number; characters: number };
   fill(text: string, vars: Record<string, string | number>): string;
+  hungerLevel(hunger: number): string;
+  rollHint(state: {
+    attribute: string | null;
+    with: string | null;
+    code?: string;
+    picker?: boolean;
+    retry?: { attribute: string | null; with: string | null } | null;
+  }): string;
+  rollSteps(roll: {
+    actions: { willpower: boolean; failed: number; bargain: boolean; retry: boolean } | null;
+    tone: string;
+    dice: number;
+    elsewhere?: string[];
+  }): { step: string; primary?: boolean; count?: number; done?: boolean }[];
   TOAST_MS: number;
   COPIED_MS: number;
 }
@@ -158,5 +172,93 @@ describe('texts and timings', () => {
   it('keeps one constant for each timeout of the design (HANDOFF.md, point 10)', () => {
     expect(ui.TOAST_MS).toBe(4000);
     expect(ui.COPIED_MS).toBe(2000);
+  });
+});
+
+describe('Hunger pill (AC15)', () => {
+  it('is neutral at 0, low at 1–2 and high at 3–5, on every page', () => {
+    expect([0, 1, 2, 3, 4, 5].map(ui.hungerLevel)).toEqual([
+      '0',
+      'low',
+      'low',
+      'high',
+      'high',
+      'high',
+    ]);
+  });
+});
+
+describe('the roll bar hint (AC19)', () => {
+  const none = { attribute: null, with: null };
+  it('starts with a help line, not an error, worded for the sheet or the Tira picker', () => {
+    expect(ui.rollHint(none)).toBe('hint.start');
+    expect(ui.rollHint({ ...none, picker: true })).toBe('hint.startPicker');
+  });
+
+  it('asks for the second trait after an Attribute, and for an Attribute after a Skill', () => {
+    expect(ui.rollHint({ attribute: 'attr:strength', with: null, code: 'need-second' })).toBe(
+      'hint.second',
+    );
+    expect(ui.rollHint({ attribute: null, with: 'skill:fighting', code: 'need-attribute' })).toBe(
+      'hint.attribute',
+    );
+  });
+
+  it('says nothing once the pool can be rolled, a power alone included', () => {
+    expect(ui.rollHint({ attribute: 'attr:strength', with: 'skill:fighting' })).toBe('');
+    expect(ui.rollHint({ attribute: null, with: 'power:bull-rush' })).toBe('');
+  });
+
+  it('words any other reason the pool cannot be rolled in the panel’s own text', () => {
+    expect(
+      ui.rollHint({ attribute: 'attr:strength', with: 'attr:strength', code: 'same-attribute' }),
+    ).toBe('issue.same-attribute');
+  });
+
+  it('explains Try again, and says when the pool is the same as the first roll', () => {
+    const retry = { attribute: 'attr:strength', with: 'skill:fighting' };
+    expect(ui.rollHint({ ...none, retry })).toBe('hint.retry');
+    expect(ui.rollHint({ attribute: 'attr:dexterity', with: 'skill:fighting', retry })).toBe(
+      'hint.retry',
+    );
+    expect(ui.rollHint({ ...retry, retry })).toBe('hint.samePool');
+  });
+});
+
+describe('the steps after a roll (open point 5)', () => {
+  const all = { willpower: true, failed: 3, bargain: true, retry: true };
+  it('makes the Willpower reroll the primary step only on a failure', () => {
+    expect(ui.rollSteps({ actions: all, tone: 'fail', dice: 5 })).toEqual([
+      { step: 'willpower', primary: true, count: 3 },
+      { step: 'pick' },
+      { step: 'retry' },
+      { step: 'bargain' },
+    ]);
+    const win = { willpower: true, failed: 1, bargain: false, retry: false };
+    expect(ui.rollSteps({ actions: win, tone: 'win', dice: 5 })).toEqual([
+      { step: 'willpower', primary: false, count: 1 },
+      { step: 'pick' },
+    ]);
+  });
+
+  it('never offers more than three dice, and no one-tap reroll without a failed die', () => {
+    const many = { ...all, failed: 6 };
+    expect(ui.rollSteps({ actions: many, tone: 'bestial', dice: 8 })[0]).toEqual({
+      step: 'willpower',
+      primary: true,
+      count: 3,
+    });
+    const allHit = { willpower: true, failed: 0, bargain: false, retry: false };
+    expect(ui.rollSteps({ actions: allHit, tone: 'critical', dice: 4 })).toEqual([
+      { step: 'pick' },
+    ]);
+  });
+
+  it('after a Willpower reroll shows only what is left, and what Discord already took as done', () => {
+    const after = { willpower: false, failed: 2, bargain: false, retry: false };
+    expect(ui.rollSteps({ actions: after, tone: 'fail', dice: 5, elsewhere: ['retry'] })).toEqual([
+      { step: 'retry', done: true },
+    ]);
+    expect(ui.rollSteps({ actions: null, tone: 'fail', dice: 5 })).toEqual([]);
   });
 });

@@ -1222,19 +1222,10 @@ function el(tag, className, text) {
   return node;
 }
 
-/**
- * How strong the Hunger pill looks (AC15, panel.css .hunger): "0" neutral, "low" for 1–2, "high"
- * for 3–5, the same on the card, in its trackers and in the Storyteller's table.
- */
-function hungerLevel(hunger) {
-  if (hunger >= 3) return 'high';
-  return hunger >= 1 ? 'low' : '0';
-}
-
-/** Marks a node as the Hunger pill for this value. */
+/** Marks a node as the Hunger pill for this value (AC15, UI.hungerLevel in panel/ui.js). */
 function asHunger(node, hunger) {
   node.classList.add('hunger');
-  node.dataset.level = hungerLevel(hunger);
+  node.dataset.level = UI.hungerLevel(hunger);
   return node;
 }
 

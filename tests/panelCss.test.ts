@@ -266,23 +266,8 @@ describe('panel CSS: one component set (AC12)', () => {
   });
 });
 
-/** hungerLevel() as app.js has it: app.js is a browser script, so only that function is loaded. */
-function hungerLevel(): (hunger: number) => string {
-  const source = read('../panel/app.js');
-  const start = source.indexOf('function hungerLevel(');
-  const end = source.indexOf('\n}\n', start);
-  expect(start).toBeGreaterThan(-1);
-  return new Function(`${source.slice(start, end + 2)}; return hungerLevel;`)() as (
-    hunger: number,
-  ) => string;
-}
-
 describe('Hunger pill (AC15)', () => {
-  it('is neutral at 0, low at 1–2 and high at 3–5', () => {
-    const level = hungerLevel();
-    expect([0, 1, 2, 3, 4, 5].map(level)).toEqual(['0', 'low', 'low', 'high', 'high', 'high']);
-  });
-
+  // The levels themselves are hungerLevel() in panel/ui.js (tests/panelUi.test.ts).
   it('has a look for each level, and no fixed colour for Hunger itself', () => {
     const hunger = all.filter((d) => d.context.at(-1)?.startsWith('.hunger'));
     const colour = (selector: string) =>
