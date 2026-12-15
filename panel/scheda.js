@@ -32,12 +32,13 @@ import {
 import { DISCIPLINE_NAMES, DISCIPLINES, POWERS_BY_ID } from '/game/alpha2/disciplines.js';
 import { TIER_RULES } from '/game/alpha2/tiers.js';
 import { XP_COSTS, advanceOptions, learnablePowers } from '/game/advancement.js';
-import { addButton, createRollBar } from './roll.js';
+import { addButton, createRollBar, logoutButton, traitTile } from './roll.js';
 import { createHistory } from './history.js';
 
 const TEXT = {
   it: {
     back: '← Pannello',
+    logout: 'Esci',
     error: 'Scheda non trovata, o non puoi vederla.',
     sire: 'Sire',
     generation: (g) => `${g}ª generazione`,
@@ -143,6 +144,7 @@ const TEXT = {
   },
   en: {
     back: '← Panel',
+    logout: 'Log out',
     error: 'Sheet not found, or you cannot see it.',
     sire: 'Sire',
     generation: (g) => `Generation ${g}`,
@@ -695,10 +697,18 @@ function involvedBy(chosen) {
   return out;
 }
 
-/** The traits in the roll bar are lit up on the sheet, with a badge in the accent colour. */
+/**
+ * The traits in the roll bar are lit up on the sheet: a tile is pressed (blood outline and a
+ * tick), a row with an explanation gets a badge in the accent colour.
+ */
 function markPicked(node) {
   const chosen = bar?.selected() ?? [];
   const picked = chosen.includes(node.dataset.roll);
+  if (node.classList.contains('trait-tile')) {
+    node.setAttribute('aria-pressed', String(picked));
+    node.classList.toggle('involved', !picked && involvedBy(chosen).has(node.dataset.roll));
+    return;
+  }
   node.classList.toggle('picked', picked);
   // A power alone is a Power test: its Attribute and its Discipline are in the pool, shown
   // lightly (not picked) so the player sees what is involved.
@@ -715,41 +725,31 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
   const d = sheet.data;
   const t = TIER_RULES[d.tier];
   if (character.owned && !bar) {
-    bar = createRollBar({ characterId: character.id, csrf: me.csrf, lang, name: character.name });
+    bar = createRollBar({ characterId: character.id, csrf: me.csrf, lang });
     // A Blood Surge spends Vitae: the trackers on top must show it.
     bar.onRolled = () => load().catch(() => undefined);
     bar.onChange = () => {
       for (const node of document.querySelectorAll('[data-roll]')) markPicked(node);
     };
-    document.body.append(bar.element);
-    document.body.classList.add('with-roll-bar');
-    // On a wide screen the roll and this character's live history sit in a column beside the
-    // sheet, so nothing covers it; narrower, the bar stays over the page as before.
+    // Above 760 px the roll and this character's live history sit in a column beside the sheet
+    // (scheda-desktop.html), so nothing covers it; on a phone the bar is a peek above the bottom
+    // nav and the sheet stays scrollable and tappable behind it (AC3, AC5).
     const main = document.querySelector('main');
     const rail = el('aside', 'sheet-rail');
     main.append(rail);
-    const wide = window.matchMedia('(min-width: 1280px)');
+    const phone = window.matchMedia('(max-width: 760px)');
     const place = () => {
-      main.classList.toggle('with-rail', wide.matches);
-      document.body.classList.toggle('rail-docked', wide.matches);
-      if (wide.matches && !rail.querySelector('.history')) {
+      main.classList.toggle('with-rail', !phone.matches);
+      if (!phone.matches && !rail.querySelector('.history')) {
         rail.append(createHistory({ characters: [character], selected: character.id }).element);
       }
-      if (wide.matches) rail.prepend(bar.element);
-      else document.body.append(bar.element);
-      bar.dock(wide.matches);
-      if (wide.matches) bar.open();
+      if (phone.matches) document.body.append(bar.element);
+      else rail.prepend(bar.element);
+      bar.setPeek(phone.matches);
     };
-    wide.addEventListener('change', place);
+    phone.addEventListener('change', place);
     place();
-    // "Tira" in the navigation opens this bar; a sheet that rolls also shows it there.
-    window.ELDER_ROLL = {
-      open: () => {
-        if (document.body.classList.contains('rail-docked')) return bar.element.scrollIntoView();
-        bar.element.hidden = !bar.element.hidden;
-        if (!bar.element.hidden) bar.open();
-      },
-    };
+    bar.open();
     try {
       // Tira opens on the same character.
       window.localStorage.setItem('elder.rollPc', String(character.id));
@@ -801,7 +801,9 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
   // so every box keeps the same height).
   const stat = (label, value, extra, title) => {
     const box = el('div', 'stat');
-    box.append(el('dt', '', label), el('dd', '', value));
+    const dd = el('dd');
+    dd.append(value);
+    box.append(el('dt', '', label), dd);
     box.append(el('dd', 'stat-extra', extra ?? '\u00a0'));
     if (title) box.title = title;
     stats.append(box);
@@ -813,7 +815,10 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
   );
   stat('Willpower', `${character.willpower.current}/${character.willpower.max}`);
   stat('Vitae', `${character.vitae.current}/${character.vitae.max}`);
-  stat('Hunger', `${character.hunger}/5`);
+  // Hunger follows Vitae and is never typed (D-05): the read-only pill of every page (AC15).
+  const hungerPill = el('span', 'hunger', `${character.hunger}/5`);
+  hungerPill.dataset.level = window.ELDER_UI.hungerLevel(character.hunger);
+  stat('Hunger', hungerPill);
   stat(
     path ? path.name : 'Humanity',
     String(character.humanity.rank),
@@ -911,29 +916,39 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
   // The sheet reads like the paper one: what you roll first, then what you have, then who you were.
   const body = el('div', 'sheet-body');
 
-  const attrs = el('div', 'columns three');
-  for (const cat of ATTRIBUTE_CATEGORIES) {
-    const col = el('div');
-    col.append(el('h4', '', tr(`cat.${cat}`)));
-    for (const a of ATTRIBUTES_BY_CATEGORY[cat]) {
+  // Attributes and Skills as tiles (scheda-peek.html): a tap puts one in the roll.
+  const tile = (name, dots, max, value, note) => {
+    const node = traitTile({
+      name,
+      dots,
+      max,
+      note,
+      ...(bar ? { onPick: () => bar.toggle(value, name) } : {}),
+    });
+    if (!bar) return node;
+    node.dataset.roll = value;
+    markPicked(node);
+    return node;
+  };
+  const attrs = el('div', 'tiles attr-tiles');
+  for (const cat of ATTRIBUTE_CATEGORIES) attrs.append(el('h4', 'tiles-head', tr(`cat.${cat}`)));
+  for (let r = 0; r < 3; r++) {
+    for (const cat of ATTRIBUTE_CATEGORIES) {
+      const a = ATTRIBUTES_BY_CATEGORY[cat][r];
+      if (!a) continue;
       const n = Math.max(1, d.attributes[a] ?? 0);
-      col.append(
-        rollable(row(ATTRIBUTE_NAMES[a], dotsText(n, t.maxDots)), `attr:${a}`, ATTRIBUTE_NAMES[a]),
-      );
+      attrs.append(tile(ATTRIBUTE_NAMES[a], n, t.maxDots, `attr:${a}`));
     }
-    attrs.append(col);
   }
   body.append(band(tr('attributes'), attrs));
 
   // Every Skill, the ones at 0 too: like on paper, you see at once what you can't do. One column:
   // the packet doesn't sort Skills by kind, and Sabotage, say, fits more than one.
-  const skills = el('div');
+  const skills = el('div', 'tiles two skill-tiles');
   for (const skill of SKILLS) {
     const n = skillDots(d, skill);
     const specs = (d.specialties[skill] ?? []).filter((x) => x.trim()).join(', ');
-    const r = row(SKILL_INFO[skill].name, dotsText(n, t.maxDots), specs);
-    if (!n) r.classList.add('zero');
-    skills.append(rollable(r, `skill:${skill}`, SKILL_INFO[skill].name));
+    skills.append(tile(SKILL_INFO[skill].name, n, t.maxDots, `skill:${skill}`, specs || undefined));
   }
 
   // Each Discipline with its powers under it; a power shows the dice it rolls.
@@ -1123,6 +1138,7 @@ async function start() {
   }
   me = await meResponse.json();
   document.getElementById('user').textContent = me.user.name;
+  logoutButton(me.csrf, tr('logout'));
   id = Number(new URLSearchParams(location.search).get('id'));
   await load();
 }

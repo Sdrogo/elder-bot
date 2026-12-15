@@ -264,25 +264,22 @@ describe('panel CSS: one component set (AC12)', () => {
       'outline-offset: 2px',
     ]);
   });
+
+  it('leaves the outline to the focus ring: no control replaces it with its own', () => {
+    // A rule like `.die.pickable { outline: … }` is more specific than :focus-visible and hides
+    // the ring on that control. The overlap box of the layout editor is a div, never focused.
+    const own = all.filter(
+      (d) =>
+        d.property.startsWith('outline') &&
+        d.context.at(-1) !== ':focus-visible' &&
+        d.context.at(-1) !== '.cell-box.overlap',
+    );
+    expect(own.map(where)).toEqual([]);
+  });
 });
 
-/** hungerLevel() as app.js has it: app.js is a browser script, so only that function is loaded. */
-function hungerLevel(): (hunger: number) => string {
-  const source = read('../panel/app.js');
-  const start = source.indexOf('function hungerLevel(');
-  const end = source.indexOf('\n}\n', start);
-  expect(start).toBeGreaterThan(-1);
-  return new Function(`${source.slice(start, end + 2)}; return hungerLevel;`)() as (
-    hunger: number,
-  ) => string;
-}
-
 describe('Hunger pill (AC15)', () => {
-  it('is neutral at 0, low at 1–2 and high at 3–5', () => {
-    const level = hungerLevel();
-    expect([0, 1, 2, 3, 4, 5].map(level)).toEqual(['0', 'low', 'low', 'high', 'high', 'high']);
-  });
-
+  // The levels themselves are hungerLevel() in panel/ui.js (tests/panelUi.test.ts).
   it('has a look for each level, and no fixed colour for Hunger itself', () => {
     const hunger = all.filter((d) => d.context.at(-1)?.startsWith('.hunger'));
     const colour = (selector: string) =>

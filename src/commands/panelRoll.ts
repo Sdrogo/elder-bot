@@ -14,7 +14,9 @@ import { shownTest } from '../game/shownRoll.js';
 import {
   attributeChoices,
   buildSheetPool,
+  checkSurge,
   decodeSpecialty,
+  decodeSurgeBonus,
   recipe,
   decodeSurgeKey,
   decodeTrait,
@@ -24,6 +26,7 @@ import {
   surgeChoices,
   surgeKeysOf,
   surgeLabel,
+  type PoolIssue,
   type SurgeKey,
   type TraitChoice,
 } from '../game/sheetPool.js';
@@ -222,8 +225,18 @@ export interface RollOptions {
   vitae: number;
   /** Blood Surges running for the scene: "Strength +1". */
   activeSurges: string[];
-  /** The pool picked so far, as the roll will count it, or why it can't be rolled yet. */
-  pool?: { recipe: string; dice: number } | { issue: string };
+  /**
+   * The pool picked so far, as the roll will count it (the Blood Surge picked included), or why
+   * it can't be rolled yet: `issue` in the Chronicle's language for Discord's words, `code` for
+   * the panel to say it in its own (issue #119, AC19).
+   */
+  pool?: { recipe: string; dice: number } | { issue: string; code: PoolIssue };
+  /**
+   * The Blood Surge picked, before the roll: its dots, the Vitae it spends and the Vitae and
+   * Hunger it leaves (it is spent before the test, so the roll takes that Hunger), or why it
+   * can't be taken.
+   */
+  surge?: { dots: number; cost: number; vitae: number; hunger: number } | { code: PoolIssue };
 }
 
 /**
@@ -238,6 +251,7 @@ export function rollOptions(
     with: string | null;
     specialty?: string | null;
     surge: string | null;
+    surgeBonus?: string | null;
   },
   locale: Locale = 'en',
 ): RollOptions | undefined {
@@ -256,12 +270,31 @@ export function rollOptions(
   const second = decodeTrait(picked.with);
   const key = decodeSurgeKey(picked.surge);
   const specialty = decodeSpecialty(picked.specialty);
+  // The Surge the bar has picked, checked and priced as the roll will (sheetRoll.ts): no bonus
+  // picked is +1. Nothing is spent here.
+  let surge: RollOptions['surge'];
+  let poolSurges = surges;
+  if (key) {
+    const dots = decodeSurgeBonus(picked.surgeBonus) ?? 1;
+    const check = checkSurge(sheet, character.values, surges, { key, dots });
+    if (typeof check === 'string') surge = { code: check };
+    else {
+      const vitae = character.values.vitae - check.cost;
+      surge = {
+        dots,
+        cost: check.cost,
+        vitae,
+        hunger: hungerDice({ ...character.values, vitae }),
+      };
+      poolSurges = check.surges;
+    }
+  }
   let pool: RollOptions['pool'];
   if (attribute || second) {
     const built = buildSheetPool({
       sheet,
       values: character.values,
-      surges,
+      surges: poolSurges,
       impairments,
       ...(attribute ? { attribute } : {}),
       ...(second
@@ -275,11 +308,12 @@ export function rollOptions(
     });
     pool =
       typeof built === 'string'
-        ? { issue: t(locale, ISSUE_KEYS[built]) }
+        ? { issue: t(locale, ISSUE_KEYS[built]), code: built }
         : { recipe: recipe(built), dice: built.dice };
   }
   return {
     ...(pool ? { pool } : {}),
+    ...(surge ? { surge } : {}),
     attributes: attributeChoices(sheet, character.values, surges, impairments),
     second: secondChoices(
       sheet,

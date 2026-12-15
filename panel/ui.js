@@ -1,7 +1,7 @@
 /* global structuredClone */
-// Pure helpers for the panel's cards (issue #119): no DOM, no fetch, so tests/panelUi.test.ts
-// runs them in Node. A classic script with no import or export: the panel loads it before
-// app.js and finds it on window.ELDER_UI.
+// Pure helpers for the panel's cards and the roll bar (issue #119): no DOM, no fetch, so
+// tests/panelUi.test.ts runs them in Node. A classic script with no import or export: every page
+// loads it before its own script and finds it on window.ELDER_UI.
 
 (() => {
   /** The four trackers always on a card (AC4), in their order on the card and in the table. */
@@ -101,7 +101,68 @@
     return text.replace(/\{(\w+)\}/g, (all, k) => (k in vars ? String(vars[k]) : all));
   }
 
+  /**
+   * How strong the Hunger pill looks (AC15, panel.css .hunger): "0" neutral, "low" for 1–2,
+   * "high" for 3–5, the same on the cards, the sheet, the roll bar and the Storyteller's table.
+   */
+  function hungerLevel(hunger) {
+    if (hunger >= 3) return 'high';
+    return hunger >= 1 ? 'low' : '0';
+  }
+
+  /** The pool issues that only mean "pick the next trait": the hint asks for it, neutrally. */
+  const NEXT_PICK = { 'need-second': 'hint.second', 'need-attribute': 'hint.attribute' };
+
+  /**
+   * The help line of the roll bar (issue #119, AC19), as a key of the bar's own text: what to pick
+   * next, why the pool can't be rolled (`code` is the server's PoolIssue), or what Try again
+   * means. '' when the pool is ready. `retry` holds the first roll's picks while trying again.
+   */
+  function rollHint({ attribute, with: second, code, picker = false, retry = null }) {
+    const other = code && !NEXT_PICK[code] ? `issue.${code}` : '';
+    if (retry) {
+      if (attribute === retry.attribute && second === retry.with) return 'hint.samePool';
+      return other || 'hint.retry';
+    }
+    if (other) return other;
+    if (!attribute && !second) return picker ? 'hint.startPicker' : 'hint.start';
+    return code ? NEXT_PICK[code] : '';
+  }
+
+  /** Normal dice a Willpower reroll takes at most (Player Packet p. 104). */
+  const WILLPOWER_DICE = 3;
+
+  /**
+   * The steps a roll still offers, in the order the bar shows them (issue #119, open point 5):
+   * the Willpower reroll is the primary one only on a failure, then "pick the dice", Try again
+   * and Beast's Bargain; a step the Discord message already took is listed as `done`. `actions`
+   * is the server's answer (null for a roll with no steps); `dice` the normal dice rolled.
+   */
+  function rollSteps({ actions, tone, dice, elsewhere = [] }) {
+    const out = [];
+    if (actions?.willpower) {
+      const failure = tone === 'fail' || tone === 'bestial';
+      if (actions.failed > 0) {
+        out.push({
+          step: 'willpower',
+          primary: failure,
+          count: Math.min(WILLPOWER_DICE, actions.failed),
+        });
+      }
+      if (dice > 0) out.push({ step: 'pick' });
+    }
+    if (actions?.retry) out.push({ step: 'retry' });
+    if (actions?.bargain) out.push({ step: 'bargain' });
+    for (const step of elsewhere) {
+      if (!out.some((s) => s.step === step)) out.push({ step, done: true });
+    }
+    return out;
+  }
+
   globalThis.ELDER_UI = {
+    hungerLevel,
+    rollHint,
+    rollSteps,
     MAIN,
     pipStates,
     trackerLabel,

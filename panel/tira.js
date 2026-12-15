@@ -1,28 +1,60 @@
 /* global document, fetch, location, navigator, localStorage, URLSearchParams, window */
-// The Tira page: on one side the roll (pick the character, then the traits), on the other the
-// history of the user's rolls, live. On a phone the two are tabs.
+// The Tira page (issue #119, design/119-pannello-telefono/tira.html): the character, the picker
+// of its traits and the roll bar, the same as on the sheet. The user's live history opens with
+// «Cronologia» (a bottom sheet on a phone, with the count of rolls not seen yet); above 760 px it
+// sits in the right column under the bar.
 
-import { createRollBar } from './roll.js';
+import { createRollBar, logoutButton } from './roll.js';
 import { createHistory } from './history.js';
 
 const lang = navigator.language?.toLowerCase().startsWith('it') ? 'it' : 'en';
 const TEXT = {
   it: {
-    roll: 'Tira',
-    history: 'Cronologia',
     character: 'Personaggio',
-    sheet: 'Scheda',
+    sheet: 'Apri la scheda',
+    history: 'Cronologia',
+    fresh: (n) => (n === 1 ? '1 nuovo' : `${n} nuovi`),
+    as: (name, chronicle) => `Tira come ${name}, in ${chronicle}`,
+    close: 'Chiudi',
+    logout: 'Esci',
     none: 'Nessun personaggio può tirare dal pannello: serve una scheda completa e una Cronaca.',
   },
   en: {
-    roll: 'Roll',
-    history: 'History',
     character: 'Character',
-    sheet: 'Sheet',
+    sheet: 'Open the sheet',
+    history: 'History',
+    fresh: (n) => `${n} new`,
+    as: (name, chronicle) => `Rolling as ${name}, in ${chronicle}`,
+    close: 'Close',
+    logout: 'Log out',
     none: 'No character can roll from the panel: it needs a full sheet and a Chronicle.',
   },
 };
-const tr = (key) => TEXT[lang][key] ?? TEXT.en[key];
+const tr = (key, ...args) => {
+  const v = TEXT[lang][key] ?? TEXT.en[key];
+  return typeof v === 'function' ? v(...args) : v;
+};
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = String(text);
+  return node;
+}
+
+/** The history icon of «Cronologia»: a clock with an arrow going back. */
+function historyIcon() {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  for (const d of ['M3 12a9 9 0 1 0 3-6.7L3 8', 'M3 3v5h5', 'M12 7v5l3 2']) {
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', d);
+    svg.append(path);
+  }
+  return svg;
+}
 
 function remembered() {
   try {
@@ -33,6 +65,8 @@ function remembered() {
 }
 
 async function start() {
+  // The page speaks the browser's language and says so (AC21).
+  document.documentElement.lang = lang;
   const response = await fetch('/api/me', { credentials: 'same-origin' });
   if (!response.ok) {
     location.href = '/';
@@ -40,47 +74,114 @@ async function start() {
   }
   const me = await response.json();
   document.getElementById('user').textContent = me.user.name;
+  logoutButton(me.csrf, tr('logout'));
   const owned = me.characters.filter((c) => c.owned);
   const rollers = owned.filter((c) => c.sheet && c.chronicle);
   const asked = Number(new URLSearchParams(location.search).get('pg')) || null;
 
-  // ---- Phone: two tabs; the History one shows a dot when a roll comes in unseen.
-  const split = document.querySelector('.tira-split');
-  const tabs = document.querySelector('.tira-tabs');
-  const [rollTab, historyTab] = tabs.querySelectorAll('button');
-  rollTab.textContent = tr('roll');
-  historyTab.textContent = tr('history');
-  tabs.hidden = false;
-  const show = (tab) => {
-    split.dataset.show = tab;
-    rollTab.setAttribute('aria-selected', String(tab === 'roll'));
-    historyTab.setAttribute('aria-selected', String(tab === 'history'));
-    if (tab === 'history') historyTab.classList.remove('unseen');
-  };
-  rollTab.addEventListener('click', () => show('roll'));
-  historyTab.addEventListener('click', () => show('history'));
-  const narrow = window.matchMedia('(max-width: 900px)');
+  const main = document.querySelector('main');
+  const box = document.getElementById('roll');
+  const rail = el('aside', 'sheet-rail');
+  main.append(rail);
+  const phone = window.matchMedia('(max-width: 760px)');
 
-  // ---- The history, live.
+  // ---- «Cronologia»: the count of rolls that came in while the history was out of sight.
+  let unseen = 0;
+  let sheet = null;
+  let closeHistory = () => {};
+  const historyButton = el('button', 'tira-history-button');
+  historyButton.type = 'button';
+  historyButton.setAttribute('aria-haspopup', 'dialog');
+  const count = el('span', 'tag todo');
+  historyButton.append(historyIcon(), el('span', '', tr('history')), count);
+  const drawCount = () => {
+    count.textContent = tr('fresh', unseen);
+    count.hidden = !unseen;
+  };
+  drawCount();
+
   const history = createHistory({
     characters: owned,
     selected: asked ?? '',
     onNew: () => {
-      if (narrow.matches && split.dataset.show !== 'history') historyTab.classList.add('unseen');
+      if (phone.matches && !sheet) {
+        unseen += 1;
+        drawCount();
+      }
     },
   });
-  document.getElementById('history').append(history.element);
 
-  // ---- The roll: the character picked here, then the traits.
-  const rollBox = document.getElementById('roll');
+  /** The history as a bottom sheet (the components' .sheet): Esc, a tap outside or «Chiudi». */
+  function openHistory() {
+    if (sheet) return;
+    unseen = 0;
+    drawCount();
+    const scrim = el('div', 'scrim');
+    sheet = el('section', 'sheet history-sheet');
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-modal', 'true');
+    sheet.setAttribute('aria-label', tr('history'));
+    const close = el('button', '', tr('close'));
+    close.type = 'button';
+    const shut = () => {
+      scrim.remove();
+      sheet.remove();
+      sheet = null;
+      closeHistory = () => {};
+      document.removeEventListener('keydown', onKey);
+      place();
+      historyButton.focus();
+    };
+    closeHistory = shut;
+    const onKey = (e) => {
+      if (e.key === 'Escape') shut();
+    };
+    close.addEventListener('click', shut);
+    scrim.addEventListener('click', shut);
+    document.addEventListener('keydown', onKey);
+    // «Chiudi» on top, where the focus starts, so the sheet opens on the newest rolls.
+    const top = el('div', 'history-sheet-head');
+    top.append(close);
+    sheet.append(el('div', 'grip'), top, history.element);
+    document.body.append(scrim, sheet);
+    close.focus();
+  }
+  historyButton.addEventListener('click', openHistory);
+
+  let bar;
+  /** Bar and history where the width wants them: a peek and a sheet, or the right column. */
+  function place() {
+    main.classList.toggle('with-rail', !phone.matches);
+    if (bar) {
+      if (phone.matches) document.body.append(bar.element);
+      else rail.prepend(bar.element);
+      bar.setPeek(phone.matches);
+    }
+    if (!sheet) {
+      if (phone.matches) history.element.remove();
+      else rail.append(history.element);
+    }
+    // Wider than a phone the history has its column: a sheet left open closes.
+    if (!phone.matches && sheet) closeHistory();
+  }
+  phone.addEventListener('change', place);
+
   if (!rollers.length) {
-    rollBox.append(
-      Object.assign(document.createElement('p'), { className: 'note', textContent: tr('none') }),
-    );
-    if (narrow.matches) show('history');
+    box.append(el('p', 'note', tr('none')));
+    // Nothing to roll: the history is the page.
+    box.append(history.element);
     return;
   }
-  let bar;
+
+  const head = el('div', 'tira-head');
+  const who = el('div');
+  const hunger = el('span', 'hunger');
+  head.append(who, hunger);
+  const actions = el('div', 'tira-actions');
+  const sheetLink = el('a', 'button', tr('sheet'));
+  actions.append(sheetLink, historyButton);
+  box.append(head, actions);
+
   const mount = (character) => {
     try {
       localStorage.setItem('elder.rollPc', String(character.id));
@@ -88,37 +189,39 @@ async function start() {
       // No storage: the choice is just not kept.
     }
     bar?.element.remove();
-    bar = createRollBar({
-      characterId: character.id,
-      csrf: me.csrf,
-      lang,
-      name: character.name,
-      picker: true,
-      inline: true,
-    });
-    const pick = document.createElement('select');
-    pick.className = 'roll-pc';
-    pick.setAttribute('aria-label', tr('character'));
-    for (const c of rollers) pick.append(new window.Option(c.name, String(c.id)));
-    pick.value = String(character.id);
-    pick.disabled = rollers.length < 2;
-    pick.addEventListener('change', () => {
-      const next = rollers.find((c) => c.id === Number(pick.value));
-      if (next) mount(next);
-    });
-    bar.title.replaceWith(pick);
-    const sheet = document.createElement('a');
-    sheet.className = 'button small';
-    sheet.href = `/scheda?id=${encodeURIComponent(character.id)}`;
-    sheet.textContent = tr('sheet');
-    bar.head.querySelector('.roll-head-buttons')?.prepend(sheet);
-    rollBox.append(bar.element);
+    bar?.picker.remove();
+    bar = createRollBar({ characterId: character.id, csrf: me.csrf, lang, picker: true });
+    // One character that can roll: its name is the title; more: a field to pick one.
+    who.replaceChildren();
+    if (rollers.length > 1) {
+      const pick = el('select', 'roll-pc');
+      pick.setAttribute('aria-label', tr('character'));
+      for (const c of rollers) pick.append(new window.Option(c.name, String(c.id)));
+      pick.value = String(character.id);
+      pick.addEventListener('change', () => {
+        const next = rollers.find((c) => c.id === Number(pick.value));
+        if (next) mount(next);
+      });
+      who.append(pick);
+    } else {
+      who.append(el('h2', '', character.name));
+    }
+    who.append(el('p', 'note', tr('as', character.name, character.chronicle)));
+    sheetLink.href = `/scheda?id=${encodeURIComponent(character.id)}`;
+    // Hunger as the roll will take it, read-only (D-05, AC15).
+    bar.onOptions = (options) => {
+      hunger.textContent = `Hunger ${options.hunger}`;
+      hunger.dataset.level = window.ELDER_UI.hungerLevel(options.hunger);
+    };
+    box.append(bar.picker);
+    place();
     bar.open();
   };
   const first =
     rollers.find((c) => c.id === asked) ?? rollers.find((c) => c.id === remembered()) ?? rollers[0];
   mount(first);
-  if (asked && narrow.matches) show('history');
+  // From a history link (?pg=) on a phone, the history opens first.
+  if (asked && phone.matches) openHistory();
 }
 
 start();

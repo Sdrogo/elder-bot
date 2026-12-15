@@ -19,6 +19,11 @@ export class OnceGuard {
     return true;
   }
 
+  /** Whether a key was already claimed, without claiming it (the panel shows it as done). */
+  has(key: string): boolean {
+    return this.seen.has(key);
+  }
+
   /** Gives a key back, for an action that was refused after claiming it. */
   release(key: string): void {
     this.seen.delete(key);

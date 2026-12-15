@@ -1,389 +1,727 @@
-/* The roll bar: on the sheet and, from "Tira" in the navigation, on the other pages. */
-
-.roll-bar .quiet {
-  color: var(--quiet);
-}
-
-body.with-roll-bar main {
-  padding-bottom: 320px;
-}
+/*
+ * The roll bar of the sheet and Tira pages, the trait tiles, the dice and the roll history
+ * (issue #119, design/119-pannello-telefono/scheda-*.html and tira.html). Only the tokens and
+ * components of panel.css.
+ *
+ * Up to 760 px the bar is a peek fixed above the bottom nav (.peek): the result on top, the
+ * traits, the pool, a help line and the buttons; the options open upward and only they scroll.
+ * Above, it is a card in the page's right column with the live history under it.
+ */
 
 .roll-bar {
-  position: fixed;
-  left: 50%;
-  bottom: 0;
-  transform: translateX(-50%);
-  width: min(680px, 100%);
-  max-height: 85vh;
-  overflow-y: auto;
-  z-index: 20;
-  padding: 0 16px 16px;
-  display: grid;
-  gap: 12px;
-  align-content: start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s4);
   background: var(--card);
   border: 1px solid var(--line);
-  border-bottom: 0;
-  border-radius: var(--r-lg) var(--r-lg) 0 0;
-  box-shadow: 0 -8px 24px var(--shadow);
-}
-
-.roll-bar[hidden] {
-  display: none;
+  border-radius: var(--r-lg);
 }
 
 .roll-bar > * {
   margin: 0;
 }
 
-.roll-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  padding: 12px 0;
-  background: var(--card);
-  border-bottom: 1px solid var(--line);
+.roll-bar.peek {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  max-height: calc(100dvh - var(--s6) - env(safe-area-inset-top));
+  padding: var(--s3) var(--s4);
+  background: var(--raise);
+  border-width: 1px 0 0;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  box-shadow: 0 -8px 24px var(--shadow);
 }
 
-.roll-title {
-  font-size: 15px;
+/* The page keeps room under its content for the peek, so the last traits stay tappable (AC5). */
+body.with-roll-peek main {
+  padding-bottom: calc(var(--roll-peek, 0px) + var(--s4));
 }
 
-.roll-spacer {
-  flex: 1;
-}
-
-.roll-recent {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  padding-bottom: 2px;
-}
-
-.roll-recent .chip {
-  white-space: nowrap;
-  flex: none;
-}
-
-.roll-picker {
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  overflow: hidden;
-}
-
-.roll-tabs {
-  display: flex;
-  border-bottom: 1px solid var(--line);
-}
-
-.roll-tabs button {
-  flex: 1;
-  padding: 8px;
-  font-size: 13px;
-  color: var(--quiet);
-  background: none;
-  border: 0;
-  border-radius: 0;
-}
-
-.roll-tabs button.on {
-  color: var(--text);
-  box-shadow: inset 0 -2px var(--blood);
-}
-
-.roll-grid {
+/* Only the options and the other tests scroll: the pool and the buttons stay where they are. */
+.roll-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-  padding: 8px;
+  gap: var(--s3);
+  align-content: start;
 }
 
-.roll-grid b {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--quiet);
-  padding: 0 2px;
+.roll-scroll:not(:has(> :not([hidden]))) {
+  display: none;
 }
 
-.roll-grid button {
+/* ---- The result, on top. */
+.roll-result {
+  display: grid;
+  gap: var(--s2);
+  padding-bottom: var(--s3);
+  border-bottom: 1px solid var(--line);
+}
+
+.roll-result > * {
+  margin: 0;
+}
+
+.roll-result-head {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 4px;
-  padding: 7px 8px;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
+.roll-outcome {
+  font-size: 20px;
+}
+
+.tone-win > .roll-result-head .roll-outcome,
+.tone-critical > .roll-result-head .roll-outcome,
+.history-roll:is(.tone-win, .tone-critical) .roll-outcome strong {
+  color: var(--ok-text);
+}
+
+.tone-fail > .roll-result-head .roll-outcome,
+.tone-bestial > .roll-result-head .roll-outcome,
+.history-roll:is(.tone-fail, .tone-bestial) .roll-outcome strong {
+  color: var(--blood-text);
+}
+
+.roll-result .quiet,
+.history .quiet {
+  color: var(--quiet);
+}
+
+.roll-count b {
+  font-variant-numeric: tabular-nums;
+}
+
+.roll-where {
   font-size: 13px;
+  color: var(--quiet);
+}
+
+.roll-where a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
   color: var(--text);
-  text-align: left;
-  background: var(--dim);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
 }
 
-.roll-grid button i {
-  font-style: normal;
-  opacity: 0.7;
+.roll-where svg,
+.roll-bar svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.roll-grid button.on {
-  background: var(--blood);
-  border-color: var(--blood);
-}
-
-@media (max-width: 760px) {
-  .roll-grid button {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
-  }
-
-  .roll-grid button i {
-    font-weight: 700;
-    opacity: 1;
-  }
-}
-
-.roll-parts {
+/* The steps after the roll: two by two; one primary at most (the Willpower reroll on a failure). */
+.roll-steps {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
+  gap: var(--s2);
 }
 
-.roll-head-buttons {
-  display: flex;
-  gap: 6px;
+.roll-steps > * {
+  flex: 1 1 auto;
 }
 
-.roll-recipe {
-  font-size: 20px;
-  font-weight: 700;
+.roll-steps > p.note {
+  flex-basis: 100%;
+  margin: 0;
 }
 
-.roll-recipe.issue {
-  color: var(--blood-text);
-  font-size: 14px;
-  font-weight: 400;
+.two-line {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  line-height: 1.25;
+  text-align: left;
 }
 
-.roll-hunger {
-  margin-top: -8px !important;
+.two-line small {
   font-size: 12px;
+  font-weight: 400;
+  color: var(--quiet);
 }
 
-.roll-fields {
-  display: grid;
-  grid-template-columns: auto repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  align-items: end;
+.primary.two-line small {
+  color: var(--on-accent);
 }
 
-.roll-field {
+.roll-step.done {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: 13px;
-  color: var(--quiet);
-  min-width: 0;
-}
-
-.roll-field[hidden] {
-  display: none;
-}
-
-.roll-field.narrow {
-  min-width: 90px;
-}
-
-.roll-field.wide {
-  grid-column: span 2;
-}
-
-.roll-field input,
-.roll-field select {
-  padding: 5px 8px;
-}
-
-.roll-field.difficulty span {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.roll-bar .stepper {
-  display: flex;
-  gap: 4px;
-}
-
-.roll-bar .stepper input::placeholder {
-  font-size: 13px;
-}
-
-.roll-bar .stepper input {
-  width: 76px;
-  text-align: center;
-  font-size: 18px;
-}
-
-.roll-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 12px;
-  border-top: 1px solid var(--line);
-  padding-top: 10px;
-}
-
-.roll-footer .roll-more {
-  margin-right: auto;
-}
-
-.roll-footer .button.primary {
-  padding: 9px 26px;
-  font-weight: 700;
-}
-
-/* Taking Half: a plain switch beside the roll button. */
-.roll-half {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--quiet);
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.roll-half[hidden] {
-  display: none;
-}
-
-.roll-warning {
+  justify-content: center;
   margin: 0;
-  flex-basis: 100%;
-  order: -1;
+  padding: 4px 14px;
+  border: 1px dashed var(--line);
+  border-radius: var(--r-md);
+  color: var(--quiet);
+  line-height: 1.25;
+}
+
+.roll-step.done small {
+  font-size: 12px;
+}
+
+.roll-note {
   color: var(--warn);
-  font-size: 14px;
+  font-size: 13px;
 }
 
-.roll-result {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-}
-
+/* ---- Dice: square for a normal one, round with a blood edge for Hunger, a skull for its 1; a
+   success is green on both, so shape and colour tell them apart. */
 .roll-dice {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--s2);
 }
 
 .die {
   display: inline-grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
   border-radius: var(--r-sm);
-  background: var(--raise);
-  color: var(--quiet);
+  background: var(--field);
+  color: var(--text);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .die.hit {
-  background: var(--die-hit);
-  color: var(--on-accent);
+  border-color: var(--ok);
+  color: var(--ok-text);
 }
 
 .die.crit {
-  background: var(--die-crit);
-  color: var(--bg);
+  border: 2px solid var(--ok);
+  background: color-mix(in srgb, var(--ok) 20%, transparent);
+  color: var(--ok-text);
 }
 
 .die.hunger {
-  background: var(--blood-deep);
-  color: var(--blood-pale);
+  border: 2px solid var(--blood);
+  border-radius: 50%;
 }
 
-.die.hunger.hit {
+.die.hunger.hit,
+.die.hunger.crit {
+  box-shadow: inset 0 0 0 2px var(--ok);
+}
+
+.die.hunger.skull {
   background: var(--blood);
   color: var(--on-accent);
 }
 
-.die.hunger.skull {
-  background: var(--ink);
-  color: var(--blood-text);
-  outline: 1px solid var(--blood);
+.die svg {
+  width: 20px;
+  height: 20px;
 }
 
-.roll-outcome {
-  margin: 8px 0 4px;
-  font-size: 16px;
+/* «Scegli i dadi»: a dashed edge says the die can be picked, a solid one lifted says it is. The
+   outline stays the shared focus ring, so the focused die is the one with the ring (AC16). */
+.die.pickable {
+  cursor: pointer;
+  border-style: dashed;
 }
 
-.tone-win .roll-outcome strong,
-.tone-critical .roll-outcome strong {
-  color: var(--ok-text);
+.die.pickable:not(.hit, .crit) {
+  border-color: var(--quiet);
 }
 
-.tone-fail .roll-outcome strong,
-.tone-bestial .roll-outcome strong {
-  color: var(--blood-text);
+.die.picked,
+.die.pickable[aria-pressed='true'] {
+  border: 2px solid var(--text);
+  transform: translateY(-3px);
 }
 
-@media (max-width: 760px) {
-  .roll-bar {
-    max-height: 85vh;
-    border-radius: var(--r-lg) var(--r-lg) 0 0;
-  }
-
-  .roll-fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .roll-field.difficulty,
-  .roll-field.wide {
-    grid-column: 1 / -1;
-  }
-
-  .roll-footer .button.primary {
-    width: 100%;
-    order: 9;
-  }
-}
-
-.roll-steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 8px 0;
-}
-
-.roll-surge {
+/* ---- Try again: a band on top with the Difficulty and «Annulla». */
+.roll-retry {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0 0 8px;
-  font-size: 14px;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin: calc(-1 * var(--s4)) calc(-1 * var(--s4)) 0 !important;
+  padding: var(--s2) var(--s4);
+  background: var(--warn-soft);
+  border-bottom: 2px solid var(--warn);
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+}
+
+.peek .roll-retry {
+  margin-top: calc(-1 * var(--s3)) !important;
+}
+
+.roll-retry strong {
+  color: var(--warn);
+}
+
+/* ---- The traits, the pool and the help line. */
+.roll-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.roll-parts .chip {
+  gap: var(--s2);
+}
+
+.roll-parts .chip svg {
+  width: 14px;
+  height: 14px;
+}
+
+.chip.placeholder {
+  border-style: dashed;
+  color: var(--quiet);
+  cursor: default;
+}
+
+.roll-bar .chip.surge {
+  background: var(--blood-deep);
+  border-color: var(--blood);
   color: var(--blood-pale);
 }
 
-.roll-surge[hidden] {
-  display: none;
+.roll-pool {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+  color: var(--quiet);
 }
 
-.roll-note {
+.roll-pool b {
+  color: var(--text);
+  font-size: 17px;
+}
+
+.roll-pool .hunger {
+  font-size: 13px;
+}
+
+.roll-rise,
+.roll-cost {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
   color: var(--warn);
-  font-size: 14px;
 }
 
-.die.pickable {
+.roll-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  font-size: 13px;
+  color: var(--quiet);
+}
+
+.roll-hint svg {
+  margin-top: 2px;
+}
+
+.roll-warning {
+  font-size: 13px;
+  color: var(--warn);
+}
+
+.roll-warning.error {
+  color: var(--blood-text);
+}
+
+/* ---- Opzioni, ⋯ and Lancia. */
+.roll-footer {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: var(--s2);
+  align-items: stretch;
+}
+
+.roll-options-button {
+  justify-content: space-between;
+  gap: var(--s2);
+  min-height: 48px;
+  padding-inline: 10px;
+}
+
+.roll-options-button .two-line,
+.roll-options-button > span {
+  display: inline-flex;
+}
+
+.roll-options-button[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.roll-more-button {
+  min-height: 48px;
+}
+
+.roll-go {
+  min-height: 48px;
+  padding-inline: var(--s2);
+  font-size: 15px;
+}
+
+.roll-more-button .ico-dots {
+  width: 20px;
+  height: 20px;
+  stroke-width: 3.2;
+}
+
+.roll-go.two-line {
+  align-items: center;
+  text-align: center;
+}
+
+.roll-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + var(--s2));
+  z-index: 2;
+  display: grid;
+  padding: var(--s1);
+  background: var(--raise);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: 0 8px 24px var(--shadow);
+}
+
+.roll-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: var(--tap);
+  padding: var(--s2) var(--s3);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  text-decoration: none;
+}
+
+.roll-menu-item:hover,
+.roll-menu-item:focus-visible {
+  background: var(--blood-soft);
+}
+
+/* ---- The options, in the order they are needed. */
+.roll-options {
+  display: grid;
+  gap: var(--s3);
+}
+
+.roll-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s3);
+}
+
+.roll-field > span {
+  font-size: 13px;
+}
+
+.roll-bar .stepper input {
+  width: 3.2em;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.roll-bar .stepper input::-webkit-inner-spin-button,
+.roll-bar .stepper input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.roll-bar .stepper input::placeholder {
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.stepper-value {
+  min-width: 2.5em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.roll-surge-box {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: var(--s2) var(--s3) var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+
+.roll-surge-box legend {
+  padding: 0 var(--s1);
+  font-weight: 600;
+}
+
+.roll-surge-box > p {
+  margin: 0;
+}
+
+.roll-surge-traits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.roll-surge-other {
+  border-radius: var(--r-pill);
+}
+
+.roll-surge-step {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  color: var(--quiet);
+  font-size: 13px;
+}
+
+.roll-half {
+  align-items: flex-start;
+  margin: 0;
   cursor: pointer;
-  outline: 1px dashed var(--quiet);
 }
 
-.die.picked {
-  outline: 2px solid var(--text);
-  transform: translateY(-3px);
+.roll-half input {
+  margin-top: 3px;
+  flex: none;
+}
+
+.roll-half small {
+  display: block;
+}
+
+.roll-recent {
+  display: grid;
+  gap: var(--s1);
+}
+
+.roll-recent-title {
+  font-size: 13px;
+  color: var(--quiet);
+}
+
+.roll-recent-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.roll-recent .chip {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.roll-recent .chip.saved {
+  border-color: var(--blood);
+}
+
+.roll-recent .chip-x {
+  margin-left: calc(-1 * var(--s1));
+  padding-inline: var(--s2);
+}
+
+.roll-recent .chip-x svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---- The other tests (⋯). */
+.roll-other {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.roll-other > * {
+  margin: 0;
+}
+
+.roll-other > .primary {
+  justify-self: end;
+}
+
+.roll-other-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.roll-fields {
+  display: grid;
+  gap: var(--s3);
+}
+
+.roll-fields > * {
+  margin: 0;
+}
+
+.roll-task {
+  font-weight: 600;
+}
+
+.roll-side {
+  display: grid;
+  gap: var(--s1);
+}
+
+/* ---- A trait as a tile: on the sheet (Attributes, Skills) and in the Tira picker. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s2);
+}
+
+.tiles.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.trait-tile {
+  display: grid;
+  align-content: space-between;
+  justify-content: stretch;
+  gap: 2px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 6px 7px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--field);
+  color: var(--text);
+  font-size: 14px;
+  text-align: left;
+}
+
+.tile-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tile-note {
+  font-size: 12px;
+  color: var(--quiet);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tile-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+.tile-num {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.trait-tile .dot {
+  width: 8px;
+  height: 8px;
+  border-width: 1px;
+}
+
+.trait-tile .dots {
+  gap: 3px;
+}
+
+.trait-tile.zero {
+  color: var(--quiet);
+}
+
+.trait-tile.zero .dot {
+  border-color: var(--line);
+}
+
+.trait-tile[aria-pressed='true'] {
+  border-color: var(--blood);
+  background: var(--blood-soft);
+}
+
+.trait-tile[aria-pressed='true'] .tile-name::before {
+  content: '✓ ';
+  color: var(--blood-text);
+}
+
+/* Involved but not picked (a power's own Attribute and Discipline): a light accent outline. */
+.trait-tile.involved,
+.pickable.involved {
+  box-shadow: inset 0 0 0 1px var(--blood);
+}
+
+/* Disciplines, powers and lifepaths keep their row with its explanation and a small die. */
+.pickable {
+  cursor: pointer;
+}
+
+.pickable.picked {
+  background: var(--blood-soft);
+  box-shadow: inset 3px 0 0 var(--blood);
+}
+
+.pickable.involved {
+  border-radius: var(--r-sm);
+}
+
+.pick-badge {
+  background: var(--blood);
+  border-radius: var(--r-pill);
+  color: var(--on-accent);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  margin-left: 8px;
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+
+.pickable.picked > .roll-add {
+  background: var(--blood);
+  color: var(--on-accent);
+}
+
+.pickable.picked .disc-title {
+  align-items: center;
+  display: flex;
+  flex-wrap: nowrap;
+}
+
+.pickable.picked .disc-title .pick-badge {
+  flex: none;
 }
 
 .roll-add {
@@ -401,106 +739,171 @@ body.with-roll-bar main {
   stroke-linecap: round;
 }
 
-.roll-bar .chip.surge {
-  background: var(--blood-deep);
-  border-color: var(--blood);
-  color: var(--blood-pale);
-}
-
-.roll-more {
-  position: relative;
-}
-
-.roll-menu {
-  position: absolute;
-  left: 0;
-  bottom: calc(100% + 6px);
+/* ---- The Tira picker: tabs (a segmented control with arrow keys) over a grid of tiles. */
+.roll-picker {
   display: grid;
-  min-width: 260px;
-  max-width: calc(100vw - 32px);
-  padding: 6px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  box-shadow: 0 8px 24px var(--shadow);
-  z-index: 2;
+  gap: var(--s3);
 }
 
-.roll-menu[hidden] {
-  display: none;
-}
-
-.roll-menu-item {
-  justify-content: flex-start;
-  text-align: left;
-  color: var(--text);
-  background: transparent;
-  border: 0;
-  border-radius: var(--r-sm);
-  padding: 8px 10px;
-  cursor: pointer;
-}
-
-.roll-menu-item:hover,
-.roll-menu-item:focus-visible {
-  background: var(--blood-soft);
-}
-
-.roll-other {
+.roll-tabs {
   display: grid;
-  gap: 10px;
-  margin-top: 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
 }
 
-.roll-other[hidden] {
-  display: none;
+.roll-tabs button {
+  padding-inline: var(--s1);
 }
 
-.roll-other > .button {
-  justify-self: end;
-}
-
-.roll-other-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.roll-other p {
-  margin: 0;
-}
-
-.roll-task {
-  font-weight: 600;
-}
-
-.roll-side {
+.roll-grid {
   display: grid;
-  gap: 6px;
-  margin-bottom: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--s2);
 }
 
-.roll-recent .chip.saved {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border-color: var(--blood);
+.roll-grid.attrs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.roll-recent .chip-x {
-  opacity: 0.7;
-  padding: 0 2px;
-}
-
-.roll-recent .chip.keep {
-  border-style: dashed;
+.roll-col {
+  font-size: 12px;
+  font-weight: 500;
   color: var(--quiet);
 }
 
-/* The roll history, on the Tira page (/tira). */
+/* ---- The page with a right column: the sheet (or the Tira picker) and the bar with the history. */
+@media not (max-width: 760px) {
+  main.with-rail {
+    max-width: 1280px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+    gap: var(--s5);
+    align-items: start;
+  }
+
+  main.with-rail > .notice {
+    grid-column: 1 / -1;
+  }
+
+  .sheet-rail {
+    position: sticky;
+    top: var(--s4);
+    display: grid;
+    gap: var(--s4);
+    max-height: calc(100vh - 2 * var(--s4));
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .sheet-rail {
+    display: none;
+  }
+
+  .die.pickable {
+    width: var(--tap);
+    height: var(--tap);
+  }
+
+  .roll-menu-item {
+    min-height: var(--tap);
+  }
+
+  .roll-bar .stepper button {
+    width: var(--tap-step);
+    min-height: var(--tap-step);
+  }
+
+  .tiles.two-phone {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .roll-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .roll-grid.attrs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* «Manipulation» fits a third of a 375 px screen. */
+  .trait-tile {
+    font-size: 13px;
+  }
+}
+
+/* ---- The Tira page. */
+main.tira {
+  max-width: 1280px;
+}
+
+.tira-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
+.tira-head h2 {
+  margin: 0;
+}
+
+.tira-head p {
+  margin: 0;
+}
+
+.tira-head .roll-pc {
+  max-width: 100%;
+  font-weight: 700;
+}
+
+.tira-main {
+  display: grid;
+  gap: var(--s3);
+  min-width: 0;
+}
+
+.tira-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.tira-actions svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* «Cronologia» opens the history: on a phone in a bottom sheet, above in the right column. */
+@media not (max-width: 760px) {
+  .tira-history-button {
+    display: none;
+  }
+}
+
+.history-sheet-head {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--s2);
+}
+
+.history-sheet .history-top {
+  margin-bottom: var(--s2);
+}
+
+/* The steppers' numbers are fields too: as tall as their − and +. */
+@media (max-width: 760px) {
+  .roll-bar .stepper input {
+    min-height: var(--tap);
+  }
+}
+
+/* ---- The roll history (history.js), on Tira and in the sheet's right column. */
 .history-filter {
   margin: 0 0 12px;
 }
@@ -530,7 +933,7 @@ body.with-roll-bar main {
 
 .history-roll.tone-win,
 .history-roll.tone-critical {
-  border-left-color: var(--die-hit);
+  border-left-color: var(--ok);
 }
 
 .history-roll.tone-fail,
@@ -560,10 +963,17 @@ body.with-roll-bar main {
 
 .history-foot .roll-outcome {
   margin: 8px 0 0;
+  font-size: 16px;
 }
 
 .history-roll .roll-side {
   margin-bottom: 6px;
+}
+
+.history-roll .die {
+  width: 30px;
+  height: 30px;
+  font-size: 14px;
 }
 
 .history-list + .button {
@@ -619,254 +1029,10 @@ body.with-roll-bar main {
   }
 }
 
-/* The Tira page: the roll on the left, the live history on the right; tabs on a phone. */
-main.tira {
-  max-width: 1400px;
-}
-
-.tira-split {
-  display: grid;
-  grid-template-columns: minmax(380px, 560px) minmax(0, 1fr);
-  gap: 24px;
-  align-items: start;
-}
-
-/* The roll stays in sight while the history scrolls. */
-.tira-roll {
-  position: sticky;
-  top: 16px;
-  max-height: calc(100vh - 32px);
-  overflow-y: auto;
-}
-
-.roll-bar.inline {
-  position: static;
-  transform: none;
-  width: auto;
-  max-height: none;
-  overflow: visible;
-  border-bottom: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  box-shadow: none;
-}
-
-.roll-bar.inline .roll-head {
-  position: static;
-}
-
-/* The character picker in the roll bar's head. */
-.roll-pc {
-  font-weight: 700;
-  padding: 4px 8px;
-  border-radius: var(--r-md);
-  max-width: 60%;
-}
-
-.roll-pc:disabled {
-  opacity: 1;
-  background: transparent;
-  border-color: transparent;
-  appearance: none;
-  padding-left: 0;
-}
-
-.tira-tabs {
-  display: none;
-}
-
-@media (max-width: 900px) {
-  .tira-split {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .tira-roll {
-    position: static;
-    max-height: none;
-    overflow: visible;
-  }
-
-  .tira-split[data-show='roll'] .tira-history,
-  .tira-split[data-show='history'] .tira-roll {
-    display: none;
-  }
-
-  .tira-tabs:not([hidden]) {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 4px;
-    margin-bottom: 12px;
-    padding: 4px;
-    border-radius: var(--r-lg);
-    background: var(--card);
-    border: 1px solid var(--line);
-  }
-
-  .tira-tabs button {
-    position: relative;
-    font-weight: 600;
-    padding: 8px;
-    border: 0;
-    border-radius: var(--r-md);
-    background: transparent;
-    color: var(--quiet);
-  }
-
-  .tira-tabs button[aria-selected='true'] {
-    background: var(--blood);
-    color: var(--on-accent);
-  }
-
-  .tira-tabs button.unseen::after {
-    content: '';
-    position: absolute;
-    top: 8px;
-    right: 12px;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--live);
-  }
-}
-
-/* Traits on the sheet that are in the roll: lit in the accent colour, with a badge. */
-.pickable {
-  cursor: pointer;
-}
-
-.pickable.picked {
-  background: var(--blood-soft);
-  box-shadow: inset 3px 0 0 var(--blood);
-}
-
-.pick-badge {
-  background: var(--blood);
-  border-radius: var(--r-pill);
-  color: var(--on-accent);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1;
-  margin-left: 8px;
-  padding: 4px 8px;
-  white-space: nowrap;
-}
-
-.pickable.picked > .roll-add {
-  background: var(--blood);
-  color: var(--on-accent);
-}
-
-/* Wide sheet: the roll and this character's history in a column beside the paper sheet. */
-@media (min-width: 1280px) {
-  main.wizard.with-rail {
-    max-width: 1560px;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 440px;
-    gap: 20px;
-    align-items: start;
-  }
-
-  main.wizard.with-rail > .notice {
-    grid-column: 1 / -1;
-  }
-
-  body.rail-docked main {
-    padding-bottom: 24px;
-  }
-
-  .sheet-rail {
-    position: sticky;
-    top: 16px;
-    display: grid;
-    gap: 16px;
-    max-height: calc(100vh - 32px);
-    overflow-y: auto;
-  }
-
-  .roll-bar.in-rail .roll-history-link,
-  .roll-bar.in-rail .roll-close {
-    display: none;
-  }
-}
-
-@media (max-width: 1279px) {
-  .sheet-rail {
-    display: none;
-  }
-}
-
-.pickable.picked .disc-title {
-  align-items: center;
-  display: flex;
-  flex-wrap: nowrap;
-}
-
-.pickable.picked .disc-title .pick-badge {
-  flex: none;
-}
-
-/* Blood Surge: the lists stay as the source of truth; the box is what the player sees. */
-.roll-surge-native {
-  display: none !important;
-}
-
-.roll-surge-box {
-  grid-column: 1 / -1;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  display: grid;
-  gap: 8px;
-  padding: 10px 12px;
-}
-
-.roll-surge-box > p {
-  margin: 0;
-}
-
-.roll-surge-head {
-  align-items: center;
-  display: flex;
-  justify-content: space-between;
-}
-
-.roll-surge-traits {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.roll-surge-other {
-  border-radius: var(--r-pill);
-  padding: 4px 10px;
-}
-
-.roll-surge-step {
-  align-items: center;
-  display: flex;
-  gap: 10px;
-}
-
-/* Involved but not picked (a power's own Attribute and Discipline): a light accent outline. */
-.pickable.involved {
-  box-shadow: inset 0 0 0 1px var(--blood);
-  border-radius: var(--r-sm);
-}
-
-/* Touch targets up to 760 px (AC1, panel.css): dice to pick for a reroll, the roll's own tabs. */
-@media (max-width: 760px) {
-  .die.pickable {
-    width: var(--tap);
-    height: var(--tap);
-  }
-
-  .roll-tabs button,
-  .roll-menu-item {
-    min-height: var(--tap);
-  }
-
-  .roll-bar .stepper button {
-    width: var(--tap-step);
-    min-height: var(--tap-step);
-  }
+/* The column names over the Attribute tiles: Fisici, Sociali, Mentali. */
+.tiles-head {
+  margin: 0 !important;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--quiet);
 }

@@ -51,6 +51,14 @@ export function claimRollStep(messageId: string, step: string): boolean {
   return once.claim(`${messageId}:${step}`);
 }
 
+/**
+ * Whether a step of the roll posted as `messageId` was already taken, here or on the panel, so
+ * the panel can show it as done instead of offering it (issue #119, open point 5).
+ */
+export function isRollStepClaimed(messageId: string, step: string): boolean {
+  return once.has(`${messageId}:${step}`);
+}
+
 /** Gives a step back when it was refused after the claim (no Willpower left, a bad pool). */
 export function releaseRollStep(messageId: string, step: string): void {
   once.release(`${messageId}:${step}`);

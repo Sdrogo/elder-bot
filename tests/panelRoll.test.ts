@@ -2,6 +2,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { newCharacter } from '../src/game/character.js';
+import { claimRollStep, releaseRollStep } from '../src/interactions/rollButtons.js';
 import { Store } from '../src/state/store.js';
 import type { RollMessage } from '../src/ui/format.js';
 import { createPanelHandler } from '../src/web/server.js';
@@ -640,5 +641,98 @@ describe('rolls from the panel', () => {
     });
     expect(vsNpc.status).toBe(200);
     expect(posted.at(-1)!.message.embeds[0]!.toJSON().title).toContain('Sceriffo');
+  });
+  // Issue #119, AC19: the first hint of the roll bar is the panel's own words, not the bot's.
+  it('names what the pool still needs with a code the panel words itself', async () => {
+    const { character } = setUp();
+    const user = await asUser();
+    const res = await user.get(
+      `/api/characters/${character.id}/roll-options?attribute=attr:strength`,
+    );
+    const body = (await res.json()) as { pool: { issue: string; code: string } };
+    expect(body.pool.code).toBe('need-second');
+    expect(body.pool.issue).toBeTruthy();
+    const same = (await (
+      await user.get(
+        `/api/characters/${character.id}/roll-options?attribute=attr:strength&with=attr:strength`,
+      )
+    ).json()) as { pool: { code?: string } };
+    expect(same.pool.code).toBeDefined();
+  });
+
+  // Issue #119, AC19 and open point 4: the Surge goes into the pool shown, with its cost and the
+  // Hunger it leaves (it spends Vitae before the roll, sheetRoll.ts), and nothing is spent yet.
+  it('shows the pool, the Vitae and the Hunger of a Blood Surge before the roll', async () => {
+    const { character } = setUp();
+    const user = await asUser();
+    const q = 'attribute=attr:strength&with=skill:fighting&surge=attr:strength';
+    const one = (await (
+      await user.get(`/api/characters/${character.id}/roll-options?${q}&surge_bonus=1`)
+    ).json()) as {
+      pool: { recipe: string; dice: number };
+      hunger: number;
+      surge: { dots: number; cost: number; vitae: number; hunger: number };
+    };
+    // Vitae 8 of 10: Hunger 1; one Vitae more spent is Hunger 2 (p. 103).
+    expect(one.hunger).toBe(1);
+    expect(one.surge).toEqual({ dots: 1, cost: 1, vitae: 7, hunger: 2 });
+    expect(one.pool).toEqual({ recipe: 'Strength 4 (+1 Blood Surge) + Fighting 2 = 7', dice: 7 });
+    // No bonus picked yet is +1, as the roll takes it.
+    const plain = (await (
+      await user.get(`/api/characters/${character.id}/roll-options?${q}`)
+    ).json()) as { surge: { dots: number } };
+    expect(plain.surge.dots).toBe(1);
+    // A look is not a roll: the Vitae stay.
+    expect(store.campaign.getCharacter(character.id)!.values.vitae).toBe(8);
+    // More than the character can afford: no preview, the reason as a code, the pool without it.
+    const tooMuch = (await (
+      await user.get(`/api/characters/${character.id}/roll-options?${q}&surge_bonus=9`)
+    ).json()) as { pool: { dice: number }; surge: { code: string } };
+    expect(tooMuch.surge.code).toMatch(/^surge-/);
+    expect(tooMuch.pool.dice).toBe(6);
+    // P-01: someone else's character shows nothing.
+    const other = setUp({ owner: '222' });
+    expect((await user.get(`/api/characters/${other.character.id}/roll-options?${q}`)).status).toBe(
+      404,
+    );
+  });
+
+  // Issue #119, open point 5: after a Willpower reroll the panel shows only the steps the roll
+  // still allows, and a step already taken on the Discord message reads as done there.
+  it('says which steps were already taken on Discord after a Willpower reroll', async () => {
+    const { character } = setUp();
+    const user = await asUser();
+    faces = [2];
+    rolls = 0;
+    const first = await user.post(`/api/characters/${character.id}/roll`, {
+      attribute: 'attr:dexterity',
+      with: 'skill:fighting',
+      difficulty: 3,
+    });
+    const roll = (await first.json()) as { token: string; link: string };
+    const messageId = `m${roll.link.split('/').at(-1)}`;
+    // Keys are shared by every server in this file: start from a clean message.
+    for (const step of ['willpower', 'retry', 'bargain']) releaseRollStep(messageId, step);
+    // Try again pressed on the Discord message.
+    claimRollStep(messageId, 'retry');
+    faces = [2];
+    const wp = await user.post(`/api/rolls/${roll.token}/willpower`, {});
+    expect(wp.status).toBe(200);
+    const body = (await wp.json()) as {
+      actions: { willpower: boolean; retry: boolean; bargain: boolean };
+      elsewhere: string[];
+    };
+    // Still a failure: Try again would be offered, but it was taken on Discord.
+    expect(body.actions.willpower).toBe(false);
+    expect(body.actions.retry).toBe(false);
+    expect(body.elsewhere).toEqual(['retry']);
+    // And the panel cannot take it again.
+    const retry = await user.post(`/api/rolls/${roll.token}/retry`, {
+      attribute: 'attr:strength',
+      with: 'skill:fighting',
+    });
+    expect(retry.status).toBe(409);
+    releaseRollStep(messageId, 'retry');
+    releaseRollStep(messageId, 'willpower');
   });
 });
