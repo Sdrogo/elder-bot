@@ -119,6 +119,22 @@ reference look is `design/119-pannello-telefono/components.html`.
   error left from an earlier action. Scena OBS still uses `#notice` until its own step of #119.
 - `details.more` is the ⋯ menu of the other pages (scheda, wizard, Ex Libris); the wizard's folded
   explanations are `details.explain`.
+- The **roll bar** (`panel/roll.js`, `roll.css`) on the sheet and on Tira: up to 760 px a peek
+  (`.roll-bar.peek`) fixed above the bottom nav, about 190 px after the first pick, with the result
+  on top (it takes the focus), the Try again band (`.roll-retry`, `--warn`), the picked traits as
+  chips, the pool line with the Hunger pill, a neutral help line (`.roll-hint`, never red: AC19),
+  then Opzioni (opens upward, Difficulty first; only that part scrolls), ⋯ and Lancia (a second
+  line says «spende N Vitae» with a Blood Surge). The page keeps `--roll-peek` of room at the
+  bottom. Above 760 px the bar is a card in a right column (`main.with-rail` + `.sheet-rail`) with
+  the live history. One primary per view: the Willpower reroll on a failure, Lancia otherwise. The
+  hint and the steps come from `rollHint()` / `rollSteps()` in `panel/ui.js`.
+- **Dice**: square for a normal die, round with a 2 px `--blood` edge for Hunger, a filled skull
+  for a Hunger 1; a success is `--ok` on both, so shape tells them apart, not only colour; each die
+  has a label («Hunger 1, teschio»).
+- **Trait tiles** (`.trait-tile` in `.tiles`): name, dots and number; a button with `aria-pressed`
+  (blood outline and a tick) for the owner, a plain box for readers. Attributes and Skills on the
+  sheet and every trait in the Tira picker; Disciplines, powers and lifepaths keep their rows with
+  the explanation and a small die. The Tira picker's tabs are a `.seg` tablist with arrow keys.
 
 ### Layout
 
@@ -126,8 +142,8 @@ reference look is `design/119-pannello-telefono/components.html`.
   monospace for addresses and keys.
 - Radius: only the `--r-*` tokens, `50%` for round things, `0` for none.
 - Layout: `main` up to 1100 px. Breakpoints: `max-width` 520 px (narrow phone), **760 px**
-  (the phone layout: bottom nav, touch targets), 900 px (one column for Tira and the wizard),
-  1279 px / `min-width` 1280 px (the sheet's side rail). Check every new screen at 375, 700 and
+  (the phone layout: bottom nav, touch targets), 900 px (one column for the wizard),
+  1279 px / `min-width` 1280 px. The sheet's and Tira's right column starts above 760 px. Check every new screen at 375, 700 and
   1280 px.
 - Up to 760 px the navigation is a bar at the bottom, `--nav-h` tall plus the safe area; the
   page keeps that much padding at the bottom, and anything stuck to the bottom (roll bar, save
