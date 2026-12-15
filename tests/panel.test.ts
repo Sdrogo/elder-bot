@@ -1706,3 +1706,155 @@ describe('versionImports', () => {
     expect(out).toContain("'https://cdn.example/lib.js'");
   });
 });
+
+/**
+ * Issue #119, AC8: a tracker, the Masquerade or Impairment changes only its own card or row on
+ * the panel, so each answer carries what that card shows, and the refusals stay as they are
+ * (P-01 for a character, P-02/P-03 for the Storyteller's controls).
+ */
+describe('answers that let the panel update one card', () => {
+  const values = newCharacter({ tier: 'neonate', stamina: 3, composure: 4, resolve: 2 });
+
+  it('keeps the count of choices waiting for the Storyteller in a tracker answer', async () => {
+    const mine = store.campaign.createCharacter({
+      guildId: 'g',
+      ownerId: '111',
+      name: 'Bruno',
+      clan: 'brujah',
+      values,
+      sheet: { data: brujah(), approvals: [{ code: 'brood-child', status: 'pending' }] },
+    });
+    if (typeof mine !== 'object') throw new Error('setup');
+    const send = await asUser();
+    const res = await send('POST', `/api/characters/${mine.id}/track`, {
+      track: 'vitae',
+      delta: -1,
+    });
+    expect(res.status).toBe(200);
+    const { character } = (await res.json()) as {
+      character: { pending: number; vitae: { current: number } };
+    };
+    expect(character.vitae.current).toBe(values.vitae - 1);
+    // Before #119 this answer said 0, and the card lost its "da approvare" badge.
+    expect(character.pending).toBe(1);
+  });
+
+  it('says on each own card whether its Chronicle is on air', async () => {
+    const st = store.campaign.createChronicle({
+      guildId: 'g',
+      storytellerId: '999',
+      name: 'Notti',
+      sect: 'camarilla',
+    });
+    const quiet = store.campaign.createChronicle({
+      guildId: 'g',
+      storytellerId: '998',
+      name: 'Altre',
+      sect: 'camarilla',
+    });
+    if (typeof st !== 'object' || typeof quiet !== 'object') throw new Error('setup');
+    store.campaign.setLive(st.id);
+    for (const [name, chronicle] of [
+      ['Bruno', st.id],
+      ['Gaspare', quiet.id],
+      ['Solo', undefined],
+    ] as const) {
+      const c = store.campaign.createCharacter({
+        guildId: 'g',
+        ownerId: '111',
+        name,
+        clan: 'brujah',
+        values,
+      });
+      if (typeof c !== 'object') throw new Error('setup');
+      if (chronicle !== undefined) store.campaign.join(chronicle, c.id);
+    }
+    const cookie = await login();
+    const me = (await (await get('/api/me', cookie)).json()) as {
+      characters: { name: string; chronicleLive: boolean }[];
+    };
+    const live = Object.fromEntries(me.characters.map((c) => [c.name, c.chronicleLive]));
+    expect(live).toEqual({ Bruno: true, Gaspare: false, Solo: false });
+  });
+
+  it('answers the Masquerade with its new value, clamped, only to its Storyteller', async () => {
+    const send = await asUser();
+    await send('POST', '/api/chronicles', { guild: 'g', name: 'Prima', sect: 'camarilla' });
+    const [ch] = store.campaign.chroniclesRunBy('111');
+    const path = `/api/chronicles/${ch!.id}/masquerade`;
+    const up = await send('POST', path, { delta: 2 });
+    expect(await up.json()).toEqual({ ok: true, masquerade: 2 });
+    const down = await send('POST', path, { delta: -5 });
+    expect(await down.json()).toEqual({ ok: true, masquerade: 0 });
+
+    // P-03: someone else's Chronicle is not found, and nothing changes.
+    const other = store.campaign.createChronicle({
+      guildId: 'g',
+      storytellerId: '999',
+      name: 'Altrui',
+      sect: 'camarilla',
+    });
+    if (typeof other !== 'object') throw new Error('setup');
+    const refused = await send('POST', `/api/chronicles/${other.id}/masquerade`, { delta: 1 });
+    expect(refused.status).toBe(404);
+    expect(store.campaign.getChronicle(other.id)?.masquerade).toBe(0);
+    // Invariant 4: without the CSRF token the change is refused.
+    const noCsrf = await send('POST', path, { delta: 1 }, 'wrong');
+    expect(noCsrf.status).toBe(403);
+    expect(store.campaign.getChronicle(ch!.id)?.masquerade).toBe(0);
+  });
+
+  it('answers Impairment with the list now in force, only for a member of the Chronicle', async () => {
+    const send = await asUser();
+    await send('POST', '/api/chronicles', { guild: 'g', name: 'Prima', sect: 'camarilla' });
+    const [ch] = store.campaign.chroniclesRunBy('111');
+    const theirs = store.campaign.createCharacter({
+      guildId: 'g',
+      ownerId: '222',
+      name: 'Marta',
+      clan: 'ventrue',
+      values,
+    });
+    const outside = store.campaign.createCharacter({
+      guildId: 'g',
+      ownerId: '333',
+      name: 'Teo',
+      clan: 'nosferatu',
+      values,
+    });
+    if (typeof theirs !== 'object' || typeof outside !== 'object') throw new Error('setup');
+    store.campaign.join(ch!.id, theirs.id);
+    const path = `/api/chronicles/${ch!.id}/impair`;
+    const res = await send('POST', path, { character: theirs.id, targets: ['mental', 'wits'] });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, impairments: ['mental', 'wits'] });
+    const cleared = await send('POST', path, { character: theirs.id, targets: [] });
+    expect(await cleared.json()).toEqual({ ok: true, impairments: [] });
+
+    // P-03: a character outside the Chronicle is refused and keeps no Impairment.
+    const refused = await send('POST', path, { character: outside.id, targets: ['mental'] });
+    expect(refused.status).toBe(400);
+    expect(store.campaign.getImpairments(outside.id)).toEqual([]);
+
+    // P-02/P-03: another Storyteller's Chronicle is not found, even for one of its own members.
+    const other = store.campaign.createChronicle({
+      guildId: 'g',
+      storytellerId: '999',
+      name: 'Altrui',
+      sect: 'camarilla',
+    });
+    if (typeof other !== 'object') throw new Error('setup');
+    store.campaign.join(other.id, outside.id);
+    const theirs404 = await send('POST', `/api/chronicles/${other.id}/impair`, {
+      character: outside.id,
+      targets: ['mental'],
+    });
+    expect(theirs404.status).toBe(404);
+    expect(store.campaign.getImpairments(outside.id)).toEqual([]);
+
+    // Invariant 4: without the CSRF token nothing changes.
+    const noCsrf = await send('POST', path, { character: theirs.id, targets: ['social'] }, 'x');
+    expect(noCsrf.status).toBe(403);
+    expect(store.campaign.getImpairments(theirs.id)).toEqual([]);
+  });
+});
