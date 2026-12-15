@@ -628,7 +628,7 @@ function stepper(value, { min = 0, max, canAdd = true, onChange, label, plain = 
 /** A clickable card; locked ones show why instead of acting. */
 /** A folded box with a longer explanation; paragraphs are separated by blank lines. */
 function more(text, label = tr('more')) {
-  const box = el('details', 'more');
+  const box = el('details', 'explain');
   box.append(el('summary', '', label));
   for (const para of text.split('\n\n')) box.append(el('p', '', para));
   return box;

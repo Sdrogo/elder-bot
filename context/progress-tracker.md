@@ -30,7 +30,10 @@ Summarised from the git history (PRs up to #117); details are in the README and 
 
 ## In progress
 
-Nothing yet. Tickets in flight are the open issues with a `status:` label.
+Tickets in flight are the open issues with a `status:` label.
+
+- #119 (panel on a phone, one look): step 1 of 5, components and colours, in review.
+  Next: Personaggi and Narratore, Scheda and Tira, the wizard, Scena OBS and Ex Libris.
 
 ## Next
 
@@ -50,6 +53,10 @@ Waiting for the product owner's first tickets.
 
 Newest first. One line per merged ticket: date, issue, PR, what changed, context files
 touched.
+
+- 2026-12-15 — #119 step 1/5 — panel tokens and one component set, no hand-written colours
+  outside `:root` (`tests/panelCss.test.ts`), 40 px targets and bottom nav up to 760 px,
+  Hunger pill by level — `ui-context.md`.
 
 - 2026-12-15 — Taking Half: `take_half` option on `/elder roll` and a switch in the panel's roll
   bar (the engine already had it). README, guide and overlay README checked against the code.

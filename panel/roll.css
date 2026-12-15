@@ -4,17 +4,6 @@
   color: var(--quiet);
 }
 
-.roll-bar .chip {
-  border-radius: 999px;
-  padding: 3px 12px;
-  font-size: 14px;
-}
-
-.roll-bar .chip.selected {
-  background: var(--blood);
-  border-color: var(--blood);
-}
-
 body.with-roll-bar main {
   padding-bottom: 320px;
 }
@@ -35,8 +24,8 @@ body.with-roll-bar main {
   background: var(--card);
   border: 1px solid var(--line);
   border-bottom: 0;
-  border-radius: 12px 12px 0 0;
-  box-shadow: 0 -8px 24px #0009;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  box-shadow: 0 -8px 24px var(--shadow);
 }
 
 .roll-bar[hidden] {
@@ -81,7 +70,7 @@ body.with-roll-bar main {
 
 .roll-picker {
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   overflow: hidden;
 }
 
@@ -93,12 +82,11 @@ body.with-roll-bar main {
 .roll-tabs button {
   flex: 1;
   padding: 8px;
-  font: inherit;
   font-size: 13px;
   color: var(--quiet);
   background: none;
   border: 0;
-  cursor: pointer;
+  border-radius: 0;
 }
 
 .roll-tabs button.on {
@@ -126,14 +114,12 @@ body.with-roll-bar main {
   align-items: center;
   gap: 4px;
   padding: 7px 8px;
-  font: inherit;
   font-size: 13px;
   color: var(--text);
   text-align: left;
-  background: #0003;
+  background: var(--dim);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  cursor: pointer;
+  border-radius: var(--r-md);
 }
 
 .roll-grid button i {
@@ -146,7 +132,7 @@ body.with-roll-bar main {
   border-color: var(--blood);
 }
 
-@media (max-width: 600px) {
+@media (max-width: 760px) {
   .roll-grid button {
     flex-direction: column;
     align-items: flex-start;
@@ -171,18 +157,13 @@ body.with-roll-bar main {
   gap: 6px;
 }
 
-.roll-bar .button.small {
-  padding: 2px 10px;
-  font-size: 14px;
-}
-
 .roll-recipe {
   font-size: 20px;
   font-weight: 700;
 }
 
 .roll-recipe.issue {
-  color: #f08a9a;
+  color: var(--blood-text);
   font-size: 14px;
   font-weight: 400;
 }
@@ -222,11 +203,6 @@ body.with-roll-bar main {
 
 .roll-field input,
 .roll-field select {
-  font: inherit;
-  color: var(--text);
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 6px;
   padding: 5px 8px;
 }
 
@@ -286,7 +262,7 @@ body.with-roll-bar main {
   margin: 0;
   flex-basis: 100%;
   order: -1;
-  color: #f0b86e;
+  color: var(--warn);
   font-size: 14px;
 }
 
@@ -307,35 +283,35 @@ body.with-roll-bar main {
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 6px;
-  background: #2c2830;
+  border-radius: var(--r-sm);
+  background: var(--raise);
   color: var(--quiet);
   font-weight: 700;
 }
 
 .die.hit {
-  background: #2f7d3a;
-  color: #fff;
+  background: var(--die-hit);
+  color: var(--on-accent);
 }
 
 .die.crit {
-  background: #43c45a;
-  color: #0b1a0d;
+  background: var(--die-crit);
+  color: var(--bg);
 }
 
 .die.hunger {
-  background: #4a1019;
-  color: #f3b7c0;
+  background: var(--blood-deep);
+  color: var(--blood-pale);
 }
 
 .die.hunger.hit {
   background: var(--blood);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .die.hunger.skull {
-  background: #000;
-  color: #ff4d5e;
+  background: var(--ink);
+  color: var(--blood-text);
   outline: 1px solid var(--blood);
 }
 
@@ -346,18 +322,18 @@ body.with-roll-bar main {
 
 .tone-win .roll-outcome strong,
 .tone-critical .roll-outcome strong {
-  color: #6fdc81;
+  color: var(--ok-text);
 }
 
 .tone-fail .roll-outcome strong,
 .tone-bestial .roll-outcome strong {
-  color: #f08a9a;
+  color: var(--blood-text);
 }
 
-@media (max-width: 600px) {
+@media (max-width: 760px) {
   .roll-bar {
     max-height: 85vh;
-    border-radius: 12px 12px 0 0;
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
   }
 
   .roll-fields {
@@ -388,7 +364,7 @@ body.with-roll-bar main {
   gap: 8px;
   margin: 0 0 8px;
   font-size: 14px;
-  color: #f3b7c0;
+  color: var(--blood-pale);
 }
 
 .roll-surge[hidden] {
@@ -396,7 +372,7 @@ body.with-roll-bar main {
 }
 
 .roll-note {
-  color: #f0b86e;
+  color: var(--warn);
   font-size: 14px;
 }
 
@@ -406,7 +382,7 @@ body.with-roll-bar main {
 }
 
 .die.picked {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--text);
   transform: translateY(-3px);
 }
 
@@ -426,9 +402,9 @@ body.with-roll-bar main {
 }
 
 .roll-bar .chip.surge {
-  background: #4a1019;
+  background: var(--blood-deep);
   border-color: var(--blood);
-  color: #f3b7c0;
+  color: var(--blood-pale);
 }
 
 .roll-more {
@@ -445,8 +421,8 @@ body.with-roll-bar main {
   padding: 6px;
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 10px;
-  box-shadow: 0 8px 24px #000a;
+  border-radius: var(--r-lg);
+  box-shadow: 0 8px 24px var(--shadow);
   z-index: 2;
 }
 
@@ -455,12 +431,12 @@ body.with-roll-bar main {
 }
 
 .roll-menu-item {
-  font: inherit;
+  justify-content: flex-start;
   text-align: left;
   color: var(--text);
   background: transparent;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   padding: 8px 10px;
   cursor: pointer;
 }
@@ -476,7 +452,7 @@ body.with-roll-bar main {
   margin-top: 12px;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-md);
 }
 
 .roll-other[hidden] {
@@ -548,13 +524,13 @@ body.with-roll-bar main {
   background: var(--card);
   border: 1px solid var(--line);
   border-left: 4px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   padding: 10px 12px;
 }
 
 .history-roll.tone-win,
 .history-roll.tone-critical {
-  border-left-color: #2f7d3a;
+  border-left-color: var(--die-hit);
 }
 
 .history-roll.tone-fail,
@@ -622,8 +598,8 @@ body.with-roll-bar main {
 }
 
 .history-live.on::before {
-  background: #43c45a;
-  box-shadow: 0 0 0 3px #43c45a33;
+  background: var(--live);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--live) 20%, transparent);
 }
 
 .history-roll.fresh {
@@ -632,7 +608,7 @@ body.with-roll-bar main {
 
 @keyframes history-fresh {
   from {
-    background: #3a2a40;
+    background: var(--raise);
     transform: translateY(-4px);
   }
 }
@@ -670,7 +646,7 @@ main.tira {
   max-height: none;
   overflow: visible;
   border-bottom: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   box-shadow: none;
 }
 
@@ -678,19 +654,17 @@ main.tira {
   position: static;
 }
 
+/* The character picker in the roll bar's head. */
 .roll-pc {
-  font: inherit;
   font-weight: 700;
   padding: 4px 8px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--text);
+  border-radius: var(--r-md);
   max-width: 60%;
 }
 
 .roll-pc:disabled {
   opacity: 1;
+  background: transparent;
   border-color: transparent;
   appearance: none;
   padding-left: 0;
@@ -722,25 +696,24 @@ main.tira {
     gap: 4px;
     margin-bottom: 12px;
     padding: 4px;
-    border-radius: 10px;
+    border-radius: var(--r-lg);
     background: var(--card);
     border: 1px solid var(--line);
   }
 
   .tira-tabs button {
     position: relative;
-    font: inherit;
     font-weight: 600;
     padding: 8px;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--r-md);
     background: transparent;
     color: var(--quiet);
   }
 
   .tira-tabs button[aria-selected='true'] {
     background: var(--blood);
-    color: #fff;
+    color: var(--on-accent);
   }
 
   .tira-tabs button.unseen::after {
@@ -751,7 +724,7 @@ main.tira {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #43c45a;
+    background: var(--live);
   }
 }
 
@@ -767,8 +740,8 @@ main.tira {
 
 .pick-badge {
   background: var(--blood);
-  border-radius: 999px;
-  color: #fff;
+  border-radius: var(--r-pill);
+  color: var(--on-accent);
   font-size: 11px;
   font-weight: 600;
   line-height: 1;
@@ -779,7 +752,7 @@ main.tira {
 
 .pickable.picked > .roll-add {
   background: var(--blood);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 /* Wide sheet: the roll and this character's history in a column beside the paper sheet. */
@@ -840,7 +813,7 @@ main.tira {
   grid-column: 1 / -1;
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   display: grid;
   gap: 8px;
   padding: 10px 12px;
@@ -864,11 +837,7 @@ main.tira {
 }
 
 .roll-surge-other {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  color: var(--text);
-  font: inherit;
+  border-radius: var(--r-pill);
   padding: 4px 10px;
 }
 
@@ -881,5 +850,23 @@ main.tira {
 /* Involved but not picked (a power's own Attribute and Discipline): a light accent outline. */
 .pickable.involved {
   box-shadow: inset 0 0 0 1px var(--blood);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
+}
+
+/* Touch targets up to 760 px (AC1, panel.css): dice to pick for a reroll, the roll's own tabs. */
+@media (max-width: 760px) {
+  .die.pickable {
+    width: var(--tap);
+    height: var(--tap);
+  }
+
+  .roll-tabs button,
+  .roll-menu-item {
+    min-height: var(--tap);
+  }
+
+  .roll-bar .stepper button {
+    width: var(--tap-step);
+    min-height: var(--tap-step);
+  }
 }

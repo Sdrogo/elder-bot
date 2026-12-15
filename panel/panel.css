@@ -1,3 +1,9 @@
+/*
+ * The panel's look (context/ui-context.md): tokens in :root, then one set of components for
+ * every page (index, scheda, tira, crea, exlibris, login). wizard.css and roll.css add their own
+ * layouts on top and use these tokens; no colour is written by hand outside :root (issue #119,
+ * AC13; tests/panelCss.test.ts).
+ */
 :root {
   color-scheme: dark;
   --bg: #121014;
@@ -8,6 +14,47 @@
   --blood: #b3122e;
   --blood-soft: #b3122e33;
   --discord: #5865f2;
+  /* Names for the colours the panel used by hand (design/119-pannello-telefono/HANDOFF.md). */
+  --blood-text: #ff8a9a; /* error text, danger labels, Hunger 1–2 */
+  --field: #0d0b0f; /* inside of inputs, steppers, the editor's canvas */
+  --raise: #2a2430; /* toasts, sheets, the selected segment, a die */
+  --ok: #3fae4a; /* success edge */
+  --ok-text: #7fd18b; /* success text */
+  --warn: #f0b86e; /* started not finished, unsaved, Impairment */
+  --warn-soft: #f0b86e1f;
+  --live: #3fae4a; /* on air, everywhere (AC14) */
+  /* The stream's tracker colours (overlay/static/overlay.css), so panel and OBS match. */
+  --health: #e9dfcc;
+  --will: #9fb4e6;
+  --vitae: #c0262d;
+  --human: #3fae4a;
+  --gold: #c9a45c; /* the Storyteller's frames and the camera guide, as on the scene */
+  --red: #e0454b; /* a character's frames, the face guide, the Health icon */
+  --music: #6c93e0; /* the music frame */
+  /* Dice, as on Discord (ui-context.md, section 1). */
+  --die-hit: #2f7d3a;
+  --die-crit: #43c45a;
+  --blood-deep: #4a1019; /* a Hunger die, the Blood Surge chip */
+  --blood-pale: #f3b7c0; /* text on --blood-deep */
+  /* Neutrals. */
+  --ink: #000; /* behind pictures and video, as in OBS */
+  --on-accent: #fff; /* text on --blood, --live and the dice */
+  --shadow: #000a; /* drop shadows and dialog backdrops */
+  --dim: #0003; /* a shade over a coloured surface */
+  /* Scales. */
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 10px;
+  --r-pill: 999px;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --tap: 40px; /* every touch target up to 760 px (AC1) */
+  --tap-step: 44px; /* − and + */
+  --nav-h: 64px; /* the bottom nav, up to 760 px */
 }
 
 * {
@@ -26,12 +73,13 @@ body {
   font:
     15px/1.5 system-ui,
     sans-serif;
+  -webkit-text-size-adjust: 100%;
 }
 
 main {
   max-width: 1100px;
   margin: 0 auto;
-  padding: 16px;
+  padding: var(--s4);
 }
 
 h1 {
@@ -45,6 +93,26 @@ h2 {
   margin: 24px 0 12px;
 }
 
+a {
+  color: var(--text);
+  text-underline-offset: 3px;
+}
+
+/* One focus ring for every control (AC16). */
+:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+input,
+select,
+textarea,
+button {
+  font: inherit;
+  color: inherit;
+  accent-color: var(--blood);
+}
+
 .top {
   display: flex;
   gap: 12px;
@@ -53,22 +121,87 @@ h2 {
   border-bottom: 1px solid var(--line);
 }
 
+/* A long name shrinks with an ellipsis, so the bar never wraps and Esci stays in view. */
 .top #user {
   margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--quiet);
 }
 
+.top > button,
+.top > .button {
+  flex: none;
+}
+
+/*
+ * Buttons. A plain <button>, .button (links and summaries that act as buttons) and .btn are the
+ * same control; .primary (one per view), .danger, .ghost, .small and .icon change it. A pending
+ * button carries aria-busy="true" and takes no second tap. This replaces button.small,
+ * .button.small and the per-file copies (AC12).
+ */
 button,
-.button {
-  font: inherit;
-  color: var(--text);
-  background: transparent;
+.button,
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  min-height: 36px;
+  padding: 6px 14px;
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 6px 12px;
-  cursor: pointer;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--text);
   text-decoration: none;
-  display: inline-block;
+  cursor: pointer;
+}
+
+button:hover,
+.button:hover,
+.btn:hover {
+  border-color: var(--quiet);
+}
+
+:is(button, .button, .btn).primary {
+  background: var(--blood);
+  border-color: var(--blood);
+  font-weight: 600;
+}
+
+:is(button, .button, .btn).danger {
+  border-color: var(--blood);
+  color: var(--blood-text);
+}
+
+:is(button, .button, .btn).ghost {
+  border-color: transparent;
+  color: var(--quiet);
+}
+
+:is(button, .button, .btn).small {
+  min-height: 30px;
+  padding: 3px 10px;
+  font-size: 13px;
+}
+
+:is(button, .button, .btn).icon {
+  width: 36px;
+  padding: 0;
+}
+
+:is(button, .button, .btn)[aria-busy='true'] {
+  opacity: 0.65;
+  cursor: progress;
+  pointer-events: none;
+}
+
+button:disabled,
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .button.discord {
@@ -76,6 +209,202 @@ button,
   border-color: var(--discord);
   padding: 10px 18px;
   font-weight: 600;
+}
+
+/* Fields: one base for every input, select and textarea; .field wraps a label around one. */
+input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']),
+select,
+textarea {
+  min-height: 36px;
+  padding: 6px 10px;
+  color: var(--text);
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  max-width: 100%;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--quiet);
+}
+
+textarea {
+  resize: vertical;
+}
+
+.field {
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--quiet);
+}
+
+.field input:not([type='checkbox'], [type='radio'], [type='range'], [type='color']),
+.field select,
+.field textarea {
+  width: 100%;
+  font-size: 15px;
+}
+
+.field.invalid :is(input, select, textarea) {
+  border-color: var(--blood-text);
+}
+
+/* Chips: toggles and filters, pressed with aria-pressed (or .selected / .on from older code). */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  min-height: 30px;
+  padding: 3px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: transparent;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'],
+.chip.on,
+.chip.selected {
+  background: var(--blood-soft);
+  border-color: var(--blood);
+}
+
+.chip input {
+  margin: 0;
+}
+
+/* Segmented control and tabs: role=radiogroup/radio or tablist/tab; .on from older code. */
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--field);
+}
+
+.seg button {
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--quiet);
+}
+
+.seg button[aria-checked='true'],
+.seg button[aria-selected='true'],
+.seg button[aria-pressed='true'],
+.seg button.on {
+  background: var(--raise);
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Status labels. On air is always .tag.live (a green dot); selected is an outline, never green. */
+.tag,
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--quiet);
+  white-space: nowrap;
+}
+
+.badge {
+  margin-left: 6px;
+  background: var(--blood-soft);
+  border-color: transparent;
+  color: var(--blood-text);
+}
+
+.tag.live,
+.badge.live {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--live) 60%, transparent);
+  color: var(--ok-text);
+}
+
+.tag.live::before,
+.badge.live::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--live);
+}
+
+.tag.todo {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+/* Toast: confirmations and errors in one place, above the bottom nav on a phone (AC9). */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--s4) + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: min(92vw, 420px);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--ok);
+  border-radius: var(--r-md);
+  background: var(--raise);
+  box-shadow: 0 8px 24px var(--shadow);
+}
+
+.toast.error {
+  border-left-color: var(--blood);
+}
+
+.toast .t-text {
+  flex: 1;
+}
+
+/* Bottom sheet on a phone, popover on a desktop: menus and confirmations. */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--shadow);
+}
+
+.sheet {
+  position: fixed;
+  z-index: 61;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: var(--s3) var(--s4) calc(var(--s4) + env(safe-area-inset-bottom));
+  background: var(--raise);
+  border-top: 1px solid var(--line);
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+}
+
+.sheet .grip {
+  width: 40px;
+  height: 4px;
+  margin: 0 auto var(--s3);
+  border-radius: var(--r-pill);
+  background: var(--line);
 }
 
 .login {
@@ -101,7 +430,7 @@ button,
 }
 
 .error {
-  color: #ff8a9a;
+  color: var(--blood-text);
 }
 
 .cards {
@@ -113,7 +442,7 @@ button,
 .card {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   padding: 12px 14px;
 }
 
@@ -153,33 +482,17 @@ button,
   text-align: center;
 }
 
-button.step {
-  width: 26px;
-  height: 26px;
+/* − and + beside a number: trackers, the Storyteller's table, the wizard, the roll bar. */
+button.step,
+.mini-step button,
+.step-btn {
+  width: 28px;
+  height: 28px;
+  min-height: 0;
   padding: 0;
   line-height: 1;
   font-size: 16px;
-}
-
-button.step:hover,
-button:hover {
-  border-color: var(--quiet);
-}
-
-button.primary {
-  background: var(--blood);
-  border-color: var(--blood);
-  font-weight: 600;
-}
-
-button.danger {
-  border-color: var(--blood);
-  color: #ff8a9a;
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: default;
+  background: var(--field);
 }
 
 .track .boxes {
@@ -188,9 +501,33 @@ button:disabled {
   font-size: 13px;
 }
 
+/* Hunger: neutral at 0, then rising (AC15), the same pill everywhere. Read-only: it follows Vitae
+   (D-05). data-level ("0", "low" for 1–2, "high" for 3–5) is set by hungerLevel() in the pages. */
 .hunger {
-  color: #ff8a9a;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  color: var(--quiet);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.hunger .quiet {
+  color: inherit;
+}
+
+.hunger[data-level='low'] {
+  border-color: var(--blood);
+  color: var(--blood-text);
+}
+
+.hunger[data-level='high'] {
+  background: var(--blood);
+  border-color: var(--blood);
+  color: var(--on-accent);
 }
 
 .chronicle {
@@ -199,17 +536,9 @@ button:disabled {
   margin-bottom: 20px;
 }
 
+/* A Chronicle on air: the on-air colour, as everywhere (AC14). */
 .chronicle.live {
-  border-left-color: var(--blood);
-}
-
-.badge {
-  background: var(--blood-soft);
-  color: #ff8a9a;
-  border-radius: 6px;
-  padding: 1px 6px;
-  font-size: 12px;
-  margin-left: 6px;
+  border-left-color: var(--live);
 }
 
 .section-head {
@@ -222,7 +551,7 @@ button:disabled {
 .notice {
   background: var(--blood-soft);
   border: 1px solid var(--blood);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   padding: 8px 12px;
 }
 
@@ -240,7 +569,7 @@ button:disabled {
 .sheet-form {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   padding: 12px 14px;
   margin: 10px 0 12px;
   display: grid;
@@ -253,24 +582,6 @@ button:disabled {
   padding: 0;
   margin: 10px 0 0;
   background: transparent;
-}
-
-.field {
-  display: grid;
-  gap: 2px;
-  font-size: 13px;
-  color: var(--quiet);
-}
-
-.field input,
-.field select {
-  font: inherit;
-  color: var(--text);
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 6px 8px;
-  width: 100%;
 }
 
 .attributes {
@@ -291,7 +602,7 @@ button:disabled {
 .overlay-box {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   padding: 12px 14px;
   max-width: 560px;
   display: grid;
@@ -370,12 +681,6 @@ button:disabled {
   gap: 8px;
 }
 
-a.button.primary {
-  background: var(--blood);
-  border-color: var(--blood);
-  font-weight: 600;
-}
-
 .subhead {
   font-size: 15px;
   margin: 16px 0 8px;
@@ -395,25 +700,25 @@ a.button.primary {
   fill: currentColor;
 }
 .ico .shine {
-  fill: rgba(255, 255, 255, 0.35);
+  fill: color-mix(in srgb, var(--on-accent) 35%, transparent);
 }
 .ico .fold {
   fill: none;
-  stroke: rgba(0, 0, 0, 0.55);
+  stroke: color-mix(in srgb, var(--ink) 55%, transparent);
   stroke-width: 1.3;
   stroke-linecap: round;
 }
 .ico-health {
-  color: #e2585f;
+  color: var(--red);
 }
 .ico-vitae {
-  color: #d0303a;
+  color: var(--vitae);
 }
 .ico-willpower {
-  color: #9fb4e6;
+  color: var(--will);
 }
 .ico-humanity {
-  color: #3fae4a;
+  color: var(--human);
 }
 .portrait-thumb {
   display: block;
@@ -422,7 +727,7 @@ a.button.primary {
   margin: 0.5rem 0;
   border-radius: 50%;
   border: 1px solid var(--line);
-  background-color: #000;
+  background-color: var(--ink);
 }
 
 /* Layout editor: the scene in small, 16:9, with its 32 × 18 grid. */
@@ -431,7 +736,7 @@ a.button.primary {
   width: 100%;
   aspect-ratio: 16 / 9;
   margin: 0.5rem 0;
-  background-color: #0b090c;
+  background-color: var(--field);
   background-image:
     linear-gradient(to right, var(--line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--line) 1px, transparent 1px);
@@ -447,24 +752,24 @@ a.button.primary {
   font-size: 12px;
   overflow: hidden;
   cursor: move;
-  background: #b3122e55;
-  border: 1px solid #e0454b;
-  border-radius: 4px;
+  background: color-mix(in srgb, var(--blood) 33%, transparent);
+  border: 1px solid var(--red);
+  border-radius: var(--r-sm);
 }
 .cell-box.st {
-  background: #c9a45c44;
-  border-color: #c9a45c;
+  background: color-mix(in srgb, var(--gold) 27%, transparent);
+  border-color: var(--gold);
 }
 .cell-box.roll {
-  background: #3fae4a33;
-  border-color: #3fae4a;
+  background: color-mix(in srgb, var(--ok) 20%, transparent);
+  border-color: var(--ok);
 }
 .cell-box.music {
-  background: #4f7fd433;
-  border-color: #6c93e0;
+  background: color-mix(in srgb, var(--music) 20%, transparent);
+  border-color: var(--music);
 }
 .cell-box.overlap {
-  outline: 2px dashed #ff6b70;
+  outline: 2px dashed var(--blood-text);
   outline-offset: -3px;
 }
 .cell-box .resize {
@@ -480,7 +785,7 @@ a.button.primary {
 .xp-award {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   padding: 12px 14px;
   margin: 10px 0 12px;
   display: grid;
@@ -535,7 +840,6 @@ a.button.primary {
   width: 18px;
   height: 18px;
   margin: 0;
-  accent-color: var(--blood);
 }
 
 .xp-grid tr.picked td {
@@ -554,7 +858,7 @@ a.button.primary {
   align-items: end;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .xp-single {
     grid-template-columns: 1fr;
   }
@@ -570,10 +874,10 @@ a.button.primary {
 }
 
 .sheet-tabs .tab {
-  font: inherit;
   color: var(--quiet);
   background: none;
   border: 0;
+  border-radius: 0;
   border-bottom: 2px solid transparent;
   padding: 8px 14px;
   cursor: pointer;
@@ -606,14 +910,14 @@ a.button.primary {
   background: var(--card);
   color: var(--text);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   padding: 0;
   width: min(560px, calc(100vw - 32px));
   max-height: 88vh;
 }
 
 .spend-dialog::backdrop {
-  background: #000a;
+  background: var(--shadow);
 }
 
 .spend-dialog form {
@@ -699,7 +1003,7 @@ body[data-page='exlibris'] main {
 .ex-top {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   margin-top: 8px;
 }
 
@@ -744,9 +1048,10 @@ body[data-page='exlibris'] main {
   background: var(--line);
 }
 
+/* On air: the green dot of .tag.live, as on every page (AC14). */
 .ex-onair.live .ex-dot {
-  background: #ff3b55;
-  box-shadow: 0 0 6px #ff3b55;
+  background: var(--live);
+  box-shadow: 0 0 6px var(--live);
 }
 
 .ex-onair-text {
@@ -762,7 +1067,7 @@ body[data-page='exlibris'] main {
 
 .ex-onair-label {
   flex: none;
-  color: #ff8a9a;
+  color: var(--ok-text);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -774,7 +1079,7 @@ body[data-page='exlibris'] main {
 }
 
 .ex-top:has(.ex-onair.live) {
-  border-color: var(--blood);
+  border-color: color-mix(in srgb, var(--live) 60%, transparent);
 }
 
 .ex-where {
@@ -822,13 +1127,8 @@ body[data-page='exlibris'] main {
 
 .ex-bar select,
 .ex-other {
-  font: inherit;
   font-size: 14px;
-  color: var(--text);
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 7px 8px;
+  padding: 6px 8px;
   max-width: 100%;
 }
 
@@ -838,12 +1138,9 @@ body[data-page='exlibris'] main {
   width: 100%;
   margin: 8px 0 6px;
   min-width: 0;
-  font: inherit;
   font-size: 16px;
-  color: var(--text);
-  background: #0d0b0f;
-  border: 1px solid var(--blood);
-  border-radius: 8px;
+  border-color: var(--blood);
+  border-radius: var(--r-md);
   padding: 7px 12px;
 }
 
@@ -864,13 +1161,13 @@ body[data-page='exlibris'] main {
   display: none;
 }
 
+/* A Tag filter: the chip of every page (AC12). */
 .ex-pill {
   flex: none;
-  display: inline-flex;
   gap: 6px;
-  align-items: baseline;
-  border-radius: 8px;
-  padding: 4px 10px;
+  min-height: 30px;
+  border-radius: var(--r-pill);
+  padding: 3px 12px;
   font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
@@ -887,13 +1184,8 @@ body[data-page='exlibris'] main {
 }
 
 .ex-pill[aria-pressed='true'] {
-  background: #ece6ee;
-  color: #121014;
-  border-color: #ece6ee;
-}
-
-.ex-pill[aria-pressed='true'] .ex-count {
-  color: #5d5463;
+  background: var(--blood-soft);
+  border-color: var(--blood);
 }
 
 .ex-picker {
@@ -927,8 +1219,9 @@ body[data-page='exlibris'] main {
   align-items: center;
   gap: 10px;
   width: 100%;
+  justify-content: flex-start;
   text-align: left;
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   padding: 5px 8px;
   border-color: transparent;
 }
@@ -942,13 +1235,13 @@ body[data-page='exlibris'] main {
 .ex-photo {
   flex: none;
   object-fit: cover;
-  background: #0d0b0f;
+  background: var(--field);
 }
 
 .ex-thumb {
   width: 44px;
   height: 44px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
 }
 
 .ex-initial {
@@ -956,7 +1249,7 @@ body[data-page='exlibris'] main {
   align-items: center;
   justify-content: center;
   background: var(--blood-soft);
-  color: #ff8a9a;
+  color: var(--blood-text);
   font-weight: 700;
 }
 
@@ -997,8 +1290,8 @@ body[data-page='exlibris'] main {
 }
 
 .ex-chip {
-  background: #2a2430;
-  border-radius: 6px;
+  background: var(--raise);
+  border-radius: var(--r-sm);
   padding: 1px 8px;
   font-size: 12px;
   font-weight: 700;
@@ -1010,7 +1303,7 @@ body[data-page='exlibris'] main {
 .ex-preview {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   padding: 12px;
   min-height: 120px;
   position: sticky;
@@ -1031,7 +1324,7 @@ body[data-page='exlibris'] main {
   width: 100%;
   aspect-ratio: 4 / 3;
   max-height: 240px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   margin-bottom: 8px;
 }
 
@@ -1058,9 +1351,9 @@ body[data-page='exlibris'] main {
 }
 
 .ex-warning {
-  border: 1px solid #8a6d1d;
-  background: #3a2f0e;
-  border-radius: 8px;
+  border: 1px solid var(--warn);
+  background: var(--warn-soft);
+  border-radius: var(--r-md);
   padding: 6px 10px;
   margin: 6px 0;
   font-size: 13px;
@@ -1146,11 +1439,11 @@ body[data-page='exlibris'] main {
     z-index: 5;
     min-height: 0;
     padding: 8px;
-    box-shadow: 0 -8px 24px #000a;
+    box-shadow: 0 -8px 24px var(--shadow);
   }
 
   body.with-nav .ex-preview {
-    bottom: calc(66px + env(safe-area-inset-bottom));
+    bottom: calc(var(--nav-h) + 2px + env(safe-area-inset-bottom));
   }
 
   .ex-preview-card {
@@ -1231,9 +1524,10 @@ body[data-page='exlibris'] main {
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   color: var(--quiet);
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .main-nav a:hover,
@@ -1263,7 +1557,9 @@ body.with-nav .top > a.button[href='/'] {
   display: none;
 }
 
-@media (max-width: 640px) {
+/* Up to 760 px the nav is a bar at the bottom (--nav-h tall), so the top bar never wraps between
+   641 and 760 px (AC2) and the page keeps room above it. */
+@media (max-width: 760px) {
   .main-nav {
     position: fixed;
     left: 0;
@@ -1271,6 +1567,7 @@ body.with-nav .top > a.button[href='/'] {
     bottom: 0;
     z-index: 30;
     justify-content: space-around;
+    height: calc(var(--nav-h) + env(safe-area-inset-bottom));
     background: var(--bg);
     border-top: 1px solid var(--line);
     padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
@@ -1280,27 +1577,37 @@ body.with-nav .top > a.button[href='/'] {
   .main-nav button {
     flex: 1;
     flex-direction: column;
+    justify-content: center;
     gap: 2px;
+    min-width: 0;
+    min-height: var(--tap);
     font-size: 12px;
-    padding: 6px 4px;
+    padding: 4px;
+  }
+
+  .main-nav a span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .main-nav a[aria-current='page'] {
     background: none;
     box-shadow: none;
+    color: var(--text);
   }
 
   .main-nav a[aria-current='page'] svg {
-    stroke: #ff8a9a;
+    stroke: var(--blood-text);
   }
 
   body.with-nav {
-    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
   }
 
   /* The sheet's roll bar sits above the nav bar. */
   body.with-nav .roll-bar {
-    bottom: calc(60px + env(safe-area-inset-bottom));
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
   }
 }
 
@@ -1318,10 +1625,6 @@ body.with-nav .top > a.button[href='/'] {
   font-size: 12px;
 }
 
-.card .summary .hunger strong {
-  color: #ff8a9a;
-}
-
 .card details.trackers > summary {
   cursor: pointer;
   color: var(--quiet);
@@ -1331,12 +1634,6 @@ body.with-nav .top > a.button[href='/'] {
 
 .card details.trackers[open] > summary {
   margin-bottom: 8px;
-}
-
-a.button.primary {
-  background: var(--blood);
-  border-color: var(--blood);
-  font-weight: 600;
 }
 
 details.more {
@@ -1366,11 +1663,13 @@ details.more > summary::-webkit-details-marker {
   padding: 4px;
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 10px;
-  box-shadow: 0 10px 30px #000a;
+  border-radius: var(--r-lg);
+  box-shadow: 0 10px 30px var(--shadow);
 }
 
-.more-list button {
+.more-list button,
+.more-list .button {
+  justify-content: flex-start;
   text-align: left;
   border-color: transparent;
 }
@@ -1388,27 +1687,20 @@ details.more > summary::-webkit-details-marker {
 }
 
 .chronicle-picker .chip {
-  border-radius: 999px;
-  display: inline-flex;
   gap: 6px;
-  align-items: center;
 }
 
+/* The Chronicle shown: a chip pressed like every other (an outline, never the on-air green). */
 .chronicle-picker .chip[aria-selected='true'] {
-  background: var(--blood);
+  background: var(--blood-soft);
   border-color: var(--blood);
-}
-
-.chronicle-picker .chip[aria-selected='true'] .badge {
-  background: #0003;
-  color: #fff;
 }
 
 .pc-table {
   margin-top: 14px;
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   padding: 4px 12px;
 }
 
@@ -1452,13 +1744,14 @@ details.more > summary::-webkit-details-marker {
   flex: none;
   border: 1px solid var(--line);
   border-radius: 50%;
-  background-color: #000;
+  background-color: var(--ink);
 }
 
 button.avatar-button {
   flex: none;
   margin: 0;
   padding: 0;
+  min-height: 0;
   border: 0;
   border-radius: 50%;
   background: none;
@@ -1528,7 +1821,7 @@ button.avatar-button:hover .mini-avatar {
     align-items: center;
     gap: 2px;
     background: var(--bg);
-    border-radius: 8px;
+    border-radius: var(--r-md);
     padding: 4px 8px;
   }
 
@@ -1544,28 +1837,19 @@ button.avatar-button:hover .mini-avatar {
   max-width: 1040px;
 }
 
+/* The scene's tabs: the segmented control, one row that scrolls (the 3×2 grid is a later step). */
 .scene-app .seg {
   display: flex;
-  gap: 4px;
-  padding: 3px;
-  overflow-x: auto;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 10px;
 }
 
 .scene-app .seg button {
   flex: 1;
-  border: 0;
-  background: transparent;
-  color: var(--quiet);
   white-space: nowrap;
 }
 
-.scene-app .seg button.on {
-  background: var(--card);
-  color: var(--text);
-  box-shadow: inset 0 -2px 0 var(--blood);
+.scene-app > .seg {
+  flex-wrap: nowrap;
+  overflow-x: auto;
 }
 
 .scene-body,
@@ -1593,12 +1877,13 @@ button.avatar-button:hover .mini-avatar {
   padding: 8px;
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
 }
 
+/* The layout on air (AC14). */
 .lay.air {
-  border-color: #3fae4a;
-  box-shadow: 0 0 0 1px #3fae4a55;
+  border-color: var(--live);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--live) 33%, transparent);
 }
 
 .lay.new {
@@ -1614,15 +1899,6 @@ button.avatar-button:hover .mini-avatar {
   gap: 6px;
   margin: 0;
   font-size: 14px;
-}
-
-.lay .tag {
-  font-size: 11px;
-  font-weight: 400;
-  color: #3fae4a;
-  border: 1px solid #3fae4a;
-  border-radius: 99px;
-  padding: 0 7px;
 }
 
 .lay .sub {
@@ -1657,15 +1933,8 @@ button.avatar-button:hover .mini-avatar {
 
 .editor-head select,
 .editor-head input {
-  font: inherit;
-  color: var(--text);
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 6px 8px;
   width: 100%;
   min-width: 0;
-  box-sizing: border-box;
 }
 
 .editor-split {
@@ -1680,12 +1949,12 @@ button.avatar-button:hover .mini-avatar {
   top: 0;
   bottom: 0;
   left: 50%;
-  border-left: 1px dashed #c9a45c99;
+  border-left: 1px dashed color-mix(in srgb, var(--gold) 60%, transparent);
   pointer-events: none;
 }
 
 .cell-box.picked {
-  box-shadow: 0 0 0 2px #ece6ee;
+  box-shadow: 0 0 0 2px var(--text);
 }
 
 .frames {
@@ -1702,7 +1971,7 @@ button.avatar-button:hover .mini-avatar {
   font-size: 13px;
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-md);
 }
 
 .frow.head {
@@ -1735,19 +2004,19 @@ button.avatar-button:hover .mini-avatar {
   width: 10px;
   height: 10px;
   flex: none;
-  border-radius: 3px;
-  background: #e0454b;
+  border-radius: 50%;
+  background: var(--red);
 }
 
 .frow.st .dot {
-  background: #c9a45c;
+  background: var(--gold);
 }
 
 .frow.music .dot {
-  background: #6c93e0;
+  background: var(--music);
 }
 .frow.roll .dot {
-  background: #3fae4a;
+  background: var(--ok);
 }
 
 .frow .num {
@@ -1765,14 +2034,8 @@ button.avatar-button:hover .mini-avatar {
 .frow input[type='number'] {
   width: 100%;
   min-width: 0;
-  box-sizing: border-box;
   padding: 4px 2px;
   text-align: center;
-  font: inherit;
-  color: var(--text);
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 6px;
 }
 
 .frow.off {
@@ -1786,12 +2049,7 @@ button.avatar-button:hover .mini-avatar {
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #e0b04a;
-}
-
-button.small {
-  padding: 2px 8px;
-  font-size: 12px;
+  color: var(--warn);
 }
 
 .tools {
@@ -1833,9 +2091,9 @@ button.small {
   }
 }
 
-@media (max-width: 640px) {
-  .savebar {
-    bottom: calc(60px + env(safe-area-inset-bottom));
+@media (max-width: 760px) {
+  body.with-nav .savebar {
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
   }
 
   /* The name and the Hide button on one line, the four numbers under them. */
@@ -1883,7 +2141,7 @@ button.small {
   padding: 12px;
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
 }
 
 .move-box h4 {
@@ -1903,6 +2161,7 @@ button.small {
 
 .move-box .range input {
   flex: 1;
+  min-width: 0;
   padding: 0;
 }
 
@@ -1924,7 +2183,7 @@ button.small {
   margin: 6px 0 0;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .preview-row {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1936,12 +2195,12 @@ button.small {
   max-height: 94vh;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   background: var(--card);
   color: var(--text);
 }
 .crop-dialog::backdrop {
-  background: #000a;
+  background: var(--shadow);
 }
 .crop-head {
   display: flex;
@@ -1966,45 +2225,31 @@ button.small {
   padding: 16px 18px;
 }
 .crop-dialog .seg {
-  display: inline-flex;
   margin-bottom: 10px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  overflow: hidden;
 }
 .crop-dialog .seg button {
-  display: flex;
-  align-items: center;
   gap: 8px;
   margin: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-.crop-dialog .seg button.on {
-  background: var(--blood-soft);
-  color: #fff;
-  box-shadow: inset 0 -2px 0 var(--blood);
 }
 .crop-dialog .seg i {
   display: inline-block;
   width: 20px;
   height: 12px;
-  border: 2px solid #d9b35a;
-  border-radius: 2px;
+  border: 2px solid var(--gold);
+  border-radius: 0;
 }
 .crop-dialog .seg i.c {
   width: 14px;
   height: 14px;
-  border-color: #e0485b;
+  border-color: var(--red);
   border-radius: 50%;
 }
 .crop-stage {
   position: relative;
   margin: 0 auto;
   overflow: hidden;
-  border-radius: 8px;
-  background: #000;
+  border-radius: var(--r-md);
+  background: var(--ink);
   touch-action: none;
   user-select: none;
 }
@@ -2021,29 +2266,29 @@ button.small {
   box-sizing: border-box;
 }
 .crop-stage .guide.cam {
-  border: 2px dashed #d9b35a99;
+  border: 2px dashed color-mix(in srgb, var(--gold) 60%, transparent);
 }
 .crop-stage .guide.face {
-  border: 2px dashed #e0485b99;
+  border: 2px dashed color-mix(in srgb, var(--red) 60%, transparent);
   border-radius: 50%;
 }
 .crop-stage .guide.on {
   border-style: solid;
-  box-shadow: 0 0 0 9999px #000a;
+  box-shadow: 0 0 0 9999px var(--shadow);
   cursor: move;
 }
 .crop-stage .guide.cam.on {
-  border-color: #d9b35a;
+  border-color: var(--gold);
 }
 .crop-stage .guide.face.on {
-  border-color: #e0485b;
+  border-color: var(--red);
 }
 .crop-stage .lab {
   position: absolute;
   left: 6px;
   top: 6px;
   padding: 1px 7px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   font-size: 12px;
   white-space: nowrap;
   pointer-events: none;
@@ -2052,20 +2297,20 @@ button.small {
   opacity: 0.75;
 }
 .crop-stage .guide.cam .lab {
-  background: #d9b35a;
-  color: #1a1408;
+  background: var(--gold);
+  color: var(--bg);
 }
 .crop-stage .guide.face .lab {
   top: auto;
   left: 50%;
   bottom: 8%;
   transform: translateX(-50%);
-  background: #e0485b;
-  color: #fff;
+  background: var(--red);
+  color: var(--on-accent);
 }
 .crop-stage .third {
   position: absolute;
-  background: #d9b35a44;
+  background: color-mix(in srgb, var(--gold) 27%, transparent);
   pointer-events: none;
 }
 .crop-stage .third.v {
@@ -2084,9 +2329,9 @@ button.small {
   width: 16px;
   height: 16px;
   margin: -9px 0 0 -9px;
-  background: #fff;
-  border: 2px solid #000;
-  border-radius: 3px;
+  background: var(--on-accent);
+  border: 2px solid var(--ink);
+  border-radius: 0;
 }
 .crop-stage .guide.face .handle {
   border-radius: 50%;
@@ -2154,7 +2399,7 @@ button.small {
 .crop-stage .cross::after {
   content: '';
   position: absolute;
-  background: #fff;
+  background: var(--on-accent);
 }
 .crop-stage .cross::before {
   left: 8px;
@@ -2187,9 +2432,9 @@ button.small {
   width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  border: 2px solid #7d1d3f;
-  border-radius: 6px;
-  background: #000;
+  border: 2px solid color-mix(in srgb, var(--blood) 60%, var(--bg));
+  border-radius: var(--r-sm);
+  background: var(--ink);
 }
 .crop-dialog .pv-bg {
   position: absolute;
@@ -2201,9 +2446,9 @@ button.small {
   bottom: 4px;
   width: 22%;
   aspect-ratio: 1;
-  border: 2px solid #7d1d3f;
+  border: 2px solid color-mix(in srgb, var(--blood) 60%, var(--bg));
   border-radius: 50%;
-  background-color: #000;
+  background-color: var(--ink);
 }
 .crop-dialog .pv-plate {
   position: absolute;
@@ -2211,10 +2456,10 @@ button.small {
   right: 4%;
   bottom: 6px;
   padding: 2px 8px;
-  border: 1px solid #7d1d3f;
-  border-radius: 4px;
-  background: #140c10e6;
-  color: #f1e6ea;
+  border: 1px solid color-mix(in srgb, var(--blood) 60%, var(--bg));
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  color: var(--text);
   font-size: 11px;
   white-space: nowrap;
   overflow: hidden;
@@ -2232,7 +2477,7 @@ button.small {
   height: 64px;
   border: 1px solid var(--line);
   border-radius: 50%;
-  background-color: #000;
+  background-color: var(--ink);
 }
 .crop-nums {
   display: grid;
@@ -2254,6 +2499,7 @@ button.small {
   min-width: 34px;
   margin: 0;
   padding: 2px 10px;
+  background: var(--field);
 }
 .crop-nums input {
   width: 64px;
@@ -2296,7 +2542,7 @@ button.small {
 .crop-foot button {
   margin: 0;
 }
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .crop-dialog {
     width: 100vw;
     max-width: 100vw;
@@ -2364,6 +2610,7 @@ button.small {
 .lay .order button {
   min-width: 28px;
   min-height: 28px;
+  padding: 2px 8px;
 }
 
 .screen-box .seg {
@@ -2379,21 +2626,15 @@ button.small {
 .screen-box > button {
   justify-self: start;
 }
+/* A screen on air (AC14): the on-air colour, the .tag.live label. */
 .screen-live {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
-  border: 1px solid #3fae4a;
-  border-radius: 8px;
-}
-.screen-live .tag {
-  font-size: 11px;
-  color: #3fae4a;
-  border: 1px solid currentColor;
-  border-radius: 999px;
-  padding: 1px 6px;
+  border: 1px solid var(--live);
+  border-radius: var(--r-md);
 }
 .screen-live .actions {
   margin-left: auto;
@@ -2432,7 +2673,7 @@ button.small {
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-md);
 }
 .look-preview {
   position: absolute;
@@ -2618,7 +2859,7 @@ button.small {
 .thumb-black {
   position: absolute;
   inset: 0;
-  background: #000;
+  background: var(--ink);
   opacity: 0;
   pointer-events: none;
 }
@@ -2626,10 +2867,10 @@ button.small {
 .look-status {
   min-height: 1.2em;
   margin: 0;
-  color: #3fae4a;
+  color: var(--ok-text);
 }
 .look-status.bad {
-  color: var(--blood, #c0262d);
+  color: var(--blood-text);
 }
 
 .look-end[hidden] {
@@ -2649,8 +2890,8 @@ button.small {
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 10px;
-  background: #000;
+  border-radius: var(--r-lg);
+  background: var(--ink);
 }
 
 .frames-preview iframe {
@@ -2676,12 +2917,13 @@ button.small {
 
 .frames-card {
   display: grid;
+  justify-content: stretch;
   gap: 6px;
   padding: 8px;
   text-align: left;
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   color: var(--text);
 }
 
@@ -2710,8 +2952,8 @@ button.small {
 .frame-sketch {
   width: 100%;
   aspect-ratio: 160 / 112;
-  border-radius: 6px;
-  background: #0b0a0c;
+  border-radius: var(--r-sm);
+  background: var(--field);
 }
 
 .frames-editor details.slots {
@@ -2747,8 +2989,8 @@ button.small {
   height: 36px;
   padding: 2px;
   border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--bg);
+  border-radius: var(--r-md);
+  background: var(--field);
 }
 
 .frames-actions {
@@ -2763,12 +3005,6 @@ button.small {
 
 .frames-save input {
   min-width: 12em;
-  font: inherit;
-  color: var(--text);
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 6px 8px;
 }
 
 .frames-people {
@@ -2795,19 +3031,73 @@ button.small {
 }
 
 .main-nav button {
-  font: inherit;
   background: none;
   border: 0;
-  cursor: pointer;
 }
 
-/* The character picker in the roll bar's head. */
-.roll-pc {
-  font: inherit;
-  font-weight: 700;
-  color: var(--text);
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 4px 8px;
+/*
+ * Touch targets up to 760 px (AC1): every button, chip, segment, summary and field is at least
+ * --tap tall, − and + are --tap-step square. Inputs use 16 px text so iOS does not zoom.
+ * wizard.css and roll.css add the same for their own controls.
+ */
+@media (max-width: 760px) {
+  button,
+  .button,
+  .btn,
+  .chip,
+  .ex-pill,
+  .seg button,
+  :is(button, .button, .btn).small,
+  .sheet-tabs .tab {
+    min-height: var(--tap);
+  }
+
+  summary {
+    min-height: var(--tap);
+  }
+
+  /* One-line folds keep their marker (a list-item can't centre): padding centres the text. */
+  .card details.trackers > summary,
+  .cam-box summary,
+  .portrait-box summary,
+  .overlay-box details > summary {
+    padding-block: calc((var(--tap) - 1lh) / 2);
+  }
+
+  :is(button, .button, .btn).icon,
+  :is(button, .button, .btn).small,
+  details.more > summary {
+    min-width: var(--tap);
+  }
+
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']),
+  select,
+  textarea {
+    min-height: var(--tap);
+    font-size: 16px;
+  }
+
+  /* A checkbox or radio is reached through its label: the label is the target. */
+  .check,
+  label.chip {
+    min-height: var(--tap);
+  }
+
+  button.step,
+  .mini-step button,
+  .step-btn,
+  .crop-nums .num button {
+    width: var(--tap-step);
+    height: var(--tap-step);
+    min-height: var(--tap-step);
+  }
+
+  .lay .order button {
+    min-width: var(--tap);
+    min-height: var(--tap);
+  }
+
+  .ex-top-bar {
+    min-height: var(--tap);
+  }
 }
