@@ -1,0 +1,1197 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>#119 · Ex Libris sul telefono</title>
+    <style id="base">
+      :root {
+        color-scheme: dark;
+        /* Today's tokens (context/ui-context.md), unchanged. */
+        --bg: #121014;
+        --card: #1d191f;
+        --line: #3a3140;
+        --text: #ece6ee;
+        --quiet: #a99fae;
+        --blood: #b3122e;
+        --blood-soft: #b3122e33;
+        --discord: #5865f2;
+        /* New names for colours the panel already uses by hand. */
+        --blood-text: #ff8a9a; /* error text, Hunger, danger labels */
+        --field: #0d0b0f; /* inside of inputs */
+        --raise: #2a2430; /* hover, pressed, sheet */
+        --ok: #3fae4a;
+        --ok-text: #7fd18b;
+        --warn: #f0b86e;
+        --warn-soft: #f0b86e1f;
+        --live: #3fae4a; /* on air */
+        /* The stream's tracker colours (overlay/static/overlay.css), so panel and OBS match. */
+        --health: #e9dfcc;
+        --will: #9fb4e6;
+        --vitae: #c0262d;
+        --human: #3fae4a;
+        /* Scales. */
+        --r-sm: 6px;
+        --r-md: 8px;
+        --r-lg: 10px;
+        --r-pill: 999px;
+        --s1: 4px;
+        --s2: 8px;
+        --s3: 12px;
+        --s4: 16px;
+        --s5: 24px;
+        --s6: 32px;
+        --tap: 40px; /* every touch target on a phone */
+        --tap-step: 44px; /* − and + */
+        --nav-h: 64px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        -webkit-text-size-adjust: 100%;
+      }
+      h1,
+      h2,
+      h3 {
+        margin: 0;
+        line-height: 1.25;
+      }
+      h1 {
+        font-size: 20px;
+      }
+      h2 {
+        font-size: 17px;
+      }
+      h3 {
+        font-size: 15px;
+      }
+      p {
+        margin: 0;
+      }
+      a {
+        color: var(--text);
+        text-underline-offset: 3px;
+      }
+      .quiet {
+        color: var(--quiet);
+      }
+      .small {
+        font-size: 13px;
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+      :focus-visible {
+        outline: 2px solid var(--text);
+        outline-offset: 2px;
+        border-radius: var(--r-sm);
+      }
+      input,
+      select,
+      textarea,
+      button {
+        font: inherit;
+        color: inherit;
+        accent-color: var(--blood);
+      }
+
+      /* Buttons: one set for every page. */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--s2);
+        min-height: 36px;
+        padding: 6px 14px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: transparent;
+        color: var(--text);
+        text-decoration: none;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .btn:hover {
+        border-color: var(--quiet);
+      }
+      .btn.primary {
+        background: var(--blood);
+        border-color: var(--blood);
+        font-weight: 600;
+      }
+      .btn.danger {
+        border-color: var(--blood);
+        color: var(--blood-text);
+      }
+      .btn.ghost {
+        border-color: transparent;
+        color: var(--quiet);
+      }
+      .btn.small {
+        min-height: 30px;
+        padding: 3px 10px;
+        font-size: 13px;
+      }
+      .btn.icon {
+        width: 36px;
+        padding: 0;
+      }
+      .btn[aria-busy='true'] {
+        opacity: 0.65;
+        cursor: progress;
+      }
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+
+      /* Fields. */
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: var(--s1);
+        font-size: 13px;
+        color: var(--quiet);
+      }
+      .field input,
+      .field select,
+      .field textarea {
+        min-height: 36px;
+        padding: 6px 10px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+        background: var(--field);
+        color: var(--text);
+        font-size: 15px;
+      }
+      .field input:focus,
+      .field select:focus {
+        border-color: var(--quiet);
+        outline: none;
+      }
+      .field .hint {
+        color: var(--quiet);
+      }
+      .field.invalid input {
+        border-color: var(--blood-text);
+      }
+      .field .error {
+        color: var(--blood-text);
+      }
+
+      /* Stepper: − value +. */
+      .stepper {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s2);
+      }
+      .stepper button {
+        width: 32px;
+        height: 32px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--field);
+        font-size: 18px;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .stepper button:hover {
+        border-color: var(--quiet);
+      }
+      .stepper button[aria-busy='true'] {
+        opacity: 0.6;
+      }
+      .stepper output {
+        min-width: 3.2em;
+        text-align: center;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Tracker: label, pips in the stream's colour, value, steppers. */
+      .tracker {
+        --c: var(--text);
+        display: grid;
+        align-items: center;
+        gap: var(--s1) var(--s3);
+        grid-template-columns: auto 1fr auto auto;
+        grid-template-areas:
+          'label label value value'
+          'minus pips pips plus';
+      }
+      .tracker .t-label {
+        grid-area: label;
+        display: flex;
+        align-items: center;
+        gap: var(--s2);
+        font-size: 13px;
+        color: var(--quiet);
+      }
+      .tracker .t-label::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background: var(--c);
+      }
+      .tracker .t-value {
+        grid-area: value;
+        justify-self: end;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .tracker .t-value small {
+        color: var(--quiet);
+        font-weight: 400;
+      }
+      .tracker .pips {
+        grid-area: pips;
+        display: flex;
+        gap: 3px;
+        min-width: 0;
+      }
+      .tracker .pips i {
+        flex: 1 1 0;
+        max-width: 18px;
+        height: 10px;
+        border-radius: 2px;
+        border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+      }
+      .tracker .pips i.on {
+        background: var(--c);
+        border-color: var(--c);
+      }
+      .tracker .pips i.bane {
+        background: repeating-linear-gradient(
+          135deg,
+          var(--c) 0 3px,
+          transparent 3px 6px
+        );
+      }
+      .tracker .t-minus {
+        grid-area: minus;
+      }
+      .tracker .t-plus {
+        grid-area: plus;
+      }
+      .tracker button {
+        width: 36px;
+        height: 36px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--field);
+        font-size: 20px;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .tracker button[aria-busy='true'] {
+        opacity: 0.6;
+        cursor: progress;
+      }
+      .tracker.health {
+        --c: var(--health);
+      }
+      .tracker.will {
+        --c: var(--will);
+      }
+      .tracker.vitae {
+        --c: var(--vitae);
+      }
+      .tracker.human {
+        --c: var(--human);
+      }
+      /* Compact tile: the same control, for the Storyteller's table. */
+      .trackers.tiles {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--s2);
+      }
+      .trackers.tiles .tracker {
+        grid-template-columns: auto 1fr auto;
+        grid-template-areas:
+          'label label label'
+          'minus value plus'
+          'pips pips pips';
+        padding: var(--s2);
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--bg);
+        gap: var(--s1) var(--s2);
+      }
+      .trackers.tiles .tracker .t-value {
+        justify-self: center;
+        font-size: 17px;
+      }
+      .trackers.tiles .tracker .pips i {
+        height: 6px;
+      }
+      .trackers.rows {
+        display: grid;
+        gap: var(--s3);
+      }
+
+      /* Hunger: neutral at 0, rising with the dice. */
+      .hunger {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s1);
+        padding: 2px 8px;
+        border-radius: var(--r-pill);
+        border: 1px solid var(--line);
+        color: var(--quiet);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+      .hunger b {
+        font-weight: 700;
+      }
+      .hunger[data-level='low'] {
+        border-color: var(--blood);
+        color: var(--blood-text);
+      }
+      .hunger[data-level='high'] {
+        background: var(--blood);
+        border-color: var(--blood);
+        color: #fff;
+      }
+
+      /* Chips and toggle pills. */
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s1);
+        min-height: 30px;
+        padding: 3px 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-pill);
+        background: transparent;
+        font-size: 13px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .chip[aria-pressed='true'],
+      .chip.on {
+        background: var(--blood-soft);
+        border-color: var(--blood);
+      }
+      .chip input {
+        margin: 0;
+      }
+
+      /* Status labels. */
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 1px 8px;
+        border-radius: var(--r-pill);
+        border: 1px solid var(--line);
+        font-size: 12px;
+        color: var(--quiet);
+        white-space: nowrap;
+      }
+      .tag.live {
+        border-color: color-mix(in srgb, var(--live) 60%, transparent);
+        color: var(--ok-text);
+      }
+      .tag.live::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--live);
+      }
+      .tag.todo {
+        border-color: var(--warn);
+        color: var(--warn);
+      }
+
+      /* Segmented control and tabs. */
+      .seg {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        padding: 2px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--field);
+      }
+      .seg button {
+        min-height: 32px;
+        padding: 4px 12px;
+        border: 0;
+        border-radius: var(--r-sm);
+        background: transparent;
+        color: var(--quiet);
+        cursor: pointer;
+      }
+      .seg button[aria-checked='true'],
+      .seg button[aria-selected='true'] {
+        background: var(--raise);
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      /* Card. */
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--r-lg);
+        padding: var(--s4);
+      }
+
+      /* Notes. */
+      .note {
+        color: var(--quiet);
+        font-size: 13px;
+      }
+      .note.warn {
+        border-left: 3px solid var(--blood);
+        padding-left: var(--s2);
+        color: var(--text);
+      }
+
+      /* Toast: one place for confirmations and errors, above the bottom nav. */
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: calc(var(--s4) + env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        gap: var(--s3);
+        width: min(92vw, 420px);
+        padding: var(--s3) var(--s4);
+        border: 1px solid var(--line);
+        border-left: 4px solid var(--ok);
+        border-radius: var(--r-md);
+        background: var(--raise);
+        box-shadow: 0 8px 24px #0009;
+      }
+      .toast.error {
+        border-left-color: var(--blood);
+      }
+      .toast .t-text {
+        flex: 1;
+      }
+      .toast .t-text b {
+        display: block;
+      }
+
+      /* Bottom sheet (phone) / popover (desktop): menus and confirmations. */
+      .scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        background: #0008;
+      }
+      .sheet {
+        position: fixed;
+        z-index: 61;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: var(--s3) var(--s4) calc(var(--s4) + env(safe-area-inset-bottom));
+        background: var(--raise);
+        border-top: 1px solid var(--line);
+        border-radius: var(--r-lg) var(--r-lg) 0 0;
+      }
+      .sheet .grip {
+        width: 40px;
+        height: 4px;
+        margin: 0 auto var(--s3);
+        border-radius: var(--r-pill);
+        background: var(--line);
+      }
+      .sheet h2 {
+        margin-bottom: var(--s2);
+      }
+      .menu {
+        display: grid;
+      }
+      .menu button {
+        display: flex;
+        align-items: center;
+        min-height: var(--tap);
+        padding: 8px 4px;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        background: transparent;
+        text-align: left;
+        cursor: pointer;
+      }
+      .menu button:last-child {
+        border-bottom: 0;
+      }
+      .menu button.danger {
+        color: var(--blood-text);
+      }
+      .confirm .actions {
+        display: flex;
+        gap: var(--s2);
+        margin-top: var(--s4);
+      }
+      .confirm .actions .btn {
+        flex: 1;
+      }
+
+      /* Page frame: header, main, bottom nav on a phone. */
+      .top {
+        display: flex;
+        align-items: center;
+        gap: var(--s3);
+        padding: var(--s3) var(--s4);
+        border-bottom: 1px solid var(--line);
+      }
+      .top .user {
+        margin-left: auto;
+        color: var(--quiet);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+      }
+      .nav {
+        display: flex;
+        gap: var(--s1);
+      }
+      .nav a {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: var(--r-md);
+        color: var(--quiet);
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .nav a[aria-current='page'] {
+        background: var(--card);
+        color: var(--text);
+      }
+      .nav svg {
+        width: 18px;
+        height: 18px;
+      }
+      main {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: var(--s4);
+      }
+      .section-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s2) var(--s3);
+        margin: var(--s2) 0 var(--s4);
+      }
+      .section-head h2 {
+        margin-right: auto;
+      }
+
+      @media (max-width: 760px) {
+        body {
+          padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+        }
+        .top .nav {
+          position: fixed;
+          z-index: 30;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          justify-content: space-around;
+          height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+          padding: 6px 4px env(safe-area-inset-bottom);
+          background: var(--card);
+          border-top: 1px solid var(--line);
+        }
+        .top .nav a {
+          flex: 1;
+          flex-direction: column;
+          justify-content: center;
+          gap: 2px;
+          padding: 4px;
+          font-size: 12px;
+          min-height: var(--tap);
+        }
+        .top .nav a[aria-current='page'] {
+          background: transparent;
+          color: var(--text);
+        }
+        .top .nav a[aria-current='page'] svg {
+          color: var(--blood-text);
+        }
+        .toast {
+          bottom: calc(var(--nav-h) + var(--s3) + env(safe-area-inset-bottom));
+        }
+        .btn {
+          min-height: var(--tap);
+        }
+        .btn.small,
+        .chip,
+        .seg button {
+          min-height: var(--tap);
+        }
+        .btn.icon {
+          width: var(--tap);
+        }
+        .field input,
+        .field select {
+          min-height: var(--tap);
+          font-size: 16px; /* no zoom on iOS */
+        }
+        .tracker button,
+        .stepper button {
+          width: var(--tap-step);
+          height: var(--tap-step);
+        }
+        .section-head h2 {
+          flex-basis: 100%;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+          animation: none !important;
+        }
+      }
+    </style>
+    <style>
+      /* Shared by the Scena OBS and Ex Libris mockups: page-only rules, from the base tokens. */
+      .brand {
+        font-weight: 700;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      .ico {
+        width: 18px;
+        height: 18px;
+        flex: none;
+      }
+      .stack {
+        display: grid;
+        gap: var(--s4);
+      }
+      .stack-sm {
+        display: grid;
+        gap: var(--s3);
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s2);
+      }
+      .page-head {
+        display: grid;
+        gap: var(--s1);
+      }
+      .page-head p {
+        color: var(--quiet);
+        font-size: 13px;
+      }
+      .card > h2,
+      .card-head {
+        margin-bottom: var(--s3);
+      }
+      .card-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s2);
+      }
+      .card-head h2 {
+        margin-right: auto;
+      }
+      .card .note + .note {
+        margin-top: var(--s2);
+      }
+
+      /* Inline save status, next to the control that saves at once. */
+      .saved {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s1);
+        font-size: 13px;
+        color: var(--ok-text);
+        white-space: nowrap;
+      }
+      .saved .ico {
+        width: 16px;
+        height: 16px;
+      }
+      .saved.busy {
+        color: var(--quiet);
+      }
+      .saved.failed {
+        color: var(--blood-text);
+        white-space: normal;
+      }
+
+      /* Copy field: label, address in monospace, a button that says Copia / Copiato. */
+      .copy {
+        display: grid;
+        gap: var(--s1);
+        font-size: 13px;
+        color: var(--quiet);
+      }
+      .copy-row {
+        display: flex;
+        gap: var(--s2);
+      }
+      .copy-row .addr {
+        flex: 1 1 auto;
+        min-width: 0;
+        min-height: 36px;
+        padding: 6px 10px;
+        overflow-wrap: anywhere;
+        line-height: 1.45;
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+        background: var(--field);
+        color: var(--text);
+        font: 13px ui-monospace, Menlo, Consolas, monospace;
+      }
+      .copy-row .btn {
+        flex: none;
+        align-self: flex-start;
+        min-width: 96px;
+      }
+      .copy-row .btn.copied {
+        border-color: var(--ok);
+        color: var(--ok-text);
+      }
+
+      /* Row that opens a group. */
+      .opener {
+        display: flex;
+        align-items: center;
+        gap: var(--s2);
+        width: 100%;
+        min-height: var(--tap);
+        padding: var(--s2) 0;
+        border: 0;
+        border-top: 1px solid var(--line);
+        background: transparent;
+        text-align: left;
+        cursor: pointer;
+      }
+      .opener > span {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      .opener .quiet {
+        display: block;
+        font-size: 13px;
+      }
+      .opener[aria-expanded='true'] .chev {
+        transform: rotate(180deg);
+      }
+      .group-body {
+        display: grid;
+        gap: var(--s3);
+        padding: var(--s1) 0 var(--s4);
+      }
+
+      /* A setting with a checkbox, as tall as a touch target. */
+      .check {
+        display: flex;
+        align-items: center;
+        gap: var(--s3);
+        min-height: var(--tap);
+        cursor: pointer;
+      }
+      .check input {
+        width: 20px;
+        height: 20px;
+        margin: 0;
+        flex: none;
+      }
+      .check > span {
+        flex: 1 1 auto;
+      }
+
+      /* Selected (outline) and on air (green tag) never share a look. */
+      .is-selected {
+        border-color: var(--blood) !important;
+        box-shadow: 0 0 0 1px var(--blood);
+      }
+
+      /* Board: labelled phone frames, one per state. */
+      .board-head {
+        display: grid;
+        gap: var(--s2);
+        max-width: 1220px;
+        margin: 0 auto;
+        padding: var(--s5) var(--s4) 0;
+      }
+      .board-head p {
+        max-width: 72ch;
+      }
+      .board {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: center;
+        gap: var(--s6) var(--s5);
+        padding: var(--s5) 0 var(--s6);
+      }
+      .shot {
+        display: grid;
+        gap: var(--s2);
+        width: 375px;
+        margin: 0;
+      }
+      .shot figcaption {
+        padding: 0 var(--s3);
+      }
+      .shot figcaption p {
+        color: var(--quiet);
+        font-size: 13px;
+      }
+      .frame {
+        position: relative;
+        width: 375px;
+        overflow: hidden;
+        background: var(--bg);
+        border-radius: var(--r-lg);
+        box-shadow: 0 0 0 1px var(--line);
+      }
+      .frame.tall {
+        padding-bottom: var(--nav-h);
+      }
+      .frame.h700 {
+        height: 700px;
+      }
+      .frame.h560 {
+        height: 560px;
+      }
+      /* The phone rules of the base, scoped to a frame so they hold on any screen. */
+      .frame main {
+        padding: var(--s3);
+      }
+      .frame .top {
+        padding: var(--s2) var(--s3);
+      }
+      .frame .top .nav {
+        position: absolute;
+        z-index: 30;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        justify-content: space-around;
+        height: var(--nav-h);
+        padding: var(--s1);
+        background: var(--card);
+        border-top: 1px solid var(--line);
+      }
+      .frame .top .nav a {
+        flex: 1;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2px;
+        min-height: var(--tap);
+        padding: var(--s1);
+        font-size: 12px;
+      }
+      .frame .top .nav a[aria-current='page'] {
+        background: transparent;
+        color: var(--text);
+      }
+      .frame .top .nav a[aria-current='page'] svg {
+        color: var(--blood-text);
+      }
+      .frame .btn,
+      .frame .btn.small,
+      .frame .chip,
+      .frame .seg button,
+      .frame .field input,
+      .frame .field select,
+      .frame .copy-row .addr {
+        min-height: var(--tap);
+      }
+      .frame .btn.icon {
+        width: var(--tap);
+      }
+      .frame .field input,
+      .frame .field select {
+        font-size: 16px;
+      }
+      .frame .tracker button,
+      .frame .stepper button {
+        width: var(--tap-step);
+        height: var(--tap-step);
+      }
+      .frame .toast {
+        position: absolute;
+        left: var(--s3);
+        right: var(--s3);
+        width: auto;
+        transform: none;
+        bottom: calc(var(--nav-h) + var(--s3));
+      }
+      .frame .scrim,
+      .frame .sheet {
+        position: absolute;
+      }
+      .frame .sheet {
+        bottom: 0;
+        z-index: 61;
+      }
+      .frame .scrolled {
+        padding-top: var(--s3);
+      }
+
+      @media (max-width: 760px) {
+        main {
+          padding: var(--s3);
+        }
+        .top {
+          padding: var(--s2) var(--s3);
+        }
+        .board-head {
+          padding: var(--s4) var(--s3) 0;
+        }
+        .board {
+          padding-top: var(--s4);
+        }
+        .shot,
+        .frame {
+          border-radius: 0;
+        }
+        .copy-row .addr {
+          min-height: var(--tap);
+        }
+      }
+
+      /* Ex Libris. */
+      .link-form {
+        display: grid;
+        gap: var(--s4);
+      }
+      .link-form .field input {
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+      }
+      .ext {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s1);
+        min-height: var(--tap);
+      }
+      .account {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s2);
+        color: var(--quiet);
+        font-size: 13px;
+      }
+      .account .btn {
+        margin-left: auto;
+      }
+      .filters {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--s3);
+      }
+      .search {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+      .search .ico {
+        position: absolute;
+        left: 10px;
+        color: var(--quiet);
+        pointer-events: none;
+      }
+      .search input {
+        width: 100%;
+        min-height: var(--tap);
+        padding: 6px 10px 6px 36px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+        background: var(--field);
+        color: var(--text);
+        font-size: 16px;
+      }
+      .search input:focus {
+        border-color: var(--blood);
+        outline: none;
+      }
+      .tagbar {
+        display: flex;
+        gap: var(--s2);
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding-right: var(--s6);
+        mask-image: linear-gradient(to right, var(--bg) calc(100% - var(--s6)), transparent);
+      }
+      .tagbar .chip {
+        flex: none;
+      }
+      .list-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--s2);
+        color: var(--quiet);
+        font-size: 13px;
+      }
+      .docs {
+        display: grid;
+        gap: var(--s2);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .doc {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--r-lg);
+      }
+      .doc > button {
+        display: flex;
+        align-items: center;
+        gap: var(--s3);
+        width: 100%;
+        min-height: 64px;
+        padding: var(--s2) var(--s3);
+        border: 0;
+        border-radius: var(--r-lg);
+        background: transparent;
+        text-align: left;
+        cursor: pointer;
+      }
+      .doc > button:hover {
+        background: var(--raise);
+      }
+      .doc .txt {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: grid;
+        gap: 2px;
+      }
+      .doc .txt .quiet {
+        font-size: 13px;
+      }
+      .doc .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s1);
+      }
+      .doc-img {
+        flex: none;
+        display: grid;
+        place-content: center;
+        width: 44px;
+        height: 44px;
+        border-radius: var(--r-sm);
+        border: 1px solid var(--line);
+        background: linear-gradient(150deg, var(--raise), var(--bg));
+        color: var(--quiet);
+        font-weight: 700;
+      }
+      .doc-img.big {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        font-size: 13px;
+        font-weight: 400;
+        background:
+          radial-gradient(circle at 30% 35%, color-mix(in srgb, var(--vitae) 35%, transparent), transparent 55%),
+          linear-gradient(150deg, var(--raise), var(--bg));
+      }
+      .doc-body {
+        display: grid;
+        gap: var(--s3);
+        padding: 0 var(--s3) var(--s3);
+      }
+      .doc-body .btn.primary {
+        width: 100%;
+      }
+      .onair {
+        display: grid;
+        gap: var(--s3);
+      }
+      .onair-row {
+        display: flex;
+        align-items: center;
+        gap: var(--s3);
+      }
+      .onair-row .txt {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: grid;
+      }
+      .onair-row .txt .quiet {
+        font-size: 13px;
+      }
+      .more {
+        width: 100%;
+      }
+
+      /* Desktop: list on the left, on air and the chosen Document on the right. */
+      .exl-desk {
+        display: grid;
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+        gap: var(--s5);
+        align-items: start;
+      }
+      .exl-side {
+        position: sticky;
+        top: var(--s4);
+        display: grid;
+        gap: var(--s4);
+      }
+      .exl-side .doc-img.big {
+        aspect-ratio: 16 / 10;
+      }
+      .keys {
+        font-size: 13px;
+        color: var(--quiet);
+      }
+      kbd {
+        padding: 0 var(--s1);
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+        font: 12px ui-monospace, Menlo, Consolas, monospace;
+      }
+      @media (max-width: 760px) {
+        .exl-desk {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .exl-side {
+          position: static;
+        }
+        .keys {
+          display: none;
+        }
+      }
+      .frame .filters {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+    </style>
+  </head>
+  <body>
+<header class="board-head"><h1>Ex Libris sul telefono</h1><p class="quiet">«In onda» è lo stesso verde di Narratore e Scena OBS (AC14); la scelta è il contorno rosso. Il campo di ricerca ha il bordo di ogni campo e diventa rosso solo quando ci scrivi.</p></header><div class="board"><figure class="shot"><figcaption><h2>Collegato, un Documento scelto</h2><p>In cima quello che è in onda, con «Togli dall’onda». Il Documento scelto ha il contorno rosso e si apre sul posto con «Metti in onda». Le etichette scorrono di lato e sfumano sul bordo, così si capisce che ce ne sono altri.</p></figcaption><div class="frame tall"><header class="top"><span class="brand">ElderBot</span><nav class="nav" aria-label="Sezioni"><a href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>Personaggi</a><a href="/tira"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9.5 8-9.5 12-9.5-12z"/><path d="M12 2l-4 11 4 2.5 4-2.5z"/><path d="M2.5 10L8 13M21.5 10L16 13M12 15.5V22"/></svg>Tira</a><a href="/narratore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5c3-1 6-1 9 1v14c-3-2-6-2-9-1z"/><path d="M21 5c-3-1-6-1-9 1v14c3-2 6-2 9-1z"/></svg>Narratore</a><a href="/scena"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Scena OBS</a><a href="/exlibris" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h11v15a3 3 0 0 1-3 3H6z"/><path d="M9 8h5M9 12h5"/><path d="M17 18h3a3 3 0 0 1-3 3"/></svg>Ex Libris</a></nav><span class="user">Dev Narratore</span><button class="btn ghost small" type="button">Esci</button></header><main class="stack"><div class="page-head"><h1>Ex Libris</h1></div><div class="account"><span>Collegato come <b>dev.narratore</b> dal 2 dicembre 2026</span><button class="btn ghost small" type="button">Scollega</button></div><section class="card onair" aria-labelledby="oa-h"><div class="card-head" style="margin:0"><h2 id="oa-h">In onda</h2><span class="tag live">In onda</span></div><div class="onair-row"><span class="doc-img" aria-hidden="true">A</span><span class="txt"><b>Principe Aurelio Vannucci</b><span class="quiet">Un nuovo tiro toglie la card.</span></span><button class="btn" type="button">Togli dall’onda</button></div></section><section class="stack-sm" aria-labelledby="dl-h"><h2 id="dl-h">Documenti</h2><div class="filters"><label class="field">Cronaca<select><option>Notti di Prova</option></select></label><label class="field">Stanza<select><option>Roma, Notti di Prova</option></select></label></div><label class="search"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span class="sr-only">Cerca un Documento</span><input type="search" placeholder="Cerca per nome o sottotitolo" /></label><div class="tagbar" role="group" aria-label="Etichette"><button class="chip" type="button" aria-pressed="true">Tutti</button><button class="chip" type="button" aria-pressed="false">PNG</button><button class="chip" type="button" aria-pressed="false">Luoghi</button><button class="chip" type="button" aria-pressed="false">Oggetti</button><button class="chip" type="button" aria-pressed="false">Indizi</button><button class="chip" type="button" aria-pressed="false">Camarilla</button><button class="chip" type="button" aria-pressed="false">Anarchici</button><button class="chip" type="button" aria-pressed="false">Altre etichette</button></div><div class="list-head"><span>6 di 14 Documenti</span></div><ul class="docs"><li class="doc"><button type="button" aria-pressed="false"><span class="doc-img" aria-hidden="true">A</span><span class="txt"><b>Principe Aurelio Vannucci</b><span class="quiet">Ventrue, Principe di Roma</span><span class="meta"><span class="tag live">In onda</span><span class="tag">PNG</span><span class="tag">Camarilla</span></span></span></button></li><li class="doc is-selected"><button type="button" aria-pressed="true"><span class="doc-img" aria-hidden="true">E</span><span class="txt"><b>Elysium di Palazzo Altemps</b><span class="quiet">Il salotto della Camarilla romana</span><span class="meta"><span class="tag">Luoghi</span></span></span></button><div class="doc-body"><div class="doc-img big" role="img" aria-label="Immagine del Documento">Palazzo Altemps, la sala del trono</div><p class="small">Il Principe riceve qui la Camarilla ogni prima notte del mese. Le armi restano all’ingresso.</p><button class="btn primary" type="button">Metti in onda</button></div></li><li class="doc"><button type="button" aria-pressed="false"><span class="doc-img" aria-hidden="true">L</span><span class="txt"><b>Sceriffo Livia Moro</b><span class="quiet">Brujah, la mano del Principe</span><span class="meta"><span class="tag">PNG</span><span class="tag">Camarilla</span><span class="tag todo">Solo Master</span></span></span></button></li><li class="doc"><button type="button" aria-pressed="false"><span class="doc-img" aria-hidden="true">S</span><span class="txt"><b>Lettera sigillata</b><span class="quiet">Trovata nel rifugio di Bruno</span><span class="meta"><span class="tag">Oggetti</span><span class="tag">Indizi</span><span class="tag">Selettivo</span></span></span></button></li><li class="doc"><button type="button" aria-pressed="false"><span class="doc-img" aria-hidden="true">B</span><span class="txt"><b>Bruno</b><span class="quiet">Giocato da Dev Giocatore</span><span class="meta"><span class="tag">PG</span></span></span></button></li><li class="doc"><button type="button" aria-pressed="false"><span class="doc-img" aria-hidden="true">C</span><span class="txt"><b>Catacombe di Priscilla</b><span class="quiet">Territorio dei Nosferatu</span><span class="meta"><span class="tag">Luoghi</span></span></span></button></li></ul><button class="btn more" type="button">Carica altri 8</button></section></main></div></figure></div>
+  </body>
+</html>

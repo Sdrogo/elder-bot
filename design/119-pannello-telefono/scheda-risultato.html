@@ -1,0 +1,1604 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>#119 Scheda, il risultato del tiro</title>
+    <style id="base">
+      :root {
+        color-scheme: dark;
+        /* Today's tokens (context/ui-context.md), unchanged. */
+        --bg: #121014;
+        --card: #1d191f;
+        --line: #3a3140;
+        --text: #ece6ee;
+        --quiet: #a99fae;
+        --blood: #b3122e;
+        --blood-soft: #b3122e33;
+        --discord: #5865f2;
+        /* New names for colours the panel already uses by hand. */
+        --blood-text: #ff8a9a; /* error text, Hunger, danger labels */
+        --field: #0d0b0f; /* inside of inputs */
+        --raise: #2a2430; /* hover, pressed, sheet */
+        --ok: #3fae4a;
+        --ok-text: #7fd18b;
+        --warn: #f0b86e;
+        --warn-soft: #f0b86e1f;
+        --live: #3fae4a; /* on air */
+        /* The stream's tracker colours (overlay/static/overlay.css), so panel and OBS match. */
+        --health: #e9dfcc;
+        --will: #9fb4e6;
+        --vitae: #c0262d;
+        --human: #3fae4a;
+        /* Scales. */
+        --r-sm: 6px;
+        --r-md: 8px;
+        --r-lg: 10px;
+        --r-pill: 999px;
+        --s1: 4px;
+        --s2: 8px;
+        --s3: 12px;
+        --s4: 16px;
+        --s5: 24px;
+        --s6: 32px;
+        --tap: 40px; /* every touch target on a phone */
+        --tap-step: 44px; /* − and + */
+        --nav-h: 64px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        -webkit-text-size-adjust: 100%;
+      }
+      h1,
+      h2,
+      h3 {
+        margin: 0;
+        line-height: 1.25;
+      }
+      h1 {
+        font-size: 20px;
+      }
+      h2 {
+        font-size: 17px;
+      }
+      h3 {
+        font-size: 15px;
+      }
+      p {
+        margin: 0;
+      }
+      a {
+        color: var(--text);
+        text-underline-offset: 3px;
+      }
+      .quiet {
+        color: var(--quiet);
+      }
+      .small {
+        font-size: 13px;
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+      :focus-visible {
+        outline: 2px solid var(--text);
+        outline-offset: 2px;
+        border-radius: var(--r-sm);
+      }
+      input,
+      select,
+      textarea,
+      button {
+        font: inherit;
+        color: inherit;
+        accent-color: var(--blood);
+      }
+
+      /* Buttons: one set for every page. */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--s2);
+        min-height: 36px;
+        padding: 6px 14px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: transparent;
+        color: var(--text);
+        text-decoration: none;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .btn:hover {
+        border-color: var(--quiet);
+      }
+      .btn.primary {
+        background: var(--blood);
+        border-color: var(--blood);
+        font-weight: 600;
+      }
+      .btn.danger {
+        border-color: var(--blood);
+        color: var(--blood-text);
+      }
+      .btn.ghost {
+        border-color: transparent;
+        color: var(--quiet);
+      }
+      .btn.small {
+        min-height: 30px;
+        padding: 3px 10px;
+        font-size: 13px;
+      }
+      .btn.icon {
+        width: 36px;
+        padding: 0;
+      }
+      .btn[aria-busy='true'] {
+        opacity: 0.65;
+        cursor: progress;
+      }
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+
+      /* Fields. */
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: var(--s1);
+        font-size: 13px;
+        color: var(--quiet);
+      }
+      .field input,
+      .field select,
+      .field textarea {
+        min-height: 36px;
+        padding: 6px 10px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+        background: var(--field);
+        color: var(--text);
+        font-size: 15px;
+      }
+      .field input:focus,
+      .field select:focus {
+        border-color: var(--quiet);
+        outline: none;
+      }
+      .field .hint {
+        color: var(--quiet);
+      }
+      .field.invalid input {
+        border-color: var(--blood-text);
+      }
+      .field .error {
+        color: var(--blood-text);
+      }
+
+      /* Stepper: − value +. */
+      .stepper {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s2);
+      }
+      .stepper button {
+        width: 32px;
+        height: 32px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--field);
+        font-size: 18px;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .stepper button:hover {
+        border-color: var(--quiet);
+      }
+      .stepper button[aria-busy='true'] {
+        opacity: 0.6;
+      }
+      .stepper output {
+        min-width: 3.2em;
+        text-align: center;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Tracker: label, pips in the stream's colour, value, steppers. */
+      .tracker {
+        --c: var(--text);
+        display: grid;
+        align-items: center;
+        gap: var(--s1) var(--s3);
+        grid-template-columns: auto 1fr auto auto;
+        grid-template-areas:
+          'label label value value'
+          'minus pips pips plus';
+      }
+      .tracker .t-label {
+        grid-area: label;
+        display: flex;
+        align-items: center;
+        gap: var(--s2);
+        font-size: 13px;
+        color: var(--quiet);
+      }
+      .tracker .t-label::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background: var(--c);
+      }
+      .tracker .t-value {
+        grid-area: value;
+        justify-self: end;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .tracker .t-value small {
+        color: var(--quiet);
+        font-weight: 400;
+      }
+      .tracker .pips {
+        grid-area: pips;
+        display: flex;
+        gap: 3px;
+        min-width: 0;
+      }
+      .tracker .pips i {
+        flex: 1 1 0;
+        max-width: 18px;
+        height: 10px;
+        border-radius: 2px;
+        border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+      }
+      .tracker .pips i.on {
+        background: var(--c);
+        border-color: var(--c);
+      }
+      .tracker .pips i.bane {
+        background: repeating-linear-gradient(
+          135deg,
+          var(--c) 0 3px,
+          transparent 3px 6px
+        );
+      }
+      .tracker .t-minus {
+        grid-area: minus;
+      }
+      .tracker .t-plus {
+        grid-area: plus;
+      }
+      .tracker button {
+        width: 36px;
+        height: 36px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--field);
+        font-size: 20px;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .tracker button[aria-busy='true'] {
+        opacity: 0.6;
+        cursor: progress;
+      }
+      .tracker.health {
+        --c: var(--health);
+      }
+      .tracker.will {
+        --c: var(--will);
+      }
+      .tracker.vitae {
+        --c: var(--vitae);
+      }
+      .tracker.human {
+        --c: var(--human);
+      }
+      /* Compact tile: the same control, for the Storyteller's table. */
+      .trackers.tiles {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--s2);
+      }
+      .trackers.tiles .tracker {
+        grid-template-columns: auto 1fr auto;
+        grid-template-areas:
+          'label label label'
+          'minus value plus'
+          'pips pips pips';
+        padding: var(--s2);
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--bg);
+        gap: var(--s1) var(--s2);
+      }
+      .trackers.tiles .tracker .t-value {
+        justify-self: center;
+        font-size: 17px;
+      }
+      .trackers.tiles .tracker .pips i {
+        height: 6px;
+      }
+      .trackers.rows {
+        display: grid;
+        gap: var(--s3);
+      }
+
+      /* Hunger: neutral at 0, rising with the dice. */
+      .hunger {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s1);
+        padding: 2px 8px;
+        border-radius: var(--r-pill);
+        border: 1px solid var(--line);
+        color: var(--quiet);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+      .hunger b {
+        font-weight: 700;
+      }
+      .hunger[data-level='low'] {
+        border-color: var(--blood);
+        color: var(--blood-text);
+      }
+      .hunger[data-level='high'] {
+        background: var(--blood);
+        border-color: var(--blood);
+        color: #fff;
+      }
+
+      /* Chips and toggle pills. */
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s1);
+        min-height: 30px;
+        padding: 3px 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-pill);
+        background: transparent;
+        font-size: 13px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .chip[aria-pressed='true'],
+      .chip.on {
+        background: var(--blood-soft);
+        border-color: var(--blood);
+      }
+      .chip input {
+        margin: 0;
+      }
+
+      /* Status labels. */
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 1px 8px;
+        border-radius: var(--r-pill);
+        border: 1px solid var(--line);
+        font-size: 12px;
+        color: var(--quiet);
+        white-space: nowrap;
+      }
+      .tag.live {
+        border-color: color-mix(in srgb, var(--live) 60%, transparent);
+        color: var(--ok-text);
+      }
+      .tag.live::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--live);
+      }
+      .tag.todo {
+        border-color: var(--warn);
+        color: var(--warn);
+      }
+
+      /* Segmented control and tabs. */
+      .seg {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        padding: 2px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--field);
+      }
+      .seg button {
+        min-height: 32px;
+        padding: 4px 12px;
+        border: 0;
+        border-radius: var(--r-sm);
+        background: transparent;
+        color: var(--quiet);
+        cursor: pointer;
+      }
+      .seg button[aria-checked='true'],
+      .seg button[aria-selected='true'] {
+        background: var(--raise);
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      /* Card. */
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--r-lg);
+        padding: var(--s4);
+      }
+
+      /* Notes. */
+      .note {
+        color: var(--quiet);
+        font-size: 13px;
+      }
+      .note.warn {
+        border-left: 3px solid var(--blood);
+        padding-left: var(--s2);
+        color: var(--text);
+      }
+
+      /* Toast: one place for confirmations and errors, above the bottom nav. */
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: calc(var(--s4) + env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        gap: var(--s3);
+        width: min(92vw, 420px);
+        padding: var(--s3) var(--s4);
+        border: 1px solid var(--line);
+        border-left: 4px solid var(--ok);
+        border-radius: var(--r-md);
+        background: var(--raise);
+        box-shadow: 0 8px 24px #0009;
+      }
+      .toast.error {
+        border-left-color: var(--blood);
+      }
+      .toast .t-text {
+        flex: 1;
+      }
+      .toast .t-text b {
+        display: block;
+      }
+
+      /* Bottom sheet (phone) / popover (desktop): menus and confirmations. */
+      .scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        background: #0008;
+      }
+      .sheet {
+        position: fixed;
+        z-index: 61;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: var(--s3) var(--s4) calc(var(--s4) + env(safe-area-inset-bottom));
+        background: var(--raise);
+        border-top: 1px solid var(--line);
+        border-radius: var(--r-lg) var(--r-lg) 0 0;
+      }
+      .sheet .grip {
+        width: 40px;
+        height: 4px;
+        margin: 0 auto var(--s3);
+        border-radius: var(--r-pill);
+        background: var(--line);
+      }
+      .sheet h2 {
+        margin-bottom: var(--s2);
+      }
+      .menu {
+        display: grid;
+      }
+      .menu button {
+        display: flex;
+        align-items: center;
+        min-height: var(--tap);
+        padding: 8px 4px;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        background: transparent;
+        text-align: left;
+        cursor: pointer;
+      }
+      .menu button:last-child {
+        border-bottom: 0;
+      }
+      .menu button.danger {
+        color: var(--blood-text);
+      }
+      .confirm .actions {
+        display: flex;
+        gap: var(--s2);
+        margin-top: var(--s4);
+      }
+      .confirm .actions .btn {
+        flex: 1;
+      }
+
+      /* Page frame: header, main, bottom nav on a phone. */
+      .top {
+        display: flex;
+        align-items: center;
+        gap: var(--s3);
+        padding: var(--s3) var(--s4);
+        border-bottom: 1px solid var(--line);
+      }
+      .top .user {
+        margin-left: auto;
+        color: var(--quiet);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+      }
+      .nav {
+        display: flex;
+        gap: var(--s1);
+      }
+      .nav a {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: var(--r-md);
+        color: var(--quiet);
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .nav a[aria-current='page'] {
+        background: var(--card);
+        color: var(--text);
+      }
+      .nav svg {
+        width: 18px;
+        height: 18px;
+      }
+      main {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: var(--s4);
+      }
+      .section-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s2) var(--s3);
+        margin: var(--s2) 0 var(--s4);
+      }
+      .section-head h2 {
+        margin-right: auto;
+      }
+
+      @media (max-width: 760px) {
+        body {
+          padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+        }
+        .top .nav {
+          position: fixed;
+          z-index: 30;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          justify-content: space-around;
+          height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+          padding: 6px 4px env(safe-area-inset-bottom);
+          background: var(--card);
+          border-top: 1px solid var(--line);
+        }
+        .top .nav a {
+          flex: 1;
+          flex-direction: column;
+          justify-content: center;
+          gap: 2px;
+          padding: 4px;
+          font-size: 12px;
+          min-height: var(--tap);
+        }
+        .top .nav a[aria-current='page'] {
+          background: transparent;
+          color: var(--text);
+        }
+        .top .nav a[aria-current='page'] svg {
+          color: var(--blood-text);
+        }
+        .toast {
+          bottom: calc(var(--nav-h) + var(--s3) + env(safe-area-inset-bottom));
+        }
+        .btn {
+          min-height: var(--tap);
+        }
+        .btn.small,
+        .chip,
+        .seg button {
+          min-height: var(--tap);
+        }
+        .btn.icon {
+          width: var(--tap);
+        }
+        .field input,
+        .field select {
+          min-height: var(--tap);
+          font-size: 16px; /* no zoom on iOS */
+        }
+        .tracker button,
+        .stepper button {
+          width: var(--tap-step);
+          height: var(--tap-step);
+        }
+        .section-head h2 {
+          flex-basis: 100%;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+          animation: none !important;
+        }
+      }
+    </style>
+    <style>
+      /* Header, as on the other #119 pages: never wraps. */
+      .top h1 {
+        font-size: 17px;
+        white-space: nowrap;
+      }
+      .top .btn {
+        flex: none;
+      }
+      .nav a svg {
+        flex: none;
+      }
+
+      /* ---- Mockup board: labelled 375 x 800 phone frames. */
+      .board {
+        display: grid;
+        gap: var(--s5);
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: var(--s5) var(--s4) var(--s6);
+      }
+      .board-head {
+        display: grid;
+        gap: var(--s2);
+        max-width: 72ch;
+      }
+      .frames {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s5) var(--s6);
+        align-items: flex-start;
+      }
+      .shot {
+        display: grid;
+        gap: var(--s3);
+        width: 375px;
+        max-width: 100%;
+        margin: 0;
+      }
+      .shot figcaption {
+        font-size: 15px;
+      }
+      .notes {
+        display: grid;
+        gap: var(--s2);
+        margin: 0;
+        padding-left: var(--s4);
+        color: var(--quiet);
+        font-size: 13px;
+      }
+      .frame {
+        position: relative;
+        width: 375px;
+        max-width: 100%;
+        height: 800px;
+        overflow: hidden;
+        background: var(--bg);
+        outline: 1px solid var(--line);
+        border-radius: var(--r-lg);
+      }
+      .screen {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .vp {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+      }
+      /* Inside a frame the phone layout applies whatever the window width. */
+      .frame .top .nav {
+        position: absolute;
+        z-index: 30;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        justify-content: space-around;
+        height: var(--nav-h);
+        padding: var(--s2) var(--s1);
+        background: var(--card);
+        border-top: 1px solid var(--line);
+      }
+      .frame .top .nav a {
+        flex: 1;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0;
+        padding: var(--s1);
+        font-size: 12px;
+        min-height: var(--tap);
+      }
+      .frame .top .nav a[aria-current='page'] {
+        background: transparent;
+        color: var(--text);
+      }
+      .frame .top .nav a[aria-current='page'] svg {
+        color: var(--blood-text);
+      }
+      .frame .btn,
+      .frame .btn.small,
+      .frame .chip,
+      .frame .seg button {
+        min-height: var(--tap);
+      }
+      .frame .btn.icon {
+        width: var(--tap);
+      }
+      .frame .field input,
+      .frame .field select {
+        min-height: var(--tap);
+        font-size: 16px;
+      }
+      .frame .tracker button,
+      .frame .stepper button {
+        width: var(--tap-step);
+        height: var(--tap-step);
+      }
+      .frame main {
+        padding: var(--s3) var(--s4);
+      }
+
+      /* ---- The sheet. */
+      .sheet-main {
+        display: grid;
+        gap: var(--s4);
+      }
+      .sheet-main.scrolled {
+        margin-top: calc(-2 * var(--s6));
+      }
+      .pc-head {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--s3);
+      }
+      .pc-head .who {
+        flex: 1;
+        min-width: 0;
+        display: grid;
+        gap: var(--s1);
+      }
+      .pc-head .sub {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s1) var(--s2);
+      }
+      .pc-head .hunger {
+        flex: none;
+      }
+      .block {
+        display: grid;
+        gap: var(--s2);
+      }
+      .block > h3 {
+        color: var(--quiet);
+        font-weight: 600;
+      }
+      .attrs {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--s2);
+      }
+      .attrs .trait .tn {
+        font-size: 13px;
+      }
+      .attr-col {
+        display: grid;
+        gap: var(--s2);
+        align-content: start;
+      }
+      .col-head {
+        font-size: 12px;
+        color: var(--quiet);
+      }
+      .skills {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--s2);
+      }
+      /* One trait: name, value, dots. The whole cell is the button. */
+      .trait {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+          'name name'
+          'dots value';
+        align-items: center;
+        gap: 0 var(--s2);
+        min-height: 48px;
+        padding: var(--s1) var(--s2);
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--card);
+        text-align: left;
+        cursor: pointer;
+      }
+      .trait:hover {
+        border-color: var(--quiet);
+      }
+      .trait .tn {
+        grid-area: name;
+        display: flex;
+        align-items: center;
+        gap: var(--s1);
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 14px;
+      }
+      .trait .tv {
+        grid-area: value;
+        font-weight: 700;
+        line-height: 1;
+      }
+      .trait .dots {
+        grid-area: dots;
+        display: flex;
+        gap: var(--s1);
+      }
+      .dots i {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        border: 1px solid var(--quiet);
+      }
+      .dots i.on {
+        background: var(--text);
+        border-color: var(--text);
+      }
+      .trait.zero {
+        color: var(--quiet);
+      }
+      .trait.zero .dots i {
+        border-color: var(--line);
+      }
+      .trait[aria-pressed='true'] {
+        background: var(--blood-soft);
+        border-color: var(--blood);
+      }
+      .trait[aria-pressed='true'] .tn {
+        font-weight: 600;
+      }
+      .ck {
+        width: 15px;
+        height: 15px;
+        flex: none;
+        color: var(--blood-text);
+      }
+      .discs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--s2);
+      }
+      .disc {
+        display: grid;
+        gap: var(--s1);
+        align-content: start;
+      }
+      .power {
+        display: grid;
+        min-height: var(--tap);
+        padding: var(--s1) var(--s2);
+        border: 1px dashed var(--line);
+        border-radius: var(--r-md);
+        background: transparent;
+        text-align: left;
+        line-height: 1.3;
+        cursor: pointer;
+      }
+      .power:hover {
+        border-color: var(--quiet);
+      }
+      .tap-help {
+        margin-top: calc(-1 * var(--s2));
+      }
+
+      /* ---- The roll bar. */
+      .rollbar {
+        display: grid;
+        gap: var(--s3);
+        padding: var(--s3) var(--s4);
+        background: var(--raise);
+        border-top: 1px solid var(--line);
+        border-radius: var(--r-lg) var(--r-lg) 0 0;
+        box-shadow: 0 -8px 24px #0009;
+      }
+      .frame .rollbar {
+        position: absolute;
+        z-index: 20;
+        left: 0;
+        right: 0;
+        bottom: var(--nav-h);
+        max-height: calc(100% - var(--nav-h) - var(--s6));
+        overflow: auto;
+      }
+      .rollbar.expanded {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .rollbar.expanded .rb-options {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+      }
+      .rollbar.empty {
+        gap: var(--s2);
+      }
+      .rb-picks {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s2);
+      }
+      .pick {
+        font-size: 14px;
+        padding-right: var(--s2);
+      }
+      .pick .x {
+        width: 16px;
+        height: 16px;
+        margin-left: var(--s1);
+        color: var(--quiet);
+      }
+      .slot {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--tap);
+        padding: 0 var(--s3);
+        border: 1px dashed var(--line);
+        border-radius: var(--r-pill);
+        color: var(--quiet);
+        font-size: 13px;
+      }
+      .rb-pool {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s1) var(--s2);
+      }
+      .rb-pool .recipe {
+        color: var(--quiet);
+      }
+      .rb-hint {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--s2);
+        color: var(--quiet);
+        font-size: 13px;
+      }
+      .rb-hint .i {
+        width: 16px;
+        height: 16px;
+        flex: none;
+        margin-top: 2px;
+      }
+      .rb-actions {
+        display: flex;
+        gap: var(--s2);
+      }
+      .rb-actions .opts {
+        padding-right: var(--s2);
+        gap: var(--s1);
+      }
+      .o-text {
+        display: grid;
+        text-align: left;
+        line-height: 1.2;
+      }
+      .opts .chev {
+        width: 18px;
+        height: 18px;
+        color: var(--quiet);
+      }
+      .opts[aria-expanded='true'] .chev {
+        transform: rotate(180deg);
+      }
+      .btn.icon svg {
+        width: 20px;
+        height: 20px;
+      }
+      .launch {
+        flex: 1;
+        min-width: 0;
+      }
+      .launch,
+      .step {
+        flex-direction: column;
+        gap: 0;
+        line-height: 1.2;
+        padding-top: var(--s1);
+        padding-bottom: var(--s1);
+      }
+      .l-sub {
+        font-size: 12px;
+        font-weight: 400;
+      }
+      .btn:not(.primary) .l-sub {
+        color: var(--quiet);
+      }
+
+      /* Options. */
+      .rb-options {
+        display: grid;
+        gap: var(--s3);
+        padding: var(--s3) 0;
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+      }
+      .opt-pair {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--s3);
+      }
+      .opt {
+        display: grid;
+        gap: var(--s1);
+        justify-items: start;
+      }
+      .opt-label {
+        font-size: 13px;
+        color: var(--quiet);
+      }
+      .opt .stepper output {
+        min-width: 2.4em;
+      }
+      .surge {
+        display: grid;
+        gap: var(--s2);
+        min-width: 0;
+        margin: 0;
+        padding: var(--s2) var(--s3) var(--s3);
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+      }
+      .surge legend {
+        padding: 0 var(--s1);
+        font-weight: 600;
+      }
+      .surge-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s2);
+      }
+      .surge .chip .ck {
+        width: 14px;
+        height: 14px;
+      }
+      .surge .stepper output {
+        min-width: 2.4em;
+      }
+      .cost {
+        color: var(--warn);
+      }
+      /* An on/off setting: the same checkbox row as Scena OBS Impostazioni. */
+      .check {
+        display: flex;
+        align-items: center;
+        gap: var(--s3);
+        min-height: var(--tap);
+        cursor: pointer;
+      }
+      .check input {
+        width: 20px;
+        height: 20px;
+        margin: 0;
+        flex: none;
+      }
+      .check > span {
+        flex: 1 1 auto;
+        display: grid;
+        line-height: 1.35;
+      }
+
+      /* Result. */
+      .rb-result {
+        display: grid;
+        gap: var(--s2);
+        padding-bottom: var(--s3);
+        border-bottom: 1px solid var(--line);
+      }
+      .res-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0 var(--s2);
+        padding-right: var(--s6);
+        position: relative;
+      }
+      .res-head h3 {
+        font-size: 20px;
+      }
+      .is-win .res-head h3 {
+        color: var(--ok-text);
+      }
+      .is-fail .res-head h3 {
+        color: var(--blood-text);
+      }
+      .res-count {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0 var(--s2);
+      }
+      .res-count .margin {
+        color: var(--quiet);
+      }
+      .res-head .close {
+        position: absolute;
+        top: calc(-1 * var(--s1));
+        right: calc(-1 * var(--s2));
+      }
+      .dice {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s2);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .die {
+        display: grid;
+        place-items: center;
+        width: 38px;
+        height: 38px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+        background: var(--field);
+        color: var(--quiet);
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .die.win {
+        border-color: var(--ok);
+        color: var(--ok-text);
+      }
+      .die.crit {
+        border-color: var(--ok);
+        background: var(--ok);
+        color: var(--bg);
+      }
+      .die.h {
+        border-radius: 50%;
+        border: 2px solid var(--blood);
+        background: var(--blood-soft);
+        color: var(--blood-text);
+      }
+      /* A Hunger success keeps its round shape and blood border and gets the
+         same green as a normal success: a green ring outside, green number. */
+      .die.h.win {
+        color: var(--ok-text);
+        box-shadow: 0 0 0 2px var(--ok);
+      }
+      .die.h.crit {
+        background: var(--ok);
+        color: var(--bg);
+        box-shadow: 0 0 0 2px var(--ok);
+      }
+      .die.skull {
+        background: var(--blood);
+        color: var(--text);
+      }
+      .die svg {
+        width: 22px;
+        height: 22px;
+      }
+      .res-where {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 var(--s2);
+      }
+      .res-where a {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s1);
+        min-height: var(--tap);
+        color: var(--text);
+      }
+      .ext {
+        width: 14px;
+        height: 14px;
+      }
+      .steps {
+        display: grid;
+        gap: var(--s2);
+      }
+      .step-wp {
+        display: flex;
+        gap: var(--s2);
+      }
+      .step-wp .step {
+        flex: 1;
+        min-width: 0;
+      }
+      .step-two {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--s2);
+      }
+      .step {
+        align-items: flex-start;
+        white-space: normal;
+        text-align: left;
+      }
+      .rb-after {
+        display: grid;
+        gap: var(--s2);
+      }
+
+      /* Try again band. */
+      .mode {
+        display: flex;
+        align-items: center;
+        gap: var(--s2);
+        margin: calc(-1 * var(--s3)) calc(-1 * var(--s4)) 0;
+        padding: var(--s1) var(--s2) var(--s1) var(--s4);
+        background: var(--warn-soft);
+        border-bottom: 1px solid var(--warn);
+        border-radius: var(--r-lg) var(--r-lg) 0 0;
+      }
+      .mode-text {
+        flex: 1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 var(--s2);
+      }
+      .mode-text b {
+        color: var(--warn);
+      }
+
+      /* ---- Tira page. */
+      .tira-head {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--s3);
+      }
+      .tira-head .who {
+        flex: 1;
+        display: grid;
+        min-width: 0;
+      }
+      .tira-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s2);
+        margin-top: calc(-1 * var(--s2));
+      }
+      .tira-links .hi {
+        width: 16px;
+        height: 16px;
+      }
+      .tira-links .tag {
+        margin-left: var(--s1);
+      }
+      .picker {
+        display: flex;
+        flex-wrap: nowrap;
+      }
+      .picker button {
+        flex: 1;
+        padding-left: var(--s1);
+        padding-right: var(--s1);
+      }
+
+      /* ---- Desktop: the sheet with the bar docked on the right. */
+      .desk {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 380px;
+        gap: var(--s5);
+        align-items: start;
+        max-width: 1240px;
+      }
+      .desk-sheet {
+        display: grid;
+        gap: var(--s4);
+        min-width: 0;
+      }
+      .backlink {
+        justify-self: start;
+        padding-left: var(--s1);
+      }
+      .backlink svg {
+        width: 18px;
+        height: 18px;
+      }
+      .desk .skills {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .trackers.rows.two {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--s3) var(--s5);
+      }
+      .desk-side {
+        position: sticky;
+        top: var(--s4);
+        display: grid;
+        gap: var(--s4);
+      }
+      .rollbar.docked {
+        border: 1px solid var(--line);
+        border-radius: var(--r-lg);
+        box-shadow: none;
+      }
+      .history {
+        display: grid;
+        gap: var(--s3);
+      }
+      .hist-head {
+        display: flex;
+        align-items: baseline;
+        gap: var(--s2);
+      }
+      .hist-head h2 {
+        margin-right: auto;
+      }
+      .hist {
+        display: grid;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .hist li {
+        display: grid;
+        gap: 0;
+        padding: var(--s2) 0;
+        border-top: 1px solid var(--line);
+      }
+      .hist li.new {
+        border-left: 3px solid var(--blood);
+        padding-left: var(--s2);
+      }
+      .h-top,
+      .h-out {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0 var(--s2);
+      }
+      .h-top b {
+        margin-right: auto;
+      }
+      .o-win {
+        color: var(--ok-text);
+        font-weight: 600;
+      }
+      .o-fail {
+        color: var(--blood-text);
+        font-weight: 600;
+      }
+      .history .btn {
+        justify-self: start;
+      }
+
+      @media (max-width: 760px) {
+        .board {
+          padding: var(--s4) 0 var(--s6);
+        }
+        .board-head,
+        .shot figcaption,
+        .notes {
+          margin: 0 var(--s4);
+        }
+        .notes {
+          padding-left: var(--s4);
+        }
+        .frame {
+          border-radius: 0;
+        }
+        /* Desktop file at phone width: the bar docks above the bottom nav. */
+        .desk-page {
+          padding-bottom: calc(var(--nav-h) + 300px + env(safe-area-inset-bottom));
+        }
+        .desk {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .desk .skills {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .trackers.rows.two {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .desk-side {
+          position: static;
+        }
+        .desk-side .history {
+          display: none;
+        }
+        .rollbar.docked {
+          position: fixed;
+          z-index: 20;
+          left: 0;
+          right: 0;
+          bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+          border-width: 1px 0 0;
+          border-radius: var(--r-lg) var(--r-lg) 0 0;
+          box-shadow: 0 -8px 24px #0009;
+        }
+        .trait,
+        .power {
+          min-height: 48px;
+        }
+      }
+
+    </style>
+  </head>
+  <body>
+    <div class="board">
+      <header class="board-head">
+        <p class="small quiet">Ticket #119, scheda e tiro</p>
+        <h1>Scheda: il risultato in cima alla barra</h1>
+        <p class="quiet">Dopo «Lancia» il risultato compare in cima alla barra, nel punto che si sta guardando, senza scorrere. Sotto ci sono i passi che il tiro permette, poi i tratti del tiro per lanciare di nuovo.</p>
+      </header>
+      <div class="frames">
+      <figure class="shot">
+        <figcaption><b>Riuscito, con un teschio sul dado Hunger</b></figcaption>
+        <div class="frame" role="img" aria-label="Telefono, 375 per 800: Riuscito, con un teschio sul dado Hunger"><div class="screen">
+      <header class="top">
+      <h1>ElderBot</h1>
+      <nav class="nav" aria-label="Sezioni">
+        <a href="#" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>Personaggi</a>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9.5 8-9.5 12-9.5-12z"/><path d="M12 2l-4 11 4 2.5 4-2.5z"/><path d="M2.5 10L8 13M21.5 10L16 13M12 15.5V22"/></svg>Tira</a>
+      </nav>
+      <span class="user">Dev Giocatore</span>
+      <button class="btn small">Esci</button>
+    </header>
+      <div class="vp"><main class="sheet-main scrolled">
+        <div class="pc-head">
+          <div class="who"><h2>Bruno</h2><div class="sub"><span class="small quiet">Brujah, Neonate</span></div></div>
+          <span class="hunger" data-level="low">Hunger <b>1</b></span>
+        </div>
+        
+        <section class="block" aria-labelledby="h-attr"><h3 id="h-attr">Attributi</h3><div class="attrs"><div class="attr-col" role="group" aria-labelledby="a-Fisici"><p class="col-head" id="a-Fisici">Fisici</p><button class="trait" aria-pressed="true"><span class="tn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ck"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Strength</span><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span><span class="tv num">4</span></button><button class="trait" aria-pressed="false"><span class="tn">Dexterity</span><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span><span class="tv num">3</span></button><button class="trait" aria-pressed="false"><span class="tn">Stamina</span><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span><span class="tv num">3</span></button></div><div class="attr-col" role="group" aria-labelledby="a-Sociali"><p class="col-head" id="a-Sociali">Sociali</p><button class="trait" aria-pressed="false"><span class="tn">Charisma</span><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span><span class="tv num">3</span></button><button class="trait" aria-pressed="false"><span class="tn">Manipulation</span><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="tv num">2</span></button><button class="trait" aria-pressed="false"><span class="tn">Composure</span><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span><span class="tv num">3</span></button></div><div class="attr-col" role="group" aria-labelledby="a-Mentali"><p class="col-head" id="a-Mentali">Mentali</p><button class="trait" aria-pressed="false"><span class="tn">Intelligence</span><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="tv num">2</span></button><button class="trait" aria-pressed="false"><span class="tn">Wits</span><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="tv num">2</span></button><button class="trait" aria-pressed="false"><span class="tn">Resolve</span><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="tv num">2</span></button></div></div></section>
+        <section class="block" aria-labelledby="h-sk"><h3 id="h-sk">Skill</h3><div class="skills" role="group" aria-label="Skill"><button class="trait" aria-pressed="false"><span class="tn">Athletics</span><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="tv num">2</span></button><button class="trait" aria-pressed="false"><span class="tn">Awareness</span><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="tv num">2</span></button><button class="trait zero" aria-pressed="false"><span class="tn">Craft</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="tv num">0</span></button><button class="trait zero" aria-pressed="false"><span class="tn">Expression</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="tv num">0</span></button><button class="trait" aria-pressed="true"><span class="tn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ck"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Fighting</span><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="tv num">2</span></button><button class="trait" aria-pressed="false"><span class="tn">Investigation</span><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="tv num">2</span></button><button class="trait zero" aria-pressed="false"><span class="tn">Knowledge</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="tv num">0</span></button><button class="trait zero" aria-pressed="false"><span class="tn">Medicine</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="tv num">0</span></button><button class="trait zero" aria-pressed="false"><span class="tn">Persuasion</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="tv num">0</span></button><button class="trait zero" aria-pressed="false"><span class="tn">Sabotage</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="tv num">0</span></button><button class="trait" aria-pressed="false"><span class="tn">Shooting</span><span class="dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></span><span class="tv num">1</span></button><button class="trait" aria-pressed="false"><span class="tn">Subterfuge</span><span class="dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></span><span class="tv num">1</span></button><button class="trait zero" aria-pressed="false"><span class="tn">Survival</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="tv num">0</span></button></div></section>
+        <section class="block" aria-labelledby="h-di"><h3 id="h-di">Discipline</h3><div class="discs">
+          <div class="disc" role="group" aria-label="Potence 1"><button class="trait" aria-pressed="false"><span class="tn">Potence</span><span class="dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></span><span class="tv num">1</span></button><button class="power"><span>Bull Rush</span><span class="small quiet">Strength + Potence</span></button></div>
+          <div class="disc" role="group" aria-label="Presence 1"><button class="trait" aria-pressed="false"><span class="tn">Presence</span><span class="dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></span><span class="tv num">1</span></button><button class="power"><span>Awe</span><span class="small quiet">Manipulation + Presence</span></button></div>
+        </div></section>
+      </main></div>
+        <section class="rollbar has-result" aria-label="Tiro di Bruno">
+          <section class="rb-result is-win" aria-labelledby="r-win" aria-live="polite">
+            <div class="res-head">
+              <h3 id="r-win">Riuscito</h3>
+              <p class="res-count"><b class="num">4 successi</b> su Difficulty 3<span class="margin num">margine +1</span></p>
+              <button class="btn icon ghost close" aria-label="Chiudi il risultato"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="x"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            </div>
+            <ul class="dice" aria-label="6 dadi, di cui 1 Hunger"><li class="die win" aria-label="9, successo"><span aria-hidden="true">9</span></li><li class="die win" aria-label="8, successo"><span aria-hidden="true">8</span></li><li class="die win" aria-label="7, successo"><span aria-hidden="true">7</span></li><li class="die win" aria-label="6, successo"><span aria-hidden="true">6</span></li><li class="die" aria-label="3, fallito"><span aria-hidden="true">3</span></li><li class="die h skull" aria-label="Hunger 1, teschio"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5c-4.7 0-8 3.2-8 7.6 0 2.5 1.1 4.4 2.8 5.6v2.8c0 .6.4 1 1 1h1.4v-2h1.6v2h2.4v-2h1.6v2h1.4c.6 0 1-.4 1-1v-2.8c1.7-1.2 2.8-3.1 2.8-5.6 0-4.4-3.3-7.6-8-7.6zM8.6 13.4a1.9 1.9 0 1 1 0-3.8 1.9 1.9 0 0 1 0 3.8zm6.8 0a1.9 1.9 0 1 1 0-3.8 1.9 1.9 0 0 1 0 3.8z"/></svg></li></ul>
+            <p class="res-where small quiet"><span>Scritto in #tavolo e sulla scena OBS.</span> <a href="#">Apri su Discord<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ext"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a></p>
+            <div class="steps" role="group" aria-label="Dopo il tiro">
+              <div class="step-wp">
+                <button class="btn step"><span class="l-main">Rilancia 1 dado fallito</span><span class="l-sub">Spende 1 Willpower</span></button>
+                <button class="btn">Scegli i dadi</button>
+              </div>
+            </div>
+          </section>
+          <div class="rb-after">
+            <div class="rb-picks" role="group" aria-label="Tratti nel tiro"><button class="chip on pick" aria-label="Togli Strength 4 dal tiro">Strength <b class="num">4</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="x"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button class="chip on pick" aria-label="Togli Fighting 2 dal tiro">Fighting <b class="num">2</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="x"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+            <p class="rb-pool"><span class="recipe">Strength 4 + Fighting 2 =</span> <b class="num">6 dadi</b> <span class="hunger" data-level="low"><b>1</b> Hunger</span></p>
+            <div class="rb-actions">
+            <button class="btn opts" aria-expanded="false" aria-controls="rb-opts"><span class="o-text"><span>Opzioni</span><span class="small quiet">Difficulty 3</span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="chev"><path d="M6 9l6 6 6-6"/></svg></button>
+            <button class="btn icon" aria-haspopup="menu" aria-label="Altri tiri: contest, Frenzy, prolonged task"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></button>
+            <button class="btn primary launch"><span class="l-main">Lancia di nuovo</span></button>
+          </div>
+          </div>
+        </section>
+        </div></div>
+        <ul class="notes"><li>I dadi sono elementi veri, ognuno con la sua etichetta («Hunger 1, teschio»). I dadi Hunger sono tondi con il bordo rosso, quelli normali quadrati: si distinguono anche senza colori. Un dado Hunger che conta come successo prende lo stesso verde dei dadi normali (anello e numero verdi), così si vede quali Hunger hanno contato. Solo l’1 di Hunger è pieno rosso, con il teschio.</li><li>Su una vittoria la Willpower è un pulsante normale: serve solo ad alzare il margine. Try again e Beast’s Bargain non compaiono.</li><li>«Lancia di nuovo» resta primario perché è l’azione più probabile. Il risultato si chiude con la ×, oppure scegliendo un altro tratto.</li></ul>
+      </figure>
+<figure class="shot">
+        <figcaption><b>Fallito: i passi dopo il tiro</b></figcaption>
+        <div class="frame" role="img" aria-label="Telefono, 375 per 800: Fallito: i passi dopo il tiro"><div class="screen">
+      <header class="top">
+      <h1>ElderBot</h1>
+      <nav class="nav" aria-label="Sezioni">
+        <a href="#" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>Personaggi</a>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9.5 8-9.5 12-9.5-12z"/><path d="M12 2l-4 11 4 2.5 4-2.5z"/><path d="M2.5 10L8 13M21.5 10L16 13M12 15.5V22"/></svg>Tira</a>
+      </nav>
+      <span class="user">Dev Giocatore</span>
+      <button class="btn small">Esci</button>
+    </header>
+      <div class="vp"><main class="sheet-main scrolled">
+        <div class="pc-head">
+          <div class="who"><h2>Bruno</h2><div class="sub"><span class="small quiet">Brujah, Neonate</span></div></div>
+          <span class="hunger" data-level="low">Hunger <b>1</b></span>
+        </div>
+        
+        <section class="block" aria-labelledby="h-attr"><h3 id="h-attr">Attributi</h3><div class="attrs"><div class="attr-col" role="group" aria-labelledby="a-Fisici"><p class="col-head" id="a-Fisici">Fisici</p><button class="trait" aria-pressed="true"><span class="tn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ck"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Strength</span><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span><span class="tv num">4</span></button><button class="trait" aria-pressed="false"><span class="tn">Dexterity</span><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span><span class="tv num">3</span></button><button class="trait" aria-pressed="false"><span class="tn">Stamina</span><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span><span class="tv num">3</span></button></div><div class="attr-col" role="group" aria-labelledby="a-Sociali"><p class="col-head" id="a-Sociali">Sociali</p><button class="trait" aria-pressed="false"><span class="tn">Charisma</span><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span><span class="tv num">3</span></button><button class="trait" aria-pressed="false"><span class="tn">Manipulation</span><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="tv num">2</span></button><button class="trait" aria-pressed="false"><span class="tn">Composure</span><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span><span class="tv num">3</span></button></div><div class="attr-col" role="group" aria-labelledby="a-Mentali"><p class="col-head" id="a-Mentali">Mentali</p><button class="trait" aria-pressed="false"><span class="tn">Intelligence</span><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="tv num">2</span></button><button class="trait" aria-pressed="false"><span class="tn">Wits</span><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="tv num">2</span></button><button class="trait" aria-pressed="false"><span class="tn">Resolve</span><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="tv num">2</span></button></div></div></section>
+        <section class="block" aria-labelledby="h-sk"><h3 id="h-sk">Skill</h3><div class="skills" role="group" aria-label="Skill"><button class="trait" aria-pressed="false"><span class="tn">Athletics</span><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="tv num">2</span></button><button class="trait" aria-pressed="false"><span class="tn">Awareness</span><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="tv num">2</span></button><button class="trait zero" aria-pressed="false"><span class="tn">Craft</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="tv num">0</span></button><button class="trait zero" aria-pressed="false"><span class="tn">Expression</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="tv num">0</span></button><button class="trait" aria-pressed="true"><span class="tn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ck"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Fighting</span><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="tv num">2</span></button><button class="trait" aria-pressed="false"><span class="tn">Investigation</span><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="tv num">2</span></button><button class="trait zero" aria-pressed="false"><span class="tn">Knowledge</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="tv num">0</span></button><button class="trait zero" aria-pressed="false"><span class="tn">Medicine</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="tv num">0</span></button><button class="trait zero" aria-pressed="false"><span class="tn">Persuasion</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="tv num">0</span></button><button class="trait zero" aria-pressed="false"><span class="tn">Sabotage</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="tv num">0</span></button><button class="trait" aria-pressed="false"><span class="tn">Shooting</span><span class="dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></span><span class="tv num">1</span></button><button class="trait" aria-pressed="false"><span class="tn">Subterfuge</span><span class="dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></span><span class="tv num">1</span></button><button class="trait zero" aria-pressed="false"><span class="tn">Survival</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="tv num">0</span></button></div></section>
+        <section class="block" aria-labelledby="h-di"><h3 id="h-di">Discipline</h3><div class="discs">
+          <div class="disc" role="group" aria-label="Potence 1"><button class="trait" aria-pressed="false"><span class="tn">Potence</span><span class="dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></span><span class="tv num">1</span></button><button class="power"><span>Bull Rush</span><span class="small quiet">Strength + Potence</span></button></div>
+          <div class="disc" role="group" aria-label="Presence 1"><button class="trait" aria-pressed="false"><span class="tn">Presence</span><span class="dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></span><span class="tv num">1</span></button><button class="power"><span>Awe</span><span class="small quiet">Manipulation + Presence</span></button></div>
+        </div></section>
+      </main></div>
+        <section class="rollbar has-result" aria-label="Tiro di Bruno">
+          <section class="rb-result is-fail" aria-labelledby="r-fail" aria-live="polite">
+            <div class="res-head">
+              <h3 id="r-fail">Fallito</h3>
+              <p class="res-count"><b class="num">2 successi</b> su Difficulty 3<span class="margin num">ne manca 1</span></p>
+              <button class="btn icon ghost close" aria-label="Chiudi il risultato"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="x"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            </div>
+            <ul class="dice" aria-label="6 dadi, di cui 1 Hunger"><li class="die win" aria-label="8, successo"><span aria-hidden="true">8</span></li><li class="die" aria-label="5, fallito"><span aria-hidden="true">5</span></li><li class="die" aria-label="4, fallito"><span aria-hidden="true">4</span></li><li class="die" aria-label="3, fallito"><span aria-hidden="true">3</span></li><li class="die" aria-label="2, fallito"><span aria-hidden="true">2</span></li><li class="die h win" aria-label="Hunger 7, successo"><span aria-hidden="true">7</span></li></ul>
+            <p class="res-where small quiet"><span>Scritto in #tavolo e sulla scena OBS.</span> <a href="#">Apri su Discord<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ext"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a></p>
+            <div class="steps" role="group" aria-label="Dopo il tiro">
+              <div class="step-wp">
+                <button class="btn primary step"><span class="l-main">Rilancia 3 dadi falliti</span><span class="l-sub">Spende 1 Willpower</span></button>
+                <button class="btn">Scegli i dadi</button>
+              </div>
+              <div class="step-two">
+                <button class="btn step"><span class="l-main">Try again</span><span class="l-sub">Difficulty 4</span></button>
+                <button class="btn step"><span class="l-main">Beast’s Bargain</span><span class="l-sub">Decide il Narratore</span></button>
+              </div>
+            </div>
+          </section>
+          <div class="rb-after">
+            <div class="rb-picks" role="group" aria-label="Tratti nel tiro"><button class="chip on pick" aria-label="Togli Strength 4 dal tiro">Strength <b class="num">4</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="x"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button class="chip on pick" aria-label="Togli Fighting 2 dal tiro">Fighting <b class="num">2</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="x"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+            <p class="rb-pool"><span class="recipe">Strength 4 + Fighting 2 =</span> <b class="num">6 dadi</b> <span class="hunger" data-level="low"><b>1</b> Hunger</span></p>
+            <div class="rb-actions">
+            <button class="btn opts" aria-expanded="false" aria-controls="rb-opts"><span class="o-text"><span>Opzioni</span><span class="small quiet">Difficulty 3</span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="chev"><path d="M6 9l6 6 6-6"/></svg></button>
+            <button class="btn icon" aria-haspopup="menu" aria-label="Altri tiri: contest, Frenzy, prolonged task"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></button>
+            <button class="btn launch"><span class="l-main">Lancia di nuovo</span></button>
+          </div>
+          </div>
+        </section>
+        </div></div>
+        <ul class="notes"><li>Su un fallimento il passo primario è la Willpower: rilancia fino a 3 dadi normali falliti. «Scegli i dadi» li fa toccare uno per uno sulla riga sopra.</li><li>Try again (con la Difficulty che avrà) e Beast’s Bargain (il prezzo lo decide il Narratore su Discord) sono secondari. Un passo già fatto su Discord sparisce con «Già fatto su Discord».</li><li>Un solo pulsante primario per vista: qui «Lancia di nuovo» diventa normale.</li></ul>
+      </figure>
+      </div>
+    </div>
+  </body>
+</html>

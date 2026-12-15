@@ -1,0 +1,1190 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>#119 · Narratore, tutti i tracciati</title>
+    <style id="base">
+      :root {
+        color-scheme: dark;
+        /* Today's tokens (context/ui-context.md), unchanged. */
+        --bg: #121014;
+        --card: #1d191f;
+        --line: #3a3140;
+        --text: #ece6ee;
+        --quiet: #a99fae;
+        --blood: #b3122e;
+        --blood-soft: #b3122e33;
+        --discord: #5865f2;
+        /* New names for colours the panel already uses by hand. */
+        --blood-text: #ff8a9a; /* error text, Hunger, danger labels */
+        --field: #0d0b0f; /* inside of inputs */
+        --raise: #2a2430; /* hover, pressed, sheet */
+        --ok: #3fae4a;
+        --ok-text: #7fd18b;
+        --warn: #f0b86e;
+        --warn-soft: #f0b86e1f;
+        --live: #3fae4a; /* on air */
+        /* The stream's tracker colours (overlay/static/overlay.css), so panel and OBS match. */
+        --health: #e9dfcc;
+        --will: #9fb4e6;
+        --vitae: #c0262d;
+        --human: #3fae4a;
+        /* Scales. */
+        --r-sm: 6px;
+        --r-md: 8px;
+        --r-lg: 10px;
+        --r-pill: 999px;
+        --s1: 4px;
+        --s2: 8px;
+        --s3: 12px;
+        --s4: 16px;
+        --s5: 24px;
+        --s6: 32px;
+        --tap: 40px; /* every touch target on a phone */
+        --tap-step: 44px; /* − and + */
+        --nav-h: 64px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        -webkit-text-size-adjust: 100%;
+      }
+      h1,
+      h2,
+      h3 {
+        margin: 0;
+        line-height: 1.25;
+      }
+      h1 {
+        font-size: 20px;
+      }
+      h2 {
+        font-size: 17px;
+      }
+      h3 {
+        font-size: 15px;
+      }
+      p {
+        margin: 0;
+      }
+      a {
+        color: var(--text);
+        text-underline-offset: 3px;
+      }
+      .quiet {
+        color: var(--quiet);
+      }
+      .small {
+        font-size: 13px;
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+      :focus-visible {
+        outline: 2px solid var(--text);
+        outline-offset: 2px;
+        border-radius: var(--r-sm);
+      }
+      input,
+      select,
+      textarea,
+      button {
+        font: inherit;
+        color: inherit;
+        accent-color: var(--blood);
+      }
+
+      /* Buttons: one set for every page. */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--s2);
+        min-height: 36px;
+        padding: 6px 14px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: transparent;
+        color: var(--text);
+        text-decoration: none;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .btn:hover {
+        border-color: var(--quiet);
+      }
+      .btn.primary {
+        background: var(--blood);
+        border-color: var(--blood);
+        font-weight: 600;
+      }
+      .btn.danger {
+        border-color: var(--blood);
+        color: var(--blood-text);
+      }
+      .btn.ghost {
+        border-color: transparent;
+        color: var(--quiet);
+      }
+      .btn.small {
+        min-height: 30px;
+        padding: 3px 10px;
+        font-size: 13px;
+      }
+      .btn.icon {
+        width: 36px;
+        padding: 0;
+      }
+      .btn[aria-busy='true'] {
+        opacity: 0.65;
+        cursor: progress;
+      }
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+
+      /* Fields. */
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: var(--s1);
+        font-size: 13px;
+        color: var(--quiet);
+      }
+      .field input,
+      .field select,
+      .field textarea {
+        min-height: 36px;
+        padding: 6px 10px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+        background: var(--field);
+        color: var(--text);
+        font-size: 15px;
+      }
+      .field input:focus,
+      .field select:focus {
+        border-color: var(--quiet);
+        outline: none;
+      }
+      .field .hint {
+        color: var(--quiet);
+      }
+      .field.invalid input {
+        border-color: var(--blood-text);
+      }
+      .field .error {
+        color: var(--blood-text);
+      }
+
+      /* Stepper: − value +. */
+      .stepper {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s2);
+      }
+      .stepper button {
+        width: 32px;
+        height: 32px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--field);
+        font-size: 18px;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .stepper button:hover {
+        border-color: var(--quiet);
+      }
+      .stepper button[aria-busy='true'] {
+        opacity: 0.6;
+      }
+      .stepper output {
+        min-width: 3.2em;
+        text-align: center;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Tracker: label, pips in the stream's colour, value, steppers. */
+      .tracker {
+        --c: var(--text);
+        display: grid;
+        align-items: center;
+        gap: var(--s1) var(--s3);
+        grid-template-columns: auto 1fr auto auto;
+        grid-template-areas:
+          'label label value value'
+          'minus pips pips plus';
+      }
+      .tracker .t-label {
+        grid-area: label;
+        display: flex;
+        align-items: center;
+        gap: var(--s2);
+        font-size: 13px;
+        color: var(--quiet);
+      }
+      .tracker .t-label::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background: var(--c);
+      }
+      .tracker .t-value {
+        grid-area: value;
+        justify-self: end;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .tracker .t-value small {
+        color: var(--quiet);
+        font-weight: 400;
+      }
+      .tracker .pips {
+        grid-area: pips;
+        display: flex;
+        gap: 3px;
+        min-width: 0;
+      }
+      .tracker .pips i {
+        flex: 1 1 0;
+        max-width: 18px;
+        height: 10px;
+        border-radius: 2px;
+        border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+      }
+      .tracker .pips i.on {
+        background: var(--c);
+        border-color: var(--c);
+      }
+      .tracker .pips i.bane {
+        background: repeating-linear-gradient(
+          135deg,
+          var(--c) 0 3px,
+          transparent 3px 6px
+        );
+      }
+      .tracker .t-minus {
+        grid-area: minus;
+      }
+      .tracker .t-plus {
+        grid-area: plus;
+      }
+      .tracker button {
+        width: 36px;
+        height: 36px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--field);
+        font-size: 20px;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .tracker button[aria-busy='true'] {
+        opacity: 0.6;
+        cursor: progress;
+      }
+      .tracker.health {
+        --c: var(--health);
+      }
+      .tracker.will {
+        --c: var(--will);
+      }
+      .tracker.vitae {
+        --c: var(--vitae);
+      }
+      .tracker.human {
+        --c: var(--human);
+      }
+      /* Compact tile: the same control, for the Storyteller's table. */
+      .trackers.tiles {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--s2);
+      }
+      .trackers.tiles .tracker {
+        grid-template-columns: auto 1fr auto;
+        grid-template-areas:
+          'label label label'
+          'minus value plus'
+          'pips pips pips';
+        padding: var(--s2);
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--bg);
+        gap: var(--s1) var(--s2);
+      }
+      .trackers.tiles .tracker .t-value {
+        justify-self: center;
+        font-size: 17px;
+      }
+      .trackers.tiles .tracker .pips i {
+        height: 6px;
+      }
+      .trackers.rows {
+        display: grid;
+        gap: var(--s3);
+      }
+
+      /* Hunger: neutral at 0, rising with the dice. */
+      .hunger {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s1);
+        padding: 2px 8px;
+        border-radius: var(--r-pill);
+        border: 1px solid var(--line);
+        color: var(--quiet);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+      .hunger b {
+        font-weight: 700;
+      }
+      .hunger[data-level='low'] {
+        border-color: var(--blood);
+        color: var(--blood-text);
+      }
+      .hunger[data-level='high'] {
+        background: var(--blood);
+        border-color: var(--blood);
+        color: #fff;
+      }
+
+      /* Chips and toggle pills. */
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s1);
+        min-height: 30px;
+        padding: 3px 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-pill);
+        background: transparent;
+        font-size: 13px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .chip[aria-pressed='true'],
+      .chip.on {
+        background: var(--blood-soft);
+        border-color: var(--blood);
+      }
+      .chip input {
+        margin: 0;
+      }
+
+      /* Status labels. */
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 1px 8px;
+        border-radius: var(--r-pill);
+        border: 1px solid var(--line);
+        font-size: 12px;
+        color: var(--quiet);
+        white-space: nowrap;
+      }
+      .tag.live {
+        border-color: color-mix(in srgb, var(--live) 60%, transparent);
+        color: var(--ok-text);
+      }
+      .tag.live::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--live);
+      }
+      .tag.todo {
+        border-color: var(--warn);
+        color: var(--warn);
+      }
+
+      /* Segmented control and tabs. */
+      .seg {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        padding: 2px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--field);
+      }
+      .seg button {
+        min-height: 32px;
+        padding: 4px 12px;
+        border: 0;
+        border-radius: var(--r-sm);
+        background: transparent;
+        color: var(--quiet);
+        cursor: pointer;
+      }
+      .seg button[aria-checked='true'],
+      .seg button[aria-selected='true'] {
+        background: var(--raise);
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      /* Card. */
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--r-lg);
+        padding: var(--s4);
+      }
+
+      /* Notes. */
+      .note {
+        color: var(--quiet);
+        font-size: 13px;
+      }
+      .note.warn {
+        border-left: 3px solid var(--blood);
+        padding-left: var(--s2);
+        color: var(--text);
+      }
+
+      /* Toast: one place for confirmations and errors, above the bottom nav. */
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: calc(var(--s4) + env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        gap: var(--s3);
+        width: min(92vw, 420px);
+        padding: var(--s3) var(--s4);
+        border: 1px solid var(--line);
+        border-left: 4px solid var(--ok);
+        border-radius: var(--r-md);
+        background: var(--raise);
+        box-shadow: 0 8px 24px #0009;
+      }
+      .toast.error {
+        border-left-color: var(--blood);
+      }
+      .toast .t-text {
+        flex: 1;
+      }
+      .toast .t-text b {
+        display: block;
+      }
+
+      /* Bottom sheet (phone) / popover (desktop): menus and confirmations. */
+      .scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        background: #0008;
+      }
+      .sheet {
+        position: fixed;
+        z-index: 61;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: var(--s3) var(--s4) calc(var(--s4) + env(safe-area-inset-bottom));
+        background: var(--raise);
+        border-top: 1px solid var(--line);
+        border-radius: var(--r-lg) var(--r-lg) 0 0;
+      }
+      .sheet .grip {
+        width: 40px;
+        height: 4px;
+        margin: 0 auto var(--s3);
+        border-radius: var(--r-pill);
+        background: var(--line);
+      }
+      .sheet h2 {
+        margin-bottom: var(--s2);
+      }
+      .menu {
+        display: grid;
+      }
+      .menu button {
+        display: flex;
+        align-items: center;
+        min-height: var(--tap);
+        padding: 8px 4px;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        background: transparent;
+        text-align: left;
+        cursor: pointer;
+      }
+      .menu button:last-child {
+        border-bottom: 0;
+      }
+      .menu button.danger {
+        color: var(--blood-text);
+      }
+      .confirm .actions {
+        display: flex;
+        gap: var(--s2);
+        margin-top: var(--s4);
+      }
+      .confirm .actions .btn {
+        flex: 1;
+      }
+
+      /* Page frame: header, main, bottom nav on a phone. */
+      .top {
+        display: flex;
+        align-items: center;
+        gap: var(--s3);
+        padding: var(--s3) var(--s4);
+        border-bottom: 1px solid var(--line);
+      }
+      .top .user {
+        margin-left: auto;
+        color: var(--quiet);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+      }
+      .nav {
+        display: flex;
+        gap: var(--s1);
+      }
+      .nav a {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: var(--r-md);
+        color: var(--quiet);
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .nav a[aria-current='page'] {
+        background: var(--card);
+        color: var(--text);
+      }
+      .nav svg {
+        width: 18px;
+        height: 18px;
+      }
+      main {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: var(--s4);
+      }
+      .section-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s2) var(--s3);
+        margin: var(--s2) 0 var(--s4);
+      }
+      .section-head h2 {
+        margin-right: auto;
+      }
+
+      @media (max-width: 760px) {
+        body {
+          padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+        }
+        .top .nav {
+          position: fixed;
+          z-index: 30;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          justify-content: space-around;
+          height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+          padding: 6px 4px env(safe-area-inset-bottom);
+          background: var(--card);
+          border-top: 1px solid var(--line);
+        }
+        .top .nav a {
+          flex: 1;
+          flex-direction: column;
+          justify-content: center;
+          gap: 2px;
+          padding: 4px;
+          font-size: 12px;
+          min-height: var(--tap);
+        }
+        .top .nav a[aria-current='page'] {
+          background: transparent;
+          color: var(--text);
+        }
+        .top .nav a[aria-current='page'] svg {
+          color: var(--blood-text);
+        }
+        .toast {
+          bottom: calc(var(--nav-h) + var(--s3) + env(safe-area-inset-bottom));
+        }
+        .btn {
+          min-height: var(--tap);
+        }
+        .btn.small,
+        .chip,
+        .seg button {
+          min-height: var(--tap);
+        }
+        .btn.icon {
+          width: var(--tap);
+        }
+        .field input,
+        .field select {
+          min-height: var(--tap);
+          font-size: 16px; /* no zoom on iOS */
+        }
+        .tracker button,
+        .stepper button {
+          width: var(--tap-step);
+          height: var(--tap-step);
+        }
+        .section-head h2 {
+          flex-basis: 100%;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+          animation: none !important;
+        }
+      }
+    </style>
+    <style>
+      /* Narratore: page-only rules, from the base tokens. */
+      .brand {
+        font-weight: 700;
+      }
+      .stack {
+        display: grid;
+        gap: var(--s4);
+      }
+      .picker {
+        display: flex;
+        gap: var(--s2);
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .picker .chip[aria-selected='true'] {
+        background: var(--blood-soft);
+        border-color: var(--blood);
+        color: var(--text);
+        font-weight: 600;
+      }
+      .picker .chip[aria-selected='false'] {
+        color: var(--quiet);
+      }
+      .live-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--live);
+      }
+      .chron {
+        display: grid;
+        gap: var(--s3);
+      }
+      .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s1) var(--s2);
+      }
+      .masq {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--s3);
+        padding-top: var(--s3);
+        border-top: 1px solid var(--line);
+      }
+      .actions {
+        display: flex;
+        gap: var(--s2);
+      }
+      .actions .btn:not(.icon) {
+        flex: 1 1 auto;
+      }
+      .count {
+        margin-left: var(--s1);
+        vertical-align: 2px;
+      }
+      .todo-list {
+        display: grid;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .todo-list li {
+        display: grid;
+        gap: var(--s2);
+        padding: var(--s3) 0;
+        border-top: 1px solid var(--line);
+      }
+      .todo-list li:first-child {
+        padding-top: 0;
+        border-top: 0;
+      }
+      .todo-list li:last-child {
+        padding-bottom: 0;
+      }
+      .todo-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s2);
+      }
+      .todo-actions a {
+        margin-left: auto;
+      }
+      .pc-list {
+        display: grid;
+        gap: var(--s3);
+      }
+      .pc {
+        display: grid;
+        gap: var(--s3);
+        padding: var(--s3);
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--r-lg);
+      }
+      .pc-head {
+        display: flex;
+        align-items: center;
+        gap: var(--s2);
+      }
+      .pc-head .btn.icon {
+        flex: none;
+      }
+      .pc-who {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      .pc-who h3 {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s2);
+      }
+      .copy-row {
+        display: flex;
+        gap: var(--s2);
+      }
+      .copy-row input {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+      }
+      .empty {
+        display: grid;
+        gap: var(--s3);
+      }
+
+      /* XP award: one card per character, reasons as toggle pills. */
+      .xp {
+        display: grid;
+        gap: var(--s3);
+      }
+      .xp-pc {
+        display: grid;
+        gap: var(--s2);
+        padding-top: var(--s3);
+        border-top: 1px solid var(--line);
+      }
+      .xp-pc-head {
+        display: flex;
+        align-items: baseline;
+        gap: var(--s2);
+      }
+      .xp-pc-head h3 {
+        margin-right: auto;
+      }
+      .xp-pc-head output {
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .xp-pc-head output.zero {
+        color: var(--quiet);
+        font-weight: 400;
+      }
+      .reasons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s2);
+      }
+      .opener {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        min-height: var(--tap);
+        padding: var(--s2) 0;
+        border: 0;
+        border-top: 1px solid var(--line);
+        background: transparent;
+        text-align: left;
+        cursor: pointer;
+      }
+      .opener .quiet {
+        display: block;
+      }
+      .single {
+        display: grid;
+        gap: var(--s3);
+      }
+      .single .pair {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 96px;
+        gap: var(--s3);
+      }
+      .xp-bar {
+        display: flex;
+        gap: var(--s2);
+        padding: var(--s3);
+        background: var(--card);
+        border-top: 1px solid var(--line);
+      }
+      .xp-bar .primary {
+        flex: 1 1 auto;
+      }
+
+      /* Sheets: a radio list for choosing a person. */
+      .people {
+        display: grid;
+        margin-top: var(--s3);
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--field);
+      }
+      .people label {
+        display: flex;
+        align-items: center;
+        gap: var(--s3);
+        min-height: var(--tap);
+        padding: var(--s2) var(--s3);
+        border-top: 1px solid var(--line);
+        cursor: pointer;
+      }
+      .people label:first-child {
+        border-top: 0;
+      }
+      .people label.picked {
+        background: var(--blood-soft);
+      }
+      .people input {
+        width: 18px;
+        height: 18px;
+        margin: 0;
+      }
+      .people .quiet {
+        margin-left: auto;
+      }
+      .sheet p + p {
+        margin-top: var(--s2);
+      }
+      .menu button:disabled {
+        color: var(--quiet);
+        opacity: 0.5;
+        cursor: default;
+      }
+      .menu button .quiet {
+        margin-left: auto;
+        font-size: 13px;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      /* Board: labelled phone frames, one per state. */
+      .board-head {
+        display: grid;
+        gap: var(--s2);
+        max-width: 1220px;
+        margin: 0 auto;
+        padding: var(--s5) var(--s4) 0;
+      }
+      .board-head p {
+        max-width: 72ch;
+      }
+      .board {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: center;
+        gap: var(--s6) var(--s5);
+        padding: var(--s5) 0 var(--s6);
+      }
+      .shot {
+        display: grid;
+        gap: var(--s2);
+        width: 375px;
+        margin: 0;
+      }
+      .shot figcaption {
+        padding: 0 var(--s3);
+      }
+      .shot figcaption p {
+        color: var(--quiet);
+        font-size: 13px;
+      }
+      .frame {
+        position: relative;
+        width: 375px;
+        overflow: hidden;
+        background: var(--bg);
+        border-radius: var(--r-lg);
+        box-shadow: 0 0 0 1px var(--line);
+      }
+      .frame.tall {
+        padding-bottom: var(--nav-h);
+      }
+      .frame.h812 {
+        height: 812px;
+      }
+      .frame.h700 {
+        height: 700px;
+      }
+      /* The phone rules of the base, scoped to a frame so they hold on any screen. */
+      .frame main {
+        padding: var(--s3);
+      }
+      .frame .top {
+        padding: var(--s2) var(--s3);
+      }
+      .frame .top .nav {
+        position: absolute;
+        z-index: 30;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        justify-content: space-around;
+        height: var(--nav-h);
+        padding: var(--s1);
+        background: var(--card);
+        border-top: 1px solid var(--line);
+      }
+      .frame .top .nav a {
+        flex: 1;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2px;
+        min-height: var(--tap);
+        padding: var(--s1);
+        font-size: 12px;
+      }
+      .frame .top .nav a[aria-current='page'] {
+        background: transparent;
+        color: var(--text);
+      }
+      .frame .top .nav a[aria-current='page'] svg {
+        color: var(--blood-text);
+      }
+      .frame .btn,
+      .frame .btn.small,
+      .frame .chip,
+      .frame .seg button,
+      .frame .field input,
+      .frame .field select {
+        min-height: var(--tap);
+      }
+      .frame .btn.icon {
+        width: var(--tap);
+      }
+      .frame .field input,
+      .frame .field select {
+        font-size: 16px;
+      }
+      .frame .tracker button,
+      .frame .stepper button {
+        width: var(--tap-step);
+        height: var(--tap-step);
+      }
+      .frame .section-head h2 {
+        flex-basis: 100%;
+      }
+      .frame .toast {
+        position: absolute;
+        left: var(--s3);
+        right: var(--s3);
+        width: auto;
+        transform: none;
+        bottom: calc(var(--nav-h) + var(--s3));
+      }
+      .frame .toast.over-bar {
+        bottom: calc(var(--nav-h) + var(--tap) + var(--s6));
+      }
+      .frame .scrim,
+      .frame .sheet {
+        position: absolute;
+      }
+      .frame .xp-bar {
+        position: absolute;
+        z-index: 20;
+        left: 0;
+        right: 0;
+        bottom: var(--nav-h);
+      }
+      .frame .scrolled {
+        padding-top: var(--s3);
+      }
+
+      @media (max-width: 760px) {
+        main {
+          padding: var(--s3);
+        }
+        .top {
+          padding: var(--s2) var(--s3);
+        }
+        .board-head {
+          padding: var(--s4) var(--s3) 0;
+        }
+        .board {
+          padding-top: var(--s4);
+        }
+        .shot,
+        .frame {
+          border-radius: 0;
+        }
+      }
+      .frame .top.nav-only {
+        padding: 0;
+        border: 0;
+      }
+      .frame.h640 {
+        height: 640px;
+      }
+      .frame .cut {
+        margin-top: calc(-1 * var(--s5));
+      }
+      .opener > span[aria-hidden] {
+        font-size: 20px;
+        color: var(--quiet);
+      }
+      .shot figcaption p {
+        min-height: 3em;
+      }
+      .desk-top {
+        display: grid;
+        gap: var(--s4);
+      }
+
+      /* «Tutti i tracciati»: the same block as the Personaggi card. */
+      details.all {
+        border-top: 1px solid var(--line);
+      }
+      details.all summary {
+        display: flex;
+        align-items: center;
+        gap: var(--s2);
+        min-height: var(--tap);
+        padding-top: var(--s2);
+        cursor: pointer;
+        list-style: none;
+      }
+      details.all summary::-webkit-details-marker {
+        display: none;
+      }
+      details.all summary .what {
+        margin-left: auto;
+        min-width: 0;
+        overflow: hidden;
+        color: var(--quiet);
+        font-size: 13px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      details.all summary svg {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        color: var(--quiet);
+      }
+      details.all[open] summary svg {
+        transform: rotate(180deg);
+      }
+      details.all[open] summary .what {
+        visibility: hidden;
+      }
+      .all-body {
+        display: grid;
+        gap: var(--s3);
+        padding-top: var(--s2);
+      }
+      .line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--s3);
+      }
+      .line > span:first-child {
+        color: var(--quiet);
+        font-size: 13px;
+      }
+      .impair {
+        display: grid;
+        gap: var(--s2);
+        padding-top: var(--s3);
+        border-top: 1px solid var(--line);
+      }
+      .chip[aria-busy='true'] {
+        opacity: 0.6;
+        cursor: progress;
+      }
+
+      /* Sheets: the same subtitle and Chiudi row as the Personaggi sheet. */
+      .sheet .sub {
+        margin: calc(-1 * var(--s1)) 0 var(--s2);
+      }
+      .sheet .close {
+        width: 100%;
+        margin-top: var(--s2);
+      }
+      @media (max-width: 760px) {
+        .pc-head .btn.icon {
+          min-width: var(--tap);
+        }
+        details.all summary .what {
+          display: none;
+        }
+        details.all summary svg {
+          margin-left: auto;
+        }
+      }
+      .frame .pc-head .btn.icon {
+        min-width: var(--tap);
+      }
+      .frame details.all summary .what {
+        display: none;
+      }
+      .frame details.all summary svg {
+        margin-left: auto;
+      }
+
+    </style>
+  </head>
+  <body>
+<header class="board-head"><h1>Narratore: tutti i tracciati</h1><p class="quiet">Lo stesso blocco «Tutti i tracciati» della card in Personaggi, con lo stesso posto e le stesse righe: Hunger, Baneful, Violations e Impairment. In Personaggi Impairment si legge soltanto; qui il Narratore lo imposta con un tocco, senza pulsante «Salva».</p></header><div class="board"><figure class="shot"><figcaption><h2>Aperto sulla card di Bruno</h2><p>Hunger si cambia qui con − / +: il badge in alto si aggiorna. Impairment: un gruppo di Attributi o uno solo.</p></figcaption><div class="frame tall"><header class="top"><span class="brand">ElderBot</span><nav class="nav" aria-label="Sezioni"><a href="#personaggi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>Personaggi</a><a href="/tira"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9.5 8-9.5 12-9.5-12z"/><path d="M12 2l-4 11 4 2.5 4-2.5z"/><path d="M2.5 10L8 13M21.5 10L16 13M12 15.5V22"/></svg>Tira</a><a href="#narratore" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5c3-1 6-1 9 1v14c-3-2-6-2-9-1z"/><path d="M21 5c-3-1-6-1-9 1v14c3-2 6-2 9-1z"/></svg>Narratore</a><a href="#scena"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Scena OBS</a></nav><span class="user">Dev Narratore</span><button class="btn small" type="button">Esci</button></header><main class="stack"><section aria-labelledby="pc-h"><div class="section-head"><h2 id="pc-h">Personaggi al tavolo</h2></div><div class="pc-list"><article class="pc" aria-labelledby="pc-bruno"><div class="pc-head"><div class="pc-who"><h3 id="pc-bruno">Bruno<span class="tag todo">1 da approvare</span></h3><p class="small quiet">Brujah, giocato da Dev Giocatore</p></div><span class="hunger" data-level="low" aria-label="Hunger 2">Hunger <b>2</b></span><button class="btn icon" type="button" aria-haspopup="dialog" aria-label="Bruno, altre azioni">⋯</button></div><div class="trackers tiles"><div class="tracker health" role="group" aria-label="Health 5 su 8"><span class="t-label">Health</span><button class="t-minus" type="button" aria-label="Bruno: Health −1">−</button><span class="t-value">5<small>/8</small></span><button class="t-plus" type="button" aria-label="Bruno: Health +1">+</button><span class="pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="bane"></i><i></i><i></i></span></div><div class="tracker will" role="group" aria-label="Willpower 4 su 5"><span class="t-label">Willpower</span><button class="t-minus" type="button" aria-label="Bruno: Willpower −1">−</button><span class="t-value">4<small>/5</small></span><button class="t-plus" type="button" aria-label="Bruno: Willpower +1">+</button><span class="pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></div><div class="tracker vitae" role="group" aria-label="Vitae 7 su 10"><span class="t-label">Vitae</span><button class="t-minus" type="button" aria-label="Bruno: Vitae −1">−</button><span class="t-value">7<small>/10</small></span><button class="t-plus" type="button" aria-label="Bruno: Vitae +1">+</button><span class="pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span></div><div class="tracker human" role="group" aria-label="Humanity 7"><span class="t-label">Humanity</span><button class="t-minus" type="button" aria-label="Bruno: Humanity −1">−</button><span class="t-value">7</span><button class="t-plus" type="button" aria-label="Bruno: Humanity +1">+</button><span class="pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span></div></div><details class="all" open><summary><span>Tutti i tracciati</span><span class="what">Hunger, Baneful, Violations, Impairment</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="all-body"><div class="line"><span>Hunger</span><div class="stepper" role="group" aria-label="Hunger 2 su 5"><button type="button" aria-label="Hunger −1">−</button><output>2/5</output><button type="button" aria-label="Hunger +1">+</button></div></div><div class="line"><span>Baneful</span><div class="stepper" role="group" aria-label="Baneful 0 su 6"><button type="button" aria-label="Baneful −1">−</button><output>0/6</output><button type="button" aria-label="Baneful +1">+</button></div></div><div class="line"><span>Violations</span><div class="stepper" role="group" aria-label="Violations 1 su 10"><button type="button" aria-label="Violations −1">−</button><output>1/10</output><button type="button" aria-label="Violations +1">+</button></div></div><div class="impair"><div class="line"><span id="imp-l">Impairment</span><span class="small quiet">Attributi, fino a fine scena</span></div><div class="reasons" role="group" aria-labelledby="imp-l" aria-describedby="imp-n"><button class="chip" type="button" aria-pressed="false">Fisici</button><button class="chip" type="button" aria-pressed="true">Sociali</button><button class="chip" type="button" aria-pressed="false">Mentali</button></div><label class="field">Oppure un solo Attributo<select><option>Nessuno</option><option>Strength</option><option>Dexterity</option><option>Stamina</option><option>Charisma</option><option>Manipulation</option><option>Composure</option><option>Intelligence</option><option>Wits</option><option>Resolve</option></select></label><p id="imp-n" class="note">−2 dadi ai tiri della scheda su quegli Attributi. Con Health o Willpower a 0 si aggiunge da solo. Si toglie con Chiudi sessione o a fine scena.</p></div></div></details></article></div></section></main></div></figure><figure class="shot"><figcaption><h2>Mentre salva</h2><p>Il Narratore ha toccato «Mentali». La pillola si accende subito ma resta attenuata e non accetta un secondo tocco finché il bot non risponde. Il focus resta lì.</p></figcaption><div class="frame tall"><header class="top"><span class="brand">ElderBot</span><nav class="nav" aria-label="Sezioni"><a href="#personaggi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>Personaggi</a><a href="/tira"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9.5 8-9.5 12-9.5-12z"/><path d="M12 2l-4 11 4 2.5 4-2.5z"/><path d="M2.5 10L8 13M21.5 10L16 13M12 15.5V22"/></svg>Tira</a><a href="#narratore" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5c3-1 6-1 9 1v14c-3-2-6-2-9-1z"/><path d="M21 5c-3-1-6-1-9 1v14c3-2 6-2 9-1z"/></svg>Narratore</a><a href="#scena"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Scena OBS</a></nav><span class="user">Dev Narratore</span><button class="btn small" type="button">Esci</button></header><main class="stack"><section aria-labelledby="pc-h"><div class="section-head"><h2 id="pc-h">Personaggi al tavolo</h2></div><div class="pc-list"><article class="pc" aria-labelledby="pc-bruno"><div class="pc-head"><div class="pc-who"><h3 id="pc-bruno">Bruno<span class="tag todo">1 da approvare</span></h3><p class="small quiet">Brujah, giocato da Dev Giocatore</p></div><span class="hunger" data-level="low" aria-label="Hunger 2">Hunger <b>2</b></span><button class="btn icon" type="button" aria-haspopup="dialog" aria-label="Bruno, altre azioni">⋯</button></div><div class="trackers tiles"><div class="tracker health" role="group" aria-label="Health 5 su 8"><span class="t-label">Health</span><button class="t-minus" type="button" aria-label="Bruno: Health −1">−</button><span class="t-value">5<small>/8</small></span><button class="t-plus" type="button" aria-label="Bruno: Health +1">+</button><span class="pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="bane"></i><i></i><i></i></span></div><div class="tracker will" role="group" aria-label="Willpower 4 su 5"><span class="t-label">Willpower</span><button class="t-minus" type="button" aria-label="Bruno: Willpower −1">−</button><span class="t-value">4<small>/5</small></span><button class="t-plus" type="button" aria-label="Bruno: Willpower +1">+</button><span class="pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></div><div class="tracker vitae" role="group" aria-label="Vitae 7 su 10"><span class="t-label">Vitae</span><button class="t-minus" type="button" aria-label="Bruno: Vitae −1">−</button><span class="t-value">7<small>/10</small></span><button class="t-plus" type="button" aria-label="Bruno: Vitae +1">+</button><span class="pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span></div><div class="tracker human" role="group" aria-label="Humanity 7"><span class="t-label">Humanity</span><button class="t-minus" type="button" aria-label="Bruno: Humanity −1">−</button><span class="t-value">7</span><button class="t-plus" type="button" aria-label="Bruno: Humanity +1">+</button><span class="pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span></div></div><details class="all" open><summary><span>Tutti i tracciati</span><span class="what">Hunger, Baneful, Violations, Impairment</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="all-body"><div class="line"><span>Hunger</span><div class="stepper" role="group" aria-label="Hunger 2 su 5"><button type="button" aria-label="Hunger −1">−</button><output>2/5</output><button type="button" aria-label="Hunger +1">+</button></div></div><div class="line"><span>Baneful</span><div class="stepper" role="group" aria-label="Baneful 0 su 6"><button type="button" aria-label="Baneful −1">−</button><output>0/6</output><button type="button" aria-label="Baneful +1">+</button></div></div><div class="line"><span>Violations</span><div class="stepper" role="group" aria-label="Violations 1 su 10"><button type="button" aria-label="Violations −1">−</button><output>1/10</output><button type="button" aria-label="Violations +1">+</button></div></div><div class="impair"><div class="line"><span id="imp-l">Impairment</span><span class="small quiet">Attributi, fino a fine scena</span></div><div class="reasons" role="group" aria-labelledby="imp-l" aria-describedby="imp-n"><button class="chip" type="button" aria-pressed="false">Fisici</button><button class="chip" type="button" aria-pressed="true">Sociali</button><button class="chip" type="button" aria-pressed="true" aria-busy="true">Mentali</button></div><label class="field">Oppure un solo Attributo<select><option>Nessuno</option><option>Strength</option><option>Dexterity</option><option>Stamina</option><option>Charisma</option><option>Manipulation</option><option>Composure</option><option>Intelligence</option><option>Wits</option><option>Resolve</option></select></label><p id="imp-n" class="note">−2 dadi ai tiri della scheda su quegli Attributi. Con Health o Willpower a 0 si aggiunge da solo. Si toglie con Chiudi sessione o a fine scena.</p></div></div></details></article></div></section></main></div></figure><figure class="shot"><figcaption><h2>Salvato</h2><p>La pillola torna normale e l'avviso dice cosa è cambiato. Sparisce da solo.</p></figcaption><div class="frame tall"><header class="top"><span class="brand">ElderBot</span><nav class="nav" aria-label="Sezioni"><a href="#personaggi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>Personaggi</a><a href="/tira"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9.5 8-9.5 12-9.5-12z"/><path d="M12 2l-4 11 4 2.5 4-2.5z"/><path d="M2.5 10L8 13M21.5 10L16 13M12 15.5V22"/></svg>Tira</a><a href="#narratore" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5c3-1 6-1 9 1v14c-3-2-6-2-9-1z"/><path d="M21 5c-3-1-6-1-9 1v14c3-2 6-2 9-1z"/></svg>Narratore</a><a href="#scena"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Scena OBS</a></nav><span class="user">Dev Narratore</span><button class="btn small" type="button">Esci</button></header><main class="stack"><section aria-labelledby="pc-h"><div class="section-head"><h2 id="pc-h">Personaggi al tavolo</h2></div><div class="pc-list"><article class="pc" aria-labelledby="pc-bruno"><div class="pc-head"><div class="pc-who"><h3 id="pc-bruno">Bruno<span class="tag todo">1 da approvare</span></h3><p class="small quiet">Brujah, giocato da Dev Giocatore</p></div><span class="hunger" data-level="low" aria-label="Hunger 2">Hunger <b>2</b></span><button class="btn icon" type="button" aria-haspopup="dialog" aria-label="Bruno, altre azioni">⋯</button></div><div class="trackers tiles"><div class="tracker health" role="group" aria-label="Health 5 su 8"><span class="t-label">Health</span><button class="t-minus" type="button" aria-label="Bruno: Health −1">−</button><span class="t-value">5<small>/8</small></span><button class="t-plus" type="button" aria-label="Bruno: Health +1">+</button><span class="pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="bane"></i><i></i><i></i></span></div><div class="tracker will" role="group" aria-label="Willpower 4 su 5"><span class="t-label">Willpower</span><button class="t-minus" type="button" aria-label="Bruno: Willpower −1">−</button><span class="t-value">4<small>/5</small></span><button class="t-plus" type="button" aria-label="Bruno: Willpower +1">+</button><span class="pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></div><div class="tracker vitae" role="group" aria-label="Vitae 7 su 10"><span class="t-label">Vitae</span><button class="t-minus" type="button" aria-label="Bruno: Vitae −1">−</button><span class="t-value">7<small>/10</small></span><button class="t-plus" type="button" aria-label="Bruno: Vitae +1">+</button><span class="pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span></div><div class="tracker human" role="group" aria-label="Humanity 7"><span class="t-label">Humanity</span><button class="t-minus" type="button" aria-label="Bruno: Humanity −1">−</button><span class="t-value">7</span><button class="t-plus" type="button" aria-label="Bruno: Humanity +1">+</button><span class="pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span></div></div><details class="all" open><summary><span>Tutti i tracciati</span><span class="what">Hunger, Baneful, Violations, Impairment</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="all-body"><div class="line"><span>Hunger</span><div class="stepper" role="group" aria-label="Hunger 2 su 5"><button type="button" aria-label="Hunger −1">−</button><output>2/5</output><button type="button" aria-label="Hunger +1">+</button></div></div><div class="line"><span>Baneful</span><div class="stepper" role="group" aria-label="Baneful 0 su 6"><button type="button" aria-label="Baneful −1">−</button><output>0/6</output><button type="button" aria-label="Baneful +1">+</button></div></div><div class="line"><span>Violations</span><div class="stepper" role="group" aria-label="Violations 1 su 10"><button type="button" aria-label="Violations −1">−</button><output>1/10</output><button type="button" aria-label="Violations +1">+</button></div></div><div class="impair"><div class="line"><span id="imp-l">Impairment</span><span class="small quiet">Attributi, fino a fine scena</span></div><div class="reasons" role="group" aria-labelledby="imp-l" aria-describedby="imp-n"><button class="chip" type="button" aria-pressed="false">Fisici</button><button class="chip" type="button" aria-pressed="true">Sociali</button><button class="chip" type="button" aria-pressed="true">Mentali</button></div><label class="field">Oppure un solo Attributo<select><option>Nessuno</option><option>Strength</option><option>Dexterity</option><option>Stamina</option><option>Charisma</option><option>Manipulation</option><option>Composure</option><option>Intelligence</option><option>Wits</option><option>Resolve</option></select></label><p id="imp-n" class="note">−2 dadi ai tiri della scheda su quegli Attributi. Con Health o Willpower a 0 si aggiunge da solo. Si toglie con Chiudi sessione o a fine scena.</p></div></div></details></article></div></section></main><div class="toast" role="status"><span class="t-text"><b>Impairment di Bruno sugli Attributi Mentali</b><span class="quiet small">Fino a fine scena. Dev Giocatore lo vede sulla scheda.</span></span></div></div></figure></div>
+  </body>
+</html>
