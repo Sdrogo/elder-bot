@@ -10,6 +10,7 @@
 import { createServer } from 'node:http';
 import { newCharacter } from '../src/game/character.js';
 import { Store } from '../src/state/store.js';
+import { brujah } from '../tests/fixtures/sheets.js';
 import { createPanelHandler } from '../src/web/server.js';
 
 const port = Number(process.env.DEV_PANEL_PORT ?? 8787);
@@ -121,11 +122,20 @@ function seed(s: Store) {
   if (typeof chronicle !== 'object') throw new Error(`seed: ${chronicle}`);
   campaign.bindChannel(chronicle.id, CHANNEL.id);
   const values = newCharacter({ tier: 'neonate', stamina: 3, composure: 3, resolve: 2 });
-  for (const [owner, name, clan] of [
-    [PEOPLE.player.id, 'Lucrezia', 'toreador'],
-    [PEOPLE.storyteller.id, 'Bruno', 'brujah'],
+  // Bruno has a full sheet (the tests' neonate Brujah), so the roll bar works; Lucrezia
+  // only has trackers.
+  for (const [owner, name, clan, sheet] of [
+    [PEOPLE.player.id, 'Bruno', 'brujah', true],
+    [PEOPLE.storyteller.id, 'Lucrezia', 'toreador', false],
   ] as const) {
-    const c = campaign.createCharacter({ guildId: GUILD.id, ownerId: owner, name, clan, values });
+    const c = campaign.createCharacter({
+      guildId: GUILD.id,
+      ownerId: owner,
+      name,
+      clan,
+      values,
+      ...(sheet ? { sheet: { data: brujah(), approvals: [] } } : {}),
+    });
     if (typeof c !== 'object') throw new Error(`seed: ${c}`);
     campaign.join(chronicle.id, c.id);
   }

@@ -34,7 +34,10 @@ const data = addTestOptions(
     .addStringOption((o) =>
       described(o.setName('surge_bonus'), 'opt.roll.surge_bonus').setAutocomplete(true),
     ) as SlashCommandBuilder,
-).addBooleanOption((o) => described(o.setName('npc'), 'opt.roll.npc'));
+)
+  .addBooleanOption((o) => described(o.setName('npc'), 'opt.roll.npc'))
+  // Taking Half (Player Packet p. 94): out of stress, half the pool as successes, no dice.
+  .addBooleanOption((o) => described(o.setName('take_half'), 'opt.roll.take_half'));
 
 export const roll: Command = {
   data,

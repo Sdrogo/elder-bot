@@ -2537,6 +2537,9 @@ export function createPanelHandler(deps: PanelDeps) {
     if (difficulty === undefined) return json(res, 400, { error: 'invalid', field: 'difficulty' });
     if (bonus === undefined) return json(res, 400, { error: 'invalid', field: 'bonus' });
     if (reason === undefined) return json(res, 400, { error: 'invalid', field: 'reason' });
+    if (body.take_half !== undefined && typeof body.take_half !== 'boolean') {
+      return json(res, 400, { error: 'invalid', field: 'take_half' });
+    }
     const cleanReason = reason?.replace(/\s+/g, ' ').trim() || null;
 
     let rolled:
@@ -2572,6 +2575,7 @@ export function createPanelHandler(deps: PanelDeps) {
         difficulty,
         bonus,
         reason: cleanReason,
+        takeHalf: body.take_half === true,
       });
       who = character!.name;
     } else {

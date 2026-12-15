@@ -181,6 +181,8 @@ export const es: Messages = {
     'Ahora juegas con {name}: las tiradas usan su Hambre y su Fuerza de Voluntad.',
   'button.pickCharacter': 'Elegir personaje',
   'opt.roll.npc': 'Tirada de un PNJ: la reserva de su ficha, sin dados de Hunger',
+  'opt.roll.take_half':
+    'Taking Half, sin estrés: sin dados, la mitad de la reserva (redondeando arriba) en éxitos',
   'opt.roll.attribute': 'Atributo de la ficha de tu personaje',
   'opt.roll.with': 'Qué va con él: Habilidad, Disciplina, poder, Atributo o lifepath',
   'opt.roll.surge': 'Blood Surge: el Atributo o la Disciplina que subir durante la escena',

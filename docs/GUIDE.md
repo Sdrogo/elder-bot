@@ -98,22 +98,23 @@ Options in `[brackets]` are optional.
 
 A standard, Power or Self-Control test.
 
-`/elder roll dice [difficulty] [bonus] [reason] [npc]`
+`/elder roll dice [difficulty] [bonus] [reason] [npc] [take_half]`
 
-`/elder roll attribute with [specialization] [surge] [surge_bonus] [difficulty] [bonus] [reason]`
+`/elder roll attribute with [specialization] [surge] [surge_bonus] [difficulty] [bonus] [reason] [take_half]`
 
-| Option           | What it does                                                                                                           |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `dice`           | The pool as a number (0–30). Leave it out to roll from the character sheet                                             |
-| `attribute`      | An Attribute from your sheet, picked from the list with its dots                                                       |
-| `with`           | What goes with it: a Skill (its specializations in brackets), a Discipline, a power, another Attribute, a lifepath (2) |
-| `specialization` | A specialization of the Skill in `with`: +1 die. The list shows only that Skill's specializations                      |
-| `surge`          | **Blood Surge**: the Attribute (1 Vitae a dot) or Discipline (2 Vitae a dot) to raise for the scene                    |
-| `surge_bonus`    | How much to raise it, each choice with its Vitae cost; +1 when left out                                                |
-| `difficulty`     | Successes needed to win (1–15)                                                                                         |
-| `bonus`          | Bonus (positive) or penalty (negative) dice, −10 to +10                                                                |
-| `reason`         | What you are attempting, shown in the title                                                                            |
-| `npc`            | A test for an NPC (see below)                                                                                          |
+| Option           | What it does                                                                                                                                                      |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dice`           | The pool as a number (0–30). Leave it out to roll from the character sheet                                                                                        |
+| `attribute`      | An Attribute from your sheet, picked from the list with its dots                                                                                                  |
+| `with`           | What goes with it: a Skill (its specializations in brackets), a Discipline, a power, another Attribute, a lifepath (2)                                            |
+| `specialization` | A specialization of the Skill in `with`: +1 die. The list shows only that Skill's specializations                                                                 |
+| `surge`          | **Blood Surge**: the Attribute (1 Vitae a dot) or Discipline (2 Vitae a dot) to raise for the scene                                                               |
+| `surge_bonus`    | How much to raise it, each choice with its Vitae cost; +1 when left out                                                                                           |
+| `difficulty`     | Successes needed to win (1–15)                                                                                                                                    |
+| `bonus`          | Bonus (positive) or penalty (negative) dice, −10 to +10                                                                                                           |
+| `reason`         | What you are attempting, shown in the title                                                                                                                       |
+| `npc`            | A test for an NPC (see below)                                                                                                                                     |
+| `take_half`      | **Taking Half**, outside stress (Player Packet p. 94): no dice, half the pool rounded up counts as successes. No Willpower, Beast's Bargain or Try again after it |
 
 Example: `/elder roll dice:7 difficulty:2 reason:Climb the wall`
 

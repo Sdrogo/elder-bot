@@ -174,6 +174,8 @@ export const en = {
   'sheet.nowPlaying': 'You now play {name}: rolls use their Hunger and Willpower.',
   'button.pickCharacter': 'Choose a character',
   'opt.roll.npc': 'Roll for an NPC: the pool from their stat block, no Hunger dice',
+  'opt.roll.take_half':
+    'Taking Half, out of stress: no dice, half the pool (rounded up) as successes',
   'opt.roll.attribute': 'Attribute from your character sheet',
   'opt.roll.with': 'What goes with it: Skill, Discipline, power, Attribute or lifepath',
   'opt.roll.surge': 'Blood Surge: the Attribute or Discipline to raise for the scene',

@@ -9,8 +9,10 @@ description: Start elder-bot's web panel and OBS pages on this machine with samp
 `src/web/server.ts` with:
 
 - an **in-memory database**, seeded at every start: Chronicle "Notti di Prova"
-  (Camarilla, on air, bound to `#tavolo`) with two characters, Lucrezia (the
-  player's, Toreador) and Bruno (the Storyteller's, Brujah);
+  (Camarilla, on air, bound to `#tavolo`) with two characters: Bruno, the
+  player's neonate Brujah with a **full sheet** (the roll bar on `/scheda` and
+  `/tira` works with him), and Lucrezia, the Storyteller's Toreador with
+  trackers only;
 - a **fake Discord**: no OAuth app, no network; two people, the Storyteller
   (`100000000000000001`, "Dev Narratore") and a player
   (`100000000000000002`, "Dev Giocatore");

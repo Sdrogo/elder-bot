@@ -51,5 +51,9 @@ Waiting for the product owner's first tickets.
 Newest first. One line per merged ticket: date, issue, PR, what changed, context files
 touched.
 
+- 2026-12-15 — Taking Half: `take_half` option on `/elder roll` and a switch in the panel's roll
+  bar (the engine already had it). README, guide and overlay README checked against the code.
+  Needs `deploy-commands` after deploy.
+
 - 2026-12-15 — PR #117 — OBS overlay hardening (P-06) — `requirements.md`,
   `architecture.md` written after it.
