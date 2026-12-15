@@ -59,7 +59,8 @@ touched.
 - 2026-12-15 — #119 step 2/5 — trackers always on the card and as tiles in Narratore (one
   component), one-card redraw with pending and rollback, toasts, ⋯ menus and confirmations as
   sheets, Narratore only for Storytellers; fixed Impairment from the panel (its route answered 404)
-  — `ui-context.md`, `architecture.md`.
+  — `ui-context.md`, `architecture.md`. After QA: − and + 44 px on a phone (a later rule shrank
+  them to 36), «salvo…» on Impairment, the toast above a bottom sheet moves to the top.
 
 - 2026-12-15 — #119 step 1/5 — panel tokens and one component set, no hand-written colours
   outside `:root` (`tests/panelCss.test.ts`), 40 px targets and bottom nav up to 760 px,

@@ -114,8 +114,9 @@ reference look is `design/119-pannello-telefono/components.html`.
   says the consequence in one `.note.warn` sentence, starts on «Annulla», and its button names the
   object («Elimina Bruno», «Cedi a Dev Giocatore»); a hand-over starts with nobody chosen.
 - The **toast** (`toast()` in `app.js`) is the feedback of Personaggi and Narratore: a success hides
-  after 4 s and is replaced by the next, an error stays with «Riprova». Scena OBS still uses
-  `#notice` until its own step of #119.
+  after 4 s and is replaced by the next, an error stays with «Riprova». Up to 760 px it sits above
+  the nav, and at the top of the screen while a bottom sheet is open; opening a new sheet closes an
+  error left from an earlier action. Scena OBS still uses `#notice` until its own step of #119.
 - `details.more` is the ⋯ menu of the other pages (scheda, wizard, Ex Libris); the wizard's folded
   explanations are `details.explain`.
 

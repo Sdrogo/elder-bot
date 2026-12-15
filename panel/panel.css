@@ -3246,7 +3246,8 @@ details.all[open] > summary .what {
   justify-self: start;
 }
 
-.empty-card .button svg {
+.empty-card .button svg,
+.head-actions .button svg {
   width: 18px;
   height: 18px;
 }
@@ -3589,14 +3590,23 @@ button.avatar-button:hover .mini-avatar {
     bottom: calc(var(--nav-h) + var(--s3) + env(safe-area-inset-bottom));
   }
 
+  /* With a bottom sheet open the toast goes to the top, over the scrim, so no item hides under it. */
+  body:has(> .sheet:not(.pop)) .toast {
+    top: calc(var(--s3) + env(safe-area-inset-top));
+    bottom: auto;
+  }
+
   /* Menus and confirmations rise above the nav, covering it, so no item hides under it (AC3). */
   .sheet {
     z-index: 61;
   }
 
+  /* After the base rules above, which would otherwise shrink − and + back to 36 px. */
+  .tracker button,
   .stepper button {
     width: var(--tap-step);
     height: var(--tap-step);
+    min-height: var(--tap-step);
   }
 
   details.all > summary .what {
@@ -3617,6 +3627,11 @@ button.avatar-button:hover .mini-avatar {
     flex: 1 1 auto;
   }
 
+  /* Personaggi's two ways in, one above the other (design personaggi.html at 375 px). */
+  #characters-actions > * {
+    flex-basis: 100%;
+  }
+
   .empty-card .way .button,
   .empty-card .way button {
     justify-self: stretch;
@@ -3624,6 +3639,25 @@ button.avatar-button:hover .mini-avatar {
 
   .xp-bar {
     bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+  }
+
+  /*
+   * The sum on one line at 375 px (narratore-xp.html): the bar crosses the XP form's 14 px inset
+   * to the Chronicle card's padding, «Annulla» takes only its words, the sum is 14 px.
+   */
+  .chron .xp-award .xp-bar {
+    margin-inline: -28px;
+    padding-inline: 14px;
+  }
+
+  .xp-bar .ghost {
+    flex: none;
+    padding-inline: var(--s2);
+  }
+
+  .xp-bar .primary {
+    padding-inline: var(--s2);
+    font-size: 14px;
   }
 
   .xp-one {

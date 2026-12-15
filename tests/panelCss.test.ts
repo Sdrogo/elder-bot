@@ -207,6 +207,37 @@ describe('panel CSS: radii and breakpoints (AC13)', () => {
     );
     expect(tap.length).toBeGreaterThan(0);
   });
+
+  it('keeps − and + at --tap-step on a phone: no later rule shrinks them back', () => {
+    // Same selector, same specificity: the last declaration in panel.css that applies up to
+    // 760 px wins. Rules under "not (max-width: 760px)" don't apply on a phone.
+    const phone = (d: Declaration) =>
+      d.file === 'panel.css' &&
+      d.context.slice(0, -1).every((c) => c === '@media (max-width: 760px)');
+    const won: Record<string, string> = {};
+    for (const selector of ['.tracker button', '.stepper button']) {
+      for (const property of ['width', 'height', 'min-height']) {
+        const last = all
+          .filter((d) => phone(d) && d.property === property)
+          .filter((d) =>
+            d.context
+              .at(-1)!
+              .split(',')
+              .some((s) => s.trim() === selector),
+          )
+          .at(-1);
+        won[`${selector} ${property}`] = last?.value ?? 'none';
+      }
+    }
+    expect(won).toEqual({
+      '.tracker button width': 'var(--tap-step)',
+      '.tracker button height': 'var(--tap-step)',
+      '.tracker button min-height': 'var(--tap-step)',
+      '.stepper button width': 'var(--tap-step)',
+      '.stepper button height': 'var(--tap-step)',
+      '.stepper button min-height': 'var(--tap-step)',
+    });
+  });
 });
 
 describe('panel CSS: one component set (AC12)', () => {

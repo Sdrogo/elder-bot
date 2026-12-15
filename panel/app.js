@@ -568,7 +568,7 @@ const TEXT = {
     'remove.item': 'Togli dalla Cronaca…',
     'remove.title': 'Togliere {name} da «{chronicle}»?',
     'remove.text':
-      '{name} esce dalla Cronaca e dalla scena OBS, e resta a chi lo gioca, senza Cronaca. Per riaverlo serve un nuovo invito (/elder invite).',
+      '{name} esce dalla Cronaca e dalla scena OBS. Il personaggio resta al suo giocatore, senza Cronaca: per riaverlo serve un nuovo invito (/elder invite).',
     'remove.action': 'Togli {name}',
     'remove.done': '{name} non è più in «{chronicle}».',
     'move.first': 'È già il primo',
@@ -1208,7 +1208,11 @@ const tr = (key) => TEXT[lang][key] ?? TEXT.en[key] ?? key;
 
 function translatePage() {
   document.documentElement.lang = lang;
-  for (const el of document.querySelectorAll('[data-t]')) el.textContent = tr(el.dataset.t);
+  for (const node of document.querySelectorAll('[data-t]')) {
+    node.textContent = tr(node.dataset.t);
+    // textContent drops the icon: put it back in front of the words.
+    if (node.dataset.icon) node.prepend(icon(node.dataset.icon));
+  }
 }
 
 function el(tag, className, text) {
@@ -1447,7 +1451,16 @@ function closeSheet() {
   handle.sheet.remove();
   document.removeEventListener('keydown', handle.onKey, true);
   const back = handle.opener?.isConnected ? handle.opener : findMark(handle.mark);
-  back?.focus();
+  // The opener went with what the sheet removed (the last character deleted): the view's first
+  // control takes the focus, not <body>.
+  (back ?? firstControl(handle.view))?.focus();
+}
+
+function firstControl(view) {
+  if (!view?.isConnected) return null;
+  return [...view.querySelectorAll('a[href], button:not(:disabled), summary')].find(
+    (n) => n.offsetParent !== null,
+  );
 }
 
 /**
@@ -1457,6 +1470,8 @@ function closeSheet() {
  */
 function openSheet({ title, sub, body, opener, confirm = false, closable = !confirm, refresh }) {
   closeSheet();
+  // An error left from an earlier action is old news once a new sheet opens.
+  if (toastNode?.classList.contains('error')) dismissToast();
   const scrim = el('div', 'scrim');
   const sheet = el('div', confirm ? 'sheet confirm' : 'sheet');
   sheet.setAttribute('role', confirm ? 'alertdialog' : 'dialog');
@@ -1476,6 +1491,7 @@ function openSheet({ title, sub, body, opener, confirm = false, closable = !conf
     content,
     opener,
     mark: opener ? focusMark(opener) : null,
+    view: opener?.closest('[data-view]') ?? null,
     refresh: refresh ? () => refresh(handle) : undefined,
     onKey: (event) => {
       if (event.key === 'Escape') {
@@ -2240,9 +2256,12 @@ const pendingImpair = new Map();
 function impairEditor(c, ch) {
   const box = el('div', 'impair');
   const head = el('div', 'line');
-  head.append(el('span', '', tr('impair.title')), el('span', 'small quiet', tr('impair.scope')));
+  const title = el('span', '', tr('impair.title'));
+  head.append(title, el('span', 'small quiet', tr('impair.scope')));
   const set = c.impairments ?? [];
   const pending = pendingImpair.get(c.id);
+  // «salvo…» beside the title while a chip saves, as on the trackers and the Masquerade.
+  if (pending !== undefined) title.append(' ', el('span', 'saving', tr('saving')));
   const chip = (key, label) => {
     const on = set.includes(key) !== (pending === key);
     const b = button(label, () => toggleImpair(c.id, ch.id, key), 'chip');
