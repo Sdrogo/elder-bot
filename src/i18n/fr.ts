@@ -181,6 +181,8 @@ export const fr: Messages = {
   'sheet.nowPlaying': 'Tu joues maintenant {name} : les jets utilisent sa Faim et sa Volonté.',
   'button.pickCharacter': 'Choisir un personnage',
   'opt.roll.npc': 'Jet pour un PNJ : la réserve de sa fiche, sans dés de Hunger',
+  'opt.roll.take_half':
+    'Taking Half, hors stress : pas de dés, la moitié de la réserve (arrondie au-dessus) en succès',
   'opt.roll.attribute': 'Attribut de la fiche de ton personnage',
   'opt.roll.with': 'Ce qui va avec : Compétence, Discipline, pouvoir, Attribut ou lifepath',
   'opt.roll.surge': "Blood Surge : l'Attribut ou la Discipline à hausser pour la scène",

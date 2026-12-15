@@ -268,6 +268,20 @@ body.with-roll-bar main {
   font-weight: 700;
 }
 
+/* Taking Half: a plain switch beside the roll button. */
+.roll-half {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--quiet);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.roll-half[hidden] {
+  display: none;
+}
+
 .roll-warning {
   margin: 0;
   flex-basis: 100%;

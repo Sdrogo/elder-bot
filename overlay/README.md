@@ -61,7 +61,7 @@ I simboli sono marchi di Paradox Interactive, quindi non stanno nel repository. 
 
 Se usi il pannello web del bot, l'overlay può prendere da lì personaggi e tracciati della Cronaca **in onda**: quando metti in onda un'altra Cronaca (dal pannello, da Discord o dallo Stream Deck) le cornici cambiano da sole.
 
-1. Nel pannello web, sezione **Overlay di OBS**, premi _Crea la chiave_ e copia indirizzo e chiave. La chiave si vede una volta sola.
+1. Nel pannello web apri **Scena OBS → Indirizzi**, sezione _Chiave per lo Stream Deck_, premi _Crea la chiave_ e copia indirizzo e chiave. La chiave si vede una volta sola.
 2. Nel dock di OBS apri **Collega al bot**, incolla indirizzo (per esempio `https://panel.elderbot.party`) e chiave, e premi _Collega_.
 
 Da quel momento:
@@ -71,7 +71,7 @@ Da quel momento:
 - se ci sono più Cronache, il dock mostra un pulsante per ognuna per metterla in onda;
 - se il bot non risponde, le cornici restano con gli ultimi valori ricevuti: la diretta non si svuota.
 
-La chiave sta in `overlay/data/bot.json`, leggibile solo dal tuo utente. Collegando, i personaggi locali vengono sostituiti da quelli della Cronaca in onda; _Scollega_ torna al funzionamento locale e lascia gli ultimi valori ricevuti. Per bloccare una chiave persa basta _Revoca_ o _Nuova chiave_ nel pannello web.
+La chiave sta in `overlay/data/bot.json` (su macOS e Linux leggibile solo dal tuo utente; su Windows ha i permessi della cartella, quindi tieni l'overlay in una cartella del tuo profilo). Collegando, i personaggi locali vengono sostituiti da quelli della Cronaca in onda; _Scollega_ torna al funzionamento locale e lascia gli ultimi valori ricevuti. Per bloccare una chiave persa basta _Revoca_ o _Nuova chiave_ nel pannello web.
 
 ## Stream Deck
 
@@ -81,12 +81,12 @@ Ogni tasto è una richiesta **POST** a un indirizzo come questo, con l'header `X
 http://127.0.0.1:7777/api/adjust?pg=lucrezia&track=health&delta=-1
 ```
 
-| Parametro | Valori                                                                                                        |
-| --------- | ------------------------------------------------------------------------------------------------------------- |
-| `pg`      | id del personaggio (non serve per `masquerade`)                                                               |
-| `track`   | `health`, `vitae`, `willpower`, `humanity`, `masquerade`                                                      |
-| `field`   | `current` (predefinito); `baneful` e `max` per Health; `max` per Vitae e Willpower; `violations` per Humanity |
-| `delta`   | quanto aggiungere, per esempio `-1` o `1` (predefinito `1`)                                                   |
+| Parametro | Valori                                                                                                                                                                                                                           |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pg`      | id del personaggio (non serve per `masquerade`)                                                                                                                                                                                  |
+| `track`   | `health`, `vitae`, `willpower`, `humanity`, `masquerade`                                                                                                                                                                         |
+| `field`   | `current` (predefinito); `baneful` e `max` per Health; `max` per Vitae e Willpower; `violations` per Humanity. `max` vale solo senza bot: collegato al bot i massimi si cambiano dal pannello web e la richiesta viene rifiutata |
+| `delta`   | quanto aggiungere, per esempio `-1` o `1` (predefinito `1`)                                                                                                                                                                      |
 
 Collegato al bot, un tasto per Cronaca la mette in onda: `POST http://127.0.0.1:7777/api/live?cronaca=<id>`, con lo stesso header. L'id della Cronaca compare passando il mouse sul suo pulsante nel dock (per esempio `testament`).
 
@@ -96,7 +96,7 @@ La risposta è `{"ok":true,"value":4}`, con il nuovo valore: alcuni plugin posso
 
 Il programma è pensato per non esporre niente fuori dal tuo PC:
 
-- ascolta solo su `127.0.0.1`, quindi nessun altro dispositivo della rete può raggiungerlo, e il VPS non è coinvolto;
+- ascolta solo su `127.0.0.1`, quindi nessun altro dispositivo della rete può raggiungerlo; il VPS entra in gioco solo se colleghi l'overlay al bot, ed è il programma a contattarlo (https), senza aprire porte;
 - ogni modifica richiede il token segreto, confrontato a tempo costante;
 - rifiuta le richieste che arrivano da altri siti aperti nel browser (header `Origin`) e quelle indirizzate a un altro nome host (DNS rebinding);
 - le pagine hanno una Content-Security-Policy restrittiva e mostrano nomi e testi sempre come testo, mai come HTML;

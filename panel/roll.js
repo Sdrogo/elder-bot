@@ -34,6 +34,9 @@ const TEXT = {
     surgeMore: 'Più',
     reason: 'Motivo',
     reasonHint: 'es. Colpo al volto',
+    takeHalf: 'Taking Half',
+    takeHalfHint:
+      'Fuori dallo stress: niente dadi, metà del pool (per eccesso) come successi. Niente Willpower né Beast\u2019s Bargain dopo.',
     none: 'nessuna',
     roll: 'Lancia',
     rolling: 'Lancio…',
@@ -145,6 +148,9 @@ const TEXT = {
     surgeMore: 'More',
     reason: 'Reason',
     reasonHint: 'e.g. Punch in the face',
+    takeHalf: 'Taking Half',
+    takeHalfHint:
+      'Out of stress: no dice, half the pool (rounded up) as successes. No Willpower or Beast\u2019s Bargain after it.',
     none: 'none',
     roll: 'Roll',
     rolling: 'Rolling…',
@@ -388,6 +394,12 @@ export function createRollBar({
   warning.hidden = true;
   const rollButton = el('button', 'button primary', text('roll'));
   rollButton.type = 'button';
+  // Taking Half (Player Packet p. 94): out of stress, no dice. Off again after every roll.
+  const half = el('input');
+  half.type = 'checkbox';
+  const halfBox = el('label', 'roll-half');
+  halfBox.title = text('takeHalfHint');
+  halfBox.append(half, el('span', '', text('takeHalf')));
   // "Altri tiri": Frenzy, a prolonged task, a contest; each opens its own few fields.
   const moreButton = el('button', 'button', text('more'));
   moreButton.type = 'button';
@@ -398,7 +410,7 @@ export function createRollBar({
   moreBox.append(moreButton, menu);
   const other = el('div', 'roll-other');
   other.hidden = true;
-  footer.append(warning, moreBox, rollButton);
+  footer.append(warning, moreBox, halfBox, rollButton);
 
   const result = el('div', 'roll-result');
   result.hidden = true;
@@ -741,6 +753,9 @@ export function createRollBar({
     plus.disabled = retrying;
     surgeField.hidden = retrying;
     if (retrying) surgeBonusField.hidden = true;
+    // Try again is a second roll under stress: never Taken Half.
+    halfBox.hidden = retrying;
+    if (retrying) half.checked = false;
     drawSurge(retrying);
     rollButton.textContent = retrying ? text('retryRoll') : text('roll');
     const pool = options.pool;
@@ -982,9 +997,11 @@ export function createRollBar({
             difficulty: Number(difficulty.value) || 0,
             bonus: Number(bonus.value) || 0,
             reason: reason.value.trim() || null,
+            take_half: half.checked,
           });
       if (response.ok) {
         retryDifficulty = null;
+        half.checked = false;
         warning.hidden = true;
         remember();
         current = {

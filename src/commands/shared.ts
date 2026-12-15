@@ -64,7 +64,8 @@ export async function replyWithRoll(
     difficulty: interaction.options.getInteger('difficulty') ?? 0,
     modifier: interaction.options.getInteger('bonus') ?? 0,
     hunger: fromCharacter.hunger,
-    takeHalf: false,
+    // Taking Half (p. 94): no roll, so no Hunger dice, Willpower or Beast's Bargain after it.
+    takeHalf: interaction.options.getBoolean('take_half') ?? false,
     retry: false,
   };
   const response = performRoll(request, { roller: ctx.roller, npc });

@@ -1,0 +1,59 @@
+# Progress Tracker
+
+What is built, what is moving and what is waiting. The Developer adds one or two lines
+per merged ticket; the Product Owner keeps "In progress" and "Open questions" true.
+
+## Built (up to 2026-12-15)
+
+Summarised from the git history (PRs up to #117); details are in the README and in
+`requirements.md`.
+
+- **Rolls**: standard, Power and Self-Control tests from a number or the sheet; Willpower,
+  optimal reroll, Beast's Bargain, Try again, Taking Half; contested, prolonged (with
+  Willpower) and frenzy tests; Blood Surge (Duskborn without limit); dice emojis.
+- **Characters and Chronicles**: tracker-only and full sheets; the creation wizard
+  (hides options the character can never take); XP and advancement; Storyteller
+  approvals; invitations; table channel (`/elder table`); Impairment; Masquerade
+  Tracker; handing over; five bot languages.
+- **Panel**: Discord login; characters, sheet with roll bar (tap traits, power picks,
+  Blood Surge box), Tira page with live roll history; Chronicles; Ex Libris page;
+  Spotify link.
+- **OBS**: scene, frames, roll box, music; layouts and the layout editor; transitions;
+  frame themes with animated accents and tracker reactions; portraits; Starting and
+  Pause screens; Ex Libris cards; Stream Deck calls; Elder Overlay program.
+- **Security** (PR #117, 2026-12-15): key without webcams (`elr_`) for the roll box, the
+  music and the panel's preview; "Nuovi indirizzi" renews the webcam ids and closes
+  open streams; a full stream list makes the oldest give way; VDO.Ninja iframe
+  sandboxed; no list of Chronicles on the OBS stream.
+- **Studio** (this change): `context/`, role agents in `.claude/agents/`, issue and PR
+  templates, labels, Claude review workflows, `npm run dev:panel`.
+
+## In progress
+
+Nothing yet. Tickets in flight are the open issues with a `status:` label.
+
+## Next
+
+Waiting for the product owner's first tickets.
+
+## Open questions
+
+- **OQ-01**, **OQ-02** in `requirements.md` → Open questions (webcam id rotation per
+  session, VDO.Ninja password).
+- `requirements.md` v0.1 was written from the code and README: the product owner reads
+  it and marks what is wrong before the first ticket cites it.
+- The Claude review workflows need the `CLAUDE_CODE_OAUTH_TOKEN` repository secret
+  (run `claude setup-token`, or install the Claude GitHub App with `/install-github-app`
+  in Claude Code).
+
+## Log
+
+Newest first. One line per merged ticket: date, issue, PR, what changed, context files
+touched.
+
+- 2026-12-15 — Taking Half: `take_half` option on `/elder roll` and a switch in the panel's roll
+  bar (the engine already had it). README, guide and overlay README checked against the code.
+  Needs `deploy-commands` after deploy.
+
+- 2026-12-15 — PR #117 — OBS overlay hardening (P-06) — `requirements.md`,
+  `architecture.md` written after it.

@@ -253,6 +253,40 @@ describe('rolls from the panel', () => {
     expect(posted).toHaveLength(0);
   });
 
+  it('takes half the pool on request: no dice, no steps, onto Discord and the overlay', async () => {
+    const { character, chronicle } = setUp();
+    const user = await asUser();
+    const before = rolls;
+    // Dexterity 3 + Fighting 2 = 5: Taking Half (Player Packet p. 94) is 3 successes.
+    const res = await user.post(`/api/characters/${character.id}/roll`, {
+      attribute: 'attr:dexterity',
+      with: 'skill:fighting',
+      difficulty: 3,
+      take_half: true,
+    });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      roll: { outcome: string; tone: string; sides: { successes: number; normal: number[] }[] };
+      token?: string;
+      actions?: unknown;
+    };
+    expect(body.roll.outcome).toBe('Taking Half');
+    expect(body.roll.tone).toBe('win');
+    expect(body.roll.sides[0]).toMatchObject({ successes: 3, normal: [] });
+    // No dice were rolled, so nothing to reroll or bargain over.
+    expect(rolls).toBe(before);
+    expect(body.token).toBeUndefined();
+    expect(JSON.stringify(posted[0]!.message.components)).not.toContain('Willpower');
+    expect(store.stage.lastRoll(chronicle.id)?.outcome).toBe('Taking Half');
+
+    const bad = await user.post(`/api/characters/${character.id}/roll`, {
+      attribute: 'attr:dexterity',
+      take_half: 'yes',
+    });
+    expect(bad.status).toBe(400);
+    expect(((await bad.json()) as { field: string }).field).toBe('take_half');
+  });
+
   it('lets the Storyteller roll free dice for an NPC, in their own Chronicle only', async () => {
     const { chronicle } = setUp({ storyteller: '111' });
     const user = await asUser();

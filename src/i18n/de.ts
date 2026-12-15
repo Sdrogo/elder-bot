@@ -183,6 +183,8 @@ export const de: Messages = {
   'sheet.nowPlaying': 'Du spielst jetzt {name}: Würfe nutzen ihren Hunger und ihre Willenskraft.',
   'button.pickCharacter': 'Charakter wählen',
   'opt.roll.npc': 'Wurf für einen NSC: Pool aus dem Werteblock, ohne Hunger-Würfel',
+  'opt.roll.take_half':
+    'Taking Half, ohne Stress: kein Wurf, die Hälfte des Pools (aufgerundet) als Erfolge',
   'opt.roll.attribute': 'Attribut vom Charakterbogen',
   'opt.roll.with': 'Was dazukommt: Fertigkeit, Disziplin, Kraft, Attribut oder Lifepath',
   'opt.roll.surge': 'Blood Surge: das Attribut oder die Disziplin, die für die Szene steigt',

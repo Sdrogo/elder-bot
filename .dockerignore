@@ -9,3 +9,10 @@ tests
 overlay/*
 !overlay/static
 symbols
+
+# Specs, agents and design mockups: for development, not the image.
+context
+.claude
+.github
+design
+CLAUDE.md

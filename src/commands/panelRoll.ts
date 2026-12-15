@@ -67,6 +67,8 @@ export interface PanelRollInput {
   reason: string | null;
   /** Trying Again (p. 98): the second attempt, whose failure is painful. */
   retry?: boolean;
+  /** Taking Half (p. 94): no roll, half the pool (rounded up) as successes. Never on a retry. */
+  takeHalf?: boolean;
   /** The first attempt's title, for "… (Try again)". */
   retryOf?: string;
 }
@@ -148,7 +150,7 @@ export function rollForCharacter(
     difficulty: input.difficulty,
     modifier: input.bonus,
     hunger,
-    takeHalf: false,
+    takeHalf: (input.takeHalf ?? false) && !input.retry,
     retry: input.retry ?? false,
   };
   const response = performRoll(request, { ...(roller ? { roller } : {}) });

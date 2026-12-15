@@ -178,6 +178,8 @@ export const it: Messages = {
   'sheet.nowPlaying': 'Ora giochi con {name}: i tiri useranno la sua Fame e il suo Willpower.',
   'button.pickCharacter': 'Scegli un personaggio',
   'opt.roll.npc': 'Tiro per un PNG: il pool dalla sua scheda, senza dadi Hunger',
+  'opt.roll.take_half':
+    'Taking Half, fuori dallo stress: niente dadi, metà del pool (per eccesso) come successi',
   'opt.roll.attribute': 'Attributo dalla scheda del personaggio',
   'opt.roll.with': 'Cosa va insieme: Skill, Disciplina, potere, Attributo o lifepath',
   'opt.roll.surge': "Blood Surge: l'Attributo o la Disciplina da alzare per la scena",
