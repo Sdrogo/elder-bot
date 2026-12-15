@@ -2,3 +2,5 @@ dist
 node_modules
 data
 package-lock.json
+# Design mockups: static reference for the Developer, not product code.
+design
