@@ -210,6 +210,7 @@ const STREAM_TICK_MS = 1000;
 const STATIC_FILES: Record<string, string> = {
   '/app.js': 'text/javascript; charset=utf-8',
   '/nav.js': 'text/javascript; charset=utf-8',
+  '/ui.js': 'text/javascript; charset=utf-8',
   '/panel.css': 'text/css; charset=utf-8',
   '/wizard.js': 'text/javascript; charset=utf-8',
   '/wizard.css': 'text/css; charset=utf-8',
@@ -1910,8 +1911,9 @@ export function createPanelHandler(deps: PanelDeps) {
         }
         const keys = targets.map((k) => (typeof k === 'string' ? decodeImpairKey(k) : undefined));
         if (keys.some((k) => k === undefined)) return json(res, 400, { error: 'invalid body' });
-        campaign.setImpairments(id, keys as ImpairKey[]);
-        return ok();
+        // The list now in force, so the panel redraws only that character (#119, AC8).
+        const impairments = campaign.setImpairments(id, keys as ImpairKey[]);
+        return json(res, 200, { ok: true, impairments });
       }
       case 'archive':
         campaign.archiveChronicle(chronicle.id);
@@ -1978,7 +1980,8 @@ export function createPanelHandler(deps: PanelDeps) {
         }
         const value = Math.min(MASQUERADE_BOXES, Math.max(0, chronicle.masquerade + body.delta));
         campaign.setMasquerade(chronicle.id, value);
-        return ok();
+        // The new value, so the panel changes only the Chronicle's header (#119, AC8).
+        return json(res, 200, { ok: true, masquerade: value });
       }
       case 'move': {
         const id = member();
@@ -3421,10 +3424,15 @@ export function createPanelHandler(deps: PanelDeps) {
       for (const c of runs) {
         chronicleCards.set(c.id, await Promise.all(campaign.members(c.id).map(memberView)));
       }
+      // Whether a character's Chronicle is on air: the card in Personaggi says so (#119).
+      const onAir = (c: Character) => {
+        const ch = c.chronicleId === undefined ? undefined : chronicles.get(c.chronicleId);
+        return !!ch && campaign.liveChronicle(ch.guildId, ch.storytellerId)?.id === ch.id;
+      };
       return json(res, 200, {
         user: { id: me.userId, name: me.name },
         csrf: me.csrf,
-        characters: characters.map(view),
+        characters: characters.map((c) => ({ ...view(c), chronicleLive: onAir(c) })),
         chronicles: runs.map((c) => ({
           id: c.id,
           slug: c.slug,
@@ -3755,7 +3763,7 @@ export function createPanelHandler(deps: PanelDeps) {
 
     const characterPath = /^\/api\/characters(?:\/(\d{1,12})(?:\/(track|cam|give))?)?$/.exec(path);
     const chroniclePath =
-      /^\/api\/chronicles(?:\/(\d{1,12})(?:\/(live|masquerade|move|remove|end|archive|transfer|xp))?)?$/.exec(
+      /^\/api\/chronicles(?:\/(\d{1,12})(?:\/(live|masquerade|move|remove|end|archive|transfer|xp|impair))?)?$/.exec(
         path,
       );
     if (!(characterPath || chroniclePath) || !['POST', 'DELETE'].includes(method)) {
@@ -3783,7 +3791,8 @@ export function createPanelHandler(deps: PanelDeps) {
           chronicles,
           me.userId,
           store.stage.camOf(c.id),
-          0,
+          // The panel draws the card again from this answer: it keeps its "to approve" badge.
+          pendingOf(c),
           store.stage.portraitInfo(c.id),
           campaign.getImpairments(c.id),
         ),
