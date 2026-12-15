@@ -41,7 +41,9 @@ rules never import Discord, HTTP or SQLite.
 - `src/web/` — the panel and OBS server (`server.ts`) and Discord OAuth (`discord.ts`).
 - `src/exlibris/`, `src/spotify/` — clients for the two outside APIs.
 - `panel/` — the panel's pages, scripts and styles (Italian and English strings in
-  `panel/app.js` → `TEXT`).
+  `panel/app.js` → `TEXT`). `panel/ui.js` holds the pure helpers of the cards (tracker pips and
+  labels, the optimistic step, the table channel's name), tested in Node by
+  `tests/panelUi.test.ts`.
 - `overlay/` — the OBS pages (`static/`) and the Elder Overlay program (`src/`, its
   own `tsconfig`, tested in `overlay/tests/`).
 - `scripts/` — `build-dice.sh` (dice art) and `dev-panel.ts` (the panel on this

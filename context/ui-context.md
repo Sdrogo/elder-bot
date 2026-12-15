@@ -99,7 +99,25 @@ reference look is `design/119-pannello-telefono/components.html`.
   (3–5) filled with `--blood` (AC15). It follows Vitae and is never edited by hand (D-05).
 - **On air** is always green (`--live`, `.tag.live`); selected is a blood outline, never green
   (AC14).
-- `details.more` is the ⋯ menu; the wizard's folded explanations are `details.explain`.
+- **Tracker** (`.tracker` with `.health`, `.will`, `.vitae`, `.human`): label with its colour mark,
+  value, − pips +; the pips are `<i>` elements (`aria-hidden`), struck (`.bane`) for baneful damage
+  and Violations, and the group reads "Health 7 su 8, 1 baneful". The same element is a row on the
+  Personaggi card (`.trackers.rows`) and a tile in the Storyteller's table (`.trackers.tiles`, 2×2
+  on a phone, 4 across above 760 px). `.stepper` is the small − value + (Masquerade, Baneful,
+  Violations). The pips and labels come from `panel/ui.js` (`tests/panelUi.test.ts`).
+- **A change on a card** draws only that card from the server's answer (`redrawCharacter` in
+  `app.js`), never the whole panel: the pressed control is `aria-busy` with "salvo…", keeps the
+  focus, and an error rolls it back with an error toast and «Riprova». Open forms in a Chronicle's
+  header (XP, settings) are kept and put back when it is drawn again.
+- **Menus and confirmations** are sheets (`openSheet`, `menuSheet`, `confirmSheet`): a bottom
+  sheet above the nav up to 760 px, a popover by its button (`.sheet.pop`) above. A confirmation
+  says the consequence in one `.note.warn` sentence, starts on «Annulla», and its button names the
+  object («Elimina Bruno», «Cedi a Dev Giocatore»); a hand-over starts with nobody chosen.
+- The **toast** (`toast()` in `app.js`) is the feedback of Personaggi and Narratore: a success hides
+  after 4 s and is replaced by the next, an error stays with «Riprova». Scena OBS still uses
+  `#notice` until its own step of #119.
+- `details.more` is the ⋯ menu of the other pages (scheda, wizard, Ex Libris); the wizard's folded
+  explanations are `details.explain`.
 
 ### Layout
 

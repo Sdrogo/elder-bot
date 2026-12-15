@@ -32,8 +32,10 @@ Summarised from the git history (PRs up to #117); details are in the README and 
 
 Tickets in flight are the open issues with a `status:` label.
 
-- #119 (panel on a phone, one look): step 1 of 5, components and colours, in review.
-  Next: Personaggi and Narratore, Scheda and Tira, the wizard, Scena OBS and Ex Libris.
+- #119 (panel on a phone, one look): steps 1 (components and colours) merged; step 2
+  (Personaggi and Narratore) in review. Next: Scheda and Tira, the wizard, Scena OBS and Ex Libris.
+  For a later ticket: a «Da approvare» strip in Narratore needs the pending items from the server
+  (today `/api/me` gives only a count per character).
 
 ## Next
 
@@ -53,6 +55,11 @@ Waiting for the product owner's first tickets.
 
 Newest first. One line per merged ticket: date, issue, PR, what changed, context files
 touched.
+
+- 2026-12-15 — #119 step 2/5 — trackers always on the card and as tiles in Narratore (one
+  component), one-card redraw with pending and rollback, toasts, ⋯ menus and confirmations as
+  sheets, Narratore only for Storytellers; fixed Impairment from the panel (its route answered 404)
+  — `ui-context.md`, `architecture.md`.
 
 - 2026-12-15 — #119 step 1/5 — panel tokens and one component set, no hand-written colours
   outside `:root` (`tests/panelCss.test.ts`), 40 px targets and bottom nav up to 760 px,
