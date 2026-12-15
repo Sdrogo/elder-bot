@@ -64,6 +64,8 @@ export function performRoll(request: RollRequest, options: RollOptions = {}): Ro
   });
   const difficulty = request.difficulty > 0 ? request.difficulty : undefined;
 
+  // No dice is an automatic failure, Taking Half or not: there is no half of nothing.
+  if (pool.total === 0) return { kind: 'no-dice', request, pool };
   if (request.takeHalf && !request.retry) {
     const successes = takeHalf(pool.total);
     return {
@@ -74,7 +76,6 @@ export function performRoll(request: RollRequest, options: RollOptions = {}): Ro
       won: difficulty === undefined ? undefined : successes >= difficulty,
     };
   }
-  if (pool.total === 0) return { kind: 'no-dice', request, pool };
 
   return judge(
     request,

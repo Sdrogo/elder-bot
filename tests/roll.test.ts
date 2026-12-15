@@ -38,6 +38,9 @@ describe('performRoll', () => {
 
   it('fails automatically with no dice left', () => {
     expect(performRoll({ ...base, dice: 2, modifier: -2 }).kind).toBe('no-dice');
+    // Taking Half of an empty pool is still no dice, not an open roll with 0 successes.
+    expect(performRoll({ ...base, dice: 2, modifier: -2, takeHalf: true }).kind).toBe('no-dice');
+    expect(performRoll({ ...base, dice: 0, takeHalf: true }).kind).toBe('no-dice');
   });
 
   it("offers Beast's Bargain and Try again on a plain failure", () => {
