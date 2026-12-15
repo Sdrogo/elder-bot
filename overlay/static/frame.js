@@ -800,6 +800,9 @@ function placeCams() {
       if (!wrap) {
         wrap = el('div', 'camwrap');
         const iframe = el('iframe', 'cam');
+        // VDO.Ninja runs its own scripts on its own origin, but may not navigate the scene,
+        // open windows or show dialogs inside OBS.
+        iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin');
         iframe.src = camUrl(id);
         iframe.allow = 'autoplay';
         iframe.setAttribute('scrolling', 'no');
