@@ -1,6 +1,6 @@
 # ElderBot user guide
 
-ElderBot rolls dice for **Vampire: The Masquerade 6th Edition** using the playtest rules (Alpha 2.0). It does the math, shows every die and offers the follow-ups the rules allow: Willpower, Beast's Bargain, Try again. You type how many dice you roll. If your character is saved in the bot and plays in the channel's Chronicle, the bot also knows your Vitae, so it works out your Hunger dice, takes Willpower when you reroll and caps frenzy dice at your Humanity.
+ElderBot rolls dice for **Vampire: The Masquerade 6th Edition** using the playtest rules (Alpha 2.0). It does the math, shows every die and offers the follow-ups the rules allow: Willpower, Beast's Bargain, Try again. You type how many dice you roll. If your character is saved in the bot, the bot also knows your Vitae, so it works out your Hunger dice, takes Willpower when you reroll and caps frenzy dice at your Humanity.
 
 Discord keeps only the commands you need at the table: managing characters, Chronicles and sessions happens on the **web panel** (`/elder panel` gives you the link).
 
@@ -32,7 +32,7 @@ Only the Storyteller can:
 
 Each player can save characters in the bot, several per player. A character keeps its trackers: Health (and baneful damage), Vitae, Willpower, Humanity (and violations). The bot works out the maxima from the sheet: Health = Stamina + 5, Willpower = Composure + Resolve, Vitae 5/10/15/20 by tier (Ghoul, Neonate or Duskborn, Ancilla, Elder).
 
-**Hunger dice are never typed on the sheet**: they come from the Vitae you have left, as in the Hunger Dice per Vitae table (Player Packet p. 103). A neonate at 10 Vitae has 0 Hunger dice, at 7 has 2, at 1 has 5.
+**Hunger dice are never typed on the sheet**: they come from the Vitae you have left, as in the Hunger Dice per Vitae table (Player Packet p. 103). A neonate at 10 Vitae has 0 Hunger dice, at 7 has 2, at 1 has 5. Ghouls have no Hunger dice.
 
 A **Chronicle** is a Storyteller's game: its players' characters, its Masquerade Tracker and its sect. A Storyteller can run several Chronicles; one at a time is **on air**, the one the OBS overlay shows.
 
@@ -45,12 +45,12 @@ Characters and Chronicles are managed on the **web panel**: creating a character
 
 The owner, the Storyteller of the character's Chronicle and server admins can change a character; only the owner can give it away or delete it. A character plays in one Chronicle at a time.
 
-Once the Storyteller has chosen the Chronicle's table channel on the panel, in that channel:
+The bot uses your character in any channel of the server: the one you play in this channel's Chronicle, otherwise the one you picked with `/elder sheet`, otherwise your only character (for rolls from the sheet, your only character with a full sheet). With it:
 
 - every roll takes your Hunger dice from your character's Vitae, and says so under the roll (`/elder frenzy` still lets you type them);
 - the **Willpower** buttons take 1 Willpower from your character, and are refused at 0;
 - `/elder frenzy` takes Composure + Resolve and Humanity from your character if you leave them out;
-- `/elder masquerade` works on the Chronicle's tracker, which follows the Chronicle to any channel.
+- `/elder masquerade` works on the tracker of the Chronicle played in this channel (its table channel, chosen on the panel or with `/elder table`); a channel without a Chronicle keeps a tracker of its own.
 
 When you pick a `character` or `chronicle`, Discord suggests names as you type. Leave it empty to use your character at this table, or your only one.
 
@@ -64,7 +64,7 @@ When you pick a `character` or `chronicle`, Discord suggests names as you type. 
    - fewer successes than the Difficulty is a **Failure**; the bot shows the margin;
    - **no successes at all** is a **Painful Failure**: work out a complication with the Storyteller;
    - a failure with a **1 on a Hunger die** is a **Bestial Failure**: the Beast lashes out. It can come on top of a Painful Failure.
-4. Without a Difficulty (for example when the Storyteller compares your successes with an opponent's), the bot just counts successes and warns you about any 1 on a Hunger die.
+4. Without a Difficulty (for example when the Storyteller compares your successes with an opponent's), the bot counts successes and warns you about any 1 on a Hunger die; a roll with no successes is still a Painful Failure (and a Bestial Failure with a 1 on a Hunger die).
 
 If your pool is at least twice the Difficulty, the bot reminds the Storyteller that they can grant an **Automatic Win** without a roll.
 
@@ -74,21 +74,21 @@ Above the roll summary the bot shows each die as an icon with its number, highes
 
 | Icon                        | Die | Meaning                                  |
 | --------------------------- | --- | ---------------------------------------- |
-| Grey dot (dark red: Hunger) | 1–5 | No success                               |
+| Grey dot (dark red: Hunger) | 1–5 | No success (a Hunger 1 is the skull)     |
 | Green ankh (red: Hunger)    | 6–9 | Success                                  |
-| Bright ankh                 | 10  | Two successes                            |
+| Bright ankh (red: Hunger)   | 10  | Two successes                            |
 | Red skull                   | 1   | On a Hunger die: risk of Bestial Failure |
 
-The summary below shows the pool, the Difficulty, the successes and the margin. With more than 27 dice the icons are replaced by plain numbers.
+The summary below shows the pool, the Difficulty, the successes and the margin. With more than 27 dice the icons are replaced by plain numbers; prolonged and contested tests always show numbers.
 
 ## After the roll: buttons
 
 Depending on the result, the roll message offers buttons. Only the player who rolled can press them, except where noted.
 
-- **Willpower** (once per test): spend 1 Willpower and pick up to 3 normal dice to reroll. Hunger dice can never be rerolled. The bot rerolls them in the same message and works the outcome out again. **Cancel** brings back the other buttons.
+- **Willpower** (once per test, when the roll has at most 25 normal dice): spend 1 Willpower and pick up to 3 normal dice to reroll. Hunger dice can never be rerolled. The bot rerolls them in the same message and works the outcome out again. **Cancel** brings back the other buttons.
 - **Willpower: reroll failures** (shown when a normal die failed): the same, in one click. The bot rerolls up to 3 normal dice that show 1 to 5, never a Hunger die.
 - **Beast's Bargain** (after a plain Failure; never on a Painful or Bestial Failure or a second attempt): you reach for the Beast. The **Storyteller** describes the price (collateral damage, feed the Beast, a Masquerade breach, risking a frenzy), sized by your margin of failure, and presses **Grant bargain** for a basic win or **No bargain**.
-- **Try again** (after a failure against a Difficulty, once): roll a second time at Difficulty +1, changing your Attribute or Skill in the form that opens. Any failure on the second attempt is a Painful Failure.
+- **Try again** (after a failure against a Difficulty, once): roll a second time at Difficulty +1: the form that opens asks for the new pool (0–30), already filled with the old one, so you can change it if you switch Attribute or Skill. Any failure on the second attempt is a Painful Failure.
 
 ## Commands
 
@@ -119,12 +119,12 @@ Example: `/elder roll dice:7 difficulty:2 reason:Climb the wall`
 
 #### Rolling from the sheet
 
-A character with a full sheet (made with the panel's wizard) can roll without counting dots. In the Chronicle's channel, pick `attribute` and `with` from the lists: the bot adds the dots and writes the sum on the roll, for example _Dexterity 3 + Fighting 2 + Hand-to-Hand 1 = 6_.
+A character with a full sheet (made with the panel's wizard) can roll without counting dots. Pick `attribute` and `with` from the lists: the bot adds the dots and writes the sum on the roll, for example _Dexterity 3 + Fighting 2 + Hand-to-Hand 1 = 6_.
 
 - **Power test**: pick the power in `with`. Its Attribute comes with it, so `attribute` can stay empty. Another Attribute is allowed (the Storyteller decides), and the roll says so.
 - **Two Attributes** (a task everyone knows, like driving) or a **lifepath** (2 dots, when no Skill fits) are in the same list.
 - **Impairment**: at 0 Health the Physical Attributes lose 2 dice, at 0 Willpower the Social and Mental ones do. The bot takes them off and says why.
-- **Blood Surge**: pick the trait in `surge` and the bonus in `surge_bonus` (+1 if left out); both lists show only what your Vitae and your tier allow (an Attribute up to +2 for neonates and ghouls, +4 ancillae, +6 elders; a Discipline up to the tier maximum, so total dots never above 5 for neonates; Duskborn have no limit). The Vitae are spent before the roll, so Hunger dice already count them. The surge stays on the character for the rest of the scene and is added to the next rolls from the sheet. It ends with the **End Blood Surge** button, when the session ends on the panel, or after 3 hours.
+- **Blood Surge**: pick the trait in `surge` and the bonus in `surge_bonus` (+1 if left out); both lists show only what your Vitae and your tier allow (an Attribute up to +2 for neonates and ghouls, +4 ancillae, +6 elders; a Discipline up to the tier maximum, so total dots never above 5 for neonates; Duskborn have no limit). The Vitae are spent before the roll, so Hunger dice already count them. The surge stays on the character for the rest of the scene and is added to the next rolls from the sheet. It ends with the **End Blood Surge** button, when the session ends on the panel, when the Storyteller ends the scene (Stream Deck end-of-scene key), or after 3 hours.
 - Hunger dice come from the character's Vitae, as always.
 
 ### `/elder contest`
@@ -165,13 +165,14 @@ A task that needs several rolls to complete.
 
 - `/elder prolonged start name target tests`: start it. `target` is the successes needed (3, 5, 7 or 10), `tests` the rolls available (3, 5 or 7).
 - `/elder prolonged roll dice [bonus]`: roll for it. The bot adds up the successes and shows your progress, and tells you when the task is done or failed. A roll with no successes (a Painful or Bestial Failure) fails the task at once.
+- Each roll offers the **Willpower** buttons for that roll, once; Hunger dice come from your character.
 - **Cancel task**: the button under the task drops it.
 
-Each player can have one prolonged task open per channel.
+Each player can have one prolonged task open per channel: starting a new one replaces it.
 
 ### `/elder impair`
 
-For the Storyteller (or a server admin). Impairs a character's Attributes for the scene: a whole group (Physical, Social, Mental) or a single Attribute, for effects like Remorse. Each Impaired Attribute in a pool costs 2 dice in rolls made from the sheet. Pick **remove** to end one, or the "End all Impairment" choice for all. It also ends with "End session" on the panel, and the Storyteller can set it from the character's card on the panel. Health or Willpower at 0 still Impair by themselves.
+`/elder impair character target [remove]`, for the Storyteller (or a server admin), on a character that plays in a Chronicle. Impairs its Attributes for the scene: a whole group (Physical, Social, Mental) or a single Attribute, for effects like Remorse. Each Impaired Attribute in a pool costs 2 dice in rolls made from the sheet. Pick **remove** to end one, or the "End all Impairment" choice for all. It also ends with "End session" on the panel, with the Stream Deck end-of-scene key, or after 3 hours, and the Storyteller can set it from the character's card on the panel. Health or Willpower at 0 still Impair by themselves.
 
 ### `/elder masquerade`
 
@@ -181,6 +182,10 @@ The table's Masquerade Tracker: 10 boxes, from Superstition (0) to Open War (9�
 - **Threat test**: the optional threat test. The bot rolls one die per marked box and names the reaction, from Calm Before the Storm to Overwhelming Threat.
 
 The tracker belongs to the Chronicle: ending a session doesn't reset it. The panel moves it too.
+
+### `/elder table [chronicle]`
+
+For the Storyteller (or a server admin): makes this channel the Chronicle's table, the same as choosing the table channel on the panel.
 
 ### `/elder sheet` and `/elder invite`
 
@@ -196,7 +201,7 @@ A Storyteller who uses [Ex Libris](https://exlibris.world) can link their accoun
 
 ## Languages
 
-The bot speaks English, Italian, Spanish, French and German. By default it answers each player in their own Discord language, and English for any other language. Command descriptions in the Discord menu follow your Discord language too; command and option names stay in English.
+The bot speaks English, Italian, Spanish, French and German. By default it answers each player in their own Discord language, and English for any other language. Command descriptions in the Discord menu follow your Discord language too; command and option names stay in English, while descriptions and option choices are translated.
 
 The Storyteller can fix one language for a Chronicle's table on the web panel, or leave it on each player's Discord language. Game terms (Hunger, Willpower, Painful Failure, Bestial Failure, Beast's Bargain, Taking Half…) stay in English in every language, as in the playtest.
 
