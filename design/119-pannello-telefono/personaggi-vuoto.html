@@ -1,0 +1,961 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>#119 Personaggi, giocatore nuovo</title>
+    <style id="base">
+      :root {
+        color-scheme: dark;
+        /* Today's tokens (context/ui-context.md), unchanged. */
+        --bg: #121014;
+        --card: #1d191f;
+        --line: #3a3140;
+        --text: #ece6ee;
+        --quiet: #a99fae;
+        --blood: #b3122e;
+        --blood-soft: #b3122e33;
+        --discord: #5865f2;
+        /* New names for colours the panel already uses by hand. */
+        --blood-text: #ff8a9a; /* error text, Hunger, danger labels */
+        --field: #0d0b0f; /* inside of inputs */
+        --raise: #2a2430; /* hover, pressed, sheet */
+        --ok: #3fae4a;
+        --ok-text: #7fd18b;
+        --warn: #f0b86e;
+        --warn-soft: #f0b86e1f;
+        --live: #3fae4a; /* on air */
+        /* The stream's tracker colours (overlay/static/overlay.css), so panel and OBS match. */
+        --health: #e9dfcc;
+        --will: #9fb4e6;
+        --vitae: #c0262d;
+        --human: #3fae4a;
+        /* Scales. */
+        --r-sm: 6px;
+        --r-md: 8px;
+        --r-lg: 10px;
+        --r-pill: 999px;
+        --s1: 4px;
+        --s2: 8px;
+        --s3: 12px;
+        --s4: 16px;
+        --s5: 24px;
+        --s6: 32px;
+        --tap: 40px; /* every touch target on a phone */
+        --tap-step: 44px; /* − and + */
+        --nav-h: 64px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        -webkit-text-size-adjust: 100%;
+      }
+      h1,
+      h2,
+      h3 {
+        margin: 0;
+        line-height: 1.25;
+      }
+      h1 {
+        font-size: 20px;
+      }
+      h2 {
+        font-size: 17px;
+      }
+      h3 {
+        font-size: 15px;
+      }
+      p {
+        margin: 0;
+      }
+      a {
+        color: var(--text);
+        text-underline-offset: 3px;
+      }
+      .quiet {
+        color: var(--quiet);
+      }
+      .small {
+        font-size: 13px;
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+      :focus-visible {
+        outline: 2px solid var(--text);
+        outline-offset: 2px;
+        border-radius: var(--r-sm);
+      }
+      input,
+      select,
+      textarea,
+      button {
+        font: inherit;
+        color: inherit;
+        accent-color: var(--blood);
+      }
+
+      /* Buttons: one set for every page. */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--s2);
+        min-height: 36px;
+        padding: 6px 14px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: transparent;
+        color: var(--text);
+        text-decoration: none;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .btn:hover {
+        border-color: var(--quiet);
+      }
+      .btn.primary {
+        background: var(--blood);
+        border-color: var(--blood);
+        font-weight: 600;
+      }
+      .btn.danger {
+        border-color: var(--blood);
+        color: var(--blood-text);
+      }
+      .btn.ghost {
+        border-color: transparent;
+        color: var(--quiet);
+      }
+      .btn.small {
+        min-height: 30px;
+        padding: 3px 10px;
+        font-size: 13px;
+      }
+      .btn.icon {
+        width: 36px;
+        padding: 0;
+      }
+      .btn[aria-busy='true'] {
+        opacity: 0.65;
+        cursor: progress;
+      }
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+
+      /* Fields. */
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: var(--s1);
+        font-size: 13px;
+        color: var(--quiet);
+      }
+      .field input,
+      .field select,
+      .field textarea {
+        min-height: 36px;
+        padding: 6px 10px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+        background: var(--field);
+        color: var(--text);
+        font-size: 15px;
+      }
+      .field input:focus,
+      .field select:focus {
+        border-color: var(--quiet);
+        outline: none;
+      }
+      .field .hint {
+        color: var(--quiet);
+      }
+      .field.invalid input {
+        border-color: var(--blood-text);
+      }
+      .field .error {
+        color: var(--blood-text);
+      }
+
+      /* Stepper: − value +. */
+      .stepper {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s2);
+      }
+      .stepper button {
+        width: 32px;
+        height: 32px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--field);
+        font-size: 18px;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .stepper button:hover {
+        border-color: var(--quiet);
+      }
+      .stepper button[aria-busy='true'] {
+        opacity: 0.6;
+      }
+      .stepper output {
+        min-width: 3.2em;
+        text-align: center;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Tracker: label, pips in the stream's colour, value, steppers. */
+      .tracker {
+        --c: var(--text);
+        display: grid;
+        align-items: center;
+        gap: var(--s1) var(--s3);
+        grid-template-columns: auto 1fr auto auto;
+        grid-template-areas:
+          'label label value value'
+          'minus pips pips plus';
+      }
+      .tracker .t-label {
+        grid-area: label;
+        display: flex;
+        align-items: center;
+        gap: var(--s2);
+        font-size: 13px;
+        color: var(--quiet);
+      }
+      .tracker .t-label::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background: var(--c);
+      }
+      .tracker .t-value {
+        grid-area: value;
+        justify-self: end;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .tracker .t-value small {
+        color: var(--quiet);
+        font-weight: 400;
+      }
+      .tracker .pips {
+        grid-area: pips;
+        display: flex;
+        gap: 3px;
+        min-width: 0;
+      }
+      .tracker .pips i {
+        flex: 1 1 0;
+        max-width: 18px;
+        height: 10px;
+        border-radius: 2px;
+        border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+      }
+      .tracker .pips i.on {
+        background: var(--c);
+        border-color: var(--c);
+      }
+      .tracker .pips i.bane {
+        background: repeating-linear-gradient(
+          135deg,
+          var(--c) 0 3px,
+          transparent 3px 6px
+        );
+      }
+      .tracker .t-minus {
+        grid-area: minus;
+      }
+      .tracker .t-plus {
+        grid-area: plus;
+      }
+      .tracker button {
+        width: 36px;
+        height: 36px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--field);
+        font-size: 20px;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .tracker button[aria-busy='true'] {
+        opacity: 0.6;
+        cursor: progress;
+      }
+      .tracker.health {
+        --c: var(--health);
+      }
+      .tracker.will {
+        --c: var(--will);
+      }
+      .tracker.vitae {
+        --c: var(--vitae);
+      }
+      .tracker.human {
+        --c: var(--human);
+      }
+      /* Compact tile: the same control, for the Storyteller's table. */
+      .trackers.tiles {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--s2);
+      }
+      .trackers.tiles .tracker {
+        grid-template-columns: auto 1fr auto;
+        grid-template-areas:
+          'label label label'
+          'minus value plus'
+          'pips pips pips';
+        padding: var(--s2);
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--bg);
+        gap: var(--s1) var(--s2);
+      }
+      .trackers.tiles .tracker .t-value {
+        justify-self: center;
+        font-size: 17px;
+      }
+      .trackers.tiles .tracker .pips i {
+        height: 6px;
+      }
+      .trackers.rows {
+        display: grid;
+        gap: var(--s3);
+      }
+
+      /* Hunger: neutral at 0, rising with the dice. */
+      .hunger {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s1);
+        padding: 2px 8px;
+        border-radius: var(--r-pill);
+        border: 1px solid var(--line);
+        color: var(--quiet);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+      .hunger b {
+        font-weight: 700;
+      }
+      .hunger[data-level='low'] {
+        border-color: var(--blood);
+        color: var(--blood-text);
+      }
+      .hunger[data-level='high'] {
+        background: var(--blood);
+        border-color: var(--blood);
+        color: #fff;
+      }
+
+      /* Chips and toggle pills. */
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s1);
+        min-height: 30px;
+        padding: 3px 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-pill);
+        background: transparent;
+        font-size: 13px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .chip[aria-pressed='true'],
+      .chip.on {
+        background: var(--blood-soft);
+        border-color: var(--blood);
+      }
+      .chip input {
+        margin: 0;
+      }
+
+      /* Status labels. */
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 1px 8px;
+        border-radius: var(--r-pill);
+        border: 1px solid var(--line);
+        font-size: 12px;
+        color: var(--quiet);
+        white-space: nowrap;
+      }
+      .tag.live {
+        border-color: color-mix(in srgb, var(--live) 60%, transparent);
+        color: var(--ok-text);
+      }
+      .tag.live::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--live);
+      }
+      .tag.todo {
+        border-color: var(--warn);
+        color: var(--warn);
+      }
+
+      /* Segmented control and tabs. */
+      .seg {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        padding: 2px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--field);
+      }
+      .seg button {
+        min-height: 32px;
+        padding: 4px 12px;
+        border: 0;
+        border-radius: var(--r-sm);
+        background: transparent;
+        color: var(--quiet);
+        cursor: pointer;
+      }
+      .seg button[aria-checked='true'],
+      .seg button[aria-selected='true'] {
+        background: var(--raise);
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      /* Card. */
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--r-lg);
+        padding: var(--s4);
+      }
+
+      /* Notes. */
+      .note {
+        color: var(--quiet);
+        font-size: 13px;
+      }
+      .note.warn {
+        border-left: 3px solid var(--blood);
+        padding-left: var(--s2);
+        color: var(--text);
+      }
+
+      /* Toast: one place for confirmations and errors, above the bottom nav. */
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: calc(var(--s4) + env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        gap: var(--s3);
+        width: min(92vw, 420px);
+        padding: var(--s3) var(--s4);
+        border: 1px solid var(--line);
+        border-left: 4px solid var(--ok);
+        border-radius: var(--r-md);
+        background: var(--raise);
+        box-shadow: 0 8px 24px #0009;
+      }
+      .toast.error {
+        border-left-color: var(--blood);
+      }
+      .toast .t-text {
+        flex: 1;
+      }
+      .toast .t-text b {
+        display: block;
+      }
+
+      /* Bottom sheet (phone) / popover (desktop): menus and confirmations. */
+      .scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        background: #0008;
+      }
+      .sheet {
+        position: fixed;
+        z-index: 61;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: var(--s3) var(--s4) calc(var(--s4) + env(safe-area-inset-bottom));
+        background: var(--raise);
+        border-top: 1px solid var(--line);
+        border-radius: var(--r-lg) var(--r-lg) 0 0;
+      }
+      .sheet .grip {
+        width: 40px;
+        height: 4px;
+        margin: 0 auto var(--s3);
+        border-radius: var(--r-pill);
+        background: var(--line);
+      }
+      .sheet h2 {
+        margin-bottom: var(--s2);
+      }
+      .menu {
+        display: grid;
+      }
+      .menu button {
+        display: flex;
+        align-items: center;
+        min-height: var(--tap);
+        padding: 8px 4px;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        background: transparent;
+        text-align: left;
+        cursor: pointer;
+      }
+      .menu button:last-child {
+        border-bottom: 0;
+      }
+      .menu button.danger {
+        color: var(--blood-text);
+      }
+      .confirm .actions {
+        display: flex;
+        gap: var(--s2);
+        margin-top: var(--s4);
+      }
+      .confirm .actions .btn {
+        flex: 1;
+      }
+
+      /* Page frame: header, main, bottom nav on a phone. */
+      .top {
+        display: flex;
+        align-items: center;
+        gap: var(--s3);
+        padding: var(--s3) var(--s4);
+        border-bottom: 1px solid var(--line);
+      }
+      .top .user {
+        margin-left: auto;
+        color: var(--quiet);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+      }
+      .nav {
+        display: flex;
+        gap: var(--s1);
+      }
+      .nav a {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: var(--r-md);
+        color: var(--quiet);
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .nav a[aria-current='page'] {
+        background: var(--card);
+        color: var(--text);
+      }
+      .nav svg {
+        width: 18px;
+        height: 18px;
+      }
+      main {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: var(--s4);
+      }
+      .section-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s2) var(--s3);
+        margin: var(--s2) 0 var(--s4);
+      }
+      .section-head h2 {
+        margin-right: auto;
+      }
+
+      @media (max-width: 760px) {
+        body {
+          padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+        }
+        .top .nav {
+          position: fixed;
+          z-index: 30;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          justify-content: space-around;
+          height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+          padding: 6px 4px env(safe-area-inset-bottom);
+          background: var(--card);
+          border-top: 1px solid var(--line);
+        }
+        .top .nav a {
+          flex: 1;
+          flex-direction: column;
+          justify-content: center;
+          gap: 2px;
+          padding: 4px;
+          font-size: 12px;
+          min-height: var(--tap);
+        }
+        .top .nav a[aria-current='page'] {
+          background: transparent;
+          color: var(--text);
+        }
+        .top .nav a[aria-current='page'] svg {
+          color: var(--blood-text);
+        }
+        .toast {
+          bottom: calc(var(--nav-h) + var(--s3) + env(safe-area-inset-bottom));
+        }
+        .btn {
+          min-height: var(--tap);
+        }
+        .btn.small,
+        .chip,
+        .seg button {
+          min-height: var(--tap);
+        }
+        .btn.icon {
+          width: var(--tap);
+        }
+        .field input,
+        .field select {
+          min-height: var(--tap);
+          font-size: 16px; /* no zoom on iOS */
+        }
+        .tracker button,
+        .stepper button {
+          width: var(--tap-step);
+          height: var(--tap-step);
+        }
+        .section-head h2 {
+          flex-basis: 100%;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+          animation: none !important;
+        }
+      }
+    </style>
+    <style>
+      /* Header: the brand, the nav (bottom bar at <=760px), who is in, Esci. Never wraps. */
+      .top h1 {
+        font-size: 17px;
+        white-space: nowrap;
+      }
+      .top .btn {
+        flex: none;
+      }
+      .nav a svg {
+        flex: none;
+      }
+      .page-intro {
+        margin: calc(-1 * var(--s2)) 0 var(--s4);
+      }
+
+      /* Character cards. */
+      .cards {
+        display: grid;
+        gap: var(--s4);
+      }
+      .cards > * {
+        min-width: 0;
+      }
+      .pg {
+        display: grid;
+        gap: var(--s4);
+        align-content: start;
+      }
+      .pg-head {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--s3);
+      }
+      .pg-head .who {
+        flex: 1;
+        min-width: 0;
+        display: grid;
+        gap: var(--s1);
+      }
+      .pg-head .who .sub {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s1) var(--s2);
+      }
+      .pg-head .hunger {
+        flex: none;
+        margin-top: 2px;
+      }
+      .saving {
+        color: var(--quiet);
+        font-style: italic;
+      }
+
+      /* Webcam and portrait: their own row, each with its state. */
+      .media {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--s2);
+      }
+      .media button {
+        display: flex;
+        align-items: center;
+        gap: var(--s2);
+        min-height: var(--tap);
+        padding: var(--s2) var(--s3);
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--bg);
+        text-align: left;
+        cursor: pointer;
+      }
+      .media button:hover {
+        border-color: var(--quiet);
+      }
+      .media svg {
+        width: 20px;
+        height: 20px;
+        flex: none;
+        color: var(--quiet);
+      }
+      .media .m-text {
+        display: grid;
+        flex: 1;
+        min-width: 0;
+        line-height: 1.3;
+      }
+      .media .m-state {
+        font-size: 13px;
+        color: var(--quiet);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .media .m-state.on {
+        color: var(--ok-text);
+      }
+      .media .chev {
+        width: 16px;
+        height: 16px;
+      }
+
+      /* "Tutti i tracciati". */
+      details.all {
+        border-top: 1px solid var(--line);
+      }
+      details.all summary {
+        display: flex;
+        align-items: center;
+        gap: var(--s2);
+        min-height: var(--tap);
+        padding-top: var(--s2);
+        cursor: pointer;
+        list-style: none;
+      }
+      details.all summary::-webkit-details-marker {
+        display: none;
+      }
+      details.all summary .what {
+        margin-left: auto;
+        color: var(--quiet);
+        font-size: 13px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+      }
+      details.all summary svg {
+        width: 18px;
+        height: 18px;
+        flex: none;
+        color: var(--quiet);
+      }
+      details.all[open] summary svg {
+        transform: rotate(180deg);
+      }
+      details.all[open] summary .what {
+        visibility: hidden;
+      }
+      .all-body {
+        display: grid;
+        gap: var(--s3);
+        padding-top: var(--s2);
+      }
+      .line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--s3);
+      }
+      .line > span:first-child {
+        color: var(--quiet);
+        font-size: 13px;
+      }
+      .impair {
+        display: grid;
+        gap: var(--s1);
+        padding-top: var(--s3);
+        border-top: 1px solid var(--line);
+      }
+
+      /* One main action, the rest under ⋯. */
+      .pg-actions {
+        display: flex;
+        gap: var(--s2);
+      }
+      .pg-actions .btn:first-child {
+        flex: 1;
+      }
+
+      /* Section heads and the quiet way to a first Chronicle. */
+      .head-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s2);
+      }
+      .subhead {
+        margin: var(--s6) 0 var(--s3);
+      }
+      .draft {
+        display: flex;
+        align-items: center;
+        gap: var(--s3);
+      }
+      .draft .who {
+        flex: 1;
+        min-width: 0;
+        display: grid;
+        gap: var(--s1);
+      }
+      .chronicle-cta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s2) var(--s4);
+        margin-top: var(--s6);
+        padding-top: var(--s4);
+        border-top: 1px solid var(--line);
+      }
+      .chronicle-cta p {
+        flex: 1 1 280px;
+      }
+
+      /* Empty state. */
+      .empty-card {
+        display: grid;
+        gap: var(--s4);
+        max-width: 560px;
+      }
+      .empty-card .ways {
+        display: grid;
+        gap: var(--s3);
+      }
+      .way {
+        display: grid;
+        gap: var(--s2);
+      }
+      .way + .way {
+        padding-top: var(--s3);
+        border-top: 1px solid var(--line);
+      }
+      .way .btn {
+        justify-self: start;
+      }
+
+      @media (min-width: 761px) {
+        .cards {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          align-items: start;
+        }
+      }
+      @media (max-width: 760px) {
+        details.all summary .what {
+          display: none;
+        }
+        details.all summary svg {
+          margin-left: auto;
+        }
+        .head-actions,
+        .head-actions .btn {
+          flex: 1 1 auto;
+        }
+        .way .btn {
+          justify-self: stretch;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <h1>ElderBot</h1>
+      
+      <span class="user">Dev Giocatore</span>
+      <button class="btn small">Esci</button>
+    </header>
+    <main>
+      <section aria-labelledby="h-pg">
+        <div class="section-head">
+          <h2 id="h-pg">I miei personaggi</h2>
+        </div>
+        <div class="card empty-card">
+          <div class="way">
+            <h3>Crea il tuo primo personaggio</h3>
+            <p class="quiet">
+              La guida ti accompagna passo per passo, con le regole dell'Alpha 2.0: clan,
+              Attributes, Skills, Disciplines e il resto. Puoi fermarti e riprendere quando vuoi.
+              Con la scheda completa tiri dal pannello e dalla scheda.
+            </p>
+            <a class="btn primary" href="#">Crea con la guida</a>
+          </div>
+          <div class="way">
+            <h3 class="small">Hai già la scheda su carta?</h3>
+            <p class="small quiet">
+              Crea un PG con i soli tracciati: Health, Willpower, Vitae e Humanity, da
+              segnare durante la sessione e da mostrare in onda. La Hunger segue la Vitae. Senza scheda non tiri dal
+              pannello. Puoi completarla con la guida quando vuoi.
+            </p>
+            <button class="btn" aria-haspopup="dialog">Crea un PG con i soli tracciati</button>
+          </div>
+        </div>
+        <aside class="chronicle-cta" aria-labelledby="cta-t">
+          <p class="small quiet" id="cta-t">
+            Vuoi narrare tu? Crea una Cronaca per il tuo server Discord: la sezione Narratore
+            compare appena ne hai una.
+          </p>
+          <button class="btn ghost" aria-haspopup="dialog">Crea una Cronaca</button>
+        </aside>
+      </section>
+    </main>
+  </body>
+</html>

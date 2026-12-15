@@ -15,25 +15,106 @@ of their own.
 
 ## 2. Web panel (`panel/`)
 
-Dark only (`color-scheme: dark`). Variables in `panel/panel.css`:
+Dark only (`color-scheme: dark`). Every colour, radius and touch size is a variable in `:root` of
+`panel/panel.css`; `wizard.css` and `roll.css` use the same variables. `tests/panelCss.test.ts`
+checks this table against `:root` and fails on a colour written by hand outside `:root` (except
+the list below), a radius off the scale or a breakpoint off the scale (issue #119, AC13).
 
-| Token          | Value       | Use                               |
-| -------------- | ----------- | --------------------------------- |
-| `--bg`         | `#121014`   | Page background                   |
-| `--card`       | `#1d191f`   | Cards, panes                      |
-| `--line`       | `#3a3140`   | Borders, separators               |
-| `--text`       | `#ece6ee`   | Body text                         |
-| `--quiet`      | `#a99fae`   | Notes, secondary text             |
-| `--blood`      | `#b3122e`   | Accent, primary buttons, warnings |
-| `--blood-soft` | `#b3122e33` | Accent backgrounds                |
-| `--discord`    | `#5865f2`   | The Discord login button only     |
+| Token          | Value       | Use                                                           |
+| -------------- | ----------- | ------------------------------------------------------------- |
+| `--bg`         | `#121014`   | Page background                                               |
+| `--card`       | `#1d191f`   | Cards, panes                                                  |
+| `--line`       | `#3a3140`   | Borders, separators                                           |
+| `--text`       | `#ece6ee`   | Body text, the focus ring                                     |
+| `--quiet`      | `#a99fae`   | Notes, secondary text, Hunger 0                               |
+| `--blood`      | `#b3122e`   | Accent, primary buttons, a selected outline, Hunger 3–5       |
+| `--blood-soft` | `#b3122e33` | Accent backgrounds, a pressed chip                            |
+| `--blood-text` | `#ff8a9a`   | Error text, danger labels, Hunger 1–2                         |
+| `--discord`    | `#5865f2`   | The Discord login button only                                 |
+| `--field`      | `#0d0b0f`   | Inside of inputs and steppers, the layout canvas              |
+| `--raise`      | `#2a2430`   | Toasts, sheets, the selected segment, a plain die             |
+| `--ok`         | `#3fae4a`   | Success edge, the roll frame in the layout editor             |
+| `--ok-text`    | `#7fd18b`   | Success text, the on-air label                                |
+| `--warn`       | `#f0b86e`   | Started not finished, unsaved, Impairment, pending approval   |
+| `--warn-soft`  | `#f0b86e1f` | Warning backgrounds                                           |
+| `--live`       | `#3fae4a`   | On air: the dot, the tag and the edge, on every page (AC14)   |
+| `--health`     | `#e9dfcc`   | Health, as on the OBS scene                                   |
+| `--will`       | `#9fb4e6`   | Willpower, as on the OBS scene                                |
+| `--vitae`      | `#c0262d`   | Vitae, as on the OBS scene                                    |
+| `--human`      | `#3fae4a`   | Humanity, as on the OBS scene                                 |
+| `--gold`       | `#c9a45c`   | The Storyteller's frames, the camera guide (the scene's gold) |
+| `--red`        | `#e0454b`   | A character's frames, the face guide, the Health icon         |
+| `--music`      | `#6c93e0`   | The music frame                                               |
+| `--die-hit`    | `#2f7d3a`   | A die of 6–9                                                  |
+| `--die-crit`   | `#43c45a`   | A 10                                                          |
+| `--blood-deep` | `#4a1019`   | A Hunger die, the Blood Surge chip                            |
+| `--blood-pale` | `#f3b7c0`   | Text on `--blood-deep`                                        |
+| `--ink`        | `#000`      | Behind pictures and video, as in OBS                          |
+| `--on-accent`  | `#fff`      | Text on `--blood`, `--live` and the dice                      |
+| `--shadow`     | `#000a`     | Drop shadows, dialog backdrops, the scrim                     |
+| `--dim`        | `#0003`     | A shade over a coloured surface                               |
+| `--r-sm`       | `6px`       | Fields, tags, small boxes                                     |
+| `--r-md`       | `8px`       | Buttons, segments, toasts                                     |
+| `--r-lg`       | `10px`      | Cards, panes, dialogs, sheets, the roll bar                   |
+| `--r-pill`     | `999px`     | Chips, tags, the Hunger pill                                  |
+| `--s1`         | `4px`       | Spacing                                                       |
+| `--s2`         | `8px`       | Spacing                                                       |
+| `--s3`         | `12px`      | Spacing                                                       |
+| `--s4`         | `16px`      | Spacing, the page's padding                                   |
+| `--s5`         | `24px`      | Spacing                                                       |
+| `--s6`         | `32px`      | Spacing                                                       |
+| `--tap`        | `40px`      | Smallest touch target up to 760 px (AC1)                      |
+| `--tap-step`   | `44px`      | − and + up to 760 px                                          |
+| `--nav-h`      | `64px`      | The bottom nav's height, for offsets above it                 |
+
+A shade of a token is written `color-mix(in srgb, var(--token) N%, transparent)`, not a new
+hex value.
+
+### Colours written by hand on purpose
+
+| Selector              | Why                                                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `.look-preview`       | The checkerboard that shows a see-through Starting/Pause screen; it is not a panel colour.                   |
+| `.look-preview.solid` | The preview of a Starting/Pause screen copies `overlay/static/overlay.css`, so it looks the same as on OBS.  |
+| `.look-shade`         | Same copy of the scene's shade; its alpha comes from the Storyteller's `--scr-dim` setting.                  |
+| `.look-box`           | Same copy of the scene's text shadow and outline; their alpha comes from `--scr-shadow` and `--scr-outline`. |
+
+### Components
+
+One set for every page (index, scheda, tira, crea, exlibris, login), in `panel.css`; the
+reference look is `design/119-pannello-telefono/components.html`.
+
+- **Buttons**: a plain `<button>`, `.button` (a link or a summary that acts as one) and `.btn`
+  are the same control. Variants: `.primary` (one per view), `.danger`, `.ghost`, `.small`,
+  `.icon`. A pending button has `aria-busy="true"` and takes no second tap.
+- **Fields**: every `input`, `select` and `textarea` shares one base (`--field` inside, `--r-sm`);
+  `.field` wraps a label around one, `.field.invalid` marks an error.
+- **Chips** (`.chip`, pressed with `aria-pressed`, or `.selected`/`.on` in older code), **segmented
+  controls** (`.seg` with `role=radiogroup`/`tablist`), **tags** (`.tag`, `.tag.live` for on air,
+  `.tag.todo`; `.badge` is the accent tag), the **toast** (`.toast`, `.toast.error`) and the
+  **bottom sheet** (`.sheet` over a `.scrim`).
+- One focus ring for every control: `:focus-visible`, 2 px `--text`, offset 2 px. Checkboxes and
+  radios take `accent-color: var(--blood)`. Links are `--text`, underlined.
+- **Hunger** is a pill with `data-level`: `0` neutral, `low` (1–2) in `--blood-text`, `high`
+  (3–5) filled with `--blood` (AC15). It follows Vitae and is never edited by hand (D-05).
+- **On air** is always green (`--live`, `.tag.live`); selected is a blood outline, never green
+  (AC14).
+- `details.more` is the ⋯ menu; the wizard's folded explanations are `details.explain`.
+
+### Layout
 
 - Type: `15px/1.5 system-ui, sans-serif`; headings 20 px (`h1`) and 17 px (`h2`);
   monospace for addresses and keys.
-- Radius: 6, 8 or 10 px for controls and cards, 999 px for pills, 50% for round
-  avatars. A new value needs a reason.
-- Layout: `main` up to 1100 px; breakpoints at 640 px and 760 px (phone). Check every
-  new screen at 375 px.
+- Radius: only the `--r-*` tokens, `50%` for round things, `0` for none.
+- Layout: `main` up to 1100 px. Breakpoints: `max-width` 520 px (narrow phone), **760 px**
+  (the phone layout: bottom nav, touch targets), 900 px (one column for Tira and the wizard),
+  1279 px / `min-width` 1280 px (the sheet's side rail). Check every new screen at 375, 700 and
+  1280 px.
+- Up to 760 px the navigation is a bar at the bottom, `--nav-h` tall plus the safe area; the
+  page keeps that much padding at the bottom, and anything stuck to the bottom (roll bar, save
+  bar, Ex Libris preview) sits above it. Above 760 px it is in the top bar.
+- Up to 760 px every button, chip, segment, summary and field is at least `--tap` tall and − / +
+  are `--tap-step` square (AC1); inputs use 16 px text so iOS does not zoom.
 - `.note` for quiet explanations, `.note.warn` (red left rule) for an address or action
   to handle with care. Copy fields with a copy button for every address and key.
 - `wizard.css` and `roll.css` style the creation wizard and the roll bar on top of

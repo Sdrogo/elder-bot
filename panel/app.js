@@ -985,6 +985,22 @@ function el(tag, className, text) {
   return node;
 }
 
+/**
+ * How strong the Hunger pill looks (AC15, panel.css .hunger): "0" neutral, "low" for 1–2, "high"
+ * for 3–5, the same on the card, in its trackers and in the Storyteller's table.
+ */
+function hungerLevel(hunger) {
+  if (hunger >= 3) return 'high';
+  return hunger >= 1 ? 'low' : '0';
+}
+
+/** Marks a node as the Hunger pill for this value. */
+function asHunger(node, hunger) {
+  node.classList.add('hunger');
+  node.dataset.level = hungerLevel(hunger);
+  return node;
+}
+
 function button(text, onClick, className = '') {
   const b = el('button', className, text);
   b.type = 'button';
@@ -1193,7 +1209,7 @@ function characterCard(c, chronicle) {
     stat('Health', `${h.current}/${h.max}`),
     stat('Willpower', `${c.willpower.current}/${c.willpower.max}`),
     stat('Vitae', `${c.vitae.current}/${c.vitae.max}`),
-    stat('Hunger', c.hunger, 'hunger'),
+    asHunger(stat('Hunger', c.hunger), c.hunger),
     stat('Humanity', c.humanity.rank),
   );
   card.append(summary);
@@ -1226,7 +1242,7 @@ function characterCard(c, chronicle) {
     ),
   );
   const hunger = track(c, 'Hunger', '', `${c.hunger}/5`);
-  hunger.querySelector('strong').className = 'hunger';
+  asHunger(hunger.querySelector('strong'), c.hunger);
   trackers.append(
     hunger,
     track(
@@ -2161,7 +2177,7 @@ function characterTable(ch) {
       return d;
     };
     const h = c.health;
-    const hunger = el('strong', 'hunger', String(c.hunger));
+    const hunger = asHunger(el('strong', '', String(c.hunger)), c.hunger);
     const key = `${ch.id}:${c.id}`;
     const more = [];
     if (c.sheet) {
@@ -2215,7 +2231,7 @@ function chronicleBlock(ch) {
   const path = `/api/chronicles/${ch.id}`;
   const block = el('div', ch.live ? 'chronicle live' : 'chronicle');
   const title = el('h3', '', ch.name);
-  if (ch.live) title.append(el('span', 'badge', tr('live')));
+  if (ch.live) title.append(el('span', 'badge live', tr('live')));
   const tools = el('div', 'actions');
   if (!ch.live) tools.append(button(tr('goLive'), () => change('POST', `${path}/live`), 'primary'));
   if (ch.characters.length) {
@@ -2299,7 +2315,7 @@ function chronicleView() {
       chip.className = 'chip';
       chip.setAttribute('role', 'tab');
       chip.setAttribute('aria-selected', String(ch.id === picked.id));
-      if (ch.live) chip.append(el('span', 'badge', tr('live')));
+      if (ch.live) chip.append(el('span', 'badge live', tr('live')));
       chips.append(chip);
     }
     nodes.push(chips);
@@ -2497,7 +2513,7 @@ function screenBox(pages) {
         })}`
       : '';
     live.append(
-      el('span', 'tag', tr('screen.live')),
+      el('span', 'tag live', tr('screen.live')),
       el('strong', '', `${tr(`screen.${now.kind}`)}${until}`),
     );
     const row = el('div', 'actions');
@@ -3052,7 +3068,7 @@ function onAirPane(pages) {
     const node = el('div', `lay${live ? ' air' : ''}`);
     const title = el('h5', '', name);
     const end = el('span', 'lay-end');
-    if (live) end.append(el('span', 'tag', tr('onair.live')));
+    if (live) end.append(el('span', 'tag live', tr('onair.live')));
     if (order) end.append(order);
     if (end.childElementCount) title.append(end);
     node.append(layoutThumb(items, grid), title, el('div', 'sub', sub));

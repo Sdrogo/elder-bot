@@ -1,0 +1,1318 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>#119 · Creazione guidata, ultimo passo</title>
+    <style id="base">
+      :root {
+        color-scheme: dark;
+        /* Today's tokens (context/ui-context.md), unchanged. */
+        --bg: #121014;
+        --card: #1d191f;
+        --line: #3a3140;
+        --text: #ece6ee;
+        --quiet: #a99fae;
+        --blood: #b3122e;
+        --blood-soft: #b3122e33;
+        --discord: #5865f2;
+        /* New names for colours the panel already uses by hand. */
+        --blood-text: #ff8a9a; /* error text, Hunger, danger labels */
+        --field: #0d0b0f; /* inside of inputs */
+        --raise: #2a2430; /* hover, pressed, sheet */
+        --ok: #3fae4a;
+        --ok-text: #7fd18b;
+        --warn: #f0b86e;
+        --warn-soft: #f0b86e1f;
+        --live: #3fae4a; /* on air */
+        /* The stream's tracker colours (overlay/static/overlay.css), so panel and OBS match. */
+        --health: #e9dfcc;
+        --will: #9fb4e6;
+        --vitae: #c0262d;
+        --human: #3fae4a;
+        /* Scales. */
+        --r-sm: 6px;
+        --r-md: 8px;
+        --r-lg: 10px;
+        --r-pill: 999px;
+        --s1: 4px;
+        --s2: 8px;
+        --s3: 12px;
+        --s4: 16px;
+        --s5: 24px;
+        --s6: 32px;
+        --tap: 40px; /* every touch target on a phone */
+        --tap-step: 44px; /* − and + */
+        --nav-h: 64px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        -webkit-text-size-adjust: 100%;
+      }
+      h1,
+      h2,
+      h3 {
+        margin: 0;
+        line-height: 1.25;
+      }
+      h1 {
+        font-size: 20px;
+      }
+      h2 {
+        font-size: 17px;
+      }
+      h3 {
+        font-size: 15px;
+      }
+      p {
+        margin: 0;
+      }
+      a {
+        color: var(--text);
+        text-underline-offset: 3px;
+      }
+      .quiet {
+        color: var(--quiet);
+      }
+      .small {
+        font-size: 13px;
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+      :focus-visible {
+        outline: 2px solid var(--text);
+        outline-offset: 2px;
+        border-radius: var(--r-sm);
+      }
+      input,
+      select,
+      textarea,
+      button {
+        font: inherit;
+        color: inherit;
+        accent-color: var(--blood);
+      }
+
+      /* Buttons: one set for every page. */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--s2);
+        min-height: 36px;
+        padding: 6px 14px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: transparent;
+        color: var(--text);
+        text-decoration: none;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .btn:hover {
+        border-color: var(--quiet);
+      }
+      .btn.primary {
+        background: var(--blood);
+        border-color: var(--blood);
+        font-weight: 600;
+      }
+      .btn.danger {
+        border-color: var(--blood);
+        color: var(--blood-text);
+      }
+      .btn.ghost {
+        border-color: transparent;
+        color: var(--quiet);
+      }
+      .btn.small {
+        min-height: 30px;
+        padding: 3px 10px;
+        font-size: 13px;
+      }
+      .btn.icon {
+        width: 36px;
+        padding: 0;
+      }
+      .btn[aria-busy='true'] {
+        opacity: 0.65;
+        cursor: progress;
+      }
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+
+      /* Fields. */
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: var(--s1);
+        font-size: 13px;
+        color: var(--quiet);
+      }
+      .field input,
+      .field select,
+      .field textarea {
+        min-height: 36px;
+        padding: 6px 10px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+        background: var(--field);
+        color: var(--text);
+        font-size: 15px;
+      }
+      .field input:focus,
+      .field select:focus {
+        border-color: var(--quiet);
+        outline: none;
+      }
+      .field .hint {
+        color: var(--quiet);
+      }
+      .field.invalid input {
+        border-color: var(--blood-text);
+      }
+      .field .error {
+        color: var(--blood-text);
+      }
+
+      /* Stepper: − value +. */
+      .stepper {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s2);
+      }
+      .stepper button {
+        width: 32px;
+        height: 32px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--field);
+        font-size: 18px;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .stepper button:hover {
+        border-color: var(--quiet);
+      }
+      .stepper button[aria-busy='true'] {
+        opacity: 0.6;
+      }
+      .stepper output {
+        min-width: 3.2em;
+        text-align: center;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Tracker: label, pips in the stream's colour, value, steppers. */
+      .tracker {
+        --c: var(--text);
+        display: grid;
+        align-items: center;
+        gap: var(--s1) var(--s3);
+        grid-template-columns: auto 1fr auto auto;
+        grid-template-areas:
+          'label label value value'
+          'minus pips pips plus';
+      }
+      .tracker .t-label {
+        grid-area: label;
+        display: flex;
+        align-items: center;
+        gap: var(--s2);
+        font-size: 13px;
+        color: var(--quiet);
+      }
+      .tracker .t-label::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background: var(--c);
+      }
+      .tracker .t-value {
+        grid-area: value;
+        justify-self: end;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .tracker .t-value small {
+        color: var(--quiet);
+        font-weight: 400;
+      }
+      .tracker .pips {
+        grid-area: pips;
+        display: flex;
+        gap: 3px;
+        min-width: 0;
+      }
+      .tracker .pips i {
+        flex: 1 1 0;
+        max-width: 18px;
+        height: 10px;
+        border-radius: 2px;
+        border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+      }
+      .tracker .pips i.on {
+        background: var(--c);
+        border-color: var(--c);
+      }
+      .tracker .pips i.bane {
+        background: repeating-linear-gradient(
+          135deg,
+          var(--c) 0 3px,
+          transparent 3px 6px
+        );
+      }
+      .tracker .t-minus {
+        grid-area: minus;
+      }
+      .tracker .t-plus {
+        grid-area: plus;
+      }
+      .tracker button {
+        width: 36px;
+        height: 36px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--field);
+        font-size: 20px;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .tracker button[aria-busy='true'] {
+        opacity: 0.6;
+        cursor: progress;
+      }
+      .tracker.health {
+        --c: var(--health);
+      }
+      .tracker.will {
+        --c: var(--will);
+      }
+      .tracker.vitae {
+        --c: var(--vitae);
+      }
+      .tracker.human {
+        --c: var(--human);
+      }
+      /* Compact tile: the same control, for the Storyteller's table. */
+      .trackers.tiles {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--s2);
+      }
+      .trackers.tiles .tracker {
+        grid-template-columns: auto 1fr auto;
+        grid-template-areas:
+          'label label label'
+          'minus value plus'
+          'pips pips pips';
+        padding: var(--s2);
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--bg);
+        gap: var(--s1) var(--s2);
+      }
+      .trackers.tiles .tracker .t-value {
+        justify-self: center;
+        font-size: 17px;
+      }
+      .trackers.tiles .tracker .pips i {
+        height: 6px;
+      }
+      .trackers.rows {
+        display: grid;
+        gap: var(--s3);
+      }
+
+      /* Hunger: neutral at 0, rising with the dice. */
+      .hunger {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s1);
+        padding: 2px 8px;
+        border-radius: var(--r-pill);
+        border: 1px solid var(--line);
+        color: var(--quiet);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+      .hunger b {
+        font-weight: 700;
+      }
+      .hunger[data-level='low'] {
+        border-color: var(--blood);
+        color: var(--blood-text);
+      }
+      .hunger[data-level='high'] {
+        background: var(--blood);
+        border-color: var(--blood);
+        color: #fff;
+      }
+
+      /* Chips and toggle pills. */
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s1);
+        min-height: 30px;
+        padding: 3px 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-pill);
+        background: transparent;
+        font-size: 13px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .chip[aria-pressed='true'],
+      .chip.on {
+        background: var(--blood-soft);
+        border-color: var(--blood);
+      }
+      .chip input {
+        margin: 0;
+      }
+
+      /* Status labels. */
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 1px 8px;
+        border-radius: var(--r-pill);
+        border: 1px solid var(--line);
+        font-size: 12px;
+        color: var(--quiet);
+        white-space: nowrap;
+      }
+      .tag.live {
+        border-color: color-mix(in srgb, var(--live) 60%, transparent);
+        color: var(--ok-text);
+      }
+      .tag.live::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--live);
+      }
+      .tag.todo {
+        border-color: var(--warn);
+        color: var(--warn);
+      }
+
+      /* Segmented control and tabs. */
+      .seg {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        padding: 2px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--field);
+      }
+      .seg button {
+        min-height: 32px;
+        padding: 4px 12px;
+        border: 0;
+        border-radius: var(--r-sm);
+        background: transparent;
+        color: var(--quiet);
+        cursor: pointer;
+      }
+      .seg button[aria-checked='true'],
+      .seg button[aria-selected='true'] {
+        background: var(--raise);
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      /* Card. */
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--r-lg);
+        padding: var(--s4);
+      }
+
+      /* Notes. */
+      .note {
+        color: var(--quiet);
+        font-size: 13px;
+      }
+      .note.warn {
+        border-left: 3px solid var(--blood);
+        padding-left: var(--s2);
+        color: var(--text);
+      }
+
+      /* Toast: one place for confirmations and errors, above the bottom nav. */
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: calc(var(--s4) + env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        gap: var(--s3);
+        width: min(92vw, 420px);
+        padding: var(--s3) var(--s4);
+        border: 1px solid var(--line);
+        border-left: 4px solid var(--ok);
+        border-radius: var(--r-md);
+        background: var(--raise);
+        box-shadow: 0 8px 24px #0009;
+      }
+      .toast.error {
+        border-left-color: var(--blood);
+      }
+      .toast .t-text {
+        flex: 1;
+      }
+      .toast .t-text b {
+        display: block;
+      }
+
+      /* Bottom sheet (phone) / popover (desktop): menus and confirmations. */
+      .scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        background: #0008;
+      }
+      .sheet {
+        position: fixed;
+        z-index: 61;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: var(--s3) var(--s4) calc(var(--s4) + env(safe-area-inset-bottom));
+        background: var(--raise);
+        border-top: 1px solid var(--line);
+        border-radius: var(--r-lg) var(--r-lg) 0 0;
+      }
+      .sheet .grip {
+        width: 40px;
+        height: 4px;
+        margin: 0 auto var(--s3);
+        border-radius: var(--r-pill);
+        background: var(--line);
+      }
+      .sheet h2 {
+        margin-bottom: var(--s2);
+      }
+      .menu {
+        display: grid;
+      }
+      .menu button {
+        display: flex;
+        align-items: center;
+        min-height: var(--tap);
+        padding: 8px 4px;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        background: transparent;
+        text-align: left;
+        cursor: pointer;
+      }
+      .menu button:last-child {
+        border-bottom: 0;
+      }
+      .menu button.danger {
+        color: var(--blood-text);
+      }
+      .confirm .actions {
+        display: flex;
+        gap: var(--s2);
+        margin-top: var(--s4);
+      }
+      .confirm .actions .btn {
+        flex: 1;
+      }
+
+      /* Page frame: header, main, bottom nav on a phone. */
+      .top {
+        display: flex;
+        align-items: center;
+        gap: var(--s3);
+        padding: var(--s3) var(--s4);
+        border-bottom: 1px solid var(--line);
+      }
+      .top .user {
+        margin-left: auto;
+        color: var(--quiet);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+      }
+      .nav {
+        display: flex;
+        gap: var(--s1);
+      }
+      .nav a {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: var(--r-md);
+        color: var(--quiet);
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .nav a[aria-current='page'] {
+        background: var(--card);
+        color: var(--text);
+      }
+      .nav svg {
+        width: 18px;
+        height: 18px;
+      }
+      main {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: var(--s4);
+      }
+      .section-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s2) var(--s3);
+        margin: var(--s2) 0 var(--s4);
+      }
+      .section-head h2 {
+        margin-right: auto;
+      }
+
+      @media (max-width: 760px) {
+        body {
+          padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+        }
+        .top .nav {
+          position: fixed;
+          z-index: 30;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          justify-content: space-around;
+          height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+          padding: 6px 4px env(safe-area-inset-bottom);
+          background: var(--card);
+          border-top: 1px solid var(--line);
+        }
+        .top .nav a {
+          flex: 1;
+          flex-direction: column;
+          justify-content: center;
+          gap: 2px;
+          padding: 4px;
+          font-size: 12px;
+          min-height: var(--tap);
+        }
+        .top .nav a[aria-current='page'] {
+          background: transparent;
+          color: var(--text);
+        }
+        .top .nav a[aria-current='page'] svg {
+          color: var(--blood-text);
+        }
+        .toast {
+          bottom: calc(var(--nav-h) + var(--s3) + env(safe-area-inset-bottom));
+        }
+        .btn {
+          min-height: var(--tap);
+        }
+        .btn.small,
+        .chip,
+        .seg button {
+          min-height: var(--tap);
+        }
+        .btn.icon {
+          width: var(--tap);
+        }
+        .field input,
+        .field select {
+          min-height: var(--tap);
+          font-size: 16px; /* no zoom on iOS */
+        }
+        .tracker button,
+        .stepper button {
+          width: var(--tap-step);
+          height: var(--tap-step);
+        }
+        .section-head h2 {
+          flex-basis: 100%;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+          animation: none !important;
+        }
+      }
+    </style>
+    <style>
+      /* Creazione guidata: page-only rules, from the base tokens. */
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      .brand {
+        font-weight: 700;
+      }
+
+      /* Sticky step header (phone). */
+      .wz-head {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: grid;
+        gap: var(--s2);
+        padding: var(--s2) var(--s3);
+        background: var(--card);
+        border-bottom: 1px solid var(--line);
+      }
+      .wz-row {
+        display: flex;
+        align-items: center;
+        gap: var(--s2);
+      }
+      .wz-title {
+        flex: 1;
+        min-width: 0;
+        display: grid;
+      }
+      .wz-title .of {
+        font-size: 12px;
+        color: var(--quiet);
+        line-height: 1.3;
+      }
+      .wz-title h1 {
+        font-size: 17px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .btn .badge {
+        min-width: 20px;
+        padding: 0 var(--s1);
+        border-radius: var(--r-pill);
+        background: var(--warn-soft);
+        border: 1px solid var(--warn);
+        color: var(--warn);
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 18px;
+        text-align: center;
+      }
+
+      /* Save state. */
+      .save {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s1);
+        font-size: 12px;
+        color: var(--quiet);
+        white-space: nowrap;
+      }
+      .save::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--ok);
+      }
+      .save[data-state='saving']::before {
+        width: 10px;
+        height: 10px;
+        background: transparent;
+        border: 2px solid var(--quiet);
+        border-top-color: transparent;
+        animation: spin 0.9s linear infinite;
+      }
+      .save[data-state='dirty'] {
+        color: var(--warn);
+      }
+      .save[data-state='dirty']::before {
+        background: var(--warn);
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(1turn);
+        }
+      }
+      .save-warn {
+        display: flex;
+        align-items: center;
+        gap: var(--s2);
+        padding: var(--s2) var(--s3);
+        border: 1px solid var(--warn);
+        border-radius: var(--r-md);
+        background: var(--warn-soft);
+        font-size: 13px;
+      }
+      .save-warn p {
+        flex: 1;
+      }
+      .save-warn b {
+        display: block;
+      }
+
+      /* 12-segment progress: done, started with work left, untouched. */
+      .prog {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        align-items: center;
+        gap: var(--s1);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .prog li {
+        height: 6px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-pill);
+      }
+      .prog li.done {
+        background: var(--quiet);
+        border-color: var(--quiet);
+      }
+      .prog li.started {
+        border-color: var(--warn);
+        background: linear-gradient(90deg, var(--warn) 50%, transparent 50%);
+      }
+      .prog li[aria-current='step'] {
+        height: 10px;
+        box-shadow: 0 0 0 2px var(--card), 0 0 0 3px var(--text);
+      }
+
+      /* One-line points counter for the current step. */
+      .tally {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: var(--s3);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: 13px;
+        color: var(--quiet);
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .tally li + li {
+        padding-left: var(--s3);
+        border-left: 1px solid var(--line);
+      }
+      .tally b {
+        color: var(--text);
+        font-variant-numeric: tabular-nums;
+      }
+      .tally li.left {
+        color: var(--warn);
+      }
+      .tally li.left b {
+        color: var(--warn);
+      }
+
+      /* Step body. */
+      .wz-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--s4);
+        padding: var(--s4) var(--s3);
+        container-type: inline-size;
+      }
+      .step-head {
+        display: grid;
+        gap: var(--s1);
+      }
+      .group-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--s2);
+      }
+      .count {
+        font-size: 13px;
+        color: var(--quiet);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .count.left {
+        color: var(--warn);
+      }
+      .count.ok {
+        color: var(--ok-text);
+      }
+
+      /* A chosen lifepath. */
+      .lp {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--s4);
+      }
+      .lp-head {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--s3);
+      }
+      .lp-head > div {
+        flex: 1;
+        min-width: 0;
+      }
+      .lp-part {
+        display: grid;
+        gap: var(--s2);
+        padding-top: var(--s3);
+        border-top: 1px solid var(--line);
+      }
+      .pt-list {
+        display: grid;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .pt-row {
+        display: flex;
+        align-items: center;
+        gap: var(--s3);
+        padding: var(--s1) 0;
+      }
+      .pt-row .pt-name {
+        flex: 1;
+        min-width: 0;
+      }
+      .pt-row .pt-name small {
+        display: block;
+        color: var(--quiet);
+        font-size: 12px;
+      }
+      /* A Resource: label, then the detail full width, then the stepper. */
+      .res-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--s2);
+        padding: var(--s3) 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .res-row:last-child {
+        border-bottom: 0;
+        padding-bottom: 0;
+      }
+      .res-row .res-name {
+        font-weight: 600;
+      }
+      .res-row .res-name small {
+        display: block;
+        font-weight: 400;
+        color: var(--quiet);
+        font-size: 12px;
+      }
+      .res-row .field input {
+        width: 100%;
+        min-width: 0;
+      }
+      .res-row .stepper {
+        justify-self: start;
+      }
+      @container (min-width: 560px) {
+        .res-row {
+          grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr) auto;
+          align-items: end;
+          gap: var(--s3);
+        }
+        .res-row .res-name {
+          align-self: center;
+        }
+      }
+
+      /* Other lifepaths: compact cards. */
+      .lp-list {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--s2);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .lp-mini {
+        display: flex;
+        align-items: center;
+        gap: var(--s3);
+        padding: var(--s3);
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+      }
+      .lp-mini > div {
+        flex: 1;
+        min-width: 0;
+      }
+      .lp-mini p {
+        font-size: 13px;
+        color: var(--quiet);
+      }
+      .lp-mini .skills {
+        font-size: 12px;
+      }
+      .lp-mini.custom {
+        border-style: dashed;
+      }
+
+      /* Sticky bottom action bar. */
+      .wz-bar {
+        position: sticky;
+        bottom: 0;
+        z-index: 20;
+        display: grid;
+        gap: var(--s2);
+        padding: var(--s2) var(--s3) calc(var(--s2) + env(safe-area-inset-bottom));
+        background: var(--card);
+        border-top: 1px solid var(--line);
+      }
+      .wz-bar .acts {
+        display: flex;
+        gap: var(--s2);
+      }
+      .wz-bar .acts .btn {
+        flex: 1 1 0;
+      }
+      .wz-bar .acts .btn.next {
+        flex-grow: 2;
+      }
+      .why-not {
+        display: flex;
+        align-items: center;
+        gap: var(--s2);
+        font-size: 13px;
+        color: var(--quiet);
+      }
+      .why-not p {
+        flex: 1;
+      }
+
+      /* Step list (bottom sheet on a phone, sidebar on a desktop). */
+      .steps-list {
+        display: grid;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .steps-list > li {
+        border-bottom: 1px solid var(--line);
+      }
+      .steps-list > li:last-child {
+        border-bottom: 0;
+      }
+      .step-row {
+        display: flex;
+        align-items: center;
+        gap: var(--s3);
+        width: 100%;
+        min-height: var(--tap);
+        padding: var(--s1) var(--s1);
+        border: 0;
+        background: transparent;
+        text-align: left;
+        cursor: pointer;
+      }
+      .step-row .name {
+        flex: 1;
+      }
+      .step-row .state {
+        font-size: 13px;
+        color: var(--quiet);
+      }
+      .step-row[aria-current='step'] {
+        background: var(--blood-soft);
+        border-radius: var(--r-sm);
+      }
+      .step-row[aria-current='step'] .name {
+        font-weight: 700;
+      }
+      li.started .step-row .state {
+        color: var(--warn);
+      }
+      .st {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        color: var(--line);
+      }
+      .done .st {
+        color: var(--quiet);
+      }
+      .started .st {
+        color: var(--warn);
+      }
+      .st .tick {
+        stroke: var(--bg);
+      }
+      .issues {
+        display: grid;
+        gap: var(--s1);
+        margin: 0 0 var(--s2);
+        padding: 0 0 0 var(--s6);
+        list-style: none;
+      }
+      .issue {
+        display: flex;
+        align-items: center;
+        gap: var(--s2);
+        width: 100%;
+        min-height: var(--tap);
+        padding: var(--s1) var(--s3);
+        border: 0;
+        border-left: 3px solid var(--warn);
+        border-radius: 0 var(--r-sm) var(--r-sm) 0;
+        background: var(--warn-soft);
+        font-size: 13px;
+        text-align: left;
+        cursor: pointer;
+      }
+      .issue span {
+        flex: 1;
+      }
+      .issue .go {
+        flex: none;
+        color: var(--quiet);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      .sheet.steps {
+        max-height: calc(100% - var(--s6));
+        overflow-y: auto;
+      }
+      .sheet-head {
+        display: flex;
+        align-items: center;
+        gap: var(--s2);
+      }
+      .sheet-head h2 {
+        flex: 1;
+        margin: 0;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s1) var(--s3);
+        margin: var(--s2) 0 var(--s3);
+        font-size: 12px;
+        color: var(--quiet);
+      }
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s1);
+      }
+      .legend .st {
+        width: 12px;
+        height: 12px;
+      }
+
+      /* Board: labelled phone frames, one per state. */
+      .board-head {
+        display: grid;
+        gap: var(--s2);
+        max-width: 1220px;
+        margin: 0 auto;
+        padding: var(--s5) var(--s4) 0;
+      }
+      .board-head p {
+        max-width: 72ch;
+      }
+      .board {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: center;
+        gap: var(--s6) var(--s5);
+        padding: var(--s5) 0 var(--s6);
+      }
+      .shot {
+        display: grid;
+        gap: var(--s2);
+        width: 375px;
+        margin: 0;
+      }
+      .shot figcaption {
+        padding: 0 var(--s3);
+      }
+      .shot figcaption p {
+        min-height: 4.5em;
+        color: var(--quiet);
+        font-size: 13px;
+      }
+      .frame {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        width: 375px;
+        overflow: hidden;
+        background: var(--bg);
+        border-radius: var(--r-lg);
+        box-shadow: 0 0 0 1px var(--line);
+      }
+      .frame.h812 {
+        height: 812px;
+      }
+      .frame.h460 {
+        height: 460px;
+      }
+      .stepper button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      .frame .wz-body {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        flex: 1;
+        overflow: hidden;
+        align-content: start;
+      }
+      .frame .cut {
+        margin-top: calc(-1 * var(--s5));
+      }
+      /* The phone rules of the base, scoped to a frame so they hold on any screen. */
+      .frame .btn,
+      .frame .btn.small,
+      .frame .chip,
+      .frame .field input,
+      .frame .field select,
+      .frame .field textarea {
+        min-height: var(--tap);
+      }
+      .frame .btn.icon {
+        width: var(--tap);
+      }
+      .frame .field input,
+      .frame .field select,
+      .frame .field textarea {
+        font-size: 16px;
+      }
+      .frame .stepper button {
+        width: var(--tap-step);
+        height: var(--tap-step);
+      }
+      .frame .scrim,
+      .frame .sheet,
+      .frame .toast {
+        position: absolute;
+      }
+      .frame .toast {
+        left: var(--s3);
+        right: var(--s3);
+        width: auto;
+        transform: none;
+        bottom: calc(var(--tap) + var(--s5) + var(--s4));
+      }
+      .frame .toast.high {
+        bottom: calc(2 * var(--tap) + var(--s6) + var(--s4));
+      }
+      @media (max-width: 760px) {
+        .board-head {
+          padding: var(--s4) var(--s3) 0;
+        }
+        .board {
+          padding-top: var(--s4);
+        }
+        .frame {
+          border-radius: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .save[data-state='saving']::before {
+          border-top-color: var(--quiet);
+        }
+      }
+    </style>
+  </head>
+  <body>
+<header class="board-head"><h1>Ultimo passo</h1><p class="quiet">Al passo Dettagli Avanti diventa Crea il personaggio, sempre a destra. Finché resta qualcosa da sistemare il pulsante è spento e sopra c’è il motivo, con un pulsante che apre l’elenco dei passi. Sul telefono la barra di navigazione del pannello ed Esci non ci sono durante la creazione: è una scelta del PO, un’eccezione accettata ad AC2. La × in alto a sinistra salva la bozza ed esce, tornando a Personaggi.</p></header><div class="board"><figure class="shot"><figcaption><h2>Manca ancora qualcosa</h2><p>Il pulsante spento dice perché, nella riga sopra. Il nome vuoto è segnato sul campo stesso.</p></figcaption><div class="frame h812">
+<header class="wz-head">
+  <div class="wz-row">
+    <a class="btn icon ghost" href="/" aria-label="Chiudi la creazione e torna a Personaggi"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+    <div class="wz-title"><span class="of">Passo 12 di 12</span><h1>Dettagli</h1></div>
+    <span class="save" data-state="saved" role="status">Salvato</span>
+    <button class="btn small" type="button" aria-haspopup="dialog" aria-label="Passi, 4 cose da sistemare">Passi<span class="badge" aria-hidden="true">4</span></button>
+  </div>
+  <ol class="prog" aria-label="Avanzamento: 9 passi fatti, 3 da finire, 0 da fare"><li class="done"><span class="sr-only">Tipo, fatto</span></li><li class="done"><span class="sr-only">Clan, fatto</span></li><li class="done"><span class="sr-only">Sire, fatto</span></li><li class="started"><span class="sr-only">Lifepath, da finire</span></li><li class="done"><span class="sr-only">Attributi, fatto</span></li><li class="started"><span class="sr-only">Skill, da finire</span></li><li class="done"><span class="sr-only">Discipline, fatto</span></li><li class="done"><span class="sr-only">Tratti di clan, fatto</span></li><li class="done"><span class="sr-only">Merit, fatto</span></li><li class="done"><span class="sr-only">Humanity, fatto</span></li><li class="done"><span class="sr-only">Resources, fatto</span></li><li class="started" aria-current="step"><span class="sr-only">Dettagli, da finire</span></li></ol>
+  <p class="small" style="color: var(--warn)">4 cose da sistemare in 3 passi.</p>
+  
+</header><main class="wz-body">
+<section class="step-head"><h2>Dettagli</h2><p class="small quiet">Le ultime cose: come si chiama e dove gioca.</p></section>
+<label class="field invalid">Nome<input value="" aria-invalid="true" aria-describedby="nm-e" /><span class="error" id="nm-e">Scrivi il nome del personaggio.</span></label>
+<label class="field">Concetto<input value="Pugile di strada che non sa perdere" /></label>
+<label class="field">Ambizione<input value="Riprendersi la palestra del padre" /></label>
+<label class="field">Cronaca<select><option>Notti di Prova</option></select><span class="hint">Il personaggio entra nella Cronaca Notti di Prova di Dev Narratore e si gioca al tavolo #tavolo.</span></label></main><div class="wz-bar"><div class="why-not" id="why"><p>Si attiva quando non resta niente da sistemare: mancano 4 cose.</p><button class="btn small" type="button" aria-haspopup="dialog">Vedi cosa manca</button></div><div class="acts" role="group" aria-label="Passi"><button class="btn" type="button" aria-label="Indietro: Resources">Indietro</button><button class="btn primary next" type="button" disabled aria-describedby="why">Crea il personaggio</button></div></div></div></figure><figure class="shot"><figcaption><h2>Tutto a posto</h2><p>Il pulsante si accende. Sopra, quello che il Narratore dovrà approvare.</p></figcaption><div class="frame h812">
+<header class="wz-head">
+  <div class="wz-row">
+    <a class="btn icon ghost" href="/" aria-label="Chiudi la creazione e torna a Personaggi"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+    <div class="wz-title"><span class="of">Passo 12 di 12</span><h1>Dettagli</h1></div>
+    <span class="save" data-state="saved" role="status">Salvato</span>
+    <button class="btn small" type="button" aria-haspopup="dialog" aria-label="Passi">Passi</button>
+  </div>
+  <ol class="prog" aria-label="Avanzamento: 12 passi fatti, 0 da finire, 0 da fare"><li class="done"><span class="sr-only">Tipo, fatto</span></li><li class="done"><span class="sr-only">Clan, fatto</span></li><li class="done"><span class="sr-only">Sire, fatto</span></li><li class="done"><span class="sr-only">Lifepath, fatto</span></li><li class="done"><span class="sr-only">Attributi, fatto</span></li><li class="done"><span class="sr-only">Skill, fatto</span></li><li class="done"><span class="sr-only">Discipline, fatto</span></li><li class="done"><span class="sr-only">Tratti di clan, fatto</span></li><li class="done"><span class="sr-only">Merit, fatto</span></li><li class="done"><span class="sr-only">Humanity, fatto</span></li><li class="done"><span class="sr-only">Resources, fatto</span></li><li class="done" aria-current="step"><span class="sr-only">Dettagli, fatto</span></li></ol>
+  <p class="small" style="color: var(--ok-text)">Tutti i passi sono a posto.</p>
+  
+</header><main class="wz-body">
+<section class="step-head"><h2>Dettagli</h2><p class="small quiet">Le ultime cose: come si chiama e dove gioca.</p></section>
+<label class="field">Nome<input value="Bruno" /></label>
+<label class="field">Concetto<input value="Pugile di strada che non sa perdere" /></label>
+<label class="field">Ambizione<input value="Riprendersi la palestra del padre" /></label>
+<label class="field">Cronaca<select><option>Notti di Prova</option></select><span class="hint">Il personaggio entra nella Cronaca Notti di Prova di Dev Narratore e si gioca al tavolo #tavolo.</span></label></main><div class="wz-bar"><div class="why-not" id="why"><p>Il Narratore dovrà approvare il lifepath su misura Pugile di quartiere.</p></div><div class="acts" role="group" aria-label="Passi"><button class="btn" type="button" aria-label="Indietro: Resources">Indietro</button><button class="btn primary next" type="button" aria-describedby="why">Crea il personaggio</button></div></div></div></figure><figure class="shot"><figcaption><h2>Creazione in corso</h2><p>Il pulsante mostra che sta lavorando e non accetta un secondo tocco. Indietro aspetta.</p></figcaption><div class="frame h812">
+<header class="wz-head">
+  <div class="wz-row">
+    <a class="btn icon ghost" href="/" aria-label="Chiudi la creazione e torna a Personaggi"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+    <div class="wz-title"><span class="of">Passo 12 di 12</span><h1>Dettagli</h1></div>
+    <span class="save" data-state="saved" role="status">Salvato</span>
+    <button class="btn small" type="button" aria-haspopup="dialog" aria-label="Passi">Passi</button>
+  </div>
+  <ol class="prog" aria-label="Avanzamento: 12 passi fatti, 0 da finire, 0 da fare"><li class="done"><span class="sr-only">Tipo, fatto</span></li><li class="done"><span class="sr-only">Clan, fatto</span></li><li class="done"><span class="sr-only">Sire, fatto</span></li><li class="done"><span class="sr-only">Lifepath, fatto</span></li><li class="done"><span class="sr-only">Attributi, fatto</span></li><li class="done"><span class="sr-only">Skill, fatto</span></li><li class="done"><span class="sr-only">Discipline, fatto</span></li><li class="done"><span class="sr-only">Tratti di clan, fatto</span></li><li class="done"><span class="sr-only">Merit, fatto</span></li><li class="done"><span class="sr-only">Humanity, fatto</span></li><li class="done"><span class="sr-only">Resources, fatto</span></li><li class="done" aria-current="step"><span class="sr-only">Dettagli, fatto</span></li></ol>
+  <p class="small" style="color: var(--ok-text)">Tutti i passi sono a posto.</p>
+  
+</header><main class="wz-body">
+<section class="step-head"><h2>Dettagli</h2><p class="small quiet">Le ultime cose: come si chiama e dove gioca.</p></section>
+<label class="field">Nome<input value="Bruno" /></label>
+<label class="field">Concetto<input value="Pugile di strada che non sa perdere" /></label>
+<label class="field">Ambizione<input value="Riprendersi la palestra del padre" /></label>
+<label class="field">Cronaca<select><option>Notti di Prova</option></select><span class="hint">Il personaggio entra nella Cronaca Notti di Prova di Dev Narratore e si gioca al tavolo #tavolo.</span></label></main><div class="wz-bar"><div class="acts" role="group" aria-label="Passi"><button class="btn" type="button" disabled>Indietro</button><button class="btn primary next" type="button" aria-busy="true">Creo il personaggio…</button></div></div></div></figure><figure class="shot"><figcaption><h2>Creazione rifiutata</h2><p>L’avviso compare sopra la barra e dice cosa fare; il campo da cambiare è segnato. Il pulsante torna attivo.</p></figcaption><div class="frame h812">
+<header class="wz-head">
+  <div class="wz-row">
+    <a class="btn icon ghost" href="/" aria-label="Chiudi la creazione e torna a Personaggi"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+    <div class="wz-title"><span class="of">Passo 12 di 12</span><h1>Dettagli</h1></div>
+    <span class="save" data-state="saved" role="status">Salvato</span>
+    <button class="btn small" type="button" aria-haspopup="dialog" aria-label="Passi">Passi</button>
+  </div>
+  <ol class="prog" aria-label="Avanzamento: 12 passi fatti, 0 da finire, 0 da fare"><li class="done"><span class="sr-only">Tipo, fatto</span></li><li class="done"><span class="sr-only">Clan, fatto</span></li><li class="done"><span class="sr-only">Sire, fatto</span></li><li class="done"><span class="sr-only">Lifepath, fatto</span></li><li class="done"><span class="sr-only">Attributi, fatto</span></li><li class="done"><span class="sr-only">Skill, fatto</span></li><li class="done"><span class="sr-only">Discipline, fatto</span></li><li class="done"><span class="sr-only">Tratti di clan, fatto</span></li><li class="done"><span class="sr-only">Merit, fatto</span></li><li class="done"><span class="sr-only">Humanity, fatto</span></li><li class="done"><span class="sr-only">Resources, fatto</span></li><li class="done" aria-current="step"><span class="sr-only">Dettagli, fatto</span></li></ol>
+  <p class="small" style="color: var(--ok-text)">Tutti i passi sono a posto.</p>
+  
+</header><main class="wz-body">
+<section class="step-head"><h2>Dettagli</h2><p class="small quiet">Le ultime cose: come si chiama e dove gioca.</p></section>
+<label class="field invalid">Nome<input value="Bruno" aria-invalid="true" aria-describedby="nm-d" /><span class="error" id="nm-d">Hai già un personaggio di nome Bruno su Notti di Prova.</span></label>
+<label class="field">Concetto<input value="Pugile di strada che non sa perdere" /></label>
+<label class="field">Ambizione<input value="Riprendersi la palestra del padre" /></label>
+<label class="field">Cronaca<select><option>Notti di Prova</option></select><span class="hint">Il personaggio entra nella Cronaca Notti di Prova di Dev Narratore e si gioca al tavolo #tavolo.</span></label></main><div class="wz-bar"><div class="why-not" id="why"><p>Il Narratore dovrà approvare il lifepath su misura Pugile di quartiere.</p></div><div class="acts" role="group" aria-label="Passi"><button class="btn" type="button" aria-label="Indietro: Resources">Indietro</button><button class="btn primary next" type="button" aria-describedby="why">Crea il personaggio</button></div></div><div class="toast error high" role="alert"><span class="t-text"><b>Personaggio non creato</b><span class="quiet small">Bruno c’è già su Notti di Prova. Cambia il nome e riprova.</span></span></div></div></figure></div>
+  </body>
+</html>

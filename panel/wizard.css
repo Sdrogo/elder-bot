@@ -17,19 +17,19 @@
 }
 
 .steps .tab {
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   padding: 4px 12px;
   font-size: 14px;
 }
 
 .steps .tab.done::after {
   content: ' ✓';
-  color: #7fd18b;
+  color: var(--ok-text);
 }
 
 .steps .tab.error::after {
   content: ' !';
-  color: #ff8a9a;
+  color: var(--blood-text);
   font-weight: 700;
 }
 
@@ -46,7 +46,7 @@
   align-items: start;
 }
 
-@media (max-width: 820px) {
+@media (max-width: 900px) {
   .wizard-body {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -86,10 +86,11 @@
 .choice {
   display: grid;
   align-content: start;
+  justify-content: stretch;
   gap: 4px;
   text-align: left;
   background: var(--card);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   padding: 10px 12px;
 }
 
@@ -114,7 +115,7 @@
 
 .choice .reason {
   font-size: 12px;
-  color: #ff8a9a;
+  color: var(--blood-text);
 }
 
 .chips {
@@ -123,30 +124,11 @@
   gap: 6px;
 }
 
-.chip {
-  border-radius: 999px;
-  padding: 3px 12px;
-  font-size: 14px;
-}
-
-.chip.selected {
-  background: var(--blood);
-  border-color: var(--blood);
-}
-
 .stepper {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   white-space: nowrap;
-}
-
-.step-btn {
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  line-height: 1;
-  font-size: 16px;
 }
 
 .dots {
@@ -190,12 +172,7 @@
 
 .trait input,
 .specialties input {
-  font: inherit;
   font-size: 13px;
-  color: var(--text);
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 6px;
   padding: 4px 8px;
   max-width: 320px;
 }
@@ -237,11 +214,11 @@
 }
 
 .pool.full .count {
-  color: #7fd18b;
+  color: var(--ok-text);
 }
 
 .pool.over .count {
-  color: #ff8a9a;
+  color: var(--blood-text);
 }
 
 .skills {
@@ -256,7 +233,7 @@
   align-items: center;
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   padding: 8px 12px;
 }
 
@@ -286,7 +263,7 @@ ul.issues {
 }
 
 ul.issues li.error {
-  color: #ff8a9a;
+  color: var(--blood-text);
 }
 
 ul.issues li.todo {
@@ -304,11 +281,11 @@ ul.issues li.hint {
 }
 
 .save.saved {
-  color: #7fd18b;
+  color: var(--ok-text);
 }
 
 .save.error {
-  color: #ff8a9a;
+  color: var(--blood-text);
 }
 
 .step-nav {
@@ -365,12 +342,7 @@ ul.issues li.hint {
 
 .resource-row select,
 .resource-row input {
-  font: inherit;
   font-size: 14px;
-  color: var(--text);
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 6px;
   padding: 5px 8px;
 }
 
@@ -428,24 +400,24 @@ ul.issues li.hint {
 
 .status {
   font-size: 13px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   padding: 1px 10px;
   border: 1px solid var(--line);
 }
 
 .status.pending {
-  border-color: #d9a441;
-  color: #f0c46a;
+  border-color: var(--warn);
+  color: var(--warn);
 }
 
 .status.approved {
-  border-color: #7fd18b;
-  color: #7fd18b;
+  border-color: var(--ok-text);
+  color: var(--ok-text);
 }
 
 .status.rejected {
   border-color: var(--blood);
-  color: #ff8a9a;
+  color: var(--blood-text);
 }
 
 .dot.other {
@@ -488,29 +460,30 @@ ul.issues li.hint {
   gap: 4px;
 }
 
-details.more {
+/* Its own class: details.more is the panel's ⋯ menu (panel.css). */
+details.explain {
   font-size: 13px;
   color: var(--text);
 }
 
-details.more summary {
+details.explain summary {
   cursor: pointer;
   color: var(--quiet);
   font-size: 13px;
   padding: 2px 0;
 }
 
-details.more p {
+details.explain p {
   margin: 6px 0;
   line-height: 1.45;
 }
 
-.choice-wrap details.more {
+.choice-wrap details.explain {
   padding: 0 12px;
 }
 
-.discipline > details.more,
-.lifepath > details.more {
+.discipline > details.explain,
+.lifepath > details.explain {
   margin: 4px 0 8px;
 }
 
@@ -519,18 +492,8 @@ details.more p {
 .custom-grid select,
 .resource-row textarea,
 .resource-buttons select {
-  font: inherit;
   font-size: 14px;
-  color: var(--text);
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 6px;
   padding: 5px 8px;
-}
-
-.field textarea {
-  width: 100%;
-  resize: vertical;
 }
 
 .custom-lifepath h4 {
@@ -559,7 +522,6 @@ details.more p {
 
 .resource-row textarea {
   flex-basis: 100%;
-  resize: vertical;
 }
 
 .resource-row .disc-title {
@@ -615,7 +577,7 @@ details.more p {
   width: 100%;
   aspect-ratio: 4 / 5;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   background: var(--card);
 }
 
@@ -646,7 +608,7 @@ details.more p {
 .stat {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   padding: 6px 12px;
 }
 
@@ -667,7 +629,7 @@ details.more p {
 
 .impaired {
   margin: 4px 0 0;
-  color: #f0c46a;
+  color: var(--warn);
   font-size: 14px;
 }
 
@@ -679,7 +641,7 @@ details.more p {
 .band {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   padding: 12px 16px 14px;
 }
 
@@ -950,10 +912,11 @@ details.fold > p {
   flex: none;
   width: 26px;
   height: 26px;
+  min-height: 0;
   padding: 0;
   margin-left: 6px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   background: transparent;
   color: var(--quiet);
   font-size: 16px;
@@ -978,11 +941,6 @@ details.fold > p {
   margin-left: auto;
 }
 
-.button.small {
-  padding: 2px 10px;
-  font-size: 14px;
-}
-
 .hide-switch {
   display: flex;
   align-items: center;
@@ -991,4 +949,18 @@ details.fold > p {
   font-size: 14px;
   color: var(--muted, inherit);
   cursor: pointer;
+}
+
+/* Touch targets up to 760 px (AC1, panel.css): the die beside each trait, one-line folds. */
+@media (max-width: 760px) {
+  details.explain summary,
+  .lifepath-list summary {
+    padding-block: calc((var(--tap) - 1lh) / 2);
+  }
+
+  .roll-add {
+    width: var(--tap);
+    height: var(--tap);
+    min-height: var(--tap);
+  }
 }
