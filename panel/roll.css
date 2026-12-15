@@ -230,15 +230,20 @@ body.with-roll-peek main {
   height: 20px;
 }
 
+/* «Scegli i dadi»: a dashed edge says the die can be picked, a solid one lifted says it is. The
+   outline stays the shared focus ring, so the focused die is the one with the ring (AC16). */
 .die.pickable {
   cursor: pointer;
-  outline: 1px dashed var(--quiet);
-  outline-offset: 1px;
+  border-style: dashed;
+}
+
+.die.pickable:not(.hit, .crit) {
+  border-color: var(--quiet);
 }
 
 .die.picked,
 .die.pickable[aria-pressed='true'] {
-  outline: 2px solid var(--text);
+  border: 2px solid var(--text);
   transform: translateY(-3px);
 }
 

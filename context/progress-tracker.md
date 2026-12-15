@@ -62,6 +62,9 @@ touched.
   Attribute and Skill tiles; Tira's «Cronologia» button and `lang`. `roll-options` takes
   `surge_bonus` and returns `surge` and `pool.code`; the Willpower step returns `elsewhere` —
   `ui-context.md`, `architecture.md`.
+  After QA: the focus ring shows on a die to pick, the focus stays put after a Surge chip, a
+  tile, Try again and its «Annulla»; a tap outside closes Opzioni; Try again with the same pool
+  can't be sent.
 
 - 2026-12-15 — #119 step 2/5 — trackers always on the card and as tiles in Narratore (one
   component), one-card redraw with pending and rollback, toasts, ⋯ menus and confirmations as

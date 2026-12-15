@@ -93,8 +93,10 @@ reference look is `design/119-pannello-telefono/components.html`.
   controls** (`.seg` with `role=radiogroup`/`tablist`), **tags** (`.tag`, `.tag.live` for on air,
   `.tag.todo`; `.badge` is the accent tag), the **toast** (`.toast`, `.toast.error`) and the
   **bottom sheet** (`.sheet` over a `.scrim`).
-- One focus ring for every control: `:focus-visible`, 2 px `--text`, offset 2 px. Checkboxes and
-  radios take `accent-color: var(--blood)`. Links are `--text`, underlined.
+- One focus ring for every control: `:focus-visible`, 2 px `--text`, offset 2 px. No other rule
+  sets `outline` on a control (a state uses the border: a die to pick is dashed, a picked one
+  solid and lifted). A redraw puts the focus back where it was. Checkboxes and radios take
+  `accent-color: var(--blood)`. Links are `--text`, underlined.
 - **Hunger** is a pill with `data-level`: `0` neutral, `low` (1–2) in `--blood-text`, `high`
   (3–5) filled with `--blood` (AC15). It follows Vitae and is never edited by hand (D-05).
 - **On air** is always green (`--live`, `.tag.live`); selected is a blood outline, never green
@@ -123,7 +125,8 @@ reference look is `design/119-pannello-telefono/components.html`.
   (`.roll-bar.peek`) fixed above the bottom nav, about 190 px after the first pick, with the result
   on top (it takes the focus), the Try again band (`.roll-retry`, `--warn`), the picked traits as
   chips, the pool line with the Hunger pill, a neutral help line (`.roll-hint`, never red: AC19),
-  then Opzioni (opens upward, Difficulty first; only that part scrolls), ⋯ and Lancia (a second
+  then Opzioni (opens upward, Difficulty first; only that part scrolls; a tap outside the bar or
+  Esc closes it), ⋯ and Lancia (a second
   line says «spende N Vitae» with a Blood Surge). The page keeps `--roll-peek` of room at the
   bottom. Above 760 px the bar is a card in a right column (`main.with-rail` + `.sheet-rail`) with
   the live history. One primary per view: the Willpower reroll on a failure, Lancia otherwise. The

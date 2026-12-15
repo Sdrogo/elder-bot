@@ -437,6 +437,7 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
   // ---- Try again: a band says so, with the Difficulty it has and a way out.
   const retryBand = el('div', 'roll-retry');
   retryBand.hidden = true;
+  retryBand.tabIndex = -1;
 
   // ---- The picked traits, the pool and the help line.
   const parts = el('div', 'roll-parts');
@@ -581,6 +582,20 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
   }
   const labelOf = (value) => state.labels[value] ?? value;
 
+  /**
+   * Redraws `box` and, when the focus was in it, puts it back on the control with the same
+   * `data-key` (or on `fallback()`): a redraw never drops the focus to the page (AC16).
+   */
+  function keepFocus(box, draw, fallback) {
+    const had = box.contains(document.activeElement);
+    const key = had ? document.activeElement.dataset.key : undefined;
+    draw();
+    if (!had) return;
+    const same = key && box.querySelector(`[data-key="${window.CSS.escape(key)}"]`);
+    const to = same && !same.disabled ? same : fallback?.();
+    to?.focus({ preventScroll: true });
+  }
+
   function setOptions(open) {
     optionsOpen = open;
     optionsBox.hidden = !open;
@@ -701,7 +716,10 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
     const why =
       options && !options.enabled ? 'unavailable' : options && !options.table ? 'noChronicle' : '';
     const p = options?.pool;
-    rollButton.disabled = busy || Boolean(why) || !p || 'issue' in p;
+    // Try again with the same pool: the hint already says to change it, the server would refuse.
+    const samePool =
+      retrying && state.attribute === retryFrom.attribute && state.with === retryFrom.with;
+    rollButton.disabled = busy || Boolean(why) || !p || 'issue' in p || samePool;
     if (busy) rollButton.setAttribute('aria-busy', 'true');
     else rollButton.removeAttribute('aria-busy');
     if (why) showWarning(text(why));
@@ -826,6 +844,14 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
   let tab = 'attributes';
   function drawPicker(focusTab = false) {
     if (!picker || !options) return;
+    // After an Attribute the tabs move on to Skills: the focus goes to the selected tab.
+    keepFocus(
+      pickerBox,
+      () => drawTabs(focusTab),
+      () => pickerBox.querySelector('[role="tab"][aria-selected="true"]'),
+    );
+  }
+  function drawTabs(focusTab) {
     pickerBox.replaceChildren();
     const second = options.second ?? [];
     const kinds = (...k) => second.filter((c) => k.some((x) => c.value.startsWith(`${x}:`)));
@@ -880,6 +906,7 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
         },
       });
       tile.setAttribute('aria-pressed', String(chosen(c.value)));
+      tile.dataset.key = `pick:${c.value}`;
       return tile;
     };
     if (tab === 'attributes') {
@@ -920,6 +947,17 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
    * one stepper for the bonus and what it costs (Vitae, and Hunger when it rises: open point 4).
    */
   function drawSurge(hidden) {
+    // On a chip, − or +, the focus stays there; at the top + it goes to −, and when − drops the
+    // Surge to «Nessuno».
+    keepFocus(
+      surgeBox,
+      () => drawSurgeBox(hidden),
+      () =>
+        surgeBox.querySelector('[data-key="surge-less"]') ??
+        surgeBox.querySelector('[aria-pressed="true"]'),
+    );
+  }
+  function drawSurgeBox(hidden) {
     surgeBox.replaceChildren();
     surgeBox.hidden = hidden || !options?.surges?.length;
     if (surgeBox.hidden) return;
@@ -937,6 +975,7 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
       const b = el('button', 'chip', label);
       b.type = 'button';
       b.setAttribute('aria-pressed', String(state.surge === value));
+      b.dataset.key = `surge:${value}`;
       b.addEventListener('click', () => choose(value));
       row.append(b);
     };
@@ -944,6 +983,7 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
     chip(text('surgeNone'), '');
     if (others.length) {
       const more = el('select', 'roll-surge-other');
+      more.dataset.key = 'surge-other';
       more.setAttribute('aria-label', text('surgeOther'));
       more.append(new window.Option(text('surgeOther'), ''));
       for (const c of others) more.append(new window.Option(short(c.name), c.value));
@@ -963,9 +1003,11 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
       const less = el('button', '', '−');
       less.type = 'button';
       less.setAttribute('aria-label', text('surgeLess'));
+      less.dataset.key = 'surge-less';
       const more = el('button', '', '+');
       more.type = 'button';
       more.setAttribute('aria-label', text('surgeMore'));
+      more.dataset.key = 'surge-more';
       more.disabled = at >= list.length - 1;
       // Below +1 the Surge is dropped.
       less.addEventListener('click', () => {
@@ -1336,7 +1378,8 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
         });
         difficulty.value = retryFrom.difficulty ? String(retryFrom.difficulty) : '';
         endRetry();
-        result.hidden = false;
+        // The band goes away with the focus in it: the focus goes back to the result.
+        reveal(true);
         refresh();
       },
       'ghost small',
@@ -1345,6 +1388,8 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
     retryBand.hidden = false;
     result.hidden = true;
     warning.hidden = true;
+    // The step that was pressed is gone with the result: the band says what happens now.
+    retryBand.focus({ preventScroll: true });
     refresh();
   }
 
@@ -1840,6 +1885,13 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
   document.addEventListener('click', (e) => {
     if (!menu.hidden && !menu.contains(e.target) && !moreButton.contains(e.target))
       closeMenu(false);
+  });
+  // A tap outside the bar folds the options (design scheda-opzioni). Not a tap on a control the
+  // bar has just redrawn (no longer on the page), nor on the Tira page's picker, part of the bar.
+  document.addEventListener('click', (e) => {
+    if (!optionsOpen || !e.target.isConnected || root.contains(e.target)) return;
+    if (pickerBox.contains(e.target)) return;
+    setOptions(false);
   });
   root.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && optionsOpen && menu.hidden) {

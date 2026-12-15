@@ -264,6 +264,18 @@ describe('panel CSS: one component set (AC12)', () => {
       'outline-offset: 2px',
     ]);
   });
+
+  it('leaves the outline to the focus ring: no control replaces it with its own', () => {
+    // A rule like `.die.pickable { outline: … }` is more specific than :focus-visible and hides
+    // the ring on that control. The overlap box of the layout editor is a div, never focused.
+    const own = all.filter(
+      (d) =>
+        d.property.startsWith('outline') &&
+        d.context.at(-1) !== ':focus-visible' &&
+        d.context.at(-1) !== '.cell-box.overlap',
+    );
+    expect(own.map(where)).toEqual([]);
+  });
 });
 
 describe('Hunger pill (AC15)', () => {
