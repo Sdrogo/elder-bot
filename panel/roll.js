@@ -109,7 +109,6 @@ const TEXT = {
     rerolled: (list) => `Rilanciati con Willpower: ${list}`,
     automaticWin:
       'Pool di almeno il doppio della Difficulty: il Narratore può concedere la vittoria automatica.',
-    surgeEnd: 'Termina',
     elsewhere: 'Già fatto su Discord.',
     surgeChip: (name) => `⚡ ${name} · fino a fine scena`,
     surgeChipEnd: (name) => `Termina il Blood Surge ${name}`,
@@ -250,7 +249,6 @@ const TEXT = {
     rerolled: (list) => `Rerolled with Willpower: ${list}`,
     automaticWin:
       'Pool of at least twice the Difficulty: the Storyteller may grant an automatic win.',
-    surgeEnd: 'End',
     elsewhere: 'Already done on Discord.',
     surgeChip: (name) => `⚡ ${name} · until the scene ends`,
     surgeChipEnd: (name) => `End the Blood Surge ${name}`,
@@ -1119,7 +1117,10 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
         ? text('out.success')
         : roll.outcome === 'Failure'
           ? text('out.failure')
-          : roll.outcome || text('successes', roll.sides[0]?.successes ?? 0);
+          : roll.outcome ||
+            (roll.sides.length > 1
+              ? text('tie')
+              : text('successes', roll.sides[0]?.successes ?? 0));
     const close = el('button', 'ghost icon');
     close.type = 'button';
     close.setAttribute('aria-label', text('close'));
@@ -1315,11 +1316,10 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
       attribute: state.attribute,
       with: state.with,
       specialization: state.specialization,
-      difficulty: difficulty.value,
+      difficulty: roll.difficulty,
       title: [state.attribute, state.with].filter(Boolean).map(labelOf).join(' + '),
       successes: roll.sides[0]?.successes ?? 0,
     };
-    retryFrom.difficulty = roll.difficulty;
     Object.assign(state, { attribute: null, with: null, specialization: '', surge: '', note: '' });
     difficulty.value = String(d);
     retryBand.replaceChildren();
