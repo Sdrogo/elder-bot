@@ -139,7 +139,7 @@ import { prolongedRoll, prolongedStart, prolongedWillpower } from '../commands/p
 import { contestRoll, type ContestInput } from '../commands/contest.js';
 import { rollFromSheet } from '../commands/sheetRoll.js';
 import { PROLONGED_TARGETS, PROLONGED_TESTS } from '../dice/prolonged.js';
-import { claimRollStep, releaseRollStep } from '../interactions/rollButtons.js';
+import { claimRollStep, isRollStepClaimed, releaseRollStep } from '../interactions/rollButtons.js';
 import { WILLPOWER_REROLL, failedDice } from '../game/roll.js';
 import { shownTest } from '../game/shownRoll.js';
 import type { DieRoller } from '../dice/roller.js';
@@ -2455,7 +2455,8 @@ export function createPanelHandler(deps: PanelDeps) {
 
   /**
    * Rolls from the panel, posted in the Chronicle's table channel like /elder roll.
-   * GET /api/characters/:id/roll-options?attribute&with&surge: the choices of the roll bar.
+   * GET /api/characters/:id/roll-options?attribute&with&specialization&surge&surge_bonus: the
+   * choices of the roll bar, and the pool and Blood Surge as the roll would take them.
    * POST /api/characters/:id/roll {attribute, with, specialization, surge, surge_bonus,
    * difficulty, bonus, reason}: the owner rolls from the sheet.
    * POST /api/chronicles/:id/roll {dice, npc, difficulty, bonus, reason}: the Storyteller's
@@ -2503,6 +2504,7 @@ export function createPanelHandler(deps: PanelDeps) {
           with: url.searchParams.get('with'),
           specialty: url.searchParams.get('specialization'),
           surge: url.searchParams.get('surge'),
+          surgeBonus: url.searchParams.get('surge_bonus'),
         },
         chronicle ? chronicleLocale(chronicle) : 'en',
       );
@@ -2815,17 +2817,25 @@ export function createPanelHandler(deps: PanelDeps) {
           link: state.link,
         });
       }
+      // The steps the new result allows, minus those already taken on the Discord message:
+      // the panel shows those as done there (issue #119, open point 5).
+      const actions = actionsOf(done.response);
+      const elsewhere = (['bargain', 'retry'] as const).filter(
+        (s) => actions[s] && isRollStepClaimed(claimKey, s),
+      );
+      for (const s of elsewhere) actions[s] = false;
       Object.assign(state, {
         request: done.response.request,
         faces: { normal: done.response.result.dice, hunger: done.response.result.hunger },
         embed: done.message.embeds[0]!.toJSON(),
-        actions: actionsOf(done.response),
+        actions,
       });
       return json(res, 200, {
         roll: shown,
         rerolled: done.response.rerolled,
         token,
         actions: state.actions,
+        elsewhere,
         ...autoWin(done.response),
       });
     }

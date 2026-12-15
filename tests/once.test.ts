@@ -16,6 +16,16 @@ describe('OnceGuard', () => {
     expect(once.claim('m1:retry')).toBe(true);
   });
 
+  it('says whether a key is taken, without taking it', () => {
+    const once = new OnceGuard();
+    expect(once.has('m1:retry')).toBe(false);
+    expect(once.has('m1:retry')).toBe(false);
+    once.claim('m1:retry');
+    expect(once.has('m1:retry')).toBe(true);
+    once.release('m1:retry');
+    expect(once.has('m1:retry')).toBe(false);
+  });
+
   it('forgets the oldest keys past its limit', () => {
     const once = new OnceGuard(2);
     once.claim('a');
