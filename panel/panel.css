@@ -356,7 +356,8 @@ textarea {
   left: 50%;
   bottom: calc(var(--s4) + env(safe-area-inset-bottom));
   transform: translateX(-50%);
-  z-index: 50;
+  /* Above the sheets too: an error from a confirmation must show while the sheet stays open. */
+  z-index: 70;
   display: flex;
   align-items: center;
   gap: var(--s3);
@@ -457,34 +458,7 @@ textarea {
   margin-bottom: 8px;
 }
 
-.track {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  align-items: baseline;
-  font-size: 14px;
-}
-
-.track .label {
-  min-width: 78px;
-  white-space: nowrap;
-}
-
-.track .value {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
-}
-
-.track .value strong {
-  min-width: 34px;
-  text-align: center;
-}
-
-/* − and + beside a number: trackers, the Storyteller's table, the wizard, the roll bar. */
-button.step,
-.mini-step button,
+/* − and + beside a number in the wizard and the roll bar (the trackers have .tracker, .stepper). */
 .step-btn {
   width: 28px;
   height: 28px;
@@ -493,12 +467,6 @@ button.step,
   line-height: 1;
   font-size: 16px;
   background: var(--field);
-}
-
-.track .boxes {
-  letter-spacing: 1px;
-  font-family: ui-monospace, monospace;
-  font-size: 13px;
 }
 
 /* Hunger: neutral at 0, then rising (AC15), the same pill everywhere. Read-only: it follows Vitae
@@ -528,17 +496,6 @@ button.step,
   background: var(--blood);
   border-color: var(--blood);
   color: var(--on-accent);
-}
-
-.chronicle {
-  border-left: 3px solid var(--line);
-  padding-left: 12px;
-  margin-bottom: 20px;
-}
-
-/* A Chronicle on air: the on-air colour, as everywhere (AC14). */
-.chronicle.live {
-  border-left-color: var(--live);
 }
 
 .section-head {
@@ -590,15 +547,6 @@ button.step,
   gap: 8px;
 }
 
-.chronicle .masquerade {
-  max-width: 420px;
-  margin: 4px 0;
-}
-
-.chronicle > .actions {
-  margin-bottom: 12px;
-}
-
 .overlay-box {
   background: var(--card);
   border: 1px solid var(--line);
@@ -643,22 +591,6 @@ button.step,
   font-size: 12px;
 }
 
-/* A character's webcam link (VDO.Ninja) */
-.cam-box,
-.portrait-box {
-  margin-top: 0.75rem;
-  border-top: 1px solid var(--line);
-  padding-top: 0.5rem;
-}
-.cam-box summary,
-.portrait-box summary {
-  cursor: pointer;
-  color: var(--quiet);
-}
-.cam-box .actions {
-  margin-top: 0.5rem;
-}
-
 /* The Storyteller's scene settings */
 .stage-box {
   display: grid;
@@ -691,14 +623,6 @@ button.step,
   margin-bottom: 16px;
 }
 
-/* Tracker icons (overlay/static/icons.js) beside Health, Vitae, Willpower and Humanity. */
-.track .label .ico {
-  width: 1.1em;
-  height: 1.1em;
-  margin-right: 5px;
-  vertical-align: -0.18em;
-  fill: currentColor;
-}
 .ico .shine {
   fill: color-mix(in srgb, var(--on-accent) 35%, transparent);
 }
@@ -799,69 +723,6 @@ button.step,
 
 .xp-award p {
   margin: 0;
-}
-
-.table-scroll {
-  overflow-x: auto;
-}
-
-.xp-grid {
-  border-collapse: collapse;
-  width: 100%;
-  font-variant-numeric: tabular-nums;
-}
-
-.xp-grid th {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--quiet);
-  text-align: left;
-}
-
-.xp-grid th,
-.xp-grid td {
-  padding: 8px;
-  border-bottom: 1px solid var(--line);
-  vertical-align: middle;
-}
-
-.xp-grid .cond {
-  text-align: center;
-  width: 1%;
-  white-space: nowrap;
-}
-
-.xp-grid .num {
-  text-align: right;
-  width: 1%;
-}
-
-.xp-grid input[type='checkbox'] {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-}
-
-.xp-grid tr.picked td {
-  background: var(--blood-soft);
-}
-
-.xp-grid tfoot td {
-  border-bottom: 0;
-  font-weight: 600;
-}
-
-.xp-single {
-  display: grid;
-  grid-template-columns: minmax(140px, 1fr) 90px minmax(160px, 2fr) auto;
-  gap: 8px;
-  align-items: end;
-}
-
-@media (max-width: 760px) {
-  .xp-single {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* Sheet tabs: the sheet first, XP on its own tab. */
@@ -1611,31 +1472,6 @@ body.with-nav .top > a.button[href='/'] {
   }
 }
 
-/* Character cards: the numbers at a glance, trackers and the rest one tap away. */
-.card .summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  font-size: 14px;
-  margin-bottom: 6px;
-}
-
-.card .summary .quiet {
-  color: var(--quiet);
-  font-size: 12px;
-}
-
-.card details.trackers > summary {
-  cursor: pointer;
-  color: var(--quiet);
-  font-size: 13px;
-  margin: 4px 0;
-}
-
-.card details.trackers[open] > summary {
-  margin-bottom: 8px;
-}
-
 details.more {
   position: relative;
   display: inline-block;
@@ -1690,54 +1526,6 @@ details.more > summary::-webkit-details-marker {
   gap: 6px;
 }
 
-/* The Chronicle shown: a chip pressed like every other (an outline, never the on-air green). */
-.chronicle-picker .chip[aria-selected='true'] {
-  background: var(--blood-soft);
-  border-color: var(--blood);
-}
-
-.pc-table {
-  margin-top: 14px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  padding: 4px 12px;
-}
-
-.pc-row {
-  display: grid;
-  grid-template-columns: minmax(140px, 1.4fr) repeat(5, minmax(0, 1fr)) 44px;
-  gap: 8px;
-  align-items: center;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.pc-row:last-child,
-.pc-row:has(+ .pc-full) {
-  border-bottom: 0;
-}
-
-.pc-head {
-  color: var(--quiet);
-  font-size: 12px;
-  text-align: center;
-  padding-bottom: 4px;
-}
-
-.pc-name {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.pc-who {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
 /* The framed face of a portrait, small and round (Storyteller's table). */
 .mini-avatar {
   display: block;
@@ -1759,77 +1547,6 @@ button.avatar-button {
 
 button.avatar-button:hover .mini-avatar {
   border-color: var(--blood);
-}
-
-.pc-name .quiet {
-  color: var(--quiet);
-  font-size: 12px;
-}
-
-.pc-cell {
-  text-align: center;
-}
-
-.pc-label {
-  display: none;
-}
-
-.mini-step {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.mini-step strong {
-  min-width: 34px;
-  text-align: center;
-}
-
-.pc-full {
-  padding: 0 0 10px;
-  border-bottom: 1px solid var(--line);
-}
-
-.pc-full:last-child {
-  border-bottom: 0;
-}
-
-@media (max-width: 760px) {
-  .pc-head {
-    display: none;
-  }
-
-  .pc-row {
-    grid-template-columns: 1fr 1fr;
-    row-gap: 6px;
-  }
-
-  .pc-name {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .pc-row > details.more {
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: end;
-  }
-
-  .pc-cell {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    background: var(--bg);
-    border-radius: var(--r-md);
-    padding: 4px 8px;
-  }
-
-  .pc-label {
-    display: inline;
-    color: var(--quiet);
-    font-size: 12px;
-  }
 }
 
 /* The OBS scene page: tabs (In onda, Editor, Scena, Indirizzi) and what is in them. */
@@ -3057,9 +2774,6 @@ button.avatar-button:hover .mini-avatar {
   }
 
   /* One-line folds keep their marker (a list-item can't centre): padding centres the text. */
-  .card details.trackers > summary,
-  .cam-box summary,
-  .portrait-box summary,
   .overlay-box details > summary {
     padding-block: calc((var(--tap) - 1lh) / 2);
   }
@@ -3083,8 +2797,8 @@ button.avatar-button:hover .mini-avatar {
     min-height: var(--tap);
   }
 
-  button.step,
-  .mini-step button,
+  .tracker button,
+  .stepper button,
   .step-btn,
   .crop-nums .num button {
     width: var(--tap-step);
@@ -3099,5 +2813,820 @@ button.avatar-button:hover .mini-avatar {
 
   .ex-top-bar {
     min-height: var(--tap);
+  }
+}
+
+/*
+ * Personaggi and Narratore (issue #119, step 2): the tracker as rows on a card and as tiles in the
+ * Storyteller's table, the small stepper, the card's parts, menus and confirmations in sheets.
+ * The reference look is design/119-pannello-telefono/components.html.
+ */
+.quiet {
+  color: var(--quiet);
+}
+
+.small {
+  font-size: 13px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.saving {
+  margin-left: var(--s1);
+  color: var(--quiet);
+  font-style: italic;
+}
+
+/* Tracker: label with its colour mark, value, − pips +. The pips are elements (aria-hidden). */
+.tracker {
+  --c: var(--text);
+  display: grid;
+  align-items: center;
+  gap: var(--s1) var(--s3);
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas:
+    'label label value'
+    'minus pips plus';
+}
+
+.tracker.readonly {
+  grid-template-areas:
+    'label label value'
+    'pips pips pips';
+}
+
+.tracker .t-label {
+  grid-area: label;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+  font-size: 13px;
+  color: var(--quiet);
+}
+
+.tracker .t-label::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 0;
+  background: var(--c);
+}
+
+.tracker .t-value {
+  grid-area: value;
+  justify-self: end;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tracker .t-value small {
+  color: var(--quiet);
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.tracker .pips {
+  grid-area: pips;
+  display: flex;
+  gap: 3px;
+  min-width: 0;
+}
+
+.tracker .pips i {
+  flex: 1 1 0;
+  max-width: 18px;
+  height: 10px;
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  border-radius: 0;
+}
+
+.tracker .pips i.on {
+  background: var(--c);
+  border-color: var(--c);
+}
+
+/* Baneful damage and Violations: struck boxes, as on the paper sheet. */
+.tracker .pips i.bane {
+  background: repeating-linear-gradient(135deg, var(--c) 0 3px, transparent 3px 6px);
+}
+
+.tracker .t-minus {
+  grid-area: minus;
+}
+
+.tracker .t-plus {
+  grid-area: plus;
+  justify-self: end;
+}
+
+.tracker button,
+.stepper button {
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+  background: var(--field);
+}
+
+.tracker.health {
+  --c: var(--health);
+}
+
+.tracker.will {
+  --c: var(--will);
+}
+
+.tracker.vitae {
+  --c: var(--vitae);
+}
+
+.tracker.human {
+  --c: var(--human);
+}
+
+.trackers.rows {
+  display: grid;
+  gap: var(--s3);
+}
+
+/* Tiles: the same control, compact, for the Storyteller's table (2×2 on a phone, 4 across). */
+.trackers.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s2);
+}
+
+.trackers.tiles .tracker {
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas:
+    'label label label'
+    'minus value plus'
+    'pips pips pips';
+  gap: var(--s1) var(--s2);
+  padding: var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bg);
+}
+
+.trackers.tiles .tracker.readonly {
+  grid-template-areas:
+    'label label label'
+    'value value value'
+    'pips pips pips';
+}
+
+.trackers.tiles .tracker .t-value {
+  justify-self: center;
+  font-size: 17px;
+}
+
+.trackers.tiles .tracker .pips i {
+  height: 6px;
+}
+
+/* Stepper: − value +, for Masquerade, Baneful and Violations. */
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.stepper button {
+  width: 32px;
+  height: 32px;
+  font-size: 18px;
+}
+
+.stepper output {
+  min-width: 3.2em;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A character's card in Personaggi. */
+.pg {
+  display: grid;
+  gap: var(--s4);
+  align-content: start;
+  min-width: 0;
+}
+
+.pg-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+}
+
+.pg-head .who {
+  display: grid;
+  flex: 1;
+  gap: var(--s1);
+  min-width: 0;
+}
+
+.pg-head h3,
+.pc-name strong {
+  overflow-wrap: anywhere;
+}
+
+.pg-head .sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+}
+
+.pg-head .hunger,
+.pc-head .hunger {
+  flex: none;
+  padding: 2px 8px;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+a.tag {
+  text-decoration: none;
+}
+
+/* Webcam and portrait: their own row, each with its state. */
+.media {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s2);
+}
+
+.media button {
+  justify-content: flex-start;
+  gap: var(--s2);
+  min-height: var(--tap);
+  padding: var(--s2) var(--s3);
+  background: var(--bg);
+  text-align: left;
+}
+
+.media svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--quiet);
+}
+
+.media .m-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.media .m-state {
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--quiet);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.media .m-state.on {
+  color: var(--ok-text);
+}
+
+.media .chev {
+  width: 16px;
+  height: 16px;
+}
+
+/* «Tutti i tracciati». */
+details.all {
+  border-top: 1px solid var(--line);
+}
+
+details.all > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--tap);
+  padding-top: var(--s2);
+  list-style: none;
+  cursor: pointer;
+}
+
+details.all > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.all > summary .what {
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--quiet);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+details.all > summary svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--quiet);
+}
+
+details.all[open] > summary svg {
+  transform: rotate(180deg);
+}
+
+details.all[open] > summary .what {
+  visibility: hidden;
+}
+
+.all-body {
+  display: grid;
+  gap: var(--s3);
+  padding-top: var(--s2);
+}
+
+.all-body p,
+.impair p {
+  margin: 0;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
+.line > span:first-child {
+  font-size: 13px;
+  color: var(--quiet);
+}
+
+.impair {
+  display: grid;
+  gap: var(--s2);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.chip[aria-busy='true'] {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+/* One main action, the rest under ⋯. */
+.pg-actions {
+  display: flex;
+  gap: var(--s2);
+}
+
+.pg-actions > :first-child:not(:last-child) {
+  flex: 1;
+}
+
+.pg-actions > :only-child {
+  margin-left: auto;
+}
+
+/* Personaggi: the head, the empty state and the quiet way to a first Chronicle. */
+.section-head {
+  flex-wrap: wrap;
+  margin-bottom: var(--s3);
+}
+
+#storyteller-note {
+  margin: 0 0 var(--s3);
+}
+
+.empty-card {
+  display: grid;
+  gap: var(--s4);
+  max-width: 560px;
+}
+
+.empty-card h3 {
+  margin: 0;
+}
+
+.empty-card p {
+  margin: 0;
+}
+
+.empty-card .way {
+  display: grid;
+  gap: var(--s2);
+}
+
+.empty-card .way + .way {
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+
+.empty-card .way .button,
+.empty-card .way button {
+  justify-self: start;
+}
+
+.empty-card .button svg {
+  width: 18px;
+  height: 18px;
+}
+
+.chronicle-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+  margin-top: var(--s6);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+}
+
+.chronicle-cta p {
+  flex: 1 1 280px;
+  margin: 0;
+}
+
+/* Narratore: the Chronicle's header. */
+.chronicle-picker .live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--live);
+}
+
+.chron {
+  display: grid;
+  gap: var(--s3);
+  max-width: 560px;
+}
+
+.chron .chron-name {
+  margin: 0;
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+
+.chron .tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.chron .masq {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+
+.chron > .actions {
+  margin-top: 0;
+}
+
+.chron > .actions > button.icon {
+  margin-left: auto;
+}
+
+.chron .sheet-form {
+  max-width: none;
+  margin: 0;
+}
+
+/* Narratore: a character at the table. */
+.pc-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pc {
+  display: grid;
+  gap: var(--s3);
+  min-width: 0;
+}
+
+.pc-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+}
+
+.pc-who {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.pc-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+}
+
+/* The framed face of a portrait, small and round (Storyteller's table). */
+.mini-avatar {
+  display: block;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background-color: var(--ink);
+}
+
+button.avatar-button {
+  flex: none;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+}
+
+button.avatar-button:hover .mini-avatar {
+  border-color: var(--blood);
+}
+
+/* The XP award: a card per character, reasons as toggles, the sum on the button. */
+.xp-award {
+  display: grid;
+  gap: var(--s3);
+}
+
+.xp-award h4 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.xp-award p {
+  margin: 0;
+}
+
+.xp-pc {
+  display: grid;
+  gap: var(--s2);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+
+.xp-total {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.xp-single {
+  border-top: 1px solid var(--line);
+}
+
+.xp-single > summary {
+  display: grid;
+  padding-top: var(--s2);
+  cursor: pointer;
+}
+
+.xp-single-body {
+  display: grid;
+  gap: var(--s2);
+  padding-top: var(--s2);
+}
+
+.xp-one {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--s2);
+}
+
+.xp-single-body > button {
+  justify-self: start;
+}
+
+.xp-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  gap: var(--s2);
+  padding: var(--s3) 0;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+}
+
+.xp-bar .primary {
+  flex: 1;
+}
+
+/* Sheets: the title, a subtitle, a menu or a confirmation; a popover on a wide screen. */
+.sheet h2 {
+  margin: 0 0 var(--s2);
+}
+
+.sheet .sub {
+  margin: calc(-1 * var(--s1)) 0 var(--s2);
+}
+
+.sheet .close {
+  width: 100%;
+  margin-top: var(--s2);
+}
+
+.sheet-body {
+  display: grid;
+  gap: var(--s3);
+}
+
+.sheet-body > p,
+.sheet-body .note {
+  margin: 0;
+}
+
+.sheet-body .sheet-form {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.sheet .subhead {
+  margin: var(--s2) 0 0;
+}
+
+.menu {
+  display: grid;
+}
+
+.menu .menu-item {
+  justify-content: space-between;
+  gap: var(--s3);
+  min-height: var(--tap);
+  padding: var(--s2) var(--s1);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  text-align: left;
+}
+
+.menu .menu-item:last-child {
+  border-bottom: 0;
+}
+
+.menu .menu-item.danger {
+  color: var(--blood-text);
+}
+
+.confirm .actions {
+  margin-top: var(--s2);
+}
+
+.confirm .actions > * {
+  flex: 1;
+}
+
+.pick-list {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.pick-list > .note {
+  padding: var(--s2) var(--s3);
+}
+
+.pick-list .pick {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: var(--tap);
+  padding: var(--s2) var(--s3);
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.pick-list .pick:has(input:checked) {
+  background: var(--blood-soft);
+}
+
+.pick-list .field {
+  padding: var(--s2) var(--s3);
+}
+
+.sheet.pop {
+  right: auto;
+  bottom: auto;
+  width: min(380px, calc(100vw - 16px));
+  max-height: min(80vh, 640px);
+  padding-bottom: var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: 0 12px 32px var(--shadow);
+}
+
+.sheet.pop.center {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.sheet.pop .grip {
+  display: none;
+}
+
+.toast .t-text b {
+  display: block;
+}
+
+.toast .t-text .small {
+  display: block;
+}
+
+@media not (max-width: 760px) {
+  #characters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  /* The table on a wide screen: the name, then the four tiles in a row. */
+  .pc {
+    grid-template-columns: minmax(220px, 1fr) minmax(0, 3fr);
+    align-items: center;
+  }
+
+  .pc .trackers.tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .pc details.all {
+    grid-column: 1 / -1;
+  }
+
+  .scrim:has(+ .sheet.pop:not(.confirm)) {
+    background: transparent;
+  }
+}
+
+@media (max-width: 760px) {
+  .toast {
+    bottom: calc(var(--nav-h) + var(--s3) + env(safe-area-inset-bottom));
+  }
+
+  /* Menus and confirmations rise above the nav, covering it, so no item hides under it (AC3). */
+  .sheet {
+    z-index: 61;
+  }
+
+  .stepper button {
+    width: var(--tap-step);
+    height: var(--tap-step);
+  }
+
+  details.all > summary .what {
+    display: none;
+  }
+
+  details.all > summary svg {
+    margin-left: auto;
+  }
+
+  .section-head h2 {
+    flex-basis: 100%;
+    margin-bottom: 0;
+  }
+
+  .section-head .head-actions,
+  .section-head .head-actions > * {
+    flex: 1 1 auto;
+  }
+
+  .empty-card .way .button,
+  .empty-card .way button {
+    justify-self: stretch;
+  }
+
+  .xp-bar {
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+  }
+
+  .xp-one {
+    grid-template-columns: minmax(0, 1fr) 96px;
   }
 }

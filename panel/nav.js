@@ -1,6 +1,6 @@
 /* global document, window, location, navigator */
-// The panel's navigation, the same on every page: Characters, Storyteller and (for Storytellers)
-// the OBS scene and Ex Libris. On a wide screen it sits in the top bar; on a phone it is a bar
+// The panel's navigation, the same on every page: Characters, Tira and, for Storytellers,
+// Storyteller, the OBS scene and Ex Libris. On a wide screen it sits in the top bar; on a phone it is a bar
 // at the bottom.
 
 (() => {
@@ -73,8 +73,9 @@
       ['characters', '/#personaggi'],
       // The Tira page: the roll and the live history of rolls.
       ...(roller() || current() === 'roll' ? [['roll', '/tira']] : []),
-      ['storyteller', '/#narratore'],
-      // Scene and Ex Libris are for Storytellers.
+      // Narratore, Scene and Ex Libris are for Storytellers of at least one Chronicle (#119, AC20);
+      // who runs none makes the first one from Personaggi.
+      ...(storyteller() || current() === 'storyteller' ? [['storyteller', '/#narratore']] : []),
       ...(storyteller() || current() === 'scene' ? [['scene', '/#scena']] : []),
       ...(storyteller() || current() === 'exlibris' ? [['exlibris', '/exlibris']] : []),
     ];

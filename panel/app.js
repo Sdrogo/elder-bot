@@ -1,4 +1,4 @@
-/* global document, window, fetch, Event, FormData, location, navigator, setTimeout, URLSearchParams, createImageBitmap, setInterval, clearInterval, clearTimeout, ResizeObserver, structuredClone */
+/* global document, window, fetch, FormData, location, navigator, setTimeout, URLSearchParams, createImageBitmap, setInterval, clearInterval, clearTimeout, ResizeObserver, structuredClone */
 // ElderBot web panel. No framework: the page asks /api/me and draws the cards.
 // Names come from users, so every text goes in with textContent, never as HTML.
 
@@ -11,22 +11,18 @@ const TEXT = {
     logout: 'Esci',
     'characters.title': 'I miei personaggi',
     'characters.empty': 'Non hai ancora personaggi. Creane uno con "Nuovo personaggio".',
-    'characters.new': 'Nuovo personaggio',
-    'characters.guided': 'Crea scheda guidata',
+    'characters.new': 'PG con i soli tracciati',
+    'characters.guided': 'Crea con la guida',
     'drafts.title': 'Schede in corso',
     'characters.complete': 'Completa la scheda',
     'characters.sheet': 'Scheda',
-    'characters.pending': 'da approvare',
     'drafts.untitled': 'Senza nome',
     'drafts.editing': 'modifica della scheda',
     'drafts.continue': 'Continua',
     'drafts.updated': 'modificata il',
     'chronicles.title': 'Le mie Cronache',
-    noChronicle: 'nessuna Cronaca',
     live: 'in onda',
-    noMembers: 'Nessun personaggio. Invita i giocatori su Discord con /elder invite.',
     error: 'Qualcosa è andato storto. Ricarica la pagina.',
-    edit: 'Modifica',
     delete: 'Elimina',
     confirmDelete: 'Sicuro? Premi di nuovo',
     save: 'Salva',
@@ -52,8 +48,6 @@ const TEXT = {
     sect: 'Setta',
     up: 'Sposta prima',
     down: 'Sposta dopo',
-    remove: 'Togli',
-    'cam.title': 'Webcam per OBS',
     'cam.note':
       'Il giocatore apre questo link sul suo PC, sceglie la webcam e lascia la scheda aperta: la webcam compare nella sua cornice. Nessun microfono, la voce resta su Discord.',
     'cam.create': 'Attiva la webcam',
@@ -61,17 +55,14 @@ const TEXT = {
     'cam.remove': 'Togli la webcam',
     'cam.link': 'Link del giocatore',
     'cam.mine': 'La tua webcam (Narratore)',
-    'cam.on': 'attiva',
     'cam.myLink': 'Il tuo link',
     'portrait.title': 'Ritratto',
-    'portrait.on': 'caricato',
     'portrait.note':
       'Compare nella targhetta dell’overlay al posto del simbolo del clan, e riempie la cornice quando la webcam è spenta o assente. PNG, JPEG o WebP: le foto grandi vengono rimpicciolite.',
     'portrait.upload': 'Carica ritratto',
     'portrait.change': 'Cambia ritratto',
     'portrait.remove': 'Togli il ritratto',
     'portrait.bad': 'Immagine non valida: usa PNG, JPEG o WebP.',
-    'portrait.framed': 'inquadrato',
     'portrait.frame': 'Inquadra',
     'portrait.frameLong': 'Inquadra ritratto',
     'crop.title': 'Inquadra il ritratto',
@@ -422,7 +413,7 @@ const TEXT = {
     'overlay.address': 'Indirizzo',
     'overlay.key': 'Chiave',
     copy: 'Copia',
-    copied: 'Copiata',
+    copied: 'Copiato',
     'chronicles.channel': 'Canale del tavolo',
     'chronicles.noChannel': 'nessun canale',
     'chronicles.blocked.user': 'tu non lo vedi',
@@ -435,49 +426,36 @@ const TEXT = {
     'chronicles.autoLanguage': 'quella di Discord di ciascuno',
     'chronicles.end': 'Chiudi sessione',
     'impair.title': 'Impairment',
-    'impair.edit': 'Impairment (fino a fine scena)',
     'impair.none': 'nessuno',
     'impair.auto': 'dai tracker a 0',
     'impair.physical': 'Attributi Fisici',
     'impair.social': 'Attributi Sociali',
     'impair.mental': 'Attributi Mentali',
-    'impair.save': 'Imposta',
-    'impair.done': 'Impairment aggiornato.',
     'xp.give': 'Dai XP',
     'xp.session': 'XP di sessione',
-    'xp.sessionNote': 'Spunta i motivi di ciascun personaggio: 1 XP per motivo, massimo 5.',
+    'xp.sessionNote': 'Tocca i motivi di ogni personaggio: 1 XP per motivo, al massimo 5.',
     'xp.character': 'Personaggio',
-    'xp.total': 'Totale',
-    'xp.sum': 'Totale da assegnare',
     'xp.sendSession': 'Assegna XP di sessione',
     'xp.single': 'XP a un solo personaggio',
-    'xp.singleNote':
-      'Diablerie, downtime: vanno solo al personaggio che li ha guadagnati, non a quelli spuntati sopra.',
+    'xp.singleNote': 'Per una Diablerie o il tempo tra le sessioni',
     'xp.amount': 'XP',
     'xp.note': 'Motivo',
     'xp.sendOne': 'Assegna a questo personaggio',
     'xp.done': 'XP assegnati.',
-    'xp.needSession': 'Spunta almeno un motivo.',
     'xp.needOne': 'Serve un importo e il motivo.',
-    'xp.close': 'Chiudi',
     'cond.ambition': 'Ambition',
     'cond.beast': 'Facing the Beast',
     'cond.flaw': 'Flaw',
     'cond.loss': 'Loss',
     'cond.survival': 'Survival',
-    'chronicles.ended': 'Sessione chiusa: i compiti prolungati in corso sono stati annullati.',
-    'chronicles.archive': 'Archivia',
-    'chronicles.transfer': 'Cedi la Cronaca',
+    'chronicles.archive': 'Archivia…',
+    'chronicles.transfer': 'Cedi la Cronaca…',
     'characters.give': 'Cedi a un altro giocatore…',
     'characters.trackers': 'Tracciati',
-    'characters.details': 'Dettagli',
-    'characters.player': 'di',
-    'characters.yours': 'tuo',
     'give.done': '{name} è passato a {to}: ora è nei suoi personaggi, non più nei tuoi.',
     more: 'Altre azioni',
     'characters.allTrackers': 'Tutti i tracciati',
-    'characters.lessTrackers': 'Nascondi tracciati',
-    'chronicles.settings': 'Impostazioni Cronaca',
+    'chronicles.settings': 'Impostazioni della Cronaca',
     'nav.scene': 'Scena OBS',
     'scene.empty': 'La scena di OBS è per i Narratori: crea prima una Cronaca.',
     'nav.characters': 'Personaggi',
@@ -487,8 +465,147 @@ const TEXT = {
     'give.id': 'ID Discord',
     'give.idNote':
       'Su Discord: tasto destro sul nome, "Copia ID utente" (serve la modalità sviluppatore).',
-    'give.confirm': 'Cedi',
     'error.to': 'Utente non trovato su quel server.',
+    saving: 'salvo…',
+    retry: 'Riprova',
+    close: 'Chiudi',
+    loading: 'Carico…',
+    'error.offline': 'Il bot non risponde. Riprova tra poco.',
+    of: '{n} su {max}',
+    'track.done': '{track} di {name} a {value}',
+    'track.onAir': 'Si vede anche in onda.',
+    'track.failed': '{track} di {name}: modifica non riuscita',
+    'track.still': 'È ancora {value}.',
+    'characters.newTitle': 'Un PG con i soli tracciati',
+    'characters.newNote':
+      'Health, Willpower, Vitae e Humanity da segnare durante la sessione e da mostrare in onda; la Hunger segue la Vitae. Senza scheda non tiri dal pannello: puoi completarla con la guida quando vuoi.',
+    'characters.created': 'Personaggio creato.',
+    'characters.saved': 'Modifiche salvate.',
+    'characters.trackersOnly': 'solo tracciati',
+    'characters.onAir': '{chronicle}, in onda',
+    'characters.noChronicleTag': 'Nessuna Cronaca',
+    'characters.pendingN': '{n} da approvare',
+    'characters.allWhat': 'Hunger, Baneful, Violations, Impairment',
+    'characters.openSheet': 'Apri la scheda',
+    'characters.playedBy': 'giocato da {player}',
+    'characters.yourOwn': 'il tuo personaggio',
+    'empty.title': 'Crea il tuo primo personaggio',
+    'empty.guided':
+      "La guida ti accompagna passo per passo, con le regole dell'Alpha 2.0: clan, Attributes, Skills, Disciplines e il resto. Puoi fermarti e riprendere quando vuoi. Con la scheda completa tiri dal pannello e dalla scheda.",
+    'empty.paper': 'Hai già la scheda su carta?',
+    'empty.trackers':
+      'Crea un PG con i soli tracciati: Health, Willpower, Vitae e Humanity, da segnare durante la sessione e da mostrare in onda. La Hunger segue la Vitae. Senza scheda non tiri dal pannello. Puoi completarla con la guida quando vuoi.',
+    'empty.trackersButton': 'Crea un PG con i soli tracciati',
+    'storyteller.note': 'I PG dei giocatori delle tue Cronache sono in Narratore.',
+    'cta.text':
+      'Vuoi narrare tu? Crea una Cronaca per il tuo server Discord: la sezione Narratore compare appena ne hai una.',
+    'cta.button': 'Crea una Cronaca',
+    'chronicles.created': 'Cronaca creata: la trovi in Narratore.',
+    'hunger.note': 'Segue la Vitae: cambia quando spendi o recuperi Vitae.',
+    'impair.readNote': 'Lo sceglie il Narratore. Con Health o Willpower a 0 si aggiunge da solo.',
+    'impair.scope': 'Attributi, fino a fine scena',
+    'impair.groups': 'Gruppi di Attributi',
+    'impair.oneAttribute': 'Oppure singoli Attributi',
+    'impair.chip.physical': 'Fisici',
+    'impair.chip.social': 'Sociali',
+    'impair.chip.mental': 'Mentali',
+    'impair.autoNow': 'Dai tracciati a 0: {list}',
+    'impair.note':
+      '−2 dadi ai tiri della scheda su quegli Attributi. Con Health o Willpower a 0 si aggiunge da solo. Si toglie con Chiudi sessione o a fine scena.',
+    'impair.doneOn': 'Impairment di {name}: {list}',
+    'impair.doneOff': 'Impairment di {name} tolto',
+    'impair.doneNote': 'Fino a fine scena. Il giocatore lo vede sulla scheda.',
+    'impair.failed': 'Impairment di {name}: modifica non riuscita',
+    'cam.short': 'Webcam',
+    'cam.onState': 'Attiva',
+    'cam.off': 'Spenta',
+    'portrait.onState': 'Caricato',
+    'portrait.framedState': 'Inquadrato',
+    'portrait.none': 'Nessuno',
+    'media.label': '{name}, per la scena OBS',
+    'cam.sheetTitle': 'Webcam di {name}',
+    'portrait.sheetTitle': 'Ritratto di {name}',
+    'media.sheetTitle': 'Ritratto e webcam di {name}',
+    'media.menu': 'Ritratto e webcam',
+    'more.of': '{name}, altre azioni',
+    'edit.sheet': 'Modifica la scheda',
+    'edit.trackers': 'Modifica i dati del PG…',
+    'edit.title': 'Modifica {name}',
+    'delete.item': 'Elimina {name}…',
+    'delete.title': 'Eliminare {name}?',
+    'delete.leaves': '{name} esce da {chronicle} e dalla scena OBS.',
+    'delete.goneSheet':
+      'Scheda, tracciati, XP, link della webcam e ritratto si cancellano, e non si possono recuperare.',
+    'delete.gone':
+      'Tracciati, XP, link della webcam e ritratto si cancellano, e non si possono recuperare.',
+    'delete.action': 'Elimina {name}',
+    'delete.done': 'Personaggio eliminato: {name}.',
+    'give.charTitle': 'Cedere {name}?',
+    'give.charTextAny':
+      '{name} passa alla persona che scegli, con la scheda e la sua Cronaca, e il link della webcam cambia. Non puoi annullarlo: solo il nuovo giocatore può ridartelo.',
+    'give.charText':
+      '{name} passa a {to}, con la scheda e la sua Cronaca, e il link della webcam cambia. Non puoi annullarlo: solo {to} può ridartelo.',
+    'give.pick': 'Scegli a chi',
+    'give.action': 'Cedi a {to}',
+    'give.chTitle': 'Cedere «{name}»?',
+    'give.chTextAny':
+      'La Cronaca passa alla persona che scegli, con i suoi personaggi, ed esce dalla tua scena OBS. Non puoi annullarlo: solo il nuovo Narratore può ridartela.',
+    'give.chText':
+      'La Cronaca passa a {to}, con i suoi personaggi, ed esce dalla tua scena OBS. Non puoi annullarlo: solo {to} può ridartela.',
+    'give.chDone': '«{name}» ora è di {to}.',
+    'end.title': 'Chiudere la sessione?',
+    'end.text':
+      'Annulla i compiti prolungati ancora aperti in {channel} e toglie Blood Surge e Impairment a tutti i personaggi della Cronaca.',
+    'end.keep': 'Masquerade, lingua del bot e tracciati restano come sono.',
+    'end.action': 'Chiudi la sessione',
+    'end.done': 'Sessione chiusa: compiti prolungati annullati, Blood Surge e Impairment tolti.',
+    'archive.title': 'Archiviare «{name}»?',
+    'archive.text':
+      'La Cronaca sparisce dal pannello e dalla scena OBS. I personaggi restano ai loro giocatori, senza Cronaca. Dal pannello non puoi riaprirla.',
+    'archive.channel': 'Il canale {channel} torna libero.',
+    'archive.action': 'Archivia la Cronaca',
+    'archive.done': '«{name}» archiviata.',
+    'remove.item': 'Togli dalla Cronaca…',
+    'remove.title': 'Togliere {name} da «{chronicle}»?',
+    'remove.text':
+      '{name} esce dalla Cronaca e dalla scena OBS, e resta a chi lo gioca, senza Cronaca. Per riaverlo serve un nuovo invito (/elder invite).',
+    'remove.action': 'Togli {name}',
+    'remove.done': '{name} non è più in «{chronicle}».',
+    'move.first': 'È già il primo',
+    'move.last': "È già l'ultimo",
+    'table.title': 'Personaggi al tavolo',
+    'table.emptyTitle': 'Ancora nessun personaggio',
+    'table.emptyText':
+      'Invita i giocatori da Discord: scrivi questo comando in {channel} e scegli la persona. Chi accetta sceglie il suo personaggio con un pulsante, e qui compare la sua card.',
+    'table.command': 'Comando per {channel}',
+    'table.inviteNote':
+      "Discord ti chiede a chi mandare l'invito e, se hai più Cronache sul server, per quale.",
+    'table.theChannel': 'il canale del tavolo',
+    liveTag: 'In onda',
+    'chronicles.noChannelTag': 'Nessun canale',
+    'chronicles.channelMissing': 'Canale non trovato',
+    'chronicles.actions': 'Azioni della Cronaca',
+    'chronicles.pick': 'Le tue Cronache',
+    'chronicles.subLive': '{sect}, in onda',
+    'chronicles.subLiveIn': '{sect}, in onda in {channel}',
+    'live.done': '«{name}» in onda.',
+    'masq.done': 'Masquerade a {value} su 10',
+    'masq.failed': 'Masquerade: modifica non riuscita',
+    'masq.still': 'È ancora {value} su 10.',
+    'xp.n': '{n} XP',
+    'xp.reasonsOf': 'Motivi di {name}',
+    'xp.sendSessionOne': 'Assegna {n} XP a 1 personaggio',
+    'xp.sendSessionMany': 'Assegna {n} XP a {count} personaggi',
+    'xp.noteHint': 'Lo vede il giocatore nel registro degli XP.',
+    'xp.sendOneN': 'Assegna {n} XP a {name}',
+    'xp.doneDetail': '{n} XP a {count} PG',
+    'xp.doneOne': '{n} XP a {name}',
+    'xp.failed': 'XP non assegnati',
+    'xp.keep': 'Le tue scelte restano.',
+    'draft.deleteTitle': 'Eliminare la bozza «{name}»?',
+    'draft.deleteText': 'La scheda in corso si cancella e non si può recuperare.',
+    'draft.deleteAction': 'Elimina la bozza',
+    'draft.deleted': 'Bozza eliminata.',
   },
   en: {
     'login.intro': 'Your Vampire: The Masquerade characters and Chronicles.',
@@ -498,22 +615,18 @@ const TEXT = {
     logout: 'Log out',
     'characters.title': 'My characters',
     'characters.empty': 'No characters yet. Make one with "New character".',
-    'characters.new': 'New character',
-    'characters.guided': 'Guided character sheet',
+    'characters.new': 'Trackers-only character',
+    'characters.guided': 'Create with the guide',
     'drafts.title': 'Sheets in progress',
     'characters.complete': 'Complete the sheet',
     'characters.sheet': 'Sheet',
-    'characters.pending': 'to approve',
     'drafts.untitled': 'Untitled',
     'drafts.editing': 'sheet edit',
     'drafts.continue': 'Continue',
     'drafts.updated': 'changed on',
     'chronicles.title': 'My Chronicles',
-    noChronicle: 'no Chronicle',
     live: 'on air',
-    noMembers: 'No characters yet. Invite players on Discord with /elder invite.',
     error: 'Something went wrong. Reload the page.',
-    edit: 'Edit',
     delete: 'Delete',
     confirmDelete: 'Sure? Press again',
     save: 'Save',
@@ -538,8 +651,6 @@ const TEXT = {
     sect: 'Sect',
     up: 'Move earlier',
     down: 'Move later',
-    remove: 'Remove',
-    'cam.title': 'Webcam for OBS',
     'cam.note':
       'The player opens this link on their computer, picks the webcam and keeps the tab open: the webcam shows in their frame. No microphone, voices stay on Discord.',
     'cam.create': 'Turn on the webcam',
@@ -547,17 +658,14 @@ const TEXT = {
     'cam.remove': 'Remove the webcam',
     'cam.link': "Player's link",
     'cam.mine': 'Your webcam (Storyteller)',
-    'cam.on': 'on',
     'cam.myLink': 'Your link',
     'portrait.title': 'Portrait',
-    'portrait.on': 'uploaded',
     'portrait.note':
       'Shown on the overlay plate instead of the clan symbol, and filling the frame while the webcam is off or missing. PNG, JPEG or WebP: large photos are scaled down.',
     'portrait.upload': 'Upload portrait',
     'portrait.change': 'Change portrait',
     'portrait.remove': 'Remove the portrait',
     'portrait.bad': 'Invalid image: use PNG, JPEG or WebP.',
-    'portrait.framed': 'framed',
     'portrait.frame': 'Frame',
     'portrait.frameLong': 'Frame portrait',
     'crop.title': 'Frame the portrait',
@@ -914,48 +1022,35 @@ const TEXT = {
     'chronicles.autoLanguage': "each user's Discord language",
     'chronicles.end': 'End session',
     'impair.title': 'Impairment',
-    'impair.edit': 'Impairment (until the end of the scene)',
     'impair.none': 'none',
     'impair.auto': 'from trackers at 0',
     'impair.physical': 'Physical Attributes',
     'impair.social': 'Social Attributes',
     'impair.mental': 'Mental Attributes',
-    'impair.save': 'Set',
-    'impair.done': 'Impairment updated.',
     'xp.give': 'Give XP',
     'xp.session': 'Session XP',
-    'xp.sessionNote': "Tick each character's reasons: 1 XP per reason, 5 at most.",
+    'xp.sessionNote': "Tap each character's reasons: 1 XP per reason, 5 at most.",
     'xp.character': 'Character',
-    'xp.total': 'Total',
-    'xp.sum': 'Total to award',
     'xp.sendSession': 'Award session XP',
     'xp.single': 'XP for one character',
-    'xp.singleNote':
-      'Diablerie, downtime: only the character who earned it gets it, not the ones ticked above.',
+    'xp.singleNote': 'For a Diablerie or the time between sessions',
     'xp.amount': 'XP',
     'xp.note': 'Reason',
     'xp.sendOne': 'Award to this character',
     'xp.done': 'XP awarded.',
-    'xp.needSession': 'Tick at least one reason.',
     'xp.needOne': 'An amount and its reason are needed.',
-    'xp.close': 'Close',
     'cond.ambition': 'Ambition',
     'cond.beast': 'Facing the Beast',
     'cond.flaw': 'Flaw',
     'cond.loss': 'Loss',
     'cond.survival': 'Survival',
-    'chronicles.ended': 'Session ended: prolonged tasks still open were cancelled.',
-    'chronicles.archive': 'Archive',
-    'chronicles.transfer': 'Hand over the Chronicle',
+    'chronicles.archive': 'Archive…',
+    'chronicles.transfer': 'Hand over the Chronicle…',
     'characters.give': 'Give to another player…',
     'characters.trackers': 'Trackers',
-    'characters.details': 'Details',
-    'characters.player': 'played by',
-    'characters.yours': 'yours',
     'give.done': '{name} now belongs to {to}: it is in their characters, no longer in yours.',
     more: 'More actions',
     'characters.allTrackers': 'All trackers',
-    'characters.lessTrackers': 'Hide trackers',
     'chronicles.settings': 'Chronicle settings',
     'nav.scene': 'OBS scene',
     'scene.empty': 'The OBS scene is for Storytellers: make a Chronicle first.',
@@ -965,8 +1060,146 @@ const TEXT = {
     'give.other': 'Another user (Discord ID)…',
     'give.id': 'Discord ID',
     'give.idNote': 'On Discord: right-click the name, "Copy User ID" (needs Developer Mode).',
-    'give.confirm': 'Give',
     'error.to': 'User not found on that server.',
+    saving: 'saving…',
+    retry: 'Retry',
+    close: 'Close',
+    loading: 'Loading…',
+    'error.offline': 'The bot does not answer. Retry in a moment.',
+    of: '{n} of {max}',
+    'track.done': "{name}'s {track} at {value}",
+    'track.onAir': 'Also shown on air.',
+    'track.failed': "{name}'s {track} did not change",
+    'track.still': 'It is still {value}.',
+    'characters.newTitle': 'A trackers-only character',
+    'characters.newNote':
+      'Health, Willpower, Vitae and Humanity to mark during the session and show on air; Hunger follows Vitae. Without a sheet you do not roll from the panel: you can complete it with the guide whenever you like.',
+    'characters.created': 'Character created.',
+    'characters.saved': 'Changes saved.',
+    'characters.trackersOnly': 'trackers only',
+    'characters.onAir': '{chronicle}, on air',
+    'characters.noChronicleTag': 'No Chronicle',
+    'characters.pendingN': '{n} to approve',
+    'characters.allWhat': 'Hunger, Baneful, Violations, Impairment',
+    'characters.openSheet': 'Open the sheet',
+    'characters.playedBy': 'played by {player}',
+    'characters.yourOwn': 'your character',
+    'empty.title': 'Create your first character',
+    'empty.guided':
+      'The guide takes you step by step through the Alpha 2.0 rules: clan, Attributes, Skills, Disciplines and the rest. You can stop and pick it up again whenever you like. With a full sheet you roll from the panel and from the sheet.',
+    'empty.paper': 'Already have a paper sheet?',
+    'empty.trackers':
+      'Create a trackers-only character: Health, Willpower, Vitae and Humanity, to mark during the session and show on air. Hunger follows Vitae. Without a sheet you do not roll from the panel. You can complete it with the guide whenever you like.',
+    'empty.trackersButton': 'Create a trackers-only character',
+    'storyteller.note': "Your players' characters are under Storyteller.",
+    'cta.text':
+      'Want to run a game? Create a Chronicle for your Discord server: the Storyteller section appears as soon as you have one.',
+    'cta.button': 'Create a Chronicle',
+    'chronicles.created': 'Chronicle created: find it under Storyteller.',
+    'hunger.note': 'It follows Vitae: it changes when you spend or recover Vitae.',
+    'impair.readNote': 'The Storyteller sets it. With Health or Willpower at 0 it adds itself.',
+    'impair.scope': 'Attributes, until the end of the scene',
+    'impair.groups': 'Groups of Attributes',
+    'impair.oneAttribute': 'Or single Attributes',
+    'impair.chip.physical': 'Physical',
+    'impair.chip.social': 'Social',
+    'impair.chip.mental': 'Mental',
+    'impair.autoNow': 'From trackers at 0: {list}',
+    'impair.note':
+      '−2 dice on sheet rolls with those Attributes. With Health or Willpower at 0 it adds itself. It ends with End session or at the end of the scene.',
+    'impair.doneOn': "{name}'s Impairment: {list}",
+    'impair.doneOff': "{name}'s Impairment removed",
+    'impair.doneNote': 'Until the end of the scene. The player sees it on the sheet.',
+    'impair.failed': "{name}'s Impairment did not change",
+    'cam.short': 'Webcam',
+    'cam.onState': 'On',
+    'cam.off': 'Off',
+    'portrait.onState': 'Uploaded',
+    'portrait.framedState': 'Framed',
+    'portrait.none': 'None',
+    'media.label': '{name}, for the OBS scene',
+    'cam.sheetTitle': "{name}'s webcam",
+    'portrait.sheetTitle': "{name}'s portrait",
+    'media.sheetTitle': "{name}'s portrait and webcam",
+    'media.menu': 'Portrait and webcam',
+    'more.of': '{name}, more actions',
+    'edit.sheet': 'Edit the sheet',
+    'edit.trackers': 'Edit the character…',
+    'edit.title': 'Edit {name}',
+    'delete.item': 'Delete {name}…',
+    'delete.title': 'Delete {name}?',
+    'delete.leaves': '{name} leaves {chronicle} and the OBS scene.',
+    'delete.goneSheet':
+      'Sheet, trackers, XP, webcam link and portrait are erased and cannot be recovered.',
+    'delete.gone': 'Trackers, XP, webcam link and portrait are erased and cannot be recovered.',
+    'delete.action': 'Delete {name}',
+    'delete.done': 'Character deleted: {name}.',
+    'give.charTitle': 'Hand over {name}?',
+    'give.charTextAny':
+      '{name} goes to the person you choose, with the sheet and its Chronicle, and the webcam link changes. You cannot undo it: only the new player can give it back.',
+    'give.charText':
+      '{name} goes to {to}, with the sheet and its Chronicle, and the webcam link changes. You cannot undo it: only {to} can give it back.',
+    'give.pick': 'Choose who',
+    'give.action': 'Give to {to}',
+    'give.chTitle': 'Hand over “{name}”?',
+    'give.chTextAny':
+      'The Chronicle goes to the person you choose, with its characters, and leaves your OBS scene. You cannot undo it: only the new Storyteller can give it back.',
+    'give.chText':
+      'The Chronicle goes to {to}, with its characters, and leaves your OBS scene. You cannot undo it: only {to} can give it back.',
+    'give.chDone': '“{name}” now belongs to {to}.',
+    'end.title': 'End the session?',
+    'end.text':
+      "Cancels the prolonged tasks still open in {channel} and removes Blood Surge and Impairment from all the Chronicle's characters.",
+    'end.keep': "Masquerade, the bot's language and the trackers stay as they are.",
+    'end.action': 'End the session',
+    'end.done': 'Session ended: prolonged tasks cancelled, Blood Surge and Impairment removed.',
+    'archive.title': 'Archive “{name}”?',
+    'archive.text':
+      'The Chronicle disappears from the panel and the OBS scene. The characters stay with their players, without a Chronicle. You cannot reopen it from the panel.',
+    'archive.channel': 'The channel {channel} is free again.',
+    'archive.action': 'Archive the Chronicle',
+    'archive.done': '“{name}” archived.',
+    'remove.item': 'Remove from the Chronicle…',
+    'remove.title': 'Remove {name} from “{chronicle}”?',
+    'remove.text':
+      '{name} leaves the Chronicle and the OBS scene, and stays with whoever plays it, without a Chronicle. Getting it back needs a new invitation (/elder invite).',
+    'remove.action': 'Remove {name}',
+    'remove.done': '{name} is no longer in “{chronicle}”.',
+    'move.first': 'Already first',
+    'move.last': 'Already last',
+    'table.title': 'Characters at the table',
+    'table.emptyTitle': 'No characters yet',
+    'table.emptyText':
+      'Invite the players from Discord: write this command in {channel} and pick the person. Whoever accepts picks their character with a button, and their card appears here.',
+    'table.command': 'Command for {channel}',
+    'table.inviteNote':
+      'Discord asks whom to invite and, if you have more Chronicles on the server, for which one.',
+    'table.theChannel': 'the table channel',
+    liveTag: 'On air',
+    'chronicles.noChannelTag': 'No channel',
+    'chronicles.channelMissing': 'Channel not found',
+    'chronicles.actions': 'Chronicle actions',
+    'chronicles.pick': 'Your Chronicles',
+    'chronicles.subLive': '{sect}, on air',
+    'chronicles.subLiveIn': '{sect}, on air in {channel}',
+    'live.done': '“{name}” on air.',
+    'masq.done': 'Masquerade at {value} of 10',
+    'masq.failed': 'Masquerade did not change',
+    'masq.still': 'It is still {value} of 10.',
+    'xp.n': '{n} XP',
+    'xp.reasonsOf': "{name}'s reasons",
+    'xp.sendSessionOne': 'Give {n} XP to 1 character',
+    'xp.sendSessionMany': 'Give {n} XP to {count} characters',
+    'xp.noteHint': 'The player sees it in the XP log.',
+    'xp.sendOneN': 'Give {n} XP to {name}',
+    'xp.doneDetail': '{n} XP to {count} characters',
+    'xp.doneOne': '{n} XP to {name}',
+    'xp.failed': 'XP not given',
+    'xp.keep': 'Your choices stay.',
+    'draft.deleteTitle': 'Delete the draft “{name}”?',
+    'draft.deleteText': 'The sheet in progress is erased and cannot be recovered.',
+    'draft.deleteAction': 'Delete the draft',
+    'draft.deleted': 'Draft deleted.',
   },
 };
 
@@ -1028,69 +1261,334 @@ function confirmButton(text, onConfirm) {
 /** What /api/me answered last: the CSRF token, the servers and the form options. */
 let me;
 
-/** Shows a short message above the lists; it goes away on the next reload of the data. */
+/** Pure helpers shared with the tests (panel/ui.js). */
+const UI = window.ELDER_UI;
+
+/** tr() with its {placeholders} filled in. */
+const trf = (key, vars) => UI.fill(tr(key), vars);
+
+/** Shows a short message above the lists, for the OBS scene page; it goes on the next reload. */
 function notify(text) {
   const box = document.getElementById('notice');
   box.textContent = text;
   box.hidden = false;
 }
 
-/** Sends a change and draws the panel again from the server's data. */
-async function change(method, url, body) {
-  const response = await fetch(url, {
-    method,
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+let toastNode = null;
+let toastTimer = 0;
+
+function dismissToast() {
+  clearTimeout(toastTimer);
+  toastNode?.remove();
+  toastNode = null;
+}
+
+/**
+ * The one toast (issue #119, AC9), fixed above the bottom nav on a phone. A success hides after
+ * UI.TOAST_MS and is replaced by the next one, never queued; an error stays, with «Riprova»
+ * when the action can be sent again.
+ */
+function toast(title, { detail, error = false, retry } = {}) {
+  dismissToast();
+  const box = el('div', error ? 'toast error' : 'toast');
+  box.setAttribute('role', error ? 'alert' : 'status');
+  const text = el('span', 't-text');
+  text.append(el('b', '', title));
+  if (detail) text.append(el('span', 'quiet small', detail));
+  box.append(text);
+  if (retry) {
+    box.append(
+      button(
+        tr('retry'),
+        () => {
+          dismissToast();
+          retry();
+        },
+        'small',
+      ),
+    );
+  }
+  if (error) {
+    const close = button('×', dismissToast, 'ghost icon small');
+    close.setAttribute('aria-label', tr('close'));
+    box.append(close);
+  }
+  document.body.append(box);
+  toastNode = box;
+  if (!error) toastTimer = setTimeout(dismissToast, UI.TOAST_MS);
+}
+
+/** The words for a change the server refused. */
+function errorText(data) {
+  const key = {
+    duplicate: 'error.duplicate',
+    limit: 'error.limit',
+    invalid: 'error.invalid',
+    tier: 'error.tier',
+  };
+  const fieldKey = data.field === 'to' ? 'error.to' : undefined;
+  const hint = data.error === 'invalid' && data.field ? ` [${data.field}]` : '';
+  return tr(fieldKey ?? key[data.error] ?? 'error.change') + hint;
+}
+
+/**
+ * Sends one change with the session's CSRF token (Invariant 4) and says how it went:
+ * `{ok: true, data}` or `{ok: false, message}`. A lost session goes back to the login.
+ */
+async function send(method, url, body) {
+  let response;
+  try {
+    response = await fetch(url, {
+      method,
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    return { ok: false, message: tr('error.offline') };
+  }
   if (response.status === 401) {
     location.href = '/';
-    return false;
+    return { ok: false, gone: true };
   }
-  if (!response.ok) {
-    const data = await response.json().catch(() => ({}));
-    const key = {
-      duplicate: 'error.duplicate',
-      limit: 'error.limit',
-      invalid: 'error.invalid',
-      tier: 'error.tier',
-    };
-    const fieldKey = data.field === 'to' ? 'error.to' : undefined;
-    const hint = data.error === 'invalid' && data.field ? ` [${data.field}]` : '';
-    notify(tr(fieldKey ?? key[data.error] ?? 'error.change') + hint);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) return { ok: false, message: errorText(data) };
+  return { ok: true, data };
+}
+
+/**
+ * Sends a change and draws the panel again from the server's data. An error is a toast; `done`,
+ * when given, is the success toast.
+ */
+async function change(method, url, body, done) {
+  const result = await send(method, url, body);
+  if (!result.ok) {
+    if (!result.gone) toast(result.message, { error: true });
     return false;
   }
   await loadPanel();
+  if (done) toast(done);
   return true;
 }
 
-/** ■ filled, □ empty, ✖ crossed out: like the paper sheet. */
-const boxes = (filled, empty, crossed = 0) =>
-  '■'.repeat(Math.max(0, filled)) + '□'.repeat(Math.max(0, empty)) + '✖'.repeat(crossed);
+/** Small line icons, drawn with the DOM (no HTML from strings). */
+const ICON_PATHS = {
+  cam: [
+    'M2 8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z',
+    'M16 10.5l6-3.5v10l-6-3.5z',
+  ],
+  portrait: [
+    'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z',
+    'M9 10a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
+    'M7.5 18c1-2.5 2.7-3.5 4.5-3.5s3.5 1 4.5 3.5',
+  ],
+  chevron: ['M9 6l6 6-6 6'],
+  down: ['M6 9l6 6 6-6'],
+  plus: ['M12 5v14M5 12h14'],
+};
 
-/** One tracker row; with `track` and an editable character, − and + buttons around the value. */
-function track(c, name, boxText, value, key) {
-  const row = el('div', 'track');
-  const label = el('span', 'label', name);
-  // Drop, heart, brain and face from the overlay's icons, beside the four main trackers.
-  if (['health', 'vitae', 'willpower', 'humanity'].includes(key) && window.ELDER?.trackerIcon) {
-    label.prepend(window.ELDER.trackerIcon(key));
+function icon(name, className = '') {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.8');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  if (className) svg.setAttribute('class', className);
+  for (const d of ICON_PATHS[name]) {
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', d);
+    svg.append(path);
   }
-  row.append(label, el('span', 'boxes', boxText));
-  const end = el('span', 'value');
-  if (key && c.editable) {
-    const step = (delta) => () =>
-      change('POST', `/api/characters/${c.id}/track`, { track: key, delta });
-    const minus = button('−', step(-1), 'step');
-    const plus = button('+', step(1), 'step');
-    minus.setAttribute('aria-label', `${name} −1`);
-    plus.setAttribute('aria-label', `${name} +1`);
-    end.append(minus, el('strong', '', value), plus);
-  } else {
-    end.append(el('strong', '', value));
+  return svg;
+}
+
+/**
+ * Where the focus is, as a card (`data-card`) and a control in it (`data-focus`), so that a redraw
+ * can put it back on the same control (AC8).
+ */
+function focusMark(node = document.activeElement) {
+  const focus = node?.dataset?.focus;
+  if (!focus) return null;
+  return { focus, card: node.closest('[data-card]')?.dataset.card };
+}
+
+function findMark(mark) {
+  if (!mark) return null;
+  const scope = mark.card
+    ? [...document.querySelectorAll('[data-card]')].find((n) => n.dataset.card === mark.card)
+    : document;
+  if (!scope) return null;
+  return [...scope.querySelectorAll('[data-focus]')].find((n) => n.dataset.focus === mark.focus);
+}
+
+/** Replaces a node with its new drawing and keeps the focus on the same control inside it. */
+function replaceKeepingFocus(old, fresh) {
+  const mark = old.contains(document.activeElement) ? focusMark() : null;
+  old.replaceWith(fresh);
+  if (mark) findMark(mark)?.focus();
+}
+
+/** The sheet open now: there is at most one, and a new one takes its place. */
+let sheetNow = null;
+let sheetCount = 0;
+
+const wideScreen = () => !window.matchMedia('(max-width: 760px)').matches;
+
+/** Closes the open sheet and gives the focus back to the control that opened it. */
+function closeSheet() {
+  const handle = sheetNow;
+  if (!handle) return;
+  sheetNow = null;
+  handle.scrim.remove();
+  handle.sheet.remove();
+  document.removeEventListener('keydown', handle.onKey, true);
+  const back = handle.opener?.isConnected ? handle.opener : findMark(handle.mark);
+  back?.focus();
+}
+
+/**
+ * A bottom sheet above the nav on a phone, a popover by its button on a wider screen (AC3). It
+ * closes with «Chiudi», a tap outside or Esc, and keeps Tab inside. `refresh` draws its content
+ * again after the panel reloads its data.
+ */
+function openSheet({ title, sub, body, opener, confirm = false, closable = !confirm, refresh }) {
+  closeSheet();
+  const scrim = el('div', 'scrim');
+  const sheet = el('div', confirm ? 'sheet confirm' : 'sheet');
+  sheet.setAttribute('role', confirm ? 'alertdialog' : 'dialog');
+  sheet.setAttribute('aria-modal', 'true');
+  const heading = el('h2', '', title);
+  heading.id = `sheet-title-${++sheetCount}`;
+  sheet.setAttribute('aria-labelledby', heading.id);
+  const content = el('div', 'sheet-body');
+  content.append(...body);
+  sheet.append(el('div', 'grip'), heading);
+  if (sub) sheet.append(el('p', 'sub small quiet', sub));
+  sheet.append(content);
+  if (closable) sheet.append(button(tr('close'), closeSheet, 'ghost close'));
+  const handle = {
+    scrim,
+    sheet,
+    content,
+    opener,
+    mark: opener ? focusMark(opener) : null,
+    refresh: refresh ? () => refresh(handle) : undefined,
+    onKey: (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeSheet();
+      } else if (event.key === 'Tab') {
+        const items = [
+          ...sheet.querySelectorAll('button, a[href], input, select, textarea, summary'),
+        ].filter((n) => !n.disabled && !n.hidden && n.offsetParent !== null);
+        if (!items.length) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    },
+  };
+  scrim.addEventListener('click', closeSheet);
+  document.addEventListener('keydown', handle.onKey, true);
+  document.body.append(scrim, sheet);
+  sheetNow = handle;
+  if (wideScreen()) placePopover(sheet, opener);
+  const start =
+    sheet.querySelector('[data-autofocus]') ??
+    sheet.querySelector(
+      '.sheet-body button:not(:disabled), .sheet-body a[href], .sheet-body input',
+    );
+  (start ?? sheet.querySelector('button'))?.focus();
+  return handle;
+}
+
+/** On a wide screen the sheet opens by its button, below it or above when there is no room. */
+function placePopover(sheet, opener) {
+  sheet.classList.add('pop');
+  if (!opener?.isConnected) {
+    sheet.classList.add('center');
+    return;
   }
-  row.append(end);
-  return row;
+  const at = opener.getBoundingClientRect();
+  const width = sheet.offsetWidth;
+  const height = sheet.offsetHeight;
+  const gap = 6;
+  let top = at.bottom + gap;
+  if (top + height > window.innerHeight - 8) top = Math.max(8, at.top - height - gap);
+  const left = Math.min(Math.max(8, at.right - width), window.innerWidth - width - 8);
+  sheet.style.top = `${top}px`;
+  sheet.style.left = `${left}px`;
+}
+
+/** One line of a ⋯ menu; a disabled one says why beside it. */
+function menuItem(label, onPick, { danger = false, disabled = false, note } = {}) {
+  const item = el('button', danger ? 'menu-item danger' : 'menu-item');
+  item.type = 'button';
+  item.append(el('span', '', label));
+  if (note) item.append(el('span', 'm-note small quiet', note));
+  item.disabled = disabled;
+  item.addEventListener('click', () => {
+    const opener = sheetNow?.opener;
+    closeSheet();
+    onPick(opener);
+  });
+  return item;
+}
+
+/** A ⋯ menu as a sheet (AC3). `items` are menuItem()s. */
+function menuSheet({ title, sub, items, opener }) {
+  const list = el('div', 'menu');
+  list.append(...items);
+  return openSheet({ title, sub, body: [list], opener });
+}
+
+/**
+ * The confirmation before an action that can't be undone (AC10): one sentence of consequence,
+ * «Annulla» with the focus, and a button that names the object. `onConfirm` returns whether it
+ * worked; the sheet stays open when it didn't.
+ */
+function confirmSheet({ title, text, keep, action, onConfirm, opener, before = [], ready = true }) {
+  const words = el('p', 'note warn', text);
+  words.id = `sheet-words-${sheetCount + 1}`;
+  const cancel = button(tr('cancel'), closeSheet, 'ghost');
+  cancel.dataset.autofocus = '1';
+  const go = el('button', 'danger', action);
+  go.type = 'button';
+  go.disabled = !ready;
+  go.addEventListener('click', async () => {
+    if (go.getAttribute('aria-busy') === 'true') return;
+    go.setAttribute('aria-busy', 'true');
+    const ok = await onConfirm();
+    go.removeAttribute('aria-busy');
+    if (ok) closeSheet();
+  });
+  const actions = el('div', 'actions');
+  actions.append(cancel, go);
+  const body = [words, ...(keep ? [el('p', 'note', keep)] : []), ...before, actions];
+  const handle = openSheet({ title, body, opener, confirm: true });
+  handle.sheet.setAttribute('aria-describedby', words.id);
+  return { handle, go, words };
+}
+
+/** A form in a sheet: a new character or Chronicle, a character's own fields. */
+function formSheet(title, note, form, opener) {
+  // The form has its own «Annulla»: no second close button.
+  return openSheet({
+    title,
+    body: [...(note ? [el('p', 'note', note)] : []), form],
+    opener,
+    closable: false,
+  });
 }
 
 function select(name, options, value) {
@@ -1163,165 +1661,537 @@ function characterForm(c, onDone) {
     };
     if (!c) body.guild = data.get('guild') ?? me.guilds[0].id;
     submit.disabled = true;
-    const ok = await change('POST', c ? `/api/characters/${c.id}` : '/api/characters', body);
+    const ok = await change(
+      'POST',
+      c ? `/api/characters/${c.id}` : '/api/characters',
+      body,
+      tr(c ? 'characters.saved' : 'characters.created'),
+    );
     submit.disabled = false;
     if (ok) onDone();
   });
   return form;
 }
 
-/** Cards whose trackers are open: they stay open when the panel draws itself again. */
-const openTrackers = new Set();
+/** The class of each main tracker's colour (panel.css .tracker, the OBS scene's colours). */
+const TRACK_CLASS = { health: 'health', willpower: 'will', vitae: 'vitae', humanity: 'human' };
+const TRACK_NAME = {
+  health: 'Health',
+  willpower: 'Willpower',
+  vitae: 'Vitae',
+  humanity: 'Humanity',
+  baneful: 'Baneful',
+  violations: 'Violations',
+};
 
-/** A "⋯" button that opens a short list of the less common actions. */
-function moreMenu(label, items) {
-  const menu = el('details', 'more');
-  const summary = el('summary', 'button', '⋯');
-  summary.setAttribute('aria-label', label);
-  summary.title = label;
-  const list = el('div', 'more-list');
-  list.append(...items);
-  menu.append(summary, list);
-  return menu;
+/**
+ * Steps sent and not answered yet, `${id}:${key}` → delta. They are drawn at once, and the
+ * button pressed takes no second tap until the server answers (AC8).
+ */
+const pendingSteps = new Map();
+
+/** Every copy of a character the panel holds: in the own list and in the Chronicles' tables. */
+function copiesOf(id) {
+  return [...me.characters, ...me.chronicles.flatMap((ch) => ch.characters)].filter(
+    (c) => c.id === id,
+  );
+}
+const characterById = (id) => copiesOf(id)[0];
+
+/**
+ * Puts the server's answer (or part of it) into every copy of the character. The tracker answer
+ * has no `player`, and only /api/me knows whether its Chronicle is on air: those stay.
+ */
+function mergeCharacter(fresh) {
+  for (const list of [me.characters, ...me.chronicles.map((ch) => ch.characters)]) {
+    const i = list.findIndex((c) => c.id === fresh.id);
+    if (i >= 0) {
+      const old = list[i];
+      list[i] = { ...old, ...fresh, player: old.player, chronicleLive: old.chronicleLive };
+    }
+  }
 }
 
-function characterCard(c, chronicle) {
-  const card = el('article', 'card');
-  const title = el('h3', '', c.name);
-  if (c.pending) title.append(el('span', 'badge', tr('characters.pending')));
-  card.append(title);
-  const meta = [c.clan, c.tier];
-  // On a Chronicle the Storyteller sees whose character it is; in the own list, which Chronicle.
-  if (chronicle)
-    meta.push(c.player ? `${tr('characters.player')} ${c.player}` : tr('characters.yours'));
-  else meta.push(c.chronicle ?? tr('noChronicle'));
-  card.append(el('div', 'meta', meta.join(' · ')));
+/** Draws again only the cards of one character, in Personaggi and in Narratore (AC8). */
+function redrawCharacter(id) {
+  for (const node of document.querySelectorAll(`[data-character="${id}"]`)) {
+    const scope = node.dataset.scope;
+    if (scope === 'mine') {
+      const c = me.characters.find((x) => x.id === id);
+      if (c) replaceKeepingFocus(node, characterCard(c));
+      continue;
+    }
+    const ch = me.chronicles.find((x) => String(x.id) === scope);
+    const c = ch?.characters.find((x) => x.id === id);
+    if (c) replaceKeepingFocus(node, tableCard(c, ch));
+  }
+}
 
-  // The numbers at a glance; the − and + live under "Trackers".
-  const h = c.health;
-  const summary = el('div', 'summary');
-  const stat = (label, value, className = '') => {
-    const s = el('span', className);
-    s.append(el('span', 'quiet', `${label} `), el('strong', '', value));
-    return s;
-  };
-  summary.append(
-    stat('Health', `${h.current}/${h.max}`),
-    stat('Willpower', `${c.willpower.current}/${c.willpower.max}`),
-    stat('Vitae', `${c.vitae.current}/${c.vitae.max}`),
-    asHunger(stat('Hunger', c.hunger), c.hunger),
-    stat('Humanity', c.humanity.rank),
+/** The character as drawn now: the saved values plus the steps still on their way. */
+function shown(c) {
+  let out = c;
+  for (const [k, delta] of pendingSteps) {
+    const [id, key] = k.split(':');
+    if (Number(id) === c.id) out = UI.stepped(out, key, delta);
+  }
+  return out;
+}
+
+/** «6 su 8», «7»: a tracker's value in words, for the toasts. */
+function valueWords(key, c) {
+  if (key === 'humanity') return String(c.humanity.rank);
+  if (key === 'violations') return String(c.humanity.violations);
+  if (key === 'baneful') return trf('of', { n: c.health.baneful, max: c.health.max });
+  return trf('of', { n: c[key].current, max: c[key].max });
+}
+
+/** − or + of a tracker; `named` puts the character's name in its label (the Storyteller's table). */
+function stepButton(c, key, delta, named) {
+  const sign = delta < 0 ? '−' : '+';
+  const b = button(sign, () => stepTrack(c.id, key, delta), delta < 0 ? 't-minus' : 't-plus');
+  b.dataset.focus = `step:${key}:${delta}`;
+  b.setAttribute('aria-label', `${named ? `${c.name}: ` : ''}${TRACK_NAME[key]} ${sign}1`);
+  const pending = pendingSteps.get(`${c.id}:${key}`);
+  if (pending === delta) b.setAttribute('aria-busy', 'true');
+  else if (pending !== undefined) b.disabled = true;
+  return b;
+}
+
+/**
+ * Health, Willpower, Vitae or Humanity (AC4): label, value, − pips +, the pips in the stream's
+ * colours. The same element is a row on the Personaggi card and a tile in the Storyteller's table.
+ */
+function tracker(c, key, named = false) {
+  const row = el('div', `tracker ${TRACK_CLASS[key]}`);
+  row.setAttribute('role', 'group');
+  row.setAttribute('aria-label', UI.trackerLabel(key, c, lang));
+  const label = el('span', 't-label', TRACK_NAME[key]);
+  if (pendingSteps.has(`${c.id}:${key}`)) label.append(el('span', 'saving', tr('saving')));
+  const value = el('span', 't-value');
+  if (key === 'humanity') value.textContent = String(c.humanity.rank);
+  else value.append(String(c[key].current), el('small', '', `/${c[key].max}`));
+  const pips = el('span', 'pips');
+  pips.setAttribute('aria-hidden', 'true');
+  pips.append(...UI.pipStates(key, c).map((state) => el('i', state)));
+  row.append(label, value);
+  if (c.editable) row.append(stepButton(c, key, -1, named), pips, stepButton(c, key, 1, named));
+  else {
+    row.classList.add('readonly');
+    row.append(pips);
+  }
+  return row;
+}
+
+/** A label and a value on one line, under «Tutti i tracciati». */
+function line(label, value) {
+  const row = el('div', 'line');
+  row.append(el('span', '', label), typeof value === 'string' ? el('b', '', value) : value);
+  return row;
+}
+
+/** Baneful or Violations: a small stepper under «Tutti i tracciati». */
+function smallStepper(c, key) {
+  const value =
+    key === 'baneful' ? `${c.health.baneful}/${c.health.max}` : `${c.humanity.violations}/10`;
+  if (!c.editable) return line(TRACK_NAME[key], value);
+  const box = el('div', 'stepper');
+  box.setAttribute('role', 'group');
+  box.setAttribute(
+    'aria-label',
+    `${TRACK_NAME[key]} ${
+      key === 'baneful'
+        ? valueWords('baneful', c)
+        : trf('of', { n: c.humanity.violations, max: 10 })
+    }`,
   );
-  card.append(summary);
+  box.append(stepButton(c, key, -1, false), el('output', '', value), stepButton(c, key, 1, false));
+  const row = line(TRACK_NAME[key], box);
+  if (pendingSteps.has(`${c.id}:${key}`)) {
+    row.firstChild.append(' ', el('span', 'saving', tr('saving')));
+  }
+  return row;
+}
 
-  const key = `${chronicle?.id ?? 'mine'}:${c.id}`;
-  const trackers = el('details', 'trackers');
-  trackers.open = openTrackers.has(key);
-  trackers.addEventListener('toggle', () => {
-    if (trackers.open) openTrackers.add(key);
+/**
+ * One step of a tracker: drawn at once, sent, then the card is drawn again from the answer
+ * (only that character's cards, never the whole panel). On an error it goes back and says the
+ * real value, with «Riprova» (AC8, AC9).
+ */
+async function stepTrack(id, key, delta) {
+  const k = `${id}:${key}`;
+  if (pendingSteps.has(k) || !characterById(id)) return;
+  pendingSteps.set(k, delta);
+  redrawCharacter(id);
+  const result = await send('POST', `/api/characters/${id}/track`, { track: key, delta });
+  pendingSteps.delete(k);
+  if (result.ok && result.data.character) mergeCharacter(result.data.character);
+  redrawCharacter(id);
+  const c = characterById(id);
+  if (!c || result.gone) return;
+  const words = { track: TRACK_NAME[key], name: c.name, value: valueWords(key, c) };
+  if (result.ok) {
+    toast(trf('track.done', words), { detail: c.chronicleLive ? tr('track.onAir') : undefined });
+  } else {
+    toast(trf('track.failed', words), {
+      error: true,
+      detail: `${result.message} ${trf('track.still', words)}`,
+      retry: () => stepTrack(id, key, delta),
+    });
+  }
+}
+
+/** The Hunger pill: read-only, it follows Vitae (D-05), coloured by level (AC15). */
+function hungerPill(c) {
+  const pill = asHunger(el('span'), c.hunger);
+  pill.append('Hunger ', el('b', '', String(c.hunger)));
+  return pill;
+}
+
+/** «2 da approvare»: a link to the sheet, where the Storyteller answers. */
+function pendingBadge(c) {
+  if (!c.pending) return null;
+  const words = trf('characters.pendingN', { n: c.pending });
+  if (!c.sheet || !c.editable) return el('span', 'tag todo', words);
+  const link = el('a', 'tag todo', words);
+  link.href = `/scheda?id=${c.id}`;
+  return link;
+}
+
+/** Cards whose «Tutti i tracciati» is open: they stay open when a card is drawn again. */
+const openTrackers = new Set();
+
+/**
+ * «Tutti i tracciati»: Hunger (read-only, D-05), Baneful, Violations and Impairment, the same on
+ * the card and in the Storyteller's table. With `chronicle`, the Storyteller sets Impairment.
+ */
+function allTrackers(c, key, chronicle) {
+  const box = el('details', 'all');
+  box.open = openTrackers.has(key);
+  box.addEventListener('toggle', () => {
+    if (box.open) openTrackers.add(key);
     else openTrackers.delete(key);
   });
-  trackers.append(
-    el('summary', '', c.editable ? tr('characters.trackers') : tr('characters.details')),
+  const summary = el('summary');
+  summary.dataset.focus = 'all';
+  summary.append(
+    el('span', '', tr('characters.allTrackers')),
+    el('span', 'what', tr('characters.allWhat')),
+    icon('down'),
   );
-  trackers.append(
-    track(
-      c,
-      'Health',
-      boxes(h.current, h.max - h.baneful - h.current, h.baneful),
-      `${h.current}/${h.max}`,
-      'health',
-    ),
-    track(c, 'Baneful', '', String(h.baneful), 'baneful'),
-    track(
-      c,
-      'Vitae',
-      boxes(c.vitae.current, c.vitae.max - c.vitae.current),
-      `${c.vitae.current}/${c.vitae.max}`,
-      'vitae',
-    ),
-  );
-  const hunger = track(c, 'Hunger', '', `${c.hunger}/5`);
-  asHunger(hunger.querySelector('strong'), c.hunger);
-  trackers.append(
+  const body = el('div', 'all-body');
+  const hunger = el('div');
+  hunger.append(line('Hunger', `${c.hunger}/5`), el('p', 'note', tr('hunger.note')));
+  body.append(
     hunger,
-    track(
-      c,
-      'Willpower',
-      boxes(c.willpower.current, c.willpower.max - c.willpower.current),
-      `${c.willpower.current}/${c.willpower.max}`,
-      'willpower',
-    ),
+    smallStepper(c, 'baneful'),
+    smallStepper(c, 'violations'),
+    chronicle ? impairEditor(c, chronicle) : impairLine(c),
   );
-  const hu = c.humanity;
-  trackers.append(
-    track(
-      c,
-      'Humanity',
-      boxes(hu.rank, 10 - hu.rank - hu.violations, hu.violations),
-      hu.rank,
-      'humanity',
-    ),
-    track(c, 'Violations', '', String(hu.violations), 'violations'),
+  box.append(summary, body);
+  return box;
+}
+
+/** Webcam and portrait: their own row on the card, each with its state, opening a sheet. */
+function mediaRow(c) {
+  const row = el('div', 'media');
+  row.setAttribute('role', 'group');
+  row.setAttribute('aria-label', trf('media.label', { name: c.name }));
+  const item = (kind, title, state, on) => {
+    const b = el('button');
+    b.type = 'button';
+    b.dataset.focus = `media:${kind}`;
+    b.setAttribute('aria-haspopup', 'dialog');
+    const text = el('span', 'm-text');
+    text.append(el('span', '', title), el('span', on ? 'm-state on' : 'm-state', state));
+    b.append(icon(kind), text, icon('chevron', 'chev'));
+    b.addEventListener('click', () => mediaSheet(c.id, kind, b));
+    return b;
+  };
+  const portraitState = c.portrait
+    ? tr(c.portraitCrop ? 'portrait.framedState' : 'portrait.onState')
+    : tr('portrait.none');
+  row.append(
+    item('cam', tr('cam.short'), tr(c.cam ? 'cam.onState' : 'cam.off'), !!c.cam),
+    item('portrait', tr('portrait.title'), portraitState, !!c.portrait),
   );
-  trackers.append(impairBox(c, chronicle));
-  if (c.editable) trackers.append(camBox(c), portraitBox(c));
-  card.append(trackers);
+  return row;
+}
+
+/**
+ * The webcam sheet, the portrait sheet, or both (from the Storyteller's ⋯): today's webcam and
+ * portrait boxes, drawn again whenever the panel reloads.
+ */
+function mediaSheet(id, kind, opener) {
+  const c = characterById(id);
+  if (!c) return;
+  const body = () => {
+    const now = characterById(id);
+    if (!now) return [el('p', 'note', tr('error.change'))];
+    if (kind === 'cam') return camBody(now);
+    if (kind === 'portrait') return portraitBody(now);
+    return [
+      el('h3', 'subhead', tr('cam.short')),
+      ...camBody(now),
+      el('h3', 'subhead', tr('portrait.title')),
+      ...portraitBody(now),
+    ];
+  };
+  const title = {
+    cam: 'cam.sheetTitle',
+    portrait: 'portrait.sheetTitle',
+    both: 'media.sheetTitle',
+  };
+  openSheet({
+    title: trf(title[kind], { name: c.name }),
+    body: body(),
+    opener,
+    refresh: (handle) => handle.content.replaceChildren(...body()),
+  });
+}
+
+/** The ⋯ of a card in Personaggi: the owner's rarer actions. */
+function characterMenu(id, opener) {
+  const c = characterById(id);
+  if (!c) return;
+  const items = [];
+  if (c.editable && c.sheet) {
+    items.push(
+      menuItem(tr('edit.sheet'), async () => {
+        // A full sheet changes in the wizard, where every rule is checked again.
+        const result = await send('POST', `/api/characters/${c.id}/edit`);
+        if (result.ok) location.href = `/crea?bozza=${result.data.draft.id}`;
+        else if (!result.gone) toast(result.message, { error: true });
+      }),
+    );
+  } else if (c.editable) {
+    items.push(
+      menuItem(tr('edit.trackers'), (from) =>
+        formSheet(trf('edit.title', { name: c.name }), '', characterForm(c, closeSheet), from),
+      ),
+    );
+  }
+  if (c.owned) {
+    items.push(
+      menuItem(tr('characters.give'), (from) => giveCharacter(c, from)),
+      menuItem(trf('delete.item', { name: c.name }), (from) => deleteCharacter(c, from), {
+        danger: true,
+      }),
+    );
+  }
+  menuSheet({ title: c.name, sub: characterSub(c), items, opener });
+}
+
+/** «Brujah, Neonate»; «Gangrel, solo tracciati» for a character without a full sheet. */
+const characterSub = (c) => `${c.clan}, ${c.sheet ? c.tier : tr('characters.trackersOnly')}`;
+
+function deleteCharacter(c, opener) {
+  const text = [
+    c.chronicle ? trf('delete.leaves', { name: c.name, chronicle: c.chronicle }) : '',
+    tr(c.sheet ? 'delete.goneSheet' : 'delete.gone'),
+  ].filter(Boolean);
+  confirmSheet({
+    title: trf('delete.title', { name: c.name }),
+    text: text.join(' '),
+    action: trf('delete.action', { name: c.name }),
+    opener,
+    onConfirm: () =>
+      change('DELETE', `/api/characters/${c.id}`, undefined, trf('delete.done', { name: c.name })),
+  });
+}
+
+/**
+ * Picks who gets a character or a Chronicle (P-10: someone on the same server). Nobody is
+ * chosen at the start (AC10); `onPick` gets `{id, name}` or null.
+ */
+function recipientPicker(guild, onPick) {
+  const node = el('div', 'pick-list');
+  node.setAttribute('role', 'radiogroup');
+  node.setAttribute('aria-label', tr('give.to'));
+  const id = el('input');
+  id.inputMode = 'numeric';
+  id.pattern = '\\d{5,20}';
+  const idField = field(tr('give.id'), id);
+  const idNote = el('p', 'note', tr('give.idNote'));
+  idField.hidden = true;
+  idNote.hidden = true;
+  const group = `to-${++sheetCount}`;
+  let chosen = null;
+  const choose = () => {
+    const picked = node.querySelector('input[type="radio"]:checked');
+    const other = picked?.value === 'other';
+    idField.hidden = !other;
+    idNote.hidden = !other;
+    if (!picked) chosen = null;
+    else if (other) {
+      const typed = id.value.trim();
+      chosen = /^\d{5,20}$/.test(typed) ? { id: typed, name: typed } : null;
+    } else chosen = { id: picked.value, name: picked.dataset.name };
+    onPick(chosen);
+  };
+  id.addEventListener('input', choose);
+  node.append(el('p', 'note', tr('loading')));
+  choicesOf(guild, 'people').then((people) => {
+    const rows = [...people, { id: 'other', name: tr('give.other') }].map((p) => {
+      const label = el('label', 'pick');
+      const input = el('input');
+      input.type = 'radio';
+      input.name = group;
+      input.value = p.id;
+      input.dataset.name = p.name;
+      input.addEventListener('change', choose);
+      label.append(input, el('span', '', p.name));
+      return label;
+    });
+    node.replaceChildren(...rows, idField, idNote);
+  });
+  return { node, value: () => chosen };
+}
+
+/**
+ * The hand-over of a character or a Chronicle: the sentence and the button say to whom once a
+ * person is chosen (AC10). `words(to)` is the sentence, `to` null before a choice.
+ */
+function handOver({ guild, title, words, url, done, opener }) {
+  let parts;
+  const picker = recipientPicker(guild, (to) => {
+    parts.go.disabled = !to;
+    parts.go.textContent = to ? trf('give.action', { to: to.name }) : tr('give.pick');
+    parts.words.textContent = words(to);
+  });
+  parts = confirmSheet({
+    title,
+    text: words(null),
+    action: tr('give.pick'),
+    ready: false,
+    before: [picker.node],
+    opener,
+    onConfirm: async () => {
+      const to = picker.value();
+      if (!to) return false;
+      return change('POST', url, { to: to.id }, done(to));
+    },
+  });
+}
+
+function giveCharacter(c, opener) {
+  handOver({
+    guild: c.guild,
+    title: trf('give.charTitle', { name: c.name }),
+    words: (to) =>
+      to
+        ? trf('give.charText', { name: c.name, to: to.name })
+        : trf('give.charTextAny', { name: c.name }),
+    url: `/api/characters/${c.id}/give`,
+    done: (to) => trf('give.done', { name: c.name, to: to.name }),
+    opener,
+  });
+}
+
+/**
+ * A card in Personaggi: name, Hunger, the four trackers always there (AC4), webcam and
+ * portrait, «Tutti i tracciati», one main action and ⋯.
+ */
+function characterCard(saved) {
+  const c = shown(saved);
+  const card = el('article', 'card pg');
+  card.dataset.character = String(c.id);
+  card.dataset.scope = 'mine';
+  card.dataset.card = `mine:${c.id}`;
+  const head = el('header', 'pg-head');
+  const who = el('div', 'who');
+  who.append(el('h3', '', c.name));
+  const sub = el('div', 'sub');
+  sub.append(el('span', 'small quiet', characterSub(c)));
+  if (c.chronicle) {
+    sub.append(
+      c.chronicleLive
+        ? el('span', 'tag live', trf('characters.onAir', { chronicle: c.chronicle }))
+        : el('span', 'tag', c.chronicle),
+    );
+  } else sub.append(el('span', 'tag', tr('characters.noChronicleTag')));
+  const badge = pendingBadge(c);
+  if (badge) sub.append(badge);
+  who.append(sub);
+  head.append(who, hungerPill(c));
+  const rows = el('div', 'trackers rows');
+  rows.append(...UI.MAIN.map((key) => tracker(c, key)));
+  card.append(head, rows);
+  if (c.editable) card.append(mediaRow(c));
+  card.append(allTrackers(c, `mine:${c.id}`, null));
 
   // One main button (the sheet, or what the character needs next); the rest under ⋯.
-  const actions = el('div', 'actions');
-  const more = [];
+  const foot = el('footer', 'pg-actions');
   if (c.sheet && c.editable) {
-    const sheet = el('a', 'button primary', tr('characters.sheet'));
+    const sheet = el('a', 'button', tr('characters.sheet'));
     sheet.href = `/scheda?id=${c.id}`;
-    actions.append(sheet);
-  }
-  if (c.owned && !c.sheet && c.tierId !== 'ghoul') {
+    sheet.dataset.focus = 'sheet';
+    foot.append(sheet);
+  } else if (c.owned && !c.sheet && c.tierId !== 'ghoul') {
     // Characters made before the wizard have trackers only: the wizard can fill in the rest.
     const complete = el('a', 'button', tr('characters.complete'));
     complete.href = `/crea?personaggio=${c.id}`;
-    actions.append(complete);
+    complete.dataset.focus = 'complete';
+    foot.append(complete);
   }
-  if (c.editable) {
-    more.push(
-      button(tr('edit'), async () => {
-        if (c.sheet) {
-          // A full sheet changes in the wizard, where every rule is checked again.
-          const response = await fetch(`/api/characters/${c.id}/edit`, {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'X-CSRF-Token': me.csrf },
-          });
-          if (response.ok) location.href = `/crea?bozza=${(await response.json()).draft.id}`;
-          else notify(tr('error.change'));
-          return;
-        }
-        const form = characterForm(c, () => form.replaceWith(actions));
-        actions.replaceWith(form);
-      }),
-    );
+  if (c.editable || c.owned) {
+    const more = button('⋯', () => characterMenu(c.id, more), 'icon');
+    more.dataset.focus = 'more';
+    more.setAttribute('aria-label', trf('more.of', { name: c.name }));
+    more.setAttribute('aria-haspopup', 'dialog');
+    foot.append(more);
   }
-  if (chronicle) {
-    // The Storyteller's view: scene order (also the overlay's) and removal from the Chronicle.
-    const path = `/api/chronicles/${chronicle.id}`;
-    more.push(
-      button(tr('up'), () => change('POST', `${path}/move`, { character: c.id, delta: -1 })),
-      button(tr('down'), () => change('POST', `${path}/move`, { character: c.id, delta: 1 })),
-      confirmButton(tr('remove'), () => change('POST', `${path}/remove`, { character: c.id })),
-    );
-  } else if (c.owned) {
-    more.push(
-      button(tr('characters.give'), () => {
-        const url = `/api/characters/${c.id}/give`;
-        const form = recipientForm(c.guild, url, () => form.replaceWith(actions), c.name);
-        actions.replaceWith(form);
-      }),
-      confirmButton(tr('delete'), () => change('DELETE', `/api/characters/${c.id}`)),
-    );
-  }
-  if (more.length) actions.append(moreMenu(`${c.name}: ${tr('more')}`, more));
-  if (actions.childElementCount) card.append(actions);
+  if (foot.childElementCount) card.append(foot);
   return card;
+}
+
+/** A new character with trackers only, in a sheet (AC17: it says what it makes). */
+function newCharacterSheet(opener) {
+  if (!me?.guilds.length) return toast(tr('noServer'), { error: true });
+  formSheet(
+    tr('characters.newTitle'),
+    tr('characters.newNote'),
+    characterForm(undefined, closeSheet),
+    opener,
+  );
+}
+
+/** A new Chronicle, in a sheet: from Narratore, or the first one from Personaggi (AC20). */
+function newChronicleSheet(opener) {
+  if (!me?.guilds.length) return toast(tr('noServer'), { error: true });
+  formSheet(tr('chronicles.new'), '', chronicleForm(undefined, closeSheet), opener);
+}
+
+/** Personaggi without characters: the guided creation first, the trackers-only way below. */
+function emptyCharacters() {
+  const card = el('div', 'card empty-card');
+  const guided = el('div', 'way');
+  const go = el('a', 'button primary', tr('characters.guided'));
+  go.href = '/crea';
+  go.prepend(icon('plus'));
+  guided.append(el('h3', '', tr('empty.title')), el('p', 'quiet', tr('empty.guided')), go);
+  const paper = el('div', 'way');
+  const quick = button(tr('empty.trackersButton'), () => newCharacterSheet(quick));
+  quick.setAttribute('aria-haspopup', 'dialog');
+  paper.append(
+    el('h3', 'small', tr('empty.paper')),
+    el('p', 'small quiet', tr('empty.trackers')),
+    quick,
+  );
+  card.append(guided, paper);
+  return card;
+}
+
+/** The Personaggi view from `me`. */
+function drawCharacters() {
+  const empty = me.characters.length === 0;
+  document.getElementById('characters').replaceChildren(...me.characters.map(characterCard));
+  const emptyBox = document.getElementById('characters-empty');
+  emptyBox.replaceChildren(...(empty ? [emptyCharacters()] : []));
+  emptyBox.hidden = !empty;
+  document.getElementById('characters-actions').hidden = empty;
+  document.getElementById('storyteller-note').hidden = empty || !me.chronicles.length;
+  // Who runs no Chronicle can still make the first one, from here (AC20).
+  document.getElementById('chronicle-cta').hidden = me.chronicles.length > 0;
 }
 
 const IMPAIR_GROUPS = ['physical', 'social', 'mental'];
@@ -1339,72 +2209,118 @@ const IMPAIR_ATTRIBUTES = [
 const impairName = (key) =>
   IMPAIR_GROUPS.includes(key) ? tr(`impair.${key}`) : key.charAt(0).toUpperCase() + key.slice(1);
 
-/**
- * Impairment on the card: what is in force for everyone to see (the Storyteller's, and the groups
- * the empty Health and Willpower trackers Impair on their own), and for the Storyteller a form to
- * change the Storyteller's list.
- */
-function impairBox(c, chronicle) {
-  const box = el('div', 'impair');
+/** What is in force: the Storyteller's list, and the groups the empty trackers Impair alone. */
+function impairShown(c) {
   const set = c.impairments ?? [];
   const auto = c.impaired ?? [];
-  const shown = [
+  return [
     ...set.map(impairName),
     ...auto.filter((g) => !set.includes(g)).map((g) => `${impairName(g)} (${tr('impair.auto')})`),
   ];
-  const line = el('div', 'meta');
-  line.append(
-    `${tr('impair.title')}: `,
-    el('strong', '', shown.length ? shown.join(', ') : tr('impair.none')),
+}
+
+/** Impairment on a player's card: read-only, the Storyteller sets it (P-03). */
+function impairLine(c) {
+  const box = el('div', 'impair');
+  const now = impairShown(c);
+  box.append(
+    line(tr('impair.title'), now.length ? now.join(', ') : tr('impair.none')),
+    el('p', 'note', tr('impair.readNote')),
   );
-  box.append(line);
-  if (!chronicle) return box;
-  const form = el('details', 'impair-box');
-  form.append(el('summary', '', tr('impair.edit')));
-  const wrap = el('div', 'chips');
-  for (const key of [...IMPAIR_GROUPS, ...IMPAIR_ATTRIBUTES]) {
-    const label = el('label', 'chip');
-    const input = el('input');
-    input.type = 'checkbox';
-    input.value = key;
-    input.checked = set.includes(key);
-    label.append(input, document.createTextNode(` ${impairName(key)}`));
-    wrap.append(label);
-  }
-  const save = button(
-    tr('impair.save'),
-    async () => {
-      const targets = [...wrap.querySelectorAll('input:checked')].map((i) => i.value);
-      const ok = await change('POST', `/api/chronicles/${chronicle.id}/impair`, {
-        character: c.id,
-        targets,
-      });
-      if (ok) notify(tr('impair.done'));
-    },
-    'primary',
-  );
-  form.append(wrap, save);
-  box.append(form);
   return box;
 }
 
+/** Impairment toggles waiting for the server: character id → the key pressed. */
+const pendingImpair = new Map();
+
+/**
+ * The Storyteller's Impairment (P-03): groups and single Attributes as toggles that save at once,
+ * no «Salva» (design narratore-tracciati.html). Several can be on, as before.
+ */
+function impairEditor(c, ch) {
+  const box = el('div', 'impair');
+  const head = el('div', 'line');
+  head.append(el('span', '', tr('impair.title')), el('span', 'small quiet', tr('impair.scope')));
+  const set = c.impairments ?? [];
+  const pending = pendingImpair.get(c.id);
+  const chip = (key, label) => {
+    const on = set.includes(key) !== (pending === key);
+    const b = button(label, () => toggleImpair(c.id, ch.id, key), 'chip');
+    b.setAttribute('aria-pressed', String(on));
+    b.dataset.focus = `impair:${key}`;
+    if (pending === key) b.setAttribute('aria-busy', 'true');
+    else if (pending !== undefined) b.disabled = true;
+    return b;
+  };
+  const groups = el('div', 'chips');
+  groups.setAttribute('role', 'group');
+  groups.setAttribute('aria-label', tr('impair.groups'));
+  groups.append(...IMPAIR_GROUPS.map((key) => chip(key, tr(`impair.chip.${key}`))));
+  const single = el('div', 'chips');
+  single.setAttribute('role', 'group');
+  single.setAttribute('aria-label', tr('impair.oneAttribute'));
+  single.append(...IMPAIR_ATTRIBUTES.map((key) => chip(key, impairName(key))));
+  box.append(head, groups, el('p', 'small quiet', tr('impair.oneAttribute')), single);
+  const auto = (c.impaired ?? []).filter((g) => !set.includes(g));
+  if (auto.length) {
+    box.append(
+      el('p', 'small quiet', trf('impair.autoNow', { list: auto.map(impairName).join(', ') })),
+    );
+  }
+  box.append(el('p', 'note', tr('impair.note')));
+  return box;
+}
+
+/** Turns one group or Attribute on or off for a character, and draws only that character. */
+async function toggleImpair(id, chronicleId, key) {
+  if (pendingImpair.has(id)) return;
+  const c = characterById(id);
+  if (!c) return;
+  const set = c.impairments ?? [];
+  const targets = set.includes(key) ? set.filter((k) => k !== key) : [...set, key];
+  pendingImpair.set(id, key);
+  redrawCharacter(id);
+  const result = await send('POST', `/api/chronicles/${chronicleId}/impair`, {
+    character: id,
+    targets,
+  });
+  pendingImpair.delete(id);
+  const list = result.ok ? (result.data.impairments ?? targets) : set;
+  if (result.ok) mergeCharacter({ id, impairments: list });
+  redrawCharacter(id);
+  if (result.gone) return;
+  if (result.ok) {
+    toast(
+      list.length
+        ? trf('impair.doneOn', { name: c.name, list: list.map(impairName).join(', ') })
+        : trf('impair.doneOff', { name: c.name }),
+      { detail: tr('impair.doneNote') },
+    );
+  } else {
+    toast(trf('impair.failed', { name: c.name }), {
+      error: true,
+      detail: result.message,
+      retry: () => toggleImpair(id, chronicleId, key),
+    });
+  }
+}
+
 /** The character's VDO.Ninja link: the player sends their webcam, OBS shows it in the frame. */
-function camBox(c) {
-  const box = el('details', 'cam-box');
-  box.append(el('summary', '', c.cam ? `${tr('cam.title')} · ${tr('cam.on')}` : tr('cam.title')));
+function camBody(c) {
   const path = `/api/characters/${c.id}/cam`;
+  const out = [el('p', 'note', tr('cam.note'))];
   const actions = el('div', 'actions');
   if (c.cam) {
-    box.append(el('p', 'note', tr('cam.note')), copyField(tr('cam.link'), c.cam.push));
+    out.push(copyField(tr('cam.link'), c.cam.push));
     actions.append(
       confirmButton(tr('cam.renew'), () => change('POST', path)),
       confirmButton(tr('cam.remove'), () => change('DELETE', path)),
     );
   } else {
-    actions.append(button(tr('cam.create'), () => change('POST', path)));
+    actions.append(button(tr('cam.create'), () => change('POST', path), 'primary'));
   }
-  box.append(actions);
-  return box;
+  out.push(actions);
+  return out;
 }
 
 /** Scales a photo down to at most 1600 px on its longest side, as WebP (PNG where unsupported). */
@@ -1425,12 +2341,8 @@ async function shrinkImage(file) {
 }
 
 /** The character's portrait for the overlay: a thumbnail, framing, upload and remove. */
-function portraitBox(c) {
-  const box = el('details', 'portrait-box');
-  const state = c.portrait
-    ? [tr('portrait.title'), tr('portrait.on'), ...(c.portraitCrop ? [tr('portrait.framed')] : [])]
-    : [tr('portrait.title')];
-  box.append(el('summary', '', state.join(' · ')));
+function portraitBody(c) {
+  const out = [];
   const path = `/api/characters/${c.id}/portrait`;
   if (c.portrait) {
     // The round part chosen with "Frame", as on the overlay plate.
@@ -1438,20 +2350,31 @@ function portraitBox(c) {
     thumb.setAttribute('role', 'img');
     thumb.setAttribute('aria-label', tr('portrait.title'));
     window.ELDER?.portraitBackground(thumb, `${path}?t=${c.portrait}`, c.portraitCrop, 'face', 1);
-    box.append(thumb);
+    out.push(thumb);
   }
-  box.append(el('p', 'note', tr('portrait.note')));
+  out.push(el('p', 'note', tr('portrait.note')));
   const file = portraitPicker(c);
   const actions = el('div', 'actions');
-  if (c.portrait) actions.append(button(tr('portrait.frame'), () => openCropper(c), 'primary'));
+  if (c.portrait) {
+    actions.append(
+      button(
+        tr('portrait.frame'),
+        () => {
+          closeSheet();
+          openCropper(c);
+        },
+        'primary',
+      ),
+    );
+  }
   actions.append(
     button(tr(c.portrait ? 'portrait.change' : 'portrait.upload'), () => file.click()),
     file,
   );
   if (c.portrait)
     actions.append(confirmButton(tr('portrait.remove'), () => change('DELETE', path)));
-  box.append(actions);
-  return box;
+  out.push(actions);
+  return out;
 }
 
 /**
@@ -1468,30 +2391,23 @@ function portraitPicker(c) {
     const picked = file.files?.[0];
     if (!picked) return;
     const image = await shrinkImage(picked);
-    if (!image) return notify(tr('portrait.bad'));
+    if (!image) return toast(tr('portrait.bad'), { error: true });
     const response = await fetch(path, {
       method: 'PUT',
       credentials: 'same-origin',
       headers: { 'Content-Type': image.type, 'X-CSRF-Token': me.csrf },
       body: image,
     });
-    if (!response.ok) return notify(tr(response.status === 415 ? 'portrait.bad' : 'error.change'));
+    if (!response.ok) {
+      return toast(tr(response.status === 415 ? 'portrait.bad' : 'error.change'), { error: true });
+    }
     const data = await response.json().catch(() => ({}));
     await loadPanel();
+    closeSheet();
     // A new picture starts with the automatic framing: offer to frame it straight away.
     if (data.portrait) openCropper({ ...c, portrait: data.portrait, portraitCrop: null });
   });
   return file;
-}
-
-/** The ⋯ menu entries for a portrait: frame it, upload or change it. */
-function portraitMenu(c) {
-  const file = portraitPicker(c);
-  const upload = button(tr(c.portrait ? 'portrait.change' : 'portrait.upload'), () => file.click());
-  // The field sits beside its button, not in it: a click on it must not reach the button.
-  return c.portrait
-    ? [button(tr('portrait.frameLong'), () => openCropper(c)), upload, file]
-    : [upload, file];
 }
 
 /** A small round avatar (the framed face), or nothing without a portrait. */
@@ -1537,7 +2453,7 @@ async function openCropper(c) {
   try {
     await picture.decode();
   } catch {
-    return notify(tr('error.change'));
+    return toast(tr('error.change'), { error: true });
   }
   const aspect = picture.naturalWidth / picture.naturalHeight;
   // h / w of each rect, in fractions of the image, so that it keeps its shape in pixels.
@@ -1689,7 +2605,7 @@ async function openCropper(c) {
 
   /** Fits the picture in the space left for it, keeping its shape. */
   function sizeStage() {
-    const phone = window.innerWidth < 640;
+    const phone = window.matchMedia('(max-width: 760px)').matches;
     const maxH = phone
       ? Math.min(360, window.innerHeight * 0.45)
       : Math.min(560, window.innerHeight * 0.62);
@@ -1849,60 +2765,6 @@ async function choicesOf(guild, kind) {
   return Array.isArray(data[kind]) ? data[kind] : [];
 }
 
-/** Picks someone on the server (or types their Discord ID) and hands something over to them. */
-function recipientForm(guild, url, onDone, given) {
-  const form = el('form', 'sheet-form');
-  const pick = select('pick', [{ id: '', name: '…' }], '');
-  const id = el('input');
-  id.name = 'id';
-  id.inputMode = 'numeric';
-  id.pattern = '\\d{5,20}';
-  const idField = field(tr('give.id'), id);
-  const idNote = el('p', 'note', tr('give.idNote'));
-  idField.hidden = true;
-  idNote.hidden = true;
-  pick.addEventListener('change', () => {
-    const other = pick.value === 'other';
-    idField.hidden = !other;
-    idNote.hidden = !other;
-    id.required = other;
-  });
-  choicesOf(guild, 'people').then((people) => {
-    pick.replaceChildren();
-    for (const o of [...people, { id: 'other', name: tr('give.other') }]) {
-      const opt = el('option', '', o.name);
-      opt.value = o.id;
-      pick.append(opt);
-    }
-    pick.dispatchEvent(new Event('change'));
-  });
-  form.append(field(tr('give.to'), pick), idField, idNote);
-  const actions = el('div', 'actions');
-  const submit = el('button', 'primary', tr('give.confirm'));
-  submit.type = 'submit';
-  actions.append(submit, button(tr('cancel'), onDone));
-  form.append(actions);
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const to = pick.value === 'other' ? id.value.trim() : pick.value;
-    if (!to) return;
-    submit.disabled = true;
-    const ok = await change('POST', url, { to });
-    submit.disabled = false;
-    if (ok) {
-      onDone();
-      // The panel was drawn again without it: say where it went.
-      if (given)
-        notify(
-          tr('give.done')
-            .replace('{name}', given)
-            .replace('{to}', pick.selectedOptions[0]?.textContent ?? to),
-        );
-    }
-  });
-  return form;
-}
-
 /** The form for a new Chronicle (no `ch`) or for renaming one and changing its sect. */
 function chronicleForm(ch, onDone) {
   const form = el('form', 'sheet-form');
@@ -1982,7 +2844,12 @@ function chronicleForm(ch, onDone) {
       body.locale = data.get('locale') ?? '';
     } else body.guild = data.get('guild') ?? me.guilds[0].id;
     submit.disabled = true;
-    const ok = await change('POST', ch ? `/api/chronicles/${ch.id}` : '/api/chronicles', body);
+    const ok = await change(
+      'POST',
+      ch ? `/api/chronicles/${ch.id}` : '/api/chronicles',
+      body,
+      tr(ch ? 'characters.saved' : 'chronicles.created'),
+    );
     submit.disabled = false;
     if (ok) onDone();
   });
@@ -1990,88 +2857,88 @@ function chronicleForm(ch, onDone) {
 }
 
 const XP_CONDITIONS = ['ambition', 'beast', 'flaw', 'loss', 'survival'];
-const SESSION_XP_CAP = 5;
 
 /**
- * The Storyteller's XP award. Session XP: a grid of characters by reasons, each row its own
- * reasons, all sent at once. Below it, a free amount (Diablerie, downtime) for one character.
+ * The Storyteller's XP award (design narratore-xp.html): one card per character with the reasons
+ * as toggles and its total, the sum of all in the button. Below it, folded, a free amount
+ * (Diablerie, downtime) for one character. A failed send keeps every choice.
  */
 function xpForm(ch, onDone) {
   const box = el('div', 'xp-award');
-
-  // Session XP: one row per character, one column per reason.
-  box.append(el('h4', '', tr('xp.session')), el('p', 'quiet', tr('xp.sessionNote')));
-  const table = el('table', 'xp-grid');
-  const head = el('tr');
-  head.append(el('th', '', tr('xp.character')));
-  for (const k of XP_CONDITIONS) head.append(el('th', 'cond', tr(`cond.${k}`)));
-  head.append(el('th', 'num', tr('xp.total')));
-  const thead = el('thead');
-  thead.append(head);
-  const tbody = el('tbody');
+  box.append(el('h4', '', tr('xp.session')), el('p', 'note', tr('xp.sessionNote')));
   const rows = ch.characters.map((c) => {
-    const tr2 = el('tr');
-    tr2.append(el('td', 'name', c.name));
-    const boxes = XP_CONDITIONS.map((k) => {
-      const td = el('td', 'cond');
-      const input = el('input');
-      input.type = 'checkbox';
-      input.value = k;
-      input.setAttribute('aria-label', `${c.name}: ${tr(`cond.${k}`)}`);
-      td.append(input);
-      tr2.append(td);
-      return input;
+    const card = el('div', 'xp-pc');
+    const head = el('div', 'line');
+    const total = el('span', 'xp-total', trf('xp.n', { n: 0 }));
+    head.append(el('strong', '', c.name), total);
+    const chips = el('div', 'chips');
+    chips.setAttribute('role', 'group');
+    chips.setAttribute('aria-label', trf('xp.reasonsOf', { name: c.name }));
+    const buttons = XP_CONDITIONS.map((k) => {
+      const b = button(
+        tr(`cond.${k}`),
+        () => {
+          b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+          refresh();
+        },
+        'chip',
+      );
+      b.setAttribute('aria-pressed', 'false');
+      b.dataset.value = k;
+      return b;
     });
-    const total = el('td', 'num', '0');
-    tr2.append(total);
-    tbody.append(tr2);
-    return { id: c.id, boxes, total, row: tr2 };
+    chips.append(...buttons);
+    card.append(head, chips);
+    box.append(card);
+    return { id: c.id, buttons, total };
   });
-  const sum = el('td', 'num', '0');
-  const foot = el('tr');
-  const label = el('td', 'quiet', tr('xp.sum'));
-  label.colSpan = XP_CONDITIONS.length + 1;
-  foot.append(label, sum);
-  const tfoot = el('tfoot');
-  tfoot.append(foot);
-  table.append(thead, tbody, tfoot);
-  const scroll = el('div', 'table-scroll');
-  scroll.append(table);
-  const picked = (r) => r.boxes.filter((b) => b.checked).map((b) => b.value);
+  const picked = (r) =>
+    r.buttons.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.value);
   const sendSession = el('button', 'primary', tr('xp.sendSession'));
   sendSession.type = 'button';
   const refresh = () => {
-    let all = 0;
     for (const r of rows) {
-      const n = Math.min(SESSION_XP_CAP, picked(r).length);
-      r.total.textContent = String(n);
-      r.row.classList.toggle('picked', n > 0);
-      all += n;
+      r.total.textContent = trf('xp.n', { n: Math.min(UI.SESSION_XP_CAP, picked(r).length) });
     }
-    sum.textContent = String(all);
-    sendSession.disabled = all === 0;
+    const sum = UI.sessionXp(rows.map(picked));
+    sendSession.disabled = sum.total === 0;
+    sendSession.textContent = sum.total
+      ? trf(sum.characters === 1 ? 'xp.sendSessionOne' : 'xp.sendSessionMany', {
+          n: sum.total,
+          count: sum.characters,
+        })
+      : tr('xp.sendSession');
+    return sum;
   };
-  tbody.addEventListener('change', refresh);
-  refresh();
-  sendSession.addEventListener('click', async () => {
+  const award = async () => {
     const awards = rows
       .map((r) => ({ character: r.id, conditions: picked(r) }))
       .filter((a) => a.conditions.length);
-    if (!awards.length) return notify(tr('xp.needSession'));
-    sendSession.disabled = true;
-    const ok = await change('POST', `/api/chronicles/${ch.id}/xp`, { awards });
-    refresh();
-    if (ok) {
-      notify(tr('xp.done'));
+    if (!awards.length || sendSession.getAttribute('aria-busy') === 'true') return;
+    const sum = refresh();
+    sendSession.setAttribute('aria-busy', 'true');
+    const result = await send('POST', `/api/chronicles/${ch.id}/xp`, { awards });
+    sendSession.removeAttribute('aria-busy');
+    if (result.gone) return;
+    if (result.ok) {
+      toast(tr('xp.done'), {
+        detail: trf('xp.doneDetail', { n: sum.total, count: sum.characters }),
+      });
       onDone();
+    } else {
+      toast(tr('xp.failed'), {
+        error: true,
+        detail: `${result.message} ${tr('xp.keep')}`,
+        retry: award,
+      });
     }
-  });
-  const sessionBar = el('div', 'actions');
-  sessionBar.append(sendSession);
-  box.append(scroll, sessionBar);
+  };
+  sendSession.addEventListener('click', award);
 
   // A free amount for a single character: only the one who committed the Diablerie gets it.
-  box.append(el('h4', '', tr('xp.single')), el('p', 'quiet', tr('xp.singleNote')));
+  const single = el('details', 'xp-single');
+  const summary = el('summary');
+  summary.append(el('span', '', tr('xp.single')), el('span', 'small quiet', tr('xp.singleNote')));
   const who = el('select');
   for (const c of ch.characters) {
     const opt = el('option', '', c.name);
@@ -2087,199 +2954,378 @@ function xpForm(ch, onDone) {
   note.maxLength = 200;
   const sendOne = el('button', '', tr('xp.sendOne'));
   sendOne.type = 'button';
-  sendOne.addEventListener('click', async () => {
+  const oneWords = () => {
+    const n = Number(amount.value);
+    const name = who.selectedOptions[0]?.textContent ?? '';
+    sendOne.textContent = n > 0 ? trf('xp.sendOneN', { n, name }) : tr('xp.sendOne');
+  };
+  who.addEventListener('change', oneWords);
+  amount.addEventListener('input', oneWords);
+  const giveOne = async () => {
     const other = Number(amount.value);
-    if (!(other > 0) || !note.value.trim()) return notify(tr('xp.needOne'));
-    sendOne.disabled = true;
-    const ok = await change('POST', `/api/chronicles/${ch.id}/xp`, {
+    if (!(other > 0) || !note.value.trim()) return toast(tr('xp.needOne'), { error: true });
+    if (sendOne.getAttribute('aria-busy') === 'true') return;
+    const name = who.selectedOptions[0]?.textContent ?? '';
+    sendOne.setAttribute('aria-busy', 'true');
+    const result = await send('POST', `/api/chronicles/${ch.id}/xp`, {
       characters: [Number(who.value)],
       other,
       note: note.value.trim(),
     });
-    sendOne.disabled = false;
-    if (ok) {
-      notify(tr('xp.done'));
+    sendOne.removeAttribute('aria-busy');
+    if (result.gone) return;
+    if (result.ok) {
+      toast(tr('xp.done'), { detail: trf('xp.doneOne', { n: other, name }) });
       onDone();
+    } else {
+      toast(tr('xp.failed'), {
+        error: true,
+        detail: `${result.message} ${tr('xp.keep')}`,
+        retry: giveOne,
+      });
     }
-  });
-  const single = el('div', 'xp-single');
-  single.append(
-    field(tr('xp.character'), who),
-    field(tr('xp.amount'), amount),
+  };
+  sendOne.addEventListener('click', giveOne);
+  const singleBody = el('div', 'xp-single-body');
+  const amounts = el('div', 'xp-one');
+  amounts.append(field(tr('xp.character'), who), field(tr('xp.amount'), amount));
+  singleBody.append(
+    amounts,
     field(tr('xp.note'), note),
+    el('p', 'note', tr('xp.noteHint')),
     sendOne,
   );
+  single.append(summary, singleBody);
   box.append(single);
 
-  const close = el('div', 'actions');
-  close.append(button(tr('xp.close'), onDone));
-  box.append(close);
+  // The session button stays in view, above the bottom nav on a phone.
+  const bar = el('div', 'xp-bar');
+  const cancel = button(tr('cancel'), onDone, 'ghost');
+  cancel.dataset.focus = 'xp-cancel';
+  bar.append(cancel, sendSession);
+  box.append(bar);
+  refresh();
   return box;
 }
-
-/** One number with − and + around it, for the Storyteller's table of characters. */
-function miniStepper(c, key, label, value) {
-  const box = el('span', 'mini-step');
-  const step = (delta) => () =>
-    change('POST', `/api/characters/${c.id}/track`, { track: key, delta });
-  const minus = button('−', step(-1), 'step');
-  const plus = button('+', step(1), 'step');
-  minus.setAttribute('aria-label', `${c.name}: ${label} −1`);
-  plus.setAttribute('aria-label', `${c.name}: ${label} +1`);
-  box.append(minus, el('strong', '', value), plus);
-  return box;
-}
-
-/** Rows of the table whose full trackers are open: they stay open after a change. */
-const openRows = new Set();
 
 /**
- * The characters of a Chronicle as a table: one row each, the main trackers with − and + right
- * there, the rest (Baneful, Violations, Impairment, sheet, order) a tap away.
+ * Forms open in a Chronicle's header (XP, settings), by Chronicle: the same node goes back in
+ * when the header is drawn again, so nothing typed or ticked is lost (AC8).
  */
-function characterTable(ch) {
-  const table = el('div', 'pc-table');
-  const head = el('div', 'pc-row pc-head');
-  head.append(el('span', '', ''));
-  for (const name of ['Health', 'Willpower', 'Vitae', 'Hunger', 'Humanity']) {
-    head.append(el('span', '', name));
-  }
-  head.append(el('span', '', ''));
-  table.append(head);
-  const path = `/api/chronicles/${ch.id}`;
-  for (const c of ch.characters) {
-    const row = el('div', 'pc-row');
-    const who = el('div', 'pc-name');
-    const name = el('strong', '', c.name);
-    if (c.pending) name.append(el('span', 'badge', tr('characters.pending')));
-    const avatar = miniAvatar(c);
-    if (avatar && c.editable) {
-      // A tap on the avatar opens the framing editor.
-      const open = button('', () => openCropper(c), 'avatar-button');
-      open.setAttribute('aria-label', `${tr('portrait.frameLong')}: ${c.name}`);
-      open.title = tr('portrait.frameLong');
-      open.append(avatar);
-      who.append(open);
-    } else if (avatar) who.append(avatar);
-    const text = el('div', 'pc-who');
-    who.append(text);
-    text.append(
-      name,
-      el(
-        'span',
-        'quiet',
-        `${c.clan} · ${c.player ? `${tr('characters.player')} ${c.player}` : tr('characters.yours')}`,
-      ),
-    );
-    const cell = (label, node) => {
-      const d = el('div', 'pc-cell');
-      d.append(el('span', 'pc-label', label), node);
-      return d;
-    };
-    const h = c.health;
-    const hunger = asHunger(el('strong', '', String(c.hunger)), c.hunger);
-    const key = `${ch.id}:${c.id}`;
-    const more = [];
-    if (c.sheet) {
-      const sheet = el('a', 'button', tr('characters.sheet'));
-      sheet.href = `/scheda?id=${c.id}`;
-      more.push(sheet);
-    }
-    more.push(
-      button(
-        openRows.has(key) ? tr('characters.lessTrackers') : tr('characters.allTrackers'),
-        () => {
-          if (openRows.has(key)) openRows.delete(key);
-          else openRows.add(key);
-          loadPanel();
-        },
-      ),
-      ...(c.editable ? portraitMenu(c) : []),
-      button(tr('up'), () => change('POST', `${path}/move`, { character: c.id, delta: -1 })),
-      button(tr('down'), () => change('POST', `${path}/move`, { character: c.id, delta: 1 })),
-      confirmButton(tr('remove'), () => change('POST', `${path}/remove`, { character: c.id })),
-    );
-    row.append(
-      who,
-      cell('Health', miniStepper(c, 'health', 'Health', `${h.current}/${h.max}`)),
-      cell(
-        'Willpower',
-        miniStepper(c, 'willpower', 'Willpower', `${c.willpower.current}/${c.willpower.max}`),
-      ),
-      cell('Vitae', miniStepper(c, 'vitae', 'Vitae', `${c.vitae.current}/${c.vitae.max}`)),
-      cell('Hunger', hunger),
-      cell('Humanity', miniStepper(c, 'humanity', 'Humanity', String(c.humanity.rank))),
-      moreMenu(`${c.name}: ${tr('more')}`, more),
-    );
-    table.append(row);
-    if (openRows.has(key)) {
-      // The full trackers, as on the character's card.
-      const full = el('div', 'pc-full');
-      full.append(
-        track(c, 'Baneful', '', String(h.baneful), 'baneful'),
-        track(c, 'Violations', '', String(c.humanity.violations), 'violations'),
-        impairBox(c, ch),
-      );
-      if (c.editable) full.append(camBox(c), portraitBox(c));
-      table.append(full);
-    }
-  }
-  return table;
+const openForms = new Map();
+
+/** Masquerade steps waiting for the server, by Chronicle. */
+const pendingMasquerade = new Map();
+
+function openForm(id, form) {
+  openForms.set(id, form);
+  redrawChronicleHead(id);
+  form.querySelector('button, input, select')?.focus();
 }
 
-function chronicleBlock(ch) {
+function closeForm(id, focus) {
+  openForms.delete(id);
+  redrawChronicleHead(id);
+  if (focus) findMark({ card: `chronicle:${id}`, focus })?.focus();
+}
+
+function redrawChronicleHead(id) {
+  const ch = me.chronicles.find((x) => x.id === id);
+  const node = [...document.querySelectorAll('[data-card]')].find(
+    (n) => n.dataset.card === `chronicle:${id}`,
+  );
+  if (ch && node) replaceKeepingFocus(node, chronicleHead(ch));
+}
+
+/** The Masquerade: shown at once, sent, and only the header changes (AC8). */
+async function stepMasquerade(id, delta) {
+  const ch = me.chronicles.find((x) => x.id === id);
+  if (!ch || pendingMasquerade.has(id)) return;
+  pendingMasquerade.set(id, delta);
+  redrawChronicleHead(id);
+  const result = await send('POST', `/api/chronicles/${id}/masquerade`, { delta });
+  pendingMasquerade.delete(id);
+  if (result.ok && typeof result.data.masquerade === 'number') {
+    ch.masquerade = result.data.masquerade;
+  }
+  redrawChronicleHead(id);
+  if (result.gone) return;
+  if (result.ok) toast(trf('masq.done', { value: ch.masquerade }));
+  else {
+    toast(tr('masq.failed'), {
+      error: true,
+      detail: `${result.message} ${trf('masq.still', { value: ch.masquerade })}`,
+      retry: () => stepMasquerade(id, delta),
+    });
+  }
+}
+
+function masqueradeStepper(ch) {
+  const pending = pendingMasquerade.get(ch.id);
+  const value = Math.min(10, Math.max(0, ch.masquerade + (pending ?? 0)));
+  const box = el('div', 'stepper');
+  box.setAttribute('role', 'group');
+  box.setAttribute('aria-label', `Masquerade ${trf('of', { n: value, max: 10 })}`);
+  const step = (delta) => {
+    const sign = delta < 0 ? '−' : '+';
+    const b = button(sign, () => stepMasquerade(ch.id, delta));
+    b.dataset.focus = `masq:${delta}`;
+    b.setAttribute('aria-label', `Masquerade ${sign}1`);
+    if (pending === delta) b.setAttribute('aria-busy', 'true');
+    else if (pending !== undefined) b.disabled = true;
+    return b;
+  };
+  box.append(step(-1), el('output', '', `${value}/10`), step(1));
+  const row = el('div', 'masq');
+  const label = el('span', '', 'Masquerade');
+  if (pending !== undefined) label.append(' ', el('span', 'saving', tr('saving')));
+  row.append(label, box);
+  return row;
+}
+
+/** «#tavolo» once (AC21), or why there is none. */
+function channelTag(ch) {
+  const channel = UI.channelLabel(ch.channelName);
+  if (!channel) return el('span', 'tag todo', tr('chronicles.noChannelTag'));
+  if (channel.missing) return el('span', 'tag todo', tr('chronicles.channelMissing'));
+  const tag = el('span', 'tag', channel.text);
+  tag.title = tr('chronicles.channel');
+  return tag;
+}
+
+/** The table channel's name for a sentence, or "the table channel" when it is unknown. */
+function channelWords(ch) {
+  const channel = UI.channelLabel(ch.channelName);
+  return channel && !channel.missing ? channel.text : tr('table.theChannel');
+}
+
+/** The Chronicle's header: name, tags, the Masquerade and its actions (or an open form). */
+function chronicleHead(ch) {
+  const box = el('section', 'card chron');
+  box.dataset.card = `chronicle:${ch.id}`;
+  const tags = el('div', 'tags');
+  if (ch.live) tags.append(el('span', 'tag live', tr('liveTag')));
+  tags.append(el('span', 'tag', ch.sect));
+  if (ch.tier) tags.append(el('span', 'tag', ch.tier));
+  tags.append(channelTag(ch));
+  box.append(el('h3', 'chron-name', ch.name), tags, masqueradeStepper(ch));
+  box.append(openForms.get(ch.id) ?? chronicleActions(ch));
+  return box;
+}
+
+/** On air, XP, end of session and the ⋯ menu: one primary at a time. */
+function chronicleActions(ch) {
   const path = `/api/chronicles/${ch.id}`;
-  const block = el('div', ch.live ? 'chronicle live' : 'chronicle');
-  const title = el('h3', '', ch.name);
-  if (ch.live) title.append(el('span', 'badge live', tr('live')));
   const tools = el('div', 'actions');
-  if (!ch.live) tools.append(button(tr('goLive'), () => change('POST', `${path}/live`), 'primary'));
-  if (ch.characters.length) {
-    tools.append(
-      button(tr('xp.give'), () => {
-        const form = xpForm(ch, () => form.replaceWith(tools));
-        tools.replaceWith(form);
-      }),
+  tools.setAttribute('role', 'group');
+  tools.setAttribute('aria-label', tr('chronicles.actions'));
+  if (!ch.live) {
+    const live = button(
+      tr('goLive'),
+      () => change('POST', `${path}/live`, undefined, trf('live.done', { name: ch.name })),
+      'primary',
     );
+    live.dataset.focus = 'live';
+    tools.append(live);
+  }
+  if (ch.characters.length) {
+    const xp = button(
+      tr('xp.give'),
+      () =>
+        openForm(
+          ch.id,
+          xpForm(ch, () => closeForm(ch.id, 'xp')),
+        ),
+      ch.live ? 'primary' : '',
+    );
+    xp.dataset.focus = 'xp';
+    tools.append(xp);
   }
   if (ch.channel) {
-    tools.append(
-      confirmButton(tr('chronicles.end'), async () => {
-        if (await change('POST', `${path}/end`)) notify(tr('chronicles.ended'));
+    const end = button(tr('chronicles.end'), () => endSession(ch, end));
+    end.dataset.focus = 'end';
+    end.setAttribute('aria-haspopup', 'dialog');
+    tools.append(end);
+  }
+  const more = button('⋯', () => chronicleMenu(ch.id, more), 'icon');
+  more.dataset.focus = 'more';
+  more.setAttribute('aria-label', trf('more.of', { name: ch.name }));
+  more.setAttribute('aria-haspopup', 'dialog');
+  tools.append(more);
+  return tools;
+}
+
+/** «Camarilla, in onda in #tavolo». */
+function chronicleSub(ch) {
+  const channel = UI.channelLabel(ch.channelName);
+  const where = channel && !channel.missing ? channel.text : '';
+  if (ch.live && where) return trf('chronicles.subLiveIn', { sect: ch.sect, channel: where });
+  if (ch.live) return trf('chronicles.subLive', { sect: ch.sect });
+  return where ? `${ch.sect}, ${where}` : ch.sect;
+}
+
+function chronicleMenu(id, opener) {
+  const ch = me.chronicles.find((x) => x.id === id);
+  if (!ch) return;
+  const path = `/api/chronicles/${ch.id}`;
+  menuSheet({
+    title: ch.name,
+    sub: chronicleSub(ch),
+    opener,
+    items: [
+      menuItem(tr('chronicles.settings'), () =>
+        openForm(
+          ch.id,
+          chronicleForm(ch, () => closeForm(ch.id, 'more')),
+        ),
+      ),
+      menuItem(tr('chronicles.transfer'), (from) =>
+        handOver({
+          guild: ch.guild,
+          title: trf('give.chTitle', { name: ch.name }),
+          words: (to) => (to ? trf('give.chText', { to: to.name }) : tr('give.chTextAny')),
+          url: `${path}/transfer`,
+          done: (to) => trf('give.chDone', { name: ch.name, to: to.name }),
+          opener: from,
+        }),
+      ),
+      menuItem(
+        tr('chronicles.archive'),
+        (from) =>
+          confirmSheet({
+            title: trf('archive.title', { name: ch.name }),
+            text: [
+              tr('archive.text'),
+              ch.channel ? trf('archive.channel', { channel: channelWords(ch) }) : '',
+            ]
+              .filter(Boolean)
+              .join(' '),
+            action: tr('archive.action'),
+            opener: from,
+            onConfirm: () =>
+              change('POST', `${path}/archive`, undefined, trf('archive.done', { name: ch.name })),
+          }),
+        { danger: true },
+      ),
+    ],
+  });
+}
+
+/**
+ * «Chiudi sessione» says exactly what it clears (AC10): Store.endSession drops the prolonged
+ * tasks of the table channel and the Chronicle's Blood Surges and Impairment (FR-C6); Masquerade,
+ * the bot's language and the trackers stay.
+ */
+function endSession(ch, opener) {
+  confirmSheet({
+    title: tr('end.title'),
+    text: trf('end.text', { channel: channelWords(ch) }),
+    keep: tr('end.keep'),
+    action: tr('end.action'),
+    opener,
+    onConfirm: () => change('POST', `/api/chronicles/${ch.id}/end`, undefined, tr('end.done')),
+  });
+}
+
+/** A character in the Storyteller's table: the same tracker component, as tiles (AC4). */
+function tableCard(saved, ch) {
+  const c = shown(saved);
+  const card = el('article', 'card pc');
+  card.dataset.character = String(c.id);
+  card.dataset.scope = String(ch.id);
+  card.dataset.card = `${ch.id}:${c.id}`;
+  const head = el('div', 'pc-head');
+  const avatar = miniAvatar(c);
+  if (avatar && c.editable) {
+    // A tap on the avatar opens the framing editor.
+    const open = button('', () => openCropper(c), 'avatar-button');
+    open.setAttribute('aria-label', `${tr('portrait.frameLong')}: ${c.name}`);
+    open.title = tr('portrait.frameLong');
+    open.dataset.focus = 'avatar';
+    open.append(avatar);
+    head.append(open);
+  } else if (avatar) head.append(avatar);
+  const who = el('div', 'pc-who');
+  const name = el('div', 'pc-name');
+  name.append(el('strong', '', c.name));
+  const badge = pendingBadge(c);
+  if (badge) name.append(badge);
+  who.append(name, el('span', 'small quiet', tableSub(c)));
+  const more = button('⋯', () => tableMenu(c.id, ch.id, more), 'icon');
+  more.dataset.focus = 'more';
+  more.setAttribute('aria-label', trf('more.of', { name: c.name }));
+  more.setAttribute('aria-haspopup', 'dialog');
+  head.append(who, hungerPill(c), more);
+  const tiles = el('div', 'trackers tiles');
+  tiles.append(...UI.MAIN.map((key) => tracker(c, key, true)));
+  card.append(head, tiles, allTrackers(c, `${ch.id}:${c.id}`, ch));
+  return card;
+}
+
+/** «Brujah, giocato da Dev Giocatore»; «Toreador, il tuo personaggio». */
+const tableSub = (c) =>
+  `${c.clan}, ${c.player ? trf('characters.playedBy', { player: c.player }) : tr('characters.yourOwn')}`;
+
+/** The ⋯ of a character in the table: sheet, portrait and webcam, order, removal. */
+function tableMenu(id, chronicleId, opener) {
+  const ch = me.chronicles.find((x) => x.id === chronicleId);
+  const index = ch?.characters.findIndex((x) => x.id === id) ?? -1;
+  if (!ch || index < 0) return;
+  const c = ch.characters[index];
+  const path = `/api/chronicles/${ch.id}`;
+  // Moves that are not possible are off, and say why (AC21).
+  const { first, last } = UI.moveLimits(index, ch.characters.length);
+  const items = [];
+  if (c.sheet) {
+    items.push(
+      menuItem(tr('characters.openSheet'), () => {
+        location.href = `/scheda?id=${c.id}`;
       }),
     );
   }
-  // Settings and the rare, heavy actions go under ⋯.
-  tools.append(
-    moreMenu(`${ch.name}: ${tr('more')}`, [
-      button(tr('chronicles.settings'), () => {
-        const form = chronicleForm(ch, () => form.replaceWith(tools));
-        tools.replaceWith(form);
-      }),
-      button(tr('chronicles.transfer'), () => {
-        const form = recipientForm(ch.guild, `${path}/transfer`, () => form.replaceWith(tools));
-        tools.replaceWith(form);
-      }),
-      confirmButton(tr('chronicles.archive'), () => change('POST', `${path}/archive`)),
-    ]),
+  if (c.editable) items.push(menuItem(tr('media.menu'), (from) => mediaSheet(c.id, 'both', from)));
+  items.push(
+    menuItem(tr('up'), () => change('POST', `${path}/move`, { character: c.id, delta: -1 }), {
+      disabled: first,
+      note: first ? tr('move.first') : undefined,
+    }),
+    menuItem(tr('down'), () => change('POST', `${path}/move`, { character: c.id, delta: 1 }), {
+      disabled: last,
+      note: last ? tr('move.last') : undefined,
+    }),
+    menuItem(
+      tr('remove.item'),
+      (from) =>
+        confirmSheet({
+          title: trf('remove.title', { name: c.name, chronicle: ch.name }),
+          text: trf('remove.text', { name: c.name }),
+          action: trf('remove.action', { name: c.name }),
+          opener: from,
+          onConfirm: () =>
+            change(
+              'POST',
+              `${path}/remove`,
+              { character: c.id },
+              trf('remove.done', { name: c.name, chronicle: ch.name }),
+            ),
+        }),
+      { danger: true },
+    ),
   );
-  const masquerade = el('div', 'track masquerade');
-  const step = (delta) => () => change('POST', `${path}/masquerade`, { delta });
-  const value = el('span', 'value');
-  const minus = button('−', step(-1), 'step');
-  const plus = button('+', step(1), 'step');
-  minus.setAttribute('aria-label', 'Masquerade −1');
-  plus.setAttribute('aria-label', 'Masquerade +1');
-  value.append(minus, el('strong', '', `${ch.masquerade}/10`), plus);
-  masquerade.append(el('span', 'label', 'Masquerade'), value);
-  const meta = [
-    ch.sect,
-    ch.tier ?? tr('chronicles.anyTier'),
-    ch.channelName ? `#${ch.channelName}` : tr('chronicles.noChannel'),
-  ].join(' · ');
-  block.append(title, el('div', 'meta', meta), masquerade, tools);
-  block.append(ch.characters.length ? characterTable(ch) : el('p', 'empty', tr('noMembers')));
-  return block;
+  menuSheet({ title: c.name, sub: tableSub(c), items, opener });
+}
+
+/** A Chronicle without characters: how to invite the players, the command ready to copy. */
+function emptyTable(ch) {
+  const card = el('div', 'card empty-card');
+  const where = channelWords(ch);
+  card.append(
+    el('h3', '', tr('table.emptyTitle')),
+    el('p', 'quiet', trf('table.emptyText', { channel: where })),
+    copyField(trf('table.command', { channel: where }), '/elder invite'),
+    el('p', 'note', tr('table.inviteNote')),
+  );
+  return card;
 }
 
 /** The Chronicle the Storyteller is looking at: the one picked last, else the one on air. */
@@ -2295,43 +3341,51 @@ function pickedChronicle() {
   );
 }
 
-/** One Chronicle at a time, with a row of names to switch between them. */
+/** A row of names to switch between the Chronicles; on air is the green dot (AC14). */
+function chroniclePicker(picked) {
+  const chips = el('div', 'chronicle-picker');
+  chips.setAttribute('role', 'group');
+  chips.setAttribute('aria-label', tr('chronicles.pick'));
+  for (const ch of me.chronicles) {
+    const chip = button('', () => {
+      try {
+        window.localStorage.setItem('elder.chronicle', String(ch.id));
+      } catch {
+        // No storage: the pick lasts until the next reload.
+      }
+      drawChronicles();
+      findMark({ focus: `pick:${ch.id}` })?.focus();
+    });
+    chip.className = 'chip';
+    chip.dataset.focus = `pick:${ch.id}`;
+    chip.setAttribute('aria-pressed', String(ch.id === picked.id));
+    if (ch.live) {
+      const dot = el('span', 'live-dot');
+      dot.setAttribute('aria-hidden', 'true');
+      chip.append(dot, ch.name, el('span', 'sr-only', `, ${tr('live')}`));
+    } else chip.append(ch.name);
+    chips.append(chip);
+  }
+  return chips;
+}
+
+/** One Chronicle at a time: its header, then its characters at the table. */
 function chronicleView() {
   const picked = pickedChronicle();
   if (!picked) return [];
   const nodes = [];
-  if (me.chronicles.length > 1) {
-    const chips = el('div', 'chronicle-picker');
-    chips.setAttribute('role', 'tablist');
-    for (const ch of me.chronicles) {
-      const chip = button(ch.name, () => {
-        try {
-          window.localStorage.setItem('elder.chronicle', String(ch.id));
-        } catch {
-          // No storage: the pick lasts until the next reload.
-        }
-        document.getElementById('chronicles').replaceChildren(...chronicleViewFor(ch));
-      });
-      chip.className = 'chip';
-      chip.setAttribute('role', 'tab');
-      chip.setAttribute('aria-selected', String(ch.id === picked.id));
-      if (ch.live) chip.append(el('span', 'badge live', tr('live')));
-      chips.append(chip);
-    }
-    nodes.push(chips);
-  }
-  nodes.push(chronicleBlock(picked));
+  if (me.chronicles.length > 1) nodes.push(chroniclePicker(picked));
+  nodes.push(chronicleHead(picked), el('h3', 'subhead', tr('table.title')));
+  if (picked.characters.length) {
+    const list = el('div', 'cards pc-list');
+    list.append(...picked.characters.map((c) => tableCard(c, picked)));
+    nodes.push(list);
+  } else nodes.push(emptyTable(picked));
   return nodes;
 }
 
-/** The view with another Chronicle picked, without asking the server again. */
-function chronicleViewFor(ch) {
-  try {
-    window.localStorage.setItem('elder.chronicle', String(ch.id));
-  } catch {
-    // Kept in memory only.
-  }
-  return chronicleView();
+function drawChronicles() {
+  document.getElementById('chronicles').replaceChildren(...chronicleView());
 }
 
 /** A read-only field with a copy button, for the overlay address and key. */
@@ -2343,6 +3397,10 @@ function copyField(label, value) {
     input.select();
     await navigator.clipboard?.writeText(value).catch(() => undefined);
     copy.textContent = tr('copied');
+    // Back to «Copia» after a moment, so a second copy shows too (AC21).
+    setTimeout(() => {
+      copy.textContent = tr('copy');
+    }, UI.COPIED_MS);
   });
   const row = el('div', 'copy-row');
   row.append(input, copy);
@@ -4436,10 +5494,19 @@ function draftCard(draft) {
   const actions = el('div', 'actions');
   const go = el('a', 'button', tr('drafts.continue'));
   go.href = `/crea?bozza=${draft.id}`;
-  actions.append(
-    go,
-    confirmButton(tr('delete'), () => change('DELETE', `/api/drafts/${draft.id}`)),
+  const name = data.name || tr('drafts.untitled');
+  // Deleting a draft can't be undone: a confirmation says so (AC10).
+  const remove = button(tr('delete'), () =>
+    confirmSheet({
+      title: trf('draft.deleteTitle', { name }),
+      text: tr('draft.deleteText'),
+      action: tr('draft.deleteAction'),
+      opener: remove,
+      onConfirm: () => change('DELETE', `/api/drafts/${draft.id}`, undefined, tr('draft.deleted')),
+    }),
   );
+  remove.setAttribute('aria-haspopup', 'dialog');
+  actions.append(go, remove);
   card.append(actions);
   return card;
 }
@@ -4464,14 +5531,14 @@ async function loadPanel() {
   }
   if (!response.ok) throw new Error(String(response.status));
   me = await response.json();
+  // A Storyteller's cards of a Chronicle know whether it is on air, as the own cards do.
+  for (const ch of me.chronicles) for (const c of ch.characters) c.chronicleLive = ch.live;
+  const focus = focusMark();
   document.getElementById('notice').hidden = true;
 
   document.getElementById('user').textContent = me.user.name;
 
-  const list = document.getElementById('characters');
-  list.replaceChildren(...me.characters.map((c) => characterCard(c)));
-  document.getElementById('characters-empty').hidden = me.characters.length > 0;
-
+  drawCharacters();
   document.getElementById('chronicles-empty').hidden = me.chronicles.length > 0;
   // The nav bar on the other pages shows Ex Libris only to Storytellers.
   try {
@@ -4485,13 +5552,19 @@ async function loadPanel() {
     // No storage: the nav just keeps its default.
   }
   window.ELDER_NAV?.refresh();
-  document.getElementById('chronicles').replaceChildren(...chronicleView());
+  drawChronicles();
   // The OBS overlay is for Storytellers; a player only needs their webcam link, on the card.
   const overlay = document.getElementById('overlay');
   if (me.overlay) overlay.replaceChildren(overlayBox());
   else overlay.replaceChildren();
   document.getElementById('scene-empty').hidden = !!me.overlay;
   syncSceneStream();
+  // The control pressed is drawn again: the focus goes back to it (AC8).
+  const active = document.activeElement;
+  if (focus && (!active || active === document.body || !active.isConnected)) {
+    findMark(focus)?.focus();
+  }
+  sheetNow?.refresh?.();
   await loadDrafts();
 }
 
@@ -4552,37 +5625,18 @@ async function checkOnAir() {
 function setUpPanel() {
   showView();
   window.addEventListener('hashchange', showView);
-  // A "⋯" menu closes when you tap elsewhere or pick one of its actions.
-  document.addEventListener('click', (event) => {
-    for (const menu of document.querySelectorAll('details.more[open]')) {
-      const inside = menu.contains(event.target);
-      if (!inside || event.target.closest('.more-list button:not(.danger)')) menu.open = false;
-    }
-  });
   document.getElementById('logout').addEventListener('click', async () => {
     await fetch('/logout', { method: 'POST', headers: { 'X-CSRF-Token': me.csrf } });
     location.href = '/';
   });
-  opener('new-character', 'new-character-slot', characterForm);
-  opener('new-chronicle', 'new-chronicle-slot', chronicleForm);
-}
-
-/** Wires a "new …" button to show its form in a slot, once the user's servers are known. */
-function opener(buttonId, slotId, makeForm) {
-  const open = document.getElementById(buttonId);
-  const slot = document.getElementById(slotId);
-  open.addEventListener('click', () => {
-    if (!me.guilds.length) {
-      notify(tr('noServer'));
-      return;
-    }
-    open.hidden = true;
-    const form = makeForm(undefined, () => {
-      form.remove();
-      open.hidden = false;
-    });
-    slot.replaceChildren(form);
-  });
+  for (const [id, open] of [
+    ['new-character', newCharacterSheet],
+    ['new-chronicle', newChronicleSheet],
+    ['first-chronicle', newChronicleSheet],
+  ]) {
+    const opener = document.getElementById(id);
+    opener.addEventListener('click', () => open(opener));
+  }
 }
 
 translatePage();

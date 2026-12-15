@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>ElderBot</title>
-    <link rel="stylesheet" href="/panel.css?v=73" />
+    <link rel="stylesheet" href="/panel.css?v=74" />
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500&family=IM+Fell+English+SC&family=Cinzel:wght@500&family=Cormorant+SC:wght@500&family=Playfair+Display+SC&family=Pirata+One&family=Oswald:wght@500&display=swap"
@@ -13,8 +13,9 @@
     <script src="/overlay/static/common.js?v=45" defer></script>
     <script src="/overlay/static/icons.js?v=40" defer></script>
     <script src="/overlay/static/frames.js?v=4" defer></script>
-    <script src="/nav.js?v=5" defer></script>
-    <script src="/app.js?v=74" defer></script>
+    <script src="/nav.js?v=6" defer></script>
+    <script src="/ui.js?v=1" defer></script>
+    <script src="/app.js?v=75" defer></script>
   </head>
   <body data-page="panel">
     <header class="top">
@@ -27,34 +28,48 @@
       <section data-view="personaggi">
         <div class="section-head">
           <h2 data-t="characters.title">I miei personaggi</h2>
-          <div class="head-actions">
-            <a class="button primary" href="/crea" data-t="characters.guided"
-              >Crea scheda guidata</a
-            >
-            <button id="new-character" type="button" data-t="characters.new">
-              Nuovo personaggio
+          <div class="head-actions" id="characters-actions">
+            <a class="button primary" href="/crea" data-t="characters.guided">Crea con la guida</a>
+            <button id="new-character" type="button" aria-haspopup="dialog" data-t="characters.new">
+              PG con i soli tracciati
             </button>
           </div>
         </div>
-        <div id="new-character-slot"></div>
+        <p class="note" id="storyteller-note" data-t="storyteller.note" hidden>
+          I PG dei giocatori delle tue Cronache sono in Narratore.
+        </p>
         <div id="drafts-section" hidden>
           <h3 class="subhead" data-t="drafts.title">Schede in corso</h3>
           <div class="cards" id="drafts"></div>
         </div>
-        <p class="empty" id="characters-empty" data-t="characters.empty" hidden>
-          Non hai ancora personaggi.
-        </p>
+        <div id="characters-empty" hidden></div>
         <div class="cards" id="characters"></div>
+        <aside class="chronicle-cta" id="chronicle-cta" hidden>
+          <p class="small quiet" data-t="cta.text">
+            Vuoi narrare tu? Crea una Cronaca per il tuo server Discord: la sezione Narratore
+            compare appena ne hai una.
+          </p>
+          <button
+            class="ghost"
+            id="first-chronicle"
+            type="button"
+            aria-haspopup="dialog"
+            data-t="cta.button"
+          >
+            Crea una Cronaca
+          </button>
+        </aside>
       </section>
       <section id="chronicles-section" data-view="narratore">
         <div class="section-head">
           <h2 data-t="chronicles.title">Le mie Cronache</h2>
           <div class="head-actions">
             <a class="button" href="/exlibris" data-t="exlibris.link">Ex Libris</a>
-            <button id="new-chronicle" type="button" data-t="chronicles.new">Nuova Cronaca</button>
+            <button id="new-chronicle" type="button" aria-haspopup="dialog" data-t="chronicles.new">
+              Nuova Cronaca
+            </button>
           </div>
         </div>
-        <div id="new-chronicle-slot"></div>
         <p class="empty" id="chronicles-empty" data-t="chronicles.empty" hidden>
           Non sei Narratore di nessuna Cronaca.
         </p>
