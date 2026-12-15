@@ -1,0 +1,178 @@
+# Architecture Context
+
+Current as of 2026-12-15 (`main` after PR #117). Update it in the same change as
+the code it describes (`context/ai-workflow-rules.md` → Keeping Docs in Sync).
+
+## Stack
+
+| Layer     | Technology                                         | Role                                                                                                          |
+| --------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Runtime   | Node.js 22, TypeScript (strict, ES modules)        | One process: the Discord bot and, when configured, the web panel.                                             |
+| Discord   | discord.js 14                                      | Gateway with the `Guilds` intent only; slash commands, buttons, selects, modals, application emojis.          |
+| Storage   | SQLite through better-sqlite3 (WAL)                | Every piece of state, in one file on the `/data` volume.                                                      |
+| Web       | `node:http`, no framework                          | Panel pages and JSON API, OBS pages, Server-Sent Events.                                                      |
+| Panel UI  | Plain HTML, CSS and browser ES modules in `panel/` | No build step, no framework; the creation engine is the server's own `src/game` modules served as JavaScript. |
+| OBS pages | Plain scripts in `overlay/static/`                 | The same files run on the bot (`/overlay/*`) and on Elder Overlay (127.0.0.1).                                |
+| Tests     | Vitest                                             | `tests/*.test.ts`, the panel tested over real HTTP with a fake Discord.                                       |
+| Deploy    | Docker Compose on one VPS, Cloudflare Tunnel       | No port published; manual `git pull && docker compose up -d --build`.                                         |
+
+## System Boundaries
+
+One repository, one codebase. Folders by concern; the rule of thumb is that game
+rules never import Discord, HTTP or SQLite.
+
+- `src/game/`, `src/dice/` — **the rules**, pure functions: dice and outcomes, pools,
+  character values and limits, creation (`creation.ts`, `alpha2/*`), advancement and XP.
+  Unit-tested without a database. The panel loads a fixed list of these modules
+  (`GAME_MODULES` in `src/web/server.ts`), so they must stay browser-safe: no Node
+  imports.
+- `src/state/` — **storage**: one class per area on the shared database (`Store` in
+  `store.ts` wires `Campaign`, `WebSessions`, `OverlayKeys`, `ViewKeys`, `Stage`,
+  `FrameLooks`, `ExLibrisLinks`, `SpotifyLinks`, `Drafts`). Each class creates its
+  tables and runs its own additive migrations in its constructor.
+- `src/auth/` — **who may do what on Discord** (`isStoryteller`, `runsChronicle`,
+  `canEditCharacter`). The panel has its own checks next to each route in
+  `src/web/server.ts`, which follow the same rules (`requirements.md` → P-01…P-10).
+- `src/commands/`, `src/interactions/` — **Discord**: `/elder` subcommands and the
+  component handlers. Custom ids are built and parsed in `src/ui/customId.ts`.
+- `src/ui/` — Discord embeds, dice emojis and formatting.
+- `src/i18n/` — the bot's message catalogs (`en` is the typed source; `it`, `es`, `fr`,
+  `de`) and locale resolution.
+- `src/web/` — the panel and OBS server (`server.ts`) and Discord OAuth (`discord.ts`).
+- `src/exlibris/`, `src/spotify/` — clients for the two outside APIs.
+- `panel/` — the panel's pages, scripts and styles (Italian and English strings in
+  `panel/app.js` → `TEXT`).
+- `overlay/` — the OBS pages (`static/`) and the Elder Overlay program (`src/`, its
+  own `tsconfig`, tested in `overlay/tests/`).
+- `scripts/` — `build-dice.sh` (dice art) and `dev-panel.ts` (the panel on this
+  machine with sample data, see the `run-dev-panel` skill).
+- `context/` — this folder: specs and rules for people and agents, not shipped.
+
+## Storage Model
+
+One SQLite file (`DATABASE_PATH`, `/data/elder-bot.db` in Docker). Main tables by owner
+class:
+
+- `Campaign`: `characters`, `character_sheets`, `character_changes`, `character_xp`,
+  `character_xp_requests`, `character_surges`, `character_impairments`, `chronicles`,
+  `chronicle_members` (ordered), `active_characters`, `live_chronicle`.
+- `Store` itself: `prolonged`, `prolonged_last`, `masquerade` (channel-scoped table
+  state).
+- `WebSessions`: `web_sessions` (hash of the session token only).
+- `OverlayKeys`: `overlay_keys` (hash of the Stream Deck key only).
+- `ViewKeys`: `overlay_view_keys` (`view_key`, `no_cams_key`, kept as they are so the
+  panel can show the addresses again).
+- `Stage`: `character_cams`, `stage_settings` (with the Storyteller's cam),
+  `screen_looks`, `screen_images`, `character_portraits`, `chronicle_rolls`,
+  `roll_history`, `user_rolls`, `stage_document`, `stage_layouts`.
+- `FrameLooks`: `frame_themes`, `frame_settings`, `character_frames`.
+- `ExLibrisLinks`: `exlibris_links` (key encrypted), `exlibris_rooms`.
+- `SpotifyLinks`: `spotify_links` (refresh token encrypted).
+- `Drafts`: `character_drafts`.
+
+Rules:
+
+- **Migrations are additive and run at start-up**: `CREATE TABLE IF NOT EXISTS`, then
+  `PRAGMA table_info` checks and `ALTER TABLE ... ADD COLUMN` with a default that
+  keeps old rows valid. Never drop or rename a column that a running version reads; a
+  test opens an old-shaped table and checks the new code reads it
+  (`tests/overlayKeys.test.ts` is the pattern).
+- **Images live in the database** (backgrounds up to 8 MB, portraits up to 2 MB, screen
+  images, Ex Libris card images), recognised by their first bytes (PNG, JPEG, WebP),
+  served with their own type and `nosniff`.
+- **Secrets at rest**: AES-256-GCM (`src/state/secretBox.ts`) with the key in
+  `secret.key` beside the database (0600) or `EXLIBRIS_SECRET`. Tokens and keys that
+  only need checking are stored as SHA-256 hashes.
+
+## Auth and Access Model
+
+- **Discord**: the bot trusts Discord's interaction user. Storyteller rights come from
+  the Chronicle bound to the channel, or _Manage Server_ (`src/auth/`).
+- **Panel login**: Discord OAuth2 code flow, scope `identify`, state cookie checked in
+  constant time, 10 logins a minute per address. The session is an `HttpOnly`,
+  `Secure`, `SameSite=Lax` cookie for 30 days, stored as a hash.
+- **Panel changes**: JSON body (4 KB, 16 KB for drafts), the `X-CSRF-Token` of the
+  session, and the panel's own `Origin` (`trustedChange`). 120 changes a minute per
+  user; 120 requests a minute per address (`cf-connecting-ip`, set by cloudflared).
+- **OBS pages**: `?v=` with a view key. `elv_` gives the whole scene with the VDO.Ninja
+  webcam ids; `elr_` gives everything but the webcam ids (roll box, music, the panel's
+  preview). Renewing ("Nuovi indirizzi") changes both keys, renews every webcam id of
+  the Storyteller's Chronicles and theirs, and closes open streams.
+- **Stream Deck and Elder Overlay**: `/api/overlay*` with the `elk_` key in
+  `X-Elder-Token` or `Authorization: Bearer`; any request with an `Origin` header is
+  refused, so no web page can use it.
+- **Elder Overlay on the PC**: listens on 127.0.0.1 only, checks `Host` (no DNS
+  rebinding) and `Origin`, and a token from `overlay/data/token.txt`.
+
+## Security headers
+
+- Panel pages: CSP `default-src 'none'`, scripts and connections `'self'`, styles
+  `'self'` + Google Fonts, `frame-src 'self'` (the scene preview), `frame-ancestors
+'none'`, `form-action 'self' https://discord.com`; `Referrer-Policy: no-referrer`,
+  `nosniff`, `COOP same-origin`, `Permissions-Policy` with camera, microphone and
+  geolocation off.
+- OBS pages: the same, plus `img-src https://i.scdn.co` (Spotify covers), `frame-src
+https://vdo.ninja`, `frame-ancestors 'self'`. The VDO.Ninja iframe is sandboxed
+  (`allow-scripts allow-same-origin`).
+- Ex Libris page: `img-src` adds the two Ex Libris file hosts for thumbnails.
+- No HTML is built from strings on the OBS pages: elements are created with the DOM
+  (`el()`), colours are checked against `#rrggbb`.
+
+## Live updates
+
+- OBS pages hold one Server-Sent Events stream (`/overlay/events`). Every second the
+  server rebuilds each Storyteller's view and writes it only when it changed. At most
+  16 streams per Storyteller and 64 in all; when full, the oldest gives way.
+- The first event carries a hash of the overlay files: a page running older files
+  reloads after a deploy.
+- Spotify is read every 4 s only for Storytellers with an open stream.
+
+## Environments
+
+- **Production**: one VPS, Docker Compose (`compose.yaml`): `elder-bot` (read-only
+  root, only `/data` writable, no capabilities, `no-new-privileges`, 256 MB, 100
+  processes, rotated logs) and `cloudflared` (profile `panel`). `.env` is `chmod 600`
+  and never leaves the server.
+- **Local**: `npm run dev` runs the real bot against a test Discord server with a local
+  `.env`; `npm run dev:panel` runs only the panel and OBS pages, in memory, with a fake
+  Discord login and no outside service. Agents use `dev:panel` and never a `.env`.
+- There is no staging environment: `main` is what the product owner deploys.
+
+## Continuous Integration
+
+`.github/workflows/ci.yml` on every pull request and on pushes to `main`: `npm ci`,
+`npm run typecheck` (bot and overlay), `npm run lint`, `npm run format:check`,
+`npm test`, `npm run build`. Dependabot updates npm weekly, Actions and Docker
+monthly. `claude-code-review.yml` reviews every non-draft pull request;
+`claude.yml` answers `@claude` in comments (both need the `CLAUDE_CODE_OAUTH_TOKEN`
+secret).
+
+## Invariants
+
+Hard rules on the code. A change that would break one first changes this list, with
+the product owner's approval.
+
+1. **Permission checks run before any change**, on Discord and on the panel, and
+   follow `requirements.md` → P-01…P-10. A panel route that changes a character or a
+   Chronicle checks who the session's user is against the owner or Storyteller first.
+2. **Secrets never reach a browser, OBS or a log**: Discord token and client secret,
+   session tokens, the Stream Deck key after it is shown once, Ex Libris keys, Spotify
+   tokens. What only needs checking is stored hashed; what must be used again is
+   stored encrypted.
+3. **The OBS pages are public output**: they get only what the scene shows, through a
+   view key, and never build HTML from strings. Webcam ids go only to the full view
+   key.
+4. **Every panel change carries the CSRF token and the panel's Origin**; every
+   Stream Deck call carries its key in a header and no Origin.
+5. **Game rules stay pure and browser-safe** in `src/game/` and `src/dice/`, cite the
+   playtest page or rule they implement, and are the only place a rule is computed.
+6. **Migrations are additive and backward compatible**; the database is never edited
+   by hand.
+7. **The bot never pings**: `allowedMentions` stays empty.
+
+## Open items for this layer
+
+- No end-to-end test of VDO.Ninja inside OBS (no network to it in CI): a change to
+  the webcam iframe is checked by hand in OBS after deploy.
+- The panel's own permission checks are spread across `src/web/server.ts` (about 3,900
+  lines). Moving them next to `src/auth/` would give one place to review; not planned.

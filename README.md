@@ -78,6 +78,12 @@ npm run dev                   # avvia il bot e lo riavvia a ogni modifica
 
 Controlli: `npm test`, `npm run typecheck`, `npm run lint`, `npm run format:check`.
 
+Per provare il pannello e le pagine OBS senza Discord: `npm run dev:panel` apre http://127.0.0.1:8787 con un database in memoria, una Cronaca di prova e un login finto (`/dev-login?as=storyteller` o `?as=player`). Non legge `.env` e non si collega a nessun servizio esterno.
+
+### Agenti e contesto
+
+Il lavoro con Claude Code segue i file in [`context/`](context/) (in inglese): requisiti con i loro ID, architettura e invarianti, regole del codice, aspetto e glossario. Cinque agenti di ruolo in `.claude/agents/` (Product Owner, UX Designer, Developer, Tester, Security reviewer) si passano i ticket tramite issue, etichette e pull request, come descritto in [`context/studio-workflow.md`](context/studio-workflow.md); approvazioni, merge e deploy restano tuoi. Le etichette si creano con `bash scripts/studio-labels.sh`. La review automatica delle PR e le risposte a `@claude` richiedono il secret `CLAUDE_CODE_OAUTH_TOKEN` nel repository.
+
 Il token non va mai committato: `.env` è escluso da Git. Se finisce per sbaglio in chat o su GitHub, rigeneralo dal Developer Portal (Bot → Reset Token).
 
 ## Sicurezza
