@@ -459,7 +459,18 @@ const PRESET_NAMES: Record<string, Layout> = {
   sides: 'sides',
 };
 
-export function overlayView(store: Store, userId: string) {
+export interface OverlayViewOptions {
+  /** The VDO.Ninja ids of the webcams; false for a key without webcams. */
+  cams?: boolean;
+  /** Every Chronicle of the Storyteller, for the dock and the Stream Deck; not for OBS's pages. */
+  chronicles?: boolean;
+}
+
+export function overlayView(
+  store: Store,
+  userId: string,
+  { cams = true, chronicles = true }: OverlayViewOptions = {},
+) {
   const { campaign } = store;
   const runs = campaign.chroniclesRunBy(userId);
   const isLive = (c: Chronicle) => campaign.liveChronicle(c.guildId, c.storytellerId)?.id === c.id;
@@ -477,7 +488,7 @@ export function overlayView(store: Store, userId: string) {
       layout: stage.layout,
       rollBox: stage.rollBox,
       background: stage.background ?? null,
-      cam: stage.cam ?? null,
+      cam: (cams && stage.cam) || null,
       // How a change of layout looks: none, slide or fade, and how long it takes.
       transition: move.transition,
       transitionMs: move.ms,
@@ -499,7 +510,9 @@ export function overlayView(store: Store, userId: string) {
     chronicle: live
       ? { slug: live.slug, name: live.name, sect: live.sect, masquerade: live.masquerade }
       : null,
-    chronicles: runs.map((c) => ({ slug: c.slug, name: c.name, live: isLive(c) })),
+    ...(chronicles
+      ? { chronicles: runs.map((c) => ({ slug: c.slug, name: c.name, live: isLive(c) })) }
+      : {}),
     characters: characters.map(({ id, c }) => {
       const v = c.values;
       return {
@@ -511,7 +524,7 @@ export function overlayView(store: Store, userId: string) {
         willpower: { max: willpowerMax(v), current: v.willpower },
         humanity: { rank: v.humanity, violations: v.violations },
         hunger: hungerDice(v),
-        cam: store.stage.camOf(c.id) ?? null,
+        cam: (cams && store.stage.camOf(c.id)) || null,
         portrait: store.stage.portraitTag(c.id) ?? null,
         portraitCrop: store.stage.portraitInfo(c.id)?.crop ?? null,
         frame: characterFrameView(store, userId, c.id),
@@ -635,7 +648,22 @@ export function createPanelHandler(deps: PanelDeps) {
   const gameCache = new Map<string, Buffer>();
   /** New on every start, so each deploy loads the engine modules afresh. */
   const assetVersion = deps.assetVersion ?? Date.now().toString(36);
-  const streams = new Map<ServerResponse, { userId: string; last: string }>();
+  const streams = new Map<
+    ServerResponse,
+    { userId: string; cams: boolean; last: string; stop: () => void }
+  >();
+
+  /** Ends one OBS stream now; its own close handler stops the pings. */
+  function closeStream(res: ServerResponse) {
+    const s = streams.get(res);
+    if (!s) return;
+    streams.delete(res);
+    s.stop();
+  }
+
+  /** What OBS's pages get: no list of Chronicles, and webcams only with the full view key. */
+  const streamView = (userId: string, cams: boolean) =>
+    overlayView(store, userId, { cams, chronicles: false });
   let ticker: NodeJS.Timeout | undefined;
 
   // Spotify: each Storyteller with an OBS stream open and a connection gets looked at every few
@@ -704,10 +732,11 @@ export function createPanelHandler(deps: PanelDeps) {
     for (const userId of new Set([...streams.values()].map((s) => s.userId))) lookAtSpotify(userId);
     const views = new Map<string, string>();
     for (const [res, s] of streams) {
-      let view = views.get(s.userId);
+      const key = `${s.userId}:${s.cams}`;
+      let view = views.get(key);
       if (view === undefined) {
-        view = JSON.stringify(overlayView(store, s.userId));
-        views.set(s.userId, view);
+        view = JSON.stringify(streamView(s.userId, s.cams));
+        views.set(key, view);
       }
       if (view !== s.last) {
         s.last = view;
@@ -719,7 +748,8 @@ export function createPanelHandler(deps: PanelDeps) {
   /** The overlay pages for OBS: /overlay/scena, /overlay/frame, their files and the stream. */
   async function overlayPage(req: IncomingMessage, res: ServerResponse, url: URL) {
     const headers = { 'Content-Security-Policy': OVERLAY_CSP };
-    const userId = store.viewKeys.userOf(url.searchParams.get('v'));
+    const access = store.viewKeys.access(url.searchParams.get('v'));
+    const userId = access?.userId;
     const name = url.pathname.slice('/overlay/'.length);
     if (name.startsWith('static/')) {
       const file = name.slice('static/'.length);
@@ -727,7 +757,7 @@ export function createPanelHandler(deps: PanelDeps) {
       const body = await readFile(join(overlayDir, file));
       return sendFile(req, res, body, OVERLAY_FILES[file]!, headers);
     }
-    if (!userId) {
+    if (!access || !userId) {
       return send(
         res,
         401,
@@ -784,9 +814,16 @@ export function createPanelHandler(deps: PanelDeps) {
       return sendFile(req, res, found.image, found.type, headers);
     }
     if (name === 'events') {
-      const mine = [...streams.values()].filter((s) => s.userId === userId).length;
-      if (streams.size >= MAX_STREAMS || mine >= MAX_STREAMS_PER_USER) {
-        return json(res, 503, { error: 'too many listeners' });
+      // A full house never turns OBS away: the oldest stream of this key's owner gives way, or
+      // the oldest of whoever holds the most. A leaked key can't keep the real scene off air.
+      const mine = [...streams].filter(([, s]) => s.userId === userId);
+      if (mine.length >= MAX_STREAMS_PER_USER) {
+        closeStream(mine[0]![0]);
+      } else if (streams.size >= MAX_STREAMS) {
+        const counts = new Map<string, number>();
+        for (const s of streams.values()) counts.set(s.userId, (counts.get(s.userId) ?? 0) + 1);
+        const [busiest] = [...counts].sort((a, b) => b[1] - a[1])[0]!;
+        closeStream([...streams].find(([, s]) => s.userId === busiest)![0]);
       }
       res.writeHead(200, {
         ...SECURITY_HEADERS,
@@ -796,12 +833,12 @@ export function createPanelHandler(deps: PanelDeps) {
         'X-Accel-Buffering': 'no',
         Connection: 'keep-alive',
       });
-      const view = JSON.stringify(overlayView(store, userId));
+      const view = JSON.stringify(streamView(userId, access.cams));
       res.write(`retry: 2000\nevent: version\ndata: ${await overlayVersion()}\n\n`);
       // The bot's clock, so a progress bar doesn't depend on the PC that runs OBS.
       res.write(`event: time\ndata: ${now()}\n\n`);
       res.write(`data: ${view}\n\n`);
-      streams.set(res, { userId, last: view });
+      streams.set(res, { userId, cams: access.cams, last: view, stop: () => req.destroy() });
       ticker ??= setInterval(tick, STREAM_TICK_MS);
       const ping = setInterval(() => res.write(': ping\n\n'), 20_000);
       req.on('close', () => {
@@ -3406,6 +3443,8 @@ export function createPanelHandler(deps: PanelDeps) {
         overlay: runs.length
           ? {
               viewKey: store.viewKeys.get(me.userId),
+              // For the sources that show no webcam: roll box, music, the panel's preview.
+              noCamsKey: store.viewKeys.noCams(me.userId),
               // The Chronicles that can go on air, for the Stream Deck's keys.
               chronicles: overlayView(store, me.userId).chronicles,
               characters: overlayView(store, me.userId).characters.map((c) => ({
@@ -3622,6 +3661,16 @@ export function createPanelHandler(deps: PanelDeps) {
       if ((await readBody(req)) === undefined) return json(res, 413, { error: 'body too large' });
       if (!trustedChange(req, me)) return json(res, 403, { error: 'forbidden' });
       store.viewKeys.renew(me.userId);
+      // The old key showed the VDO.Ninja ids, and the same id can send a video in a webcam's
+      // place: every webcam on the Storyteller's scene gets a new one, the players a new link.
+      for (const chronicle of store.campaign.chroniclesRunBy(me.userId)) {
+        for (const c of store.campaign.members(chronicle.id)) {
+          if (store.stage.camOf(c.id)) store.stage.renewCam(c.id);
+        }
+      }
+      if (store.stage.settings(me.userId).cam) store.stage.renewStorytellerCam(me.userId);
+      // Whoever opened a stream with the old key stops getting the scene now, not at reconnect.
+      for (const [stream, s] of streams) if (s.userId === me.userId) closeStream(stream);
       return json(res, 200, { ok: true });
     }
 

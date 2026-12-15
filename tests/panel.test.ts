@@ -757,6 +757,116 @@ describe('overlay pages for OBS', () => {
     expect((await get(`/overlay/scena?v=${v}`)).status).toBe(401);
   });
 
+  /** A Chronicle on air for Storyteller 111 with one character that has a webcam. */
+  function sceneWithCam() {
+    const ch = store.campaign.createChronicle({
+      guildId: 'g',
+      storytellerId: '111',
+      name: 'Testament',
+      sect: 'anarch',
+    });
+    const pc = store.campaign.createCharacter({
+      guildId: 'g',
+      ownerId: '222',
+      name: 'Lucrezia',
+      clan: 'toreador',
+      values: newCharacter({ tier: 'neonate', stamina: 3, composure: 4, resolve: 2 }),
+    });
+    if (typeof ch !== 'object' || typeof pc !== 'object') throw new Error('setup');
+    store.campaign.setLive(ch.id);
+    store.campaign.join(ch.id, pc.id);
+    const cam = store.stage.renewCam(pc.id);
+    const stCam = store.stage.renewStorytellerCam('111');
+    return { pc, cam, stCam };
+  }
+
+  /** The first scene a stream sends, and a way to stop reading it. */
+  async function firstView(v: string) {
+    const controller = new AbortController();
+    const res = await fetch(`${base}/overlay/events?v=${v}`, { signal: controller.signal });
+    const reader = res.body!.getReader();
+    let text = '';
+    while (!/data: \{.*\n\n/.test(text))
+      text += new TextDecoder().decode((await reader.read()).value);
+    const view = JSON.parse(/data: (\{.*)/.exec(text)![1]!) as {
+      stage: { cam: string | null };
+      characters: { cam: string | null }[];
+      chronicles?: unknown;
+    };
+    return { view, reader, stop: () => controller.abort() };
+  }
+
+  it('show the webcams only with the full view key, and never the list of Chronicles', async () => {
+    const { cam, stCam } = sceneWithCam();
+    const full = await firstView(store.viewKeys.get('111'));
+    expect(full.view.characters[0]!.cam).toBe(cam);
+    expect(full.view.stage.cam).toBe(stCam);
+    expect(full.view.chronicles).toBeUndefined();
+    full.stop();
+
+    const noCams = store.viewKeys.noCams('111');
+    expect(noCams).toMatch(/^elr_/);
+    expect((await get(`/overlay/frame?pg=tiro&v=${noCams}`)).status).toBe(200);
+    const light = await firstView(noCams);
+    expect(light.view.characters[0]!.cam).toBeNull();
+    expect(light.view.stage.cam).toBeNull();
+    expect(JSON.stringify(light.view)).not.toContain(cam);
+    light.stop();
+
+    // The dock and the Stream Deck still get the Chronicles to put on air.
+    const key = store.overlayKeys.create('111');
+    const api = (await (
+      await fetch(`${base}/api/overlay`, { headers: { 'x-elder-token': key } })
+    ).json()) as { chronicles: unknown[] };
+    expect(api.chronicles).toHaveLength(1);
+  });
+
+  it('renew the webcams and close the open streams with new addresses', async () => {
+    const { pc, cam, stCam } = sceneWithCam();
+    const v = store.viewKeys.get('111');
+    const noCams = store.viewKeys.noCams('111');
+    const open = await firstView(v);
+
+    const cookie = await login();
+    const me = (await (await get('/api/me', cookie)).json()) as {
+      csrf: string;
+      overlay: { noCamsKey: string };
+    };
+    expect(me.overlay.noCamsKey).toBe(noCams);
+    const res = await fetch(`${base}/api/overlay-view-key`, {
+      method: 'POST',
+      headers: { cookie, 'x-csrf-token': me.csrf, origin: PUBLIC },
+    });
+    expect(res.status).toBe(200);
+
+    expect(store.stage.camOf(pc.id)).not.toBe(cam);
+    expect(store.stage.settings('111').cam).not.toBe(stCam);
+    expect(store.viewKeys.access(v)).toBeUndefined();
+    expect(store.viewKeys.access(noCams)).toBeUndefined();
+    expect(store.viewKeys.access(store.viewKeys.noCams('111'))).toEqual({
+      userId: '111',
+      cams: false,
+    });
+    // The stream opened with the old key ends at once.
+    let done = false;
+    while (!done) done = (await open.reader.read().catch(() => ({ done: true }))).done;
+    expect(done).toBe(true);
+  });
+
+  it('let a new OBS stream in when a key already has every stream open', async () => {
+    sceneWithCam();
+    const v = store.viewKeys.get('111');
+    const streams = [];
+    for (let i = 0; i < 16; i++) streams.push(await firstView(v));
+    const newest = await firstView(v);
+    expect(newest.view.characters).toHaveLength(1);
+    // The oldest gave way.
+    let done = false;
+    while (!done) done = (await streams[0]!.reader.read().catch(() => ({ done: true }))).done;
+    expect(done).toBe(true);
+    for (const s of [...streams, newest]) s.stop();
+  });
+
   it('take Stream Deck keys with the token in a header and the values in the address', async () => {
     const ch = store.campaign.createChronicle({
       guildId: 'g',

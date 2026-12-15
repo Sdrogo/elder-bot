@@ -94,6 +94,11 @@ button,
   color: var(--quiet);
   font-size: 13px;
 }
+/* A note that warns: an address to keep like a password. */
+.note.warn {
+  border-left: 3px solid var(--blood);
+  padding-left: 8px;
+}
 
 .error {
   color: #ff8a9a;

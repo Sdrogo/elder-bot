@@ -399,6 +399,13 @@ const TEXT = {
     'overlay.scene': 'Scena intera',
     'overlay.storyteller': 'Cornice del Narratore',
     'overlay.newPages': 'Nuovi indirizzi',
+    'overlay.newPagesNote':
+      'Cambia tutti gli indirizzi qui sopra e anche i link delle webcam: dopo, ogni giocatore deve riaprire il nuovo link della sua webcam dal pannello. Usalo se un indirizzo è finito in vista (uno screenshot, una condivisione dello schermo).',
+    'overlay.secret':
+      'Questi indirizzi contengono le webcam: con lo stesso dato, su VDO.Ninja, si può anche mandare un video al posto di una webcam. Trattali come una password e non mostrarli in diretta.',
+    'overlay.noCams':
+      'Questi indirizzi non danno accesso alle webcam: usali per le sorgenti che non le mostrano.',
+    'overlay.music': 'Solo la musica',
     'overlay.deck': 'Chiave per lo Stream Deck',
     'overlay.slots': 'Posizioni dei ritagli nella scena',
     'overlay.slotsNote':
@@ -872,6 +879,13 @@ const TEXT = {
     'overlay.scene': 'Whole scene',
     'overlay.storyteller': 'Storyteller frame',
     'overlay.newPages': 'New addresses',
+    'overlay.newPagesNote':
+      'Changes every address above and the webcam links too: afterwards each player must open their webcam’s new link from the panel. Use it when an address has been seen (a screenshot, a screen share).',
+    'overlay.secret':
+      'These addresses carry the webcams: on VDO.Ninja the same data can also send a video in a webcam’s place. Treat them like a password and never show them on stream.',
+    'overlay.noCams':
+      'These addresses give no access to the webcams: use them for the sources that don’t show any.',
+    'overlay.music': 'Music only',
     'overlay.deck': 'Stream Deck key',
     'overlay.slots': 'Where the crops go in the scene',
     'overlay.slotsNote':
@@ -2638,7 +2652,7 @@ function screenLook(pages, kindNow, wordsNow) {
   // The frame holds the size: cqw inside the picture are hundredths of its whole width.
   const frame = el('div', 'look-frame');
   frame.append(picture);
-  const viewKey = encodeURIComponent(pages.viewKey ?? '');
+  const viewKey = encodeURIComponent(pages.noCamsKey ?? '');
   const controls = new Map();
   const draw = () => {
     const kind = kindNow();
@@ -3722,12 +3736,17 @@ function linksPane(newKey) {
   if (pages) {
     const base = `${location.origin}/overlay`;
     const v = `v=${encodeURIComponent(pages.viewKey)}`;
+    // The roll box and the music show no webcam: their key can't reach the VDO.Ninja ids.
+    const noCams = `v=${encodeURIComponent(pages.noCamsKey)}`;
     pane.append(
       el('p', 'note', tr('overlay.pages')),
+      el('p', 'note warn', tr('overlay.secret')),
       copyField(tr('overlay.scene'), `${base}/scena?${v}`),
       copyField(tr('overlay.storyteller'), `${base}/frame?pg=storyteller&${v}`),
-      copyField(tr('overlay.roll'), `${base}/frame?pg=tiro&${v}`),
       ...pages.characters.map((c) => copyField(c.name, `${base}/frame?pg=${c.id}&${v}`)),
+      el('p', 'note', tr('overlay.noCams')),
+      copyField(tr('overlay.roll'), `${base}/frame?pg=tiro&${noCams}`),
+      copyField(tr('overlay.music'), `${base}/frame?pg=musica&${noCams}`),
     );
     const layout = window.ELDER?.sceneLayout;
     if (layout) {
@@ -3754,7 +3773,7 @@ function linksPane(newKey) {
     renew.append(
       confirmButton(tr('overlay.newPages'), () => change('POST', '/api/overlay-view-key')),
     );
-    pane.append(renew);
+    pane.append(el('p', 'note', tr('overlay.newPagesNote')), renew);
   }
 
   pane.append(el('h4', '', tr('overlay.deck')));
@@ -3950,7 +3969,7 @@ function framesPane(pages) {
   iframe.title = tr('frames.preview');
   iframe.width = String(sw);
   iframe.height = String(sh);
-  iframe.src = `/overlay/scena?v=${encodeURIComponent(pages.viewKey ?? '')}&webcam=0&anteprima=1`;
+  iframe.src = `/overlay/scena?v=${encodeURIComponent(pages.noCamsKey ?? '')}&webcam=0&anteprima=1`;
   const fit = () => {
     const k = holder.clientWidth / sw;
     if (k > 0) iframe.style.transform = `scale(${k})`;

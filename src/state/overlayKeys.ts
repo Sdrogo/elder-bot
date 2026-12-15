@@ -57,10 +57,24 @@ export class OverlayKeys {
   }
 }
 
+/** What a view key opens: the whole scene with the webcams, or everything but the webcams. */
+export interface ViewAccess {
+  userId: string;
+  cams: boolean;
+}
+
+const VIEW_PREFIX = 'elv_';
+/** The key for Browser Sources that show no webcam: the roll box, the music, the panel's preview. */
+const NO_CAMS_PREFIX = 'elr_';
+
 /**
  * View keys for the OBS Browser Sources, which can only put a secret in the URL. A view key
  * shows the frames of the Storyteller's Chronicle on air and nothing else, so it is kept as
  * it is: the panel can show the OBS addresses again at any time.
+ *
+ * The full key also carries the VDO.Ninja ids of the webcams, and on VDO.Ninja the same id
+ * that shows a webcam can send one in its place: treat it like a password. The second key,
+ * without webcams, is for the sources that don't need them.
  */
 export class ViewKeys {
   constructor(
@@ -71,6 +85,14 @@ export class ViewKeys {
       CREATE TABLE IF NOT EXISTS overlay_view_keys (
         user_id TEXT PRIMARY KEY, view_key TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL);
     `);
+    const columns = db.prepare('PRAGMA table_info(overlay_view_keys)').all() as { name: string }[];
+    // Added with the key without webcams; older rows get one on first use.
+    if (!columns.some((c) => c.name === 'no_cams_key')) {
+      db.exec('ALTER TABLE overlay_view_keys ADD COLUMN no_cams_key TEXT');
+      db.exec(
+        'CREATE UNIQUE INDEX IF NOT EXISTS overlay_view_keys_no_cams ON overlay_view_keys (no_cams_key)',
+      );
+    }
   }
 
   /** The user's view key, made on first use. */
@@ -81,24 +103,54 @@ export class ViewKeys {
     return row?.view_key ?? this.renew(userId);
   }
 
-  /** A new view key: every OBS address made with the old one stops working. */
-  renew(userId: string): string {
-    const key = 'elv_' + randomBytes(24).toString('base64url');
+  /** The user's key without webcams, made on first use like the view key. */
+  noCams(userId: string): string {
+    this.get(userId);
+    const row = this.db
+      .prepare('SELECT no_cams_key FROM overlay_view_keys WHERE user_id = ?')
+      .get(userId) as { no_cams_key: string | null };
+    if (row.no_cams_key) return row.no_cams_key;
+    const key = NO_CAMS_PREFIX + randomBytes(24).toString('base64url');
     this.db
-      .prepare(
-        `INSERT INTO overlay_view_keys (user_id, view_key, created_at) VALUES (?, ?, ?)
-         ON CONFLICT (user_id) DO UPDATE SET view_key = excluded.view_key,
-           created_at = excluded.created_at`,
-      )
-      .run(userId, key, this.now());
+      .prepare('UPDATE overlay_view_keys SET no_cams_key = ? WHERE user_id = ?')
+      .run(key, userId);
     return key;
   }
 
+  /** New view keys, both of them: every OBS address made with the old ones stops working. */
+  renew(userId: string): string {
+    const key = VIEW_PREFIX + randomBytes(24).toString('base64url');
+    const noCams = NO_CAMS_PREFIX + randomBytes(24).toString('base64url');
+    this.db
+      .prepare(
+        `INSERT INTO overlay_view_keys (user_id, view_key, no_cams_key, created_at)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT (user_id) DO UPDATE SET view_key = excluded.view_key,
+           no_cams_key = excluded.no_cams_key, created_at = excluded.created_at`,
+      )
+      .run(userId, key, noCams, this.now());
+    return key;
+  }
+
+  /** Whose key this is, and whether it shows the webcams. */
+  access(key: string | null | undefined): ViewAccess | undefined {
+    if (!key || key.length > 100) return undefined;
+    if (key.startsWith(VIEW_PREFIX)) {
+      const row = this.db
+        .prepare('SELECT user_id FROM overlay_view_keys WHERE view_key = ?')
+        .get(key) as { user_id: string } | undefined;
+      return row && { userId: row.user_id, cams: true };
+    }
+    if (key.startsWith(NO_CAMS_PREFIX)) {
+      const row = this.db
+        .prepare('SELECT user_id FROM overlay_view_keys WHERE no_cams_key = ?')
+        .get(key) as { user_id: string } | undefined;
+      return row && { userId: row.user_id, cams: false };
+    }
+    return undefined;
+  }
+
   userOf(key: string | null | undefined): string | undefined {
-    if (!key || !key.startsWith('elv_') || key.length > 100) return undefined;
-    const row = this.db
-      .prepare('SELECT user_id FROM overlay_view_keys WHERE view_key = ?')
-      .get(key) as { user_id: string } | undefined;
-    return row?.user_id;
+    return this.access(key)?.userId;
   }
 }
