@@ -38,7 +38,6 @@ const TEXT = {
     'error.invalid': 'Controlla i campi: qualcosa non va.',
     'error.change': 'Modifica non riuscita. Ricarica la pagina e riprova.',
     'chronicles.new': 'Nuova Cronaca',
-    'exlibris.link': 'Ex Libris',
     'chronicles.tier': 'Livello di gioco',
     'chronicles.anyTier': 'qualsiasi livello',
     'error.tier':
@@ -54,7 +53,7 @@ const TEXT = {
     'cam.renew': 'Nuovo link',
     'cam.remove': 'Togli la webcam',
     'cam.link': 'Link del giocatore',
-    'cam.mine': 'La tua webcam (Narratore)',
+    'cam.mine': 'La tua webcam',
     'cam.myLink': 'Il tuo link',
     'portrait.title': 'Ritratto',
     'portrait.note':
@@ -91,13 +90,10 @@ const TEXT = {
     'stage.resolution': 'Risoluzione',
     'stage.rollBox': 'Riquadro con l’ultimo tiro in basso',
     'stage.background': 'Sfondo',
-    'stage.upload': 'Carica sfondo',
+    'stage.upload': 'Carica uno sfondo',
     'stage.removeBackground': 'Togli sfondo',
     'stage.backgroundNote':
-      'PNG, JPEG o WebP fino a 8 MB, meglio se della stessa misura della scena.',
-    'stage.hasBackground': 'Sfondo caricato.',
-    'stage.noBackground': 'Nessuno sfondo: la scena resta trasparente.',
-    'stage.tooBig': 'Immagine troppo grande: massimo 8 MB.',
+      'PNG, JPEG o WebP fino a 8 MB, meglio se della stessa misura della scena. Senza sfondo la scena resta trasparente.',
     'stage.badImage': 'Formato non valido: usa PNG, JPEG o WebP.',
     'layout.grid': 'Griglia: tutte le cornici uguali',
     'layout.stage': 'Palco: Narratore grande in alto, giocatori sotto',
@@ -111,17 +107,12 @@ const TEXT = {
       'Trascina un riquadro per spostarlo e l’angolo in basso a destra per ridimensionarlo, oppure scrivi i numeri a lato (comodo sul telefono): tutto si aggancia alla griglia di 32 × 18 caselle. La linea tratteggiata è il centro. Le cornici dei giocatori seguono l’ordine della Cronaca; il riquadro dei tiri, se è più alto che largo, mostra gli ultimi tiri uno sotto l’altro. I riquadri rossi si sovrappongono.',
     'scene.tab.onair': 'In onda',
     'scene.tab.editor': 'Editor',
-    'scene.tab.scene': 'Scena',
+    'scene.tab.scene': 'Impostazioni',
     'scene.tab.links': 'Indirizzi',
     'scene.tab.music': 'Musica',
     'scene.tab.frames': 'Cornici',
-    'frames.intro':
-      'Lo stile delle cornici attorno alle webcam. Tocca un tema per vederlo nell’anteprima; in OBS cambia solo con «Metti in scena».',
     'frames.preview': 'Anteprima dal vivo',
-    'frames.previewNote': 'La scena vera, con il layout in onda (senza webcam)',
     'frames.themes': 'Temi',
-    'frames.onAir': 'In scena',
-    'frames.mine': 'tuo',
     'frames.edit': 'Personalizza',
     'frames.shape': 'Forma',
     'frames.symbolPortrait': 'Simbolo del clan e ritratto',
@@ -186,25 +177,23 @@ const TEXT = {
       'Reazioni al gioco: Critical Win, Bestial Failure, ogni tracker che sale o scende (Health, danni aggravati, Willpower, Vitae, Humanity, violazioni, Masquerade) e un battito che accelera con la Hunger',
     'frames.characterNote':
       'Con «Per personaggio» ognuno ha il colore scelto qui sotto (senza colore, quello del clan).',
-    'frames.put': 'Metti in scena',
+    'frames.put': 'Metti in onda',
     'frames.saveNew': 'Salva come nuovo tema',
-    'frames.save': 'Salva e metti in scena',
+    'frames.save': 'Salva e metti in onda',
     'frames.newName': 'Nome del tema',
     'frames.undo': 'Annulla modifiche',
     'frames.delete': 'Elimina tema',
-    'frames.changed': 'Modificato: non ancora in scena',
+    'frames.changed': 'Modificato: non ancora in onda',
     'frames.characters': 'Per personaggio',
     'frames.charactersNote':
       'Un tema o un colore diverso per un personaggio della Cronaca in onda.',
     'frames.noCharacters': 'Nessun personaggio nella Cronaca in onda.',
     'frames.tableTheme': 'Tema del tavolo',
     'frames.clanColor': 'Colore del clan',
-    'frames.deck': 'Tasti dello Stream Deck per le cornici',
     'frames.duplicate': 'Hai già un tema con questo nome.',
     'frames.limit': 'Puoi salvare al massimo 10 temi: eliminane uno prima.',
     'frames.deckNext': 'Tema successivo',
     'frames.deckPrev': 'Tema precedente',
-    'frames.deckTheme': 'Tema',
     'frames.desc.passe': 'La cornice di sempre',
     'frames.desc.elysium': 'Filo d’oro, angoli a ricciolo, medaglione',
     'frames.desc.reliq': 'Ferro, angoli smussati, stemma e borchie',
@@ -255,13 +244,12 @@ const TEXT = {
     'music.disconnect': 'Scollega e dimentica tutto',
     'music.privacy':
       'Il bot chiede a Spotify solo di leggere il brano in corso. Il permesso di accesso è cifrato sulla VPS e non viene mai mostrato; “Scollega” lo cancella. Per un riquadro a sé in OBS usa l’indirizzo con ?pg=musica.',
-    'onair.title': 'Layout in scena',
     'onair.hint':
-      'Tocca un layout per metterlo in scena. Lo stesso cambio si fa dallo Stream Deck.',
+      'Tocca un layout per sceglierlo, poi «Metti in onda». Lo Stream Deck lo mette in onda subito.',
     'onair.live': 'In onda',
-    'onair.use': 'Metti in scena',
+    'onair.use': 'Metti in onda',
     'onair.edit': 'Modifica',
-    'onair.new': '+ Nuovo layout',
+    'onair.new': 'Nuovo layout',
     'onair.mine': 'Tuo layout',
     'onair.copy': 'Duplica',
     'onair.copyName': 'copia',
@@ -272,27 +260,19 @@ const TEXT = {
     'screen.starting': 'Starting',
     'screen.pause': 'Pausa',
     'screen.kind': 'Schermata',
-    'screen.minutes': 'Conto alla rovescia (minuti, 0 = nessuno)',
+    'screen.minutes': 'Conto alla rovescia',
     'screen.words': 'Testo',
     'screen.wordsStarting': 'Si comincia tra poco',
     'screen.wordsPause': 'Pausa',
-    'screen.show': 'Mostra in scena',
-    'screen.update': 'Aggiorna',
-    'screen.live': 'In onda',
-    'screen.until': 'fino alle',
     'screen.plus': '+5 min',
-    'screen.off': 'Torna alla scena',
-    'screen.note': 'Copre tutta la scena tranne lo sfondo; le webcam restano collegate sotto.',
+    'screen.note': 'Copre la scena tranne lo sfondo. Le webcam restano collegate sotto.',
     'deck.screenStarting': 'Starting (10 min)',
     'deck.screenPause': 'Pausa (5 min)',
     'deck.screenPlus': 'Schermata: +5 min',
-    'deck.screenOff': 'Torna alla scena',
-    'deck.chronicle': 'In onda la Cronaca',
+    'deck.screenOff': 'Togli la schermata',
+    'deck.chronicle': 'Cronaca',
     'deck.sceneEnd': 'Fine scena (azzera Surge e Impairment)',
     'look.title': 'Aspetto delle schermate',
-    'look.saving': 'Salvataggio…',
-    'look.saved': 'Salvato ✓ (vale subito anche in OBS)',
-    'look.notSaved': 'Non salvato: ricarica la pagina e riprova.',
     'look.font': 'Font',
     'look.text': 'Colore del testo',
     'look.accent': 'Colore di accento',
@@ -339,10 +319,9 @@ const TEXT = {
     'look.scene': 'sfondo della scena',
     'look.upload': 'Carica',
     'look.remove': 'Togli',
-    'deck.title': 'Stream Deck: un tasto per ogni layout',
+    'deck.title': 'Tasti dello Stream Deck',
     'deck.how':
-      'Su ogni tasto usa un plugin che invia richieste HTTP (per esempio "API Ninja" o "Web Requests" dallo Stream Deck Store): metodo POST, l’indirizzo del layout qui sotto e un header X-Elder-Token uguale alla chiave dello Stream Deck. Aggiungi &ms=1500 per dare a quel tasto una durata diversa, &ms=0 per un cambio immediato.',
-    'deck.noKey': 'Non hai ancora la chiave: creala nella scheda Indirizzi.',
+      'Su ogni tasto usa un plugin che invia richieste HTTP, per esempio «Web Requests» dallo Stream Deck Store. Metodo POST, uno degli indirizzi qui sotto e l’header X-Elder-Token con la chiave.',
     'deck.next': 'Tuo layout successivo',
     'deck.prev': 'Tuo layout precedente',
     'move.title': 'Transizione tra layout',
@@ -354,8 +333,8 @@ const TEXT = {
     'move.black': 'Al nero',
     'move.duration': 'Durata',
     'move.note':
-      'Scorrimento: cornici e webcam si spostano fino al nuovo posto. Sullo sfondo: la scena sfuma sullo sfondo e ricompare col nuovo layout. Incrociata: il vecchio layout sfuma nel nuovo (le webcam sfumano via e ricompaiono al nuovo posto). Al nero: tutto, sfondo compreso, va al nero e torna. Vale dal pannello, dallo Stream Deck (anche &transition=black solo per quel tasto) e per le schermate Starting e Pausa.',
-    'move.preview': 'Anteprima',
+      'Vale per il pannello, lo Stream Deck (anche &transition=black solo per un tasto) e le schermate. La prova muove solo il disegno qui accanto.',
+    'move.preview': 'Prova nel disegno',
     'move.previewNote': 'Solo qui nel pannello: la scena in onda non cambia.',
     'editor.frames': 'cornici',
     'editor.frame': 'Cornice',
@@ -382,36 +361,24 @@ const TEXT = {
     'editor.roll': 'Tiri',
     'editor.music': 'Musica',
     'editor.save': 'Salva',
-    'editor.saveUse': 'Salva e metti in scena',
+    'editor.saveUse': 'Salva e metti in onda',
     'editor.delete': 'Elimina layout',
     'overlay.roll': 'Solo il riquadro dei tiri',
     'overlay.pages':
-      'Browser Source di OBS: le cornici della Cronaca in onda, aggiornate a ogni modifica. Imposta la Browser Source della scena intera alla risoluzione scelta qui sotto.',
+      'Una Browser Source per indirizzo. Imposta la scena intera alla risoluzione scelta in Impostazioni: {size}.',
     'overlay.scene': 'Scena intera',
     'overlay.storyteller': 'Cornice del Narratore',
-    'overlay.newPages': 'Nuovi indirizzi',
+    'overlay.newPages': 'Cambia gli indirizzi',
     'overlay.newPagesNote':
-      'Cambia tutti gli indirizzi qui sopra e anche i link delle webcam: dopo, ogni giocatore deve riaprire il nuovo link della sua webcam dal pannello. Usalo se un indirizzo è finito in vista (uno screenshot, una condivisione dello schermo).',
+      'Gli indirizzi di OBS e i link delle webcam cambiano: incolli di nuovo i nuovi in OBS, e ogni giocatore riapre dal pannello il nuovo link della sua webcam.',
     'overlay.secret':
-      'Questi indirizzi contengono le webcam: con lo stesso dato, su VDO.Ninja, si può anche mandare un video al posto di una webcam. Trattali come una password e non mostrarli in diretta.',
-    'overlay.noCams':
-      'Questi indirizzi non danno accesso alle webcam: usali per le sorgenti che non le mostrano.',
+      'Questo indirizzo e le cornici qui sotto contengono le webcam: con lo stesso dato, su VDO.Ninja, si può mandare un video al posto di una webcam. Trattali come una password e non mostrarli in diretta.',
+    'overlay.noCams': 'Questi due non danno accesso alle webcam:',
     'overlay.music': 'Solo la musica',
-    'overlay.deck': 'Chiave per lo Stream Deck',
-    'overlay.slots': 'Posizioni dei ritagli nella scena',
+    'overlay.slots': 'Posizioni dei ritagli',
     'overlay.slotsNote':
       'Solo per le webcam non collegate con VDO.Ninja: in OBS metti ogni ritaglio nel suo rettangolo (Ctrl+E, Posizione = X, Y e riquadro "Adatta all’interno" = L × A) e aggiungi &webcam=0 all’indirizzo della scena.',
-    'overlay.none':
-      'Serve per cambiare i tracciati dallo Stream Deck (o per collegare Elder Overlay sul PC).',
-    'overlay.since': 'Chiave attiva dal',
-    'overlay.create': 'Crea la chiave',
-    'overlay.renew': 'Nuova chiave',
-    'overlay.revoke': 'Revoca',
-    'overlay.once':
-      "Copiala adesso: non la vedrai più. Lo Stream Deck la manda nell'header X-Elder-Token, con una richiesta POST come questa.",
     'overlay.example': 'Esempio di tasto (Vitae −1)',
-    'overlay.address': 'Indirizzo',
-    'overlay.key': 'Chiave',
     copy: 'Copia',
     copied: 'Copiato',
     'chronicles.channel': 'Canale del tavolo',
@@ -606,6 +573,133 @@ const TEXT = {
     'draft.deleteText': 'La scheda in corso si cancella e non si può recuperare.',
     'draft.deleteAction': 'Elimina la bozza',
     'draft.deleted': 'Bozza eliminata.',
+    'scene.liveChronicle': 'Cronaca in onda: {name}',
+    working: 'Un attimo…',
+    'status.saving': 'Salvo…',
+    'status.saved': 'Salvato',
+    'status.failed': 'Non salvato. Riprova.',
+    'onair.now': 'In onda adesso',
+    'onair.previewNote':
+      'Layout {layout} con le cornici {theme}. L’anteprima non mostra le webcam.',
+    'onair.previewScreen': 'Schermata {kind} sopra il layout {layout}.',
+    'onair.layouts': 'Layout',
+    'onair.done': '«{name}» in onda',
+    'onair.copied': 'Layout duplicato.',
+    'exl.title': 'Documento Ex Libris',
+    'exl.instead': 'al posto dell’ultimo tiro, finché non arriva un tiro nuovo',
+    'exl.none': 'Nessun Documento in onda: la scena mostra l’ultimo tiro.',
+    'exl.off': 'Togli dall’onda',
+    'exl.offDone': '«{name}» tolto dall’onda',
+    'exl.open': 'Apri Ex Libris',
+    'exl.note': 'Le card dei Documenti si scelgono nella pagina Ex Libris, che si apre da qui.',
+    'screen.liveTag': '{kind} in onda',
+    'screen.endsAt': 'Il conto finisce alle',
+    'screen.noCount': 'Senza conto alla rovescia.',
+    'screen.offNamed': 'Togli {kind} dall’onda',
+    'screen.offNote': '«Togli {kind} dall’onda» rimette in onda il layout {layout}.',
+    'screen.offDone': 'Schermata tolta: la scena è di nuovo in onda.',
+    'screen.showNamed': 'Metti {kind} in onda',
+    'screen.updateNamed': 'Aggiorna {kind} in onda',
+    'screen.onDone': '{kind} in onda',
+    'screen.noMinutes': 'nessuno',
+    'move.desc.none': 'Nessuna: il nuovo layout compare subito.',
+    'move.desc.slide': 'Scorrimento: cornici e webcam scivolano fino al nuovo posto.',
+    'move.desc.fade': 'Sullo sfondo: la scena sfuma sullo sfondo e ricompare con il nuovo layout.',
+    'move.desc.cross': 'Incrociata: il vecchio layout sfuma nel nuovo.',
+    'move.desc.black': 'Al nero: tutto, sfondo compreso, va al nero e torna.',
+    'editor.saved': 'Layout «{name}» salvato.',
+    'editor.deleteTitle': 'Eliminare «{name}»?',
+    'editor.deleteText':
+      'Il layout sparisce dal pannello e dallo Stream Deck. Se è in onda, la scena torna al layout automatico.',
+    'editor.deleted': 'Layout eliminato.',
+    'editor.duplicate': 'Hai già un layout con questo nome.',
+    'editor.limit': 'Hai raggiunto il numero massimo di layout: eliminane uno prima.',
+    'stage.resolutionNote': 'Usa la stessa misura nella Browser Source di OBS.',
+    'stage.change': 'Cambia sfondo',
+    'stage.uploading': 'Carico…',
+    'stage.noBackgroundShort': 'Nessuno sfondo',
+    'stage.notChanged': 'Sfondo non cambiato',
+    'stage.changed': 'Sfondo cambiato.',
+    'stage.tooBigSize': 'L’immagine pesa {mb} MB: il massimo è 8 MB. Scegline una più leggera.',
+    'stage.removeTitle': 'Togliere lo sfondo?',
+    'stage.removeText': 'La scena resta trasparente finché non ne carichi un altro.',
+    'stage.removed': 'Sfondo tolto.',
+    'cam.openMine': 'Apri il link della tua webcam',
+    'cam.mineNote':
+      'Il link apre VDO.Ninja sul telefono o sul PC: la webcam entra nella tua cornice.',
+    'cam.renewTitle': 'Fare un nuovo link della tua webcam?',
+    'cam.renewText': 'Il link vecchio smette di funzionare: dovrai riaprire quello nuovo.',
+    'cam.renewed': 'Nuovo link pronto: riaprilo sul telefono o sul PC.',
+    'cam.removeTitle': 'Togliere la tua webcam?',
+    'cam.removeText': 'La tua cornice resta vuota finché non la attivi di nuovo.',
+    'cam.removed': 'Webcam tolta.',
+    'cam.made': 'Webcam attivata: apri il link sul telefono o sul PC.',
+    'look.removeTitle': 'Togliere l’immagine di {kind}?',
+    'look.removeText': 'La schermata userà di nuovo lo sfondo della scena.',
+    'stage.removedImage': 'Immagine tolta.',
+    'key.title': 'Chiave dello Stream Deck',
+    'key.what':
+      'Lo Stream Deck la manda con ogni tasto: cambia layout, schermate, cornici e tracciati. La usa anche Elder Overlay sul PC.',
+    'key.create': 'Crea la chiave',
+    'key.createNote':
+      'La vedi una volta sola, appena creata. Puoi sempre crearne una nuova o revocarla.',
+    'key.field': 'Chiave',
+    'key.once': 'Copiala adesso: quando lasci la pagina non la vedrai più.',
+    'key.paste':
+      'Incollala nell’header X-Elder-Token di ogni tasto, come nell’«Esempio di tasto» qui sotto.',
+    'key.since': 'Chiave attiva dal {date}.',
+    'key.renew': 'Nuova chiave',
+    'key.revokeOpen': 'Revoca…',
+    'key.renewNote':
+      'Nuova chiave: la vecchia smette di funzionare e la incolli di nuovo nei tasti. Revoca: lo Stream Deck smette di funzionare finché non ne crei un’altra.',
+    'key.revokeTitle': 'Revocare la chiave dello Stream Deck?',
+    'key.revokeText':
+      'Tutti i tasti dello Stream Deck ed Elder Overlay smettono di funzionare subito. Gli indirizzi per OBS restano gli stessi. Per tornare a usarli crei una nuova chiave e la incolli in ogni tasto.',
+    'key.revokeAction': 'Revoca la chiave',
+    'key.revoked': 'Chiave revocata.',
+    'deck.ms':
+      'Aggiungi &ms=1500 per dare a un tasto la sua durata, &ms=0 per un cambio immediato.',
+    'deck.one': '1 indirizzo',
+    'deck.many': '{n} indirizzi',
+    'deck.chronicleWhat': 'mette in onda la Cronaca',
+    'deck.layouts': 'Layout',
+    'deck.layoutsWhat': 'uno per layout, successivo e precedente',
+    'deck.screens': 'Schermate',
+    'deck.screensWhat': 'Starting, Pausa, +5 min, Togli la schermata',
+    'deck.frames': 'Cornici',
+    'deck.framesWhat': 'un tema per tasto, successivo e precedente',
+    'deck.end': 'Fine scena',
+    'deck.endWhat': 'azzera Blood Surge e Impairment',
+    'deck.example': 'Esempio di tasto',
+    'deck.exampleWhat': 'Vitae −1 a {name}, da copiare per i tracciati',
+    'overlay.title': 'Indirizzi per OBS',
+    'overlay.slotsWhat': 'Solo per webcam senza VDO.Ninja',
+    'overlay.newPagesOpen': 'Cambia tutti gli indirizzi…',
+    'overlay.newPagesTitle': 'Cambiare tutti gli indirizzi?',
+    'overlay.newPagesDone': 'Indirizzi nuovi: copiali di nuovo in OBS.',
+    'overlay.newPagesWhen':
+      'Se un indirizzo è finito in vista (uno screenshot, una condivisione dello schermo). Dopo, ogni giocatore riapre dal pannello il nuovo link della sua webcam.',
+    'frames.previewOf': 'Anteprima: {name}',
+    'frames.previewSame': 'Adesso è anche in OBS.',
+    'frames.previewStill': 'In OBS ci sono ancora le cornici {name}.',
+    'frames.mineDesc': 'Tuo tema',
+    'frames.putNote':
+      '«Metti in onda» cambia le cornici in OBS. Fino ad allora cambia solo l’anteprima.',
+    'frames.dirtyNote': 'Hai cambiato questo tema: salvalo in «Personalizza» per metterlo in onda.',
+    'frames.done': '{name} in onda',
+    'frames.doneDetail': 'OBS mostra le nuove cornici.',
+    'frames.deleteTitle': 'Eliminare il tema «{name}»?',
+    'frames.deleteText':
+      'Il tema sparisce dal pannello e dallo Stream Deck. I personaggi che lo usavano tornano al tema del tavolo.',
+    'frames.deleted': 'Tema eliminato.',
+    'frames.deckWhere': 'I tasti dello Stream Deck delle cornici sono in Indirizzi.',
+    'frames.toLinks': 'Apri Indirizzi',
+    'music.idSaved': 'Client ID salvato.',
+    'music.linked': 'Collegato',
+    'music.disconnectTitle': 'Scollegare Spotify?',
+    'music.disconnectText':
+      'Il bot dimentica il Client ID e il permesso di Spotify: il riquadro della musica sparisce dalla scena.',
+    'music.disconnected': 'Spotify scollegato.',
   },
   en: {
     'login.intro': 'Your Vampire: The Masquerade characters and Chronicles.',
@@ -642,7 +736,6 @@ const TEXT = {
     'error.invalid': 'Check the fields: something is wrong.',
     'error.change': 'The change failed. Reload the page and try again.',
     'chronicles.new': 'New Chronicle',
-    'exlibris.link': 'Ex Libris',
     'chronicles.tier': 'Tier of play',
     'chronicles.anyTier': 'any tier',
     'error.tier': 'The tier does not match: characters in a Chronicle must have its tier of play.',
@@ -657,7 +750,7 @@ const TEXT = {
     'cam.renew': 'New link',
     'cam.remove': 'Remove the webcam',
     'cam.link': "Player's link",
-    'cam.mine': 'Your webcam (Storyteller)',
+    'cam.mine': 'Your webcam',
     'cam.myLink': 'Your link',
     'portrait.title': 'Portrait',
     'portrait.note':
@@ -693,12 +786,10 @@ const TEXT = {
     'stage.resolution': 'Resolution',
     'stage.rollBox': 'Box with the last roll at the bottom',
     'stage.background': 'Background',
-    'stage.upload': 'Upload background',
+    'stage.upload': 'Upload a background',
     'stage.removeBackground': 'Remove background',
-    'stage.backgroundNote': 'PNG, JPEG or WebP up to 8 MB, best at the size of the scene.',
-    'stage.hasBackground': 'Background uploaded.',
-    'stage.noBackground': 'No background: the scene stays transparent.',
-    'stage.tooBig': 'Image too large: 8 MB at most.',
+    'stage.backgroundNote':
+      'PNG, JPEG or WebP up to 8 MB, best at the size of the scene. Without a background the scene stays transparent.',
     'stage.badImage': 'Not a valid image: use PNG, JPEG or WebP.',
     'layout.grid': 'Grid: all frames alike',
     'layout.stage': 'Stage: Storyteller large on top, players below',
@@ -712,17 +803,12 @@ const TEXT = {
       'Drag a box to move it and its bottom-right corner to resize it, or type the numbers beside it (handy on a phone): everything snaps to the 32 × 18 grid. The dashed line is the center. Player frames follow the Chronicle order; a roll box taller than it is wide shows the last rolls one under the other. Red boxes overlap.',
     'scene.tab.onair': 'On air',
     'scene.tab.editor': 'Editor',
-    'scene.tab.scene': 'Scene',
+    'scene.tab.scene': 'Settings',
     'scene.tab.links': 'Addresses',
     'scene.tab.music': 'Music',
     'scene.tab.frames': 'Frames',
-    'frames.intro':
-      'How the frames around the webcams look. Tap a theme to see it in the preview; OBS changes only with “Put on the scene”.',
     'frames.preview': 'Live preview',
-    'frames.previewNote': 'The real scene, with the layout on air (no webcams)',
     'frames.themes': 'Themes',
-    'frames.onAir': 'On the scene',
-    'frames.mine': 'yours',
     'frames.edit': 'Customise',
     'frames.shape': 'Shape',
     'frames.symbolPortrait': 'Clan symbol and portrait',
@@ -786,24 +872,22 @@ const TEXT = {
       'Reactions to the game: Critical Win, Bestial Failure, every tracker going up or down (Health, aggravated damage, Willpower, Vitae, Humanity, violations, Masquerade) and a heartbeat that speeds up with Hunger',
     'frames.characterNote':
       'With “Per character” each one has the colour chosen below (without one, the clan’s).',
-    'frames.put': 'Put on the scene',
+    'frames.put': 'Put on air',
     'frames.saveNew': 'Save as a new theme',
-    'frames.save': 'Save and put on the scene',
+    'frames.save': 'Save and put on air',
     'frames.newName': 'Theme name',
     'frames.undo': 'Undo changes',
     'frames.delete': 'Delete theme',
-    'frames.changed': 'Changed: not on the scene yet',
+    'frames.changed': 'Changed: not on air yet',
     'frames.characters': 'Per character',
     'frames.charactersNote': 'Another theme or colour for a character of the Chronicle on air.',
     'frames.noCharacters': 'No characters in the Chronicle on air.',
     'frames.tableTheme': 'Table theme',
     'frames.clanColor': 'Clan colour',
-    'frames.deck': 'Stream Deck keys for the frames',
     'frames.duplicate': 'You already have a theme with this name.',
     'frames.limit': 'You can save up to 10 themes: delete one first.',
     'frames.deckNext': 'Next theme',
     'frames.deckPrev': 'Previous theme',
-    'frames.deckTheme': 'Theme',
     'frames.desc.passe': 'The usual frame',
     'frames.desc.elysium': 'Gold thread, curled corners, medallion',
     'frames.desc.reliq': 'Iron, cut corners, shield and studs',
@@ -853,12 +937,12 @@ const TEXT = {
     'music.disconnect': 'Disconnect and forget everything',
     'music.privacy':
       'The bot only asks Spotify to read the current track. The access permission is encrypted on the VPS and never shown; “Disconnect” deletes it. For a Browser Source of its own in OBS use the address with ?pg=musica.',
-    'onair.title': 'Layout on the scene',
-    'onair.hint': 'Pick a layout to put it on the scene. The Stream Deck changes it the same way.',
+    'onair.hint':
+      'Tap a layout to choose it, then «Put on air». The Stream Deck puts it on air at once.',
     'onair.live': 'On air',
-    'onair.use': 'Put on the scene',
+    'onair.use': 'Put on air',
     'onair.edit': 'Edit',
-    'onair.new': '+ New layout',
+    'onair.new': 'New layout',
     'onair.mine': 'Your layout',
     'onair.copy': 'Duplicate',
     'onair.copyName': 'copy',
@@ -869,27 +953,19 @@ const TEXT = {
     'screen.starting': 'Starting',
     'screen.pause': 'Break',
     'screen.kind': 'Screen',
-    'screen.minutes': 'Countdown (minutes, 0 = none)',
+    'screen.minutes': 'Countdown',
     'screen.words': 'Text',
     'screen.wordsStarting': 'Starting soon',
     'screen.wordsPause': 'Break',
-    'screen.show': 'Show on the scene',
-    'screen.update': 'Update',
-    'screen.live': 'On air',
-    'screen.until': 'until',
     'screen.plus': '+5 min',
-    'screen.off': 'Back to the scene',
-    'screen.note': 'Covers the whole scene but the background; webcams stay connected underneath.',
+    'screen.note': 'Covers the scene except the background. The webcams stay connected underneath.',
     'deck.screenStarting': 'Starting (10 min)',
     'deck.screenPause': 'Break (5 min)',
     'deck.screenPlus': 'Screen: +5 min',
-    'deck.screenOff': 'Back to the scene',
-    'deck.chronicle': 'Chronicle on air',
+    'deck.screenOff': 'Take the screen off',
+    'deck.chronicle': 'Chronicle',
     'deck.sceneEnd': 'End of scene (clears Surges and Impairment)',
     'look.title': 'How the screens look',
-    'look.saving': 'Saving…',
-    'look.saved': 'Saved ✓ (OBS shows it at once)',
-    'look.notSaved': 'Not saved: reload the page and try again.',
     'look.font': 'Font',
     'look.text': 'Text colour',
     'look.accent': 'Accent colour',
@@ -936,10 +1012,9 @@ const TEXT = {
     'look.scene': 'scene background',
     'look.upload': 'Upload',
     'look.remove': 'Remove',
-    'deck.title': 'Stream Deck: one key per layout',
+    'deck.title': 'Stream Deck keys',
     'deck.how':
-      'On each key use a plugin that sends HTTP requests (for example "API Ninja" or "Web Requests" from the Stream Deck Store): POST, the layout address below and an X-Elder-Token header equal to the Stream Deck key. Add &ms=1500 to give that key its own duration, &ms=0 for an instant change.',
-    'deck.noKey': 'You have no key yet: make it on the Addresses tab.',
+      'On each key use a plugin that sends HTTP requests, for example «Web Requests» from the Stream Deck Store. Method POST, one of the addresses below and the X-Elder-Token header with the key.',
     'deck.next': 'Your next layout',
     'deck.prev': 'Your previous layout',
     'move.title': 'Transition between layouts',
@@ -951,8 +1026,8 @@ const TEXT = {
     'move.black': 'To black',
     'move.duration': 'Duration',
     'move.note':
-      'Slide: frames and webcams move to their new places. To background: the scene fades to the background and back with the new layout. Cross fade: the old layout fades into the new one (webcams fade out and back in at their new places). To black: everything, background too, dips to black and back. Works from the panel, the Stream Deck (&transition=black for one key only) and for the Starting and Pause screens.',
-    'move.preview': 'Preview',
+      'It applies to the panel, the Stream Deck (also &transition=black for one key) and the screens. The try only moves the picture beside it.',
+    'move.preview': 'Try it in the picture',
     'move.previewNote': 'Only here on the panel: the scene on air does not change.',
     'editor.frames': 'frames',
     'editor.frame': 'Frame',
@@ -979,35 +1054,24 @@ const TEXT = {
     'editor.roll': 'Rolls',
     'editor.music': 'Music',
     'editor.save': 'Save',
-    'editor.saveUse': 'Save and put on the scene',
+    'editor.saveUse': 'Save and put on air',
     'editor.delete': 'Delete layout',
     'overlay.roll': 'Roll box only',
     'overlay.pages':
-      'OBS Browser Sources: the frames of the Chronicle on air, updated on every change. Set the whole-scene Browser Source to the resolution chosen below.',
+      'One Browser Source per address. Set the whole scene to the resolution chosen in Settings: {size}.',
     'overlay.scene': 'Whole scene',
     'overlay.storyteller': 'Storyteller frame',
-    'overlay.newPages': 'New addresses',
+    'overlay.newPages': 'Change the addresses',
     'overlay.newPagesNote':
-      'Changes every address above and the webcam links too: afterwards each player must open their webcam’s new link from the panel. Use it when an address has been seen (a screenshot, a screen share).',
+      'The OBS addresses and the webcam links change: you paste the new ones in OBS again, and every player opens the new link of their webcam from the panel.',
     'overlay.secret':
-      'These addresses carry the webcams: on VDO.Ninja the same data can also send a video in a webcam’s place. Treat them like a password and never show them on stream.',
-    'overlay.noCams':
-      'These addresses give no access to the webcams: use them for the sources that don’t show any.',
+      'This address and the frames below hold the webcams: with the same data, on VDO.Ninja, someone could send a video in place of a webcam. Treat them as a password and never show them on stream.',
+    'overlay.noCams': 'These two give no access to the webcams:',
     'overlay.music': 'Music only',
-    'overlay.deck': 'Stream Deck key',
-    'overlay.slots': 'Where the crops go in the scene',
+    'overlay.slots': 'Crop positions',
     'overlay.slotsNote':
       'Only for webcams not linked with VDO.Ninja: in OBS put each crop in its rectangle (Ctrl+E, Position = X, Y and bounding box "Scale to inner bounds" = W × H) and add &webcam=0 to the scene address.',
-    'overlay.none': 'Moves trackers from the Stream Deck (or links Elder Overlay on your PC).',
-    'overlay.since': 'Key active since',
-    'overlay.create': 'Make the key',
-    'overlay.renew': 'New key',
-    'overlay.revoke': 'Revoke',
-    'overlay.once':
-      "Copy it now: you won't see it again. The Stream Deck sends it in the X-Elder-Token header, with a POST request like this one.",
     'overlay.example': 'Example key (Vitae −1)',
-    'overlay.address': 'Address',
-    'overlay.key': 'Key',
     copy: 'Copy',
     copied: 'Copied',
     'chronicles.channel': 'Table channel',
@@ -1200,6 +1264,132 @@ const TEXT = {
     'draft.deleteText': 'The sheet in progress is erased and cannot be recovered.',
     'draft.deleteAction': 'Delete the draft',
     'draft.deleted': 'Draft deleted.',
+    'scene.liveChronicle': 'Chronicle on air: {name}',
+    working: 'One moment…',
+    'status.saving': 'Saving…',
+    'status.saved': 'Saved',
+    'status.failed': 'Not saved. Try again.',
+    'onair.now': 'On air now',
+    'onair.previewNote': 'Layout {layout} with the {theme} frames. The preview shows no webcams.',
+    'onair.previewScreen': '{kind} screen over the {layout} layout.',
+    'onair.layouts': 'Layouts',
+    'onair.done': '«{name}» on air',
+    'onair.copied': 'Layout duplicated.',
+    'exl.title': 'Ex Libris Document',
+    'exl.instead': 'instead of the last roll, until a new roll comes',
+    'exl.none': 'No Document on air: the scene shows the last roll.',
+    'exl.off': 'Take off air',
+    'exl.offDone': '«{name}» taken off air',
+    'exl.open': 'Open Ex Libris',
+    'exl.note': 'You choose the Documents’ cards on the Ex Libris page, which opens from here.',
+    'screen.liveTag': '{kind} on air',
+    'screen.endsAt': 'The countdown ends at',
+    'screen.noCount': 'No countdown.',
+    'screen.offNamed': 'Take {kind} off air',
+    'screen.offNote': '«Take {kind} off air» puts the {layout} layout back on air.',
+    'screen.offDone': 'Screen taken off: the scene is on air again.',
+    'screen.showNamed': 'Put {kind} on air',
+    'screen.updateNamed': 'Update {kind} on air',
+    'screen.onDone': '{kind} on air',
+    'screen.noMinutes': 'none',
+    'move.desc.none': 'None: the new layout shows at once.',
+    'move.desc.slide': 'Slide: frames and webcams glide to their new place.',
+    'move.desc.fade':
+      'To background: the scene fades to the background and comes back with the new layout.',
+    'move.desc.cross': 'Cross fade: the old layout fades into the new one.',
+    'move.desc.black': 'To black: everything, background included, goes to black and back.',
+    'editor.saved': 'Layout «{name}» saved.',
+    'editor.deleteTitle': 'Delete «{name}»?',
+    'editor.deleteText':
+      'The layout leaves the panel and the Stream Deck. If it is on air, the scene goes back to the automatic layout.',
+    'editor.deleted': 'Layout deleted.',
+    'editor.duplicate': 'You already have a layout with this name.',
+    'editor.limit': 'You reached the most layouts you can keep: delete one first.',
+    'stage.resolutionNote': 'Use the same size in the OBS Browser Source.',
+    'stage.change': 'Change background',
+    'stage.uploading': 'Uploading…',
+    'stage.noBackgroundShort': 'No background',
+    'stage.notChanged': 'Background not changed',
+    'stage.changed': 'Background changed.',
+    'stage.tooBigSize': 'The image is {mb} MB: the most is 8 MB. Pick a lighter one.',
+    'stage.removeTitle': 'Remove the background?',
+    'stage.removeText': 'The scene stays transparent until you upload another one.',
+    'stage.removed': 'Background removed.',
+    'cam.openMine': 'Open your webcam link',
+    'cam.mineNote':
+      'The link opens VDO.Ninja on the phone or the PC: the webcam goes into your frame.',
+    'cam.renewTitle': 'Make a new link for your webcam?',
+    'cam.renewText': 'The old link stops working: you open the new one again.',
+    'cam.renewed': 'New link ready: open it again on the phone or the PC.',
+    'cam.removeTitle': 'Remove your webcam?',
+    'cam.removeText': 'Your frame stays empty until you turn it on again.',
+    'cam.removed': 'Webcam removed.',
+    'cam.made': 'Webcam on: open the link on the phone or the PC.',
+    'look.removeTitle': 'Remove the image of {kind}?',
+    'look.removeText': 'The screen uses the scene’s background again.',
+    'stage.removedImage': 'Image removed.',
+    'key.title': 'Stream Deck key',
+    'key.what':
+      'The Stream Deck sends it with every key: it changes layouts, screens, frames and trackers. Elder Overlay on the PC uses it too.',
+    'key.create': 'Create the key',
+    'key.createNote':
+      'You see it only once, right after you make it. You can always make a new one or revoke it.',
+    'key.field': 'Key',
+    'key.once': 'Copy it now: once you leave the page you won’t see it again.',
+    'key.paste':
+      'Paste it in the X-Elder-Token header of every key, as in the «Example key» below.',
+    'key.since': 'Key active since {date}.',
+    'key.renew': 'New key',
+    'key.revokeOpen': 'Revoke…',
+    'key.renewNote':
+      'New key: the old one stops working and you paste the new one in the keys again. Revoke: the Stream Deck stops working until you make another.',
+    'key.revokeTitle': 'Revoke the Stream Deck key?',
+    'key.revokeText':
+      'Every Stream Deck key and Elder Overlay stop working at once. The OBS addresses stay the same. To use them again you make a new key and paste it in every key.',
+    'key.revokeAction': 'Revoke the key',
+    'key.revoked': 'Key revoked.',
+    'deck.ms': 'Add &ms=1500 to give a key its own duration, &ms=0 for an instant change.',
+    'deck.one': '1 address',
+    'deck.many': '{n} addresses',
+    'deck.chronicleWhat': 'puts the Chronicle on air',
+    'deck.layouts': 'Layouts',
+    'deck.layoutsWhat': 'one per layout, next and previous',
+    'deck.screens': 'Screens',
+    'deck.screensWhat': 'Starting, Pause, +5 min, Take the screen off',
+    'deck.frames': 'Frames',
+    'deck.framesWhat': 'one theme per key, next and previous',
+    'deck.end': 'End of scene',
+    'deck.endWhat': 'ends Blood Surge and Impairment',
+    'deck.example': 'Example key',
+    'deck.exampleWhat': 'Vitae −1 for {name}, to copy for the trackers',
+    'overlay.title': 'Addresses for OBS',
+    'overlay.slotsWhat': 'Only for webcams without VDO.Ninja',
+    'overlay.newPagesOpen': 'Change every address…',
+    'overlay.newPagesTitle': 'Change every address?',
+    'overlay.newPagesDone': 'New addresses: copy them into OBS again.',
+    'overlay.newPagesWhen':
+      'When an address was seen (a screenshot, a shared screen). Afterwards every player opens the new link of their webcam from the panel.',
+    'frames.previewOf': 'Preview: {name}',
+    'frames.previewSame': 'It is on OBS too now.',
+    'frames.previewStill': 'OBS still has the {name} frames.',
+    'frames.mineDesc': 'Your theme',
+    'frames.putNote':
+      '«Put on air» changes the frames in OBS. Until then only the preview changes.',
+    'frames.dirtyNote': 'You changed this theme: save it in «Customise» to put it on air.',
+    'frames.done': '{name} on air',
+    'frames.doneDetail': 'OBS shows the new frames.',
+    'frames.deleteTitle': 'Delete the theme «{name}»?',
+    'frames.deleteText':
+      'The theme leaves the panel and the Stream Deck. The characters that used it go back to the table’s theme.',
+    'frames.deleted': 'Theme deleted.',
+    'frames.deckWhere': 'The Stream Deck keys for the frames are in Addresses.',
+    'frames.toLinks': 'Open Addresses',
+    'music.idSaved': 'Client ID saved.',
+    'music.linked': 'Linked',
+    'music.disconnectTitle': 'Unlink Spotify?',
+    'music.disconnectText':
+      'The bot forgets the Client ID and Spotify’s permission: the music box leaves the scene.',
+    'music.disconnected': 'Spotify unlinked.',
   },
 };
 
@@ -1262,59 +1452,25 @@ const UI = window.ELDER_UI;
 /** tr() with its {placeholders} filled in. */
 const trf = (key, vars) => UI.fill(tr(key), vars);
 
-/** Shows a short message above the lists, for the OBS scene page; it goes on the next reload. */
-function notify(text) {
-  const box = document.getElementById('notice');
-  box.textContent = text;
-  box.hidden = false;
-}
-
-let toastNode = null;
-let toastTimer = 0;
-
-function dismissToast() {
-  clearTimeout(toastTimer);
-  toastNode?.remove();
-  toastNode = null;
-}
+const dismissToast = () => window.ELDER_TOAST.dismiss();
 
 /**
- * The one toast (issue #119, AC9), fixed above the bottom nav on a phone. A success hides after
- * UI.TOAST_MS and is replaced by the next one, never queued; an error stays, with «Riprova»
- * when the action can be sent again.
+ * The one toast (issue #119, AC9, panel/toast.js), fixed above the bottom nav on a phone. A
+ * success hides after UI.TOAST_MS and is replaced by the next one, never queued; an error stays,
+ * with «Riprova» when the action can be sent again.
  */
 function toast(title, { detail, error = false, retry } = {}) {
-  dismissToast();
-  const box = el('div', error ? 'toast error' : 'toast');
-  box.setAttribute('role', error ? 'alert' : 'status');
-  const text = el('span', 't-text');
-  text.append(el('b', '', title));
-  if (detail) text.append(el('span', 'quiet small', detail));
-  box.append(text);
-  if (retry) {
-    box.append(
-      button(
-        tr('retry'),
-        () => {
-          dismissToast();
-          retry();
-        },
-        'small',
-      ),
-    );
-  }
-  if (error) {
-    const close = button('×', dismissToast, 'ghost icon small');
-    close.setAttribute('aria-label', tr('close'));
-    box.append(close);
-  }
-  document.body.append(box);
-  toastNode = box;
-  if (!error) toastTimer = setTimeout(dismissToast, UI.TOAST_MS);
+  window.ELDER_TOAST.show(title, {
+    detail,
+    error,
+    retry,
+    words: { retry: tr('retry'), close: tr('close') },
+  });
 }
 
 /** The words for a change the server refused. */
-function errorText(data) {
+function errorText(data, own = {}) {
+  if (own[data.error]) return tr(own[data.error]);
   const key = {
     duplicate: 'error.duplicate',
     limit: 'error.limit',
@@ -1328,9 +1484,10 @@ function errorText(data) {
 
 /**
  * Sends one change with the session's CSRF token (Invariant 4) and says how it went:
- * `{ok: true, data}` or `{ok: false, message}`. A lost session goes back to the login.
+ * `{ok: true, data}` or `{ok: false, message}`; `errors` gives a page's own words for the
+ * server's error codes. A lost session goes back to the login.
  */
-async function send(method, url, body) {
+async function send(method, url, body, errors) {
   let response;
   try {
     response = await fetch(url, {
@@ -1347,13 +1504,13 @@ async function send(method, url, body) {
     return { ok: false, gone: true };
   }
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) return { ok: false, message: errorText(data) };
+  if (!response.ok) return { ok: false, message: errorText(data, errors) };
   return { ok: true, data };
 }
 
 /**
  * Sends a change and draws the panel again from the server's data. An error is a toast; `done`,
- * when given, is the success toast.
+ * when given, is the success toast (its words, or `{title, detail}`).
  */
 async function change(method, url, body, done) {
   const result = await send(method, url, body);
@@ -1362,7 +1519,8 @@ async function change(method, url, body, done) {
     return false;
   }
   await loadPanel();
-  if (done) toast(done);
+  if (typeof done === 'string') toast(done);
+  else if (done) toast(done.title, { detail: done.detail });
   return true;
 }
 
@@ -1380,6 +1538,7 @@ const ICON_PATHS = {
   chevron: ['M9 6l6 6-6 6'],
   down: ['M6 9l6 6 6-6'],
   plus: ['M12 5v14M5 12h14'],
+  check: ['M5 12.5l4.5 4.5L19 7'],
 };
 
 function icon(name, className = '') {
@@ -1462,7 +1621,7 @@ function firstControl(view) {
 function openSheet({ title, sub, body, opener, confirm = false, closable = !confirm, refresh }) {
   closeSheet();
   // An error left from an earlier action is old news once a new sheet opens.
-  if (toastNode?.classList.contains('error')) dismissToast();
+  if (window.ELDER_TOAST.open()?.classList.contains('error')) dismissToast();
   const scrim = el('div', 'scrim');
   const sheet = el('div', confirm ? 'sheet confirm' : 'sheet');
   sheet.setAttribute('role', confirm ? 'alertdialog' : 'dialog');
@@ -3398,23 +3557,340 @@ function drawChronicles() {
   document.getElementById('chronicles').replaceChildren(...chronicleView());
 }
 
-/** A read-only field with a copy button, for the overlay address and key. */
-function copyField(label, value) {
-  const input = el('input');
-  input.readOnly = true;
-  input.value = value;
-  const copy = button(tr('copy'), async () => {
-    input.select();
-    await navigator.clipboard?.writeText(value).catch(() => undefined);
-    copy.textContent = tr('copied');
-    // Back to «Copia» after a moment, so a second copy shows too (AC21).
-    setTimeout(() => {
-      copy.textContent = tr('copy');
-    }, UI.COPIED_MS);
+/**
+ * An address or a key with its copy button (AC18, AC21): the value wraps as a monospace block,
+ * «Copia» says «Copiato» with a tick for UI.COPIED_MS, then goes back. A div, not a label: a tap
+ * on the words must not press the button.
+ */
+function copyField(label, value, { copied = false } = {}) {
+  const wrap = el('div', 'field copy-field');
+  const code = el('code', 'copy-value', value);
+  const copy = el('button', 'copy-button');
+  copy.type = 'button';
+  copy.setAttribute('aria-label', `${tr('copy')}: ${label}`);
+  let timer = 0;
+  const show = (done) => {
+    clearTimeout(timer);
+    copy.classList.toggle('copied', done);
+    copy.replaceChildren(...(done ? [icon('check'), tr('copied')] : [tr('copy')]));
+    if (done) timer = setTimeout(() => show(false), UI.COPIED_MS);
+  };
+  copy.addEventListener('click', async () => {
+    const ok = await navigator.clipboard?.writeText(value).then(
+      () => true,
+      () => false,
+    );
+    if (!ok) {
+      // No clipboard (an http page, a refused permission): select it for a manual copy.
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      window.getSelection()?.removeAllRanges();
+      window.getSelection()?.addRange(range);
+    }
+    show(Boolean(ok));
   });
+  show(copied);
   const row = el('div', 'copy-row');
-  row.append(input, copy);
-  return field(label, row);
+  row.append(code, copy);
+  wrap.append(el('span', '', label), row);
+  return wrap;
+}
+
+/**
+ * The inline save state of a setting that saves at once (AC8, scena-stati): «Salvo…», then
+ * «Salvato» for UI.SAVED_MS, or «Non salvato. Riprova.»; it sits beside the card's title.
+ */
+function saveStatus() {
+  const node = el('span', 'save-status');
+  node.setAttribute('role', 'status');
+  let timer = 0;
+  const set = (state) => {
+    clearTimeout(timer);
+    node.dataset.state = state;
+    node.replaceChildren(...(state ? [tr(`status.${state}`)] : []));
+    if (state === 'saved') {
+      node.prepend(icon('check'));
+      timer = setTimeout(() => set(''), UI.SAVED_MS);
+    }
+  };
+  return { node, set };
+}
+
+/**
+ * Sends a setting that saves at once: the controls are pending until the answer (no second tap),
+ * the status says how it went. True if the server took it.
+ */
+async function saveSetting(status, url, body, controls = []) {
+  status.set('saving');
+  for (const c of controls) c.setAttribute('aria-busy', 'true');
+  const result = await send('POST', url, body);
+  for (const c of controls) c.removeAttribute('aria-busy');
+  status.set(result.ok ? 'saved' : 'failed');
+  return result.ok;
+}
+
+/** Runs a button's action once: pending with the verb in progress, no second tap (AC8). */
+async function busy(b, words, action) {
+  if (b.getAttribute('aria-busy') === 'true') return;
+  const before = b.textContent;
+  b.setAttribute('aria-busy', 'true');
+  if (words) b.textContent = words;
+  try {
+    await action();
+  } finally {
+    if (b.isConnected) {
+      b.removeAttribute('aria-busy');
+      if (words) b.textContent = before;
+    }
+  }
+}
+
+/** A card of Scena OBS: its title, an on-air tag or a save status beside it. */
+function sceneCard(title, { live, status, className = '' } = {}) {
+  const card = el('section', `scene-card ${className}`.trim());
+  const head = el('div', 'scene-card-head');
+  head.append(el('h3', '', title));
+  if (live) head.append(el('span', 'tag live', live));
+  if (status) head.append(status.node);
+  card.append(head);
+  return card;
+}
+
+/**
+ * A .seg of choices (role=radiogroup): one Tab stop, the arrow keys move and choose (AC16).
+ * `set` marks the chosen one again, for a change that was refused.
+ */
+function choiceSeg(label, options, value, onPick) {
+  const box = el('div', 'seg');
+  box.setAttribute('role', 'radiogroup');
+  box.setAttribute('aria-label', label);
+  const buttons = options.map(([id, text]) => {
+    const b = button(text, () => onPick(id));
+    b.setAttribute('role', 'radio');
+    b.dataset.id = id;
+    b.dataset.focus = `${label}:${id}`;
+    return b;
+  });
+  const set = (v) => {
+    const any = buttons.some((b) => b.dataset.id === v);
+    buttons.forEach((b, i) => {
+      const on = b.dataset.id === v;
+      b.setAttribute('aria-checked', String(on));
+      b.tabIndex = on || (!any && i === 0) ? 0 : -1;
+    });
+  };
+  box.addEventListener('keydown', (event) => {
+    const at = buttons.indexOf(document.activeElement);
+    if (at < 0) return;
+    const to = UI.tabMove(event.key, at, buttons.length);
+    if (to === null) return;
+    event.preventDefault();
+    buttons[to].focus();
+    buttons[to].click();
+  });
+  box.append(...buttons);
+  set(value);
+  return { box, set, buttons };
+}
+
+/** − value + for a number of Scena OBS (countdown minutes, a duration). */
+function sceneStepper(label, value, range, words, onChange) {
+  const box = el('div', 'stepper');
+  box.setAttribute('role', 'group');
+  box.setAttribute('aria-label', label);
+  const out = el('output');
+  let now = value;
+  const minus = button('−', () => onChange(UI.stepValue(now, -1, range)));
+  const plus = button('+', () => onChange(UI.stepValue(now, 1, range)));
+  minus.setAttribute('aria-label', `${label} −`);
+  plus.setAttribute('aria-label', `${label} +`);
+  minus.dataset.focus = `${label}:minus`;
+  plus.dataset.focus = `${label}:plus`;
+  const set = (v) => {
+    now = v;
+    out.textContent = words(v);
+    minus.disabled = v <= range.min;
+    plus.disabled = v >= range.max;
+  };
+  set(value);
+  box.append(minus, out, plus);
+  return { box, set, minus, plus, value: () => now };
+}
+
+/**
+ * The live preview of In onda and Cornici (handoff point 6): the real /overlay/scena page, small,
+ * with the key that shows no webcam (elr_, never the view key). It is made once while the page
+ * is open and never moved, so it never reloads: a theme tap only posts the look to it.
+ */
+let preview = null;
+
+function scenePreview(pages) {
+  const key = pages.noCamsKey ?? '';
+  const src = `/overlay/scena?v=${encodeURIComponent(key)}&webcam=0&anteprima=1`;
+  if (preview) {
+    // New addresses: the old key no longer opens the scene.
+    if (preview.src !== src) preview.iframe.src = preview.src = src;
+    return preview;
+  }
+  const box = el('section', 'scene-preview');
+  const head = el('div', 'scene-card-head');
+  const title = el('h3');
+  const tag = el('span', 'tag live', tr('onair.live'));
+  head.append(title, tag);
+  const holder = el('div', 'frames-preview');
+  const iframe = el('iframe');
+  iframe.title = tr('frames.preview');
+  iframe.setAttribute('tabindex', '-1');
+  iframe.src = src;
+  iframe.addEventListener('load', () => {
+    // The scene draws after its first data: send the look a few times while it loads.
+    for (const ms of [300, 1200, 3000]) setTimeout(sendPreviewLook, ms);
+  });
+  holder.append(iframe);
+  const note = el('p', 'note');
+  box.append(head, holder, note);
+  const fit = () => {
+    const k = holder.clientWidth / Number(iframe.width || 1920);
+    if (k > 0) iframe.style.transform = `scale(${k})`;
+  };
+  new ResizeObserver(fit).observe(holder);
+  preview = { box, title, tag, note, iframe, src, fit };
+  return preview;
+}
+
+/** The look the preview shows: the theme being changed on Cornici, the one on air elsewhere. */
+function sendPreviewLook() {
+  preview?.iframe.contentWindow?.postMessage(
+    { type: 'elder-frame-look', look: sceneTab === 'frames' ? framesDraft : null },
+    location.origin,
+  );
+}
+
+/** Leaves the page's preview: its stream to the scene closes with it. */
+function dropPreview() {
+  preview?.box.remove();
+  preview = null;
+}
+
+/** The name of the layout on air: a saved one, or the automatic one. */
+function liveLayoutName(pages) {
+  const own = (pages.saved ?? []).find((l) => l.id === pages.activeLayout);
+  return own ? own.name : tr(`layout.${pages.stage.layout}`).split(':')[0];
+}
+
+/** The name of the frame theme on air. */
+function liveThemeName(pages) {
+  const F = pages.frames;
+  if (!F) return '';
+  if (F.presets[F.onAir]) return tr(`frames.theme.${F.onAir}`);
+  return F.saved.find((t) => `saved:${t.id}` === F.onAir)?.name ?? '';
+}
+
+/** The tabs of Scena OBS, in the order of the mockups: 3 × 2 on a phone (AC6). */
+const SCENE_TABS = ['onair', 'editor', 'frames', 'music', 'scene', 'links'];
+
+/** The tab bar: role=tablist, one Tab stop, the arrow keys move along it (AC16). */
+function sceneTabs() {
+  const bar = el('div', 'seg scene-tabs');
+  bar.setAttribute('role', 'tablist');
+  bar.setAttribute('aria-label', tr('nav.scene'));
+  SCENE_TABS.forEach((id, i) => {
+    const b = button(tr(`scene.tab.${id}`), () => openSceneTab(id));
+    b.setAttribute('role', 'tab');
+    b.id = `scene-tab-${id}`;
+    b.setAttribute('aria-controls', 'scene-panel');
+    b.setAttribute('aria-selected', String(id === sceneTab));
+    b.tabIndex = id === sceneTab ? 0 : -1;
+    b.addEventListener('keydown', (event) => {
+      const to = UI.tabMove(event.key, i, SCENE_TABS.length);
+      if (to === null) return;
+      event.preventDefault();
+      openSceneTab(SCENE_TABS[to], true);
+    });
+    bar.append(b);
+  });
+  return bar;
+}
+
+async function openSceneTab(id, focus = false) {
+  sceneTab = id;
+  // The layout on air changed elsewhere (Stream Deck) while another tab was open.
+  if (id === 'onair' && sceneStale) {
+    sceneStale = false;
+    await loadPanel();
+  } else drawScene();
+  if (focus) document.getElementById(`scene-tab-${id}`)?.focus();
+}
+
+/**
+ * Draws Scena OBS: the tabs, then the open tab's main column and side column. The preview stays
+ * where it is across every redraw (a change, the poll, a tab), so it never reloads.
+ */
+function drawScene() {
+  const root = document.getElementById('overlay');
+  const pages = me?.overlay;
+  const live = me?.chronicles.find((c) => c.live);
+  document.getElementById('scene-live').textContent = live
+    ? trf('scene.liveChronicle', { name: live.name })
+    : '';
+  if (!pages) {
+    dropPreview();
+    root.replaceChildren();
+    return;
+  }
+  // Back from Spotify's login: open the Music tab.
+  if (new URLSearchParams(location.search).has('spotify') && !musicSeen) {
+    musicSeen = true;
+    sceneTab = 'music';
+  }
+  if (!SCENE_TABS.includes(sceneTab)) sceneTab = 'onair';
+  const mark = root.contains(document.activeElement) ? focusMark() : null;
+  const tabFocus = document.activeElement?.closest?.('.scene-tabs [role=tab]')?.id;
+
+  let grid = root.querySelector(':scope > .scene-grid');
+  if (!grid) {
+    grid = el('div', 'scene-grid');
+    grid.id = 'scene-panel';
+    grid.setAttribute('role', 'tabpanel');
+    const stage = el('div', 'scene-stage');
+    stage.append(el('div', 'scene-main'));
+    grid.append(stage, el('div', 'scene-side'));
+    root.replaceChildren(el('div'), grid);
+  }
+  root.firstChild.replaceWith(sceneTabs());
+  grid.dataset.tab = sceneTab;
+  grid.setAttribute('aria-labelledby', `scene-tab-${sceneTab}`);
+  const stage = grid.querySelector('.scene-stage');
+  const main = stage.querySelector('.scene-main');
+  const side = grid.querySelector('.scene-side');
+
+  const withPreview = sceneTab === 'onair' || sceneTab === 'frames';
+  if (withPreview && location.hash === '#scena') {
+    const p = scenePreview(pages);
+    if (!p.box.isConnected) stage.prepend(p.box);
+    const [w, h] = pages.stage.resolution === '1440' ? [2560, 1440] : [1920, 1080];
+    p.iframe.width = String(w);
+    p.iframe.height = String(h);
+    p.fit();
+  }
+  if (preview) preview.box.hidden = !withPreview;
+
+  const drawn = {
+    onair: () => onAirPane(pages),
+    editor: () => ({ main: editorPane(pages) }),
+    frames: () => framesPane(pages),
+    music: () => ({ main: musicPane() }),
+    scene: () => stageBox(pages),
+    links: () => linksPane(pages),
+  }[sceneTab]();
+  main.replaceChildren(...[drawn.main].flat().filter(Boolean));
+  side.replaceChildren(...[drawn.side].flat().filter(Boolean));
+  side.hidden = !side.childElementCount;
+  grid.classList.toggle('two', !side.hidden);
+  if (withPreview) sendPreviewLook();
+
+  if (tabFocus) document.getElementById(tabFocus)?.focus();
+  else if (mark && !root.contains(document.activeElement)) findMark(mark)?.focus();
 }
 
 /**
@@ -3432,6 +3908,7 @@ function withMusic(items) {
 /** The tab of the OBS scene page that was open, and the frames ticked in the editor. */
 let sceneTab = 'onair';
 let musicSeen = false;
+let musicToasted = false;
 let picked = new Set();
 
 const boxesOverlap = (a, b) =>
@@ -3566,121 +4043,6 @@ function animateThumb(canvas, items, grid, kind, ms) {
   }
 }
 
-/** The transition between layouts: kind, duration and a preview in small on the panel. */
-/** The Starting and Pause screens: which one, its countdown and words; on and off. */
-function screenBox(pages) {
-  const box = el('div', 'move-box screen-box');
-  const now = pages.screen;
-  box.append(el('h4', '', tr('screen.title')));
-  if (now) {
-    const live = el('div', 'screen-live');
-    const until = now.until
-      ? ` · ${tr('screen.until')} ${new Date(now.until).toLocaleTimeString(lang, {
-          hour: '2-digit',
-          minute: '2-digit',
-        })}`
-      : '';
-    live.append(
-      el('span', 'tag live', tr('screen.live')),
-      el('strong', '', `${tr(`screen.${now.kind}`)}${until}`),
-    );
-    const row = el('div', 'actions');
-    row.append(
-      button(tr('screen.plus'), () => change('POST', '/api/stage/screen', { add: 5 })),
-      button(
-        tr('screen.off'),
-        () => change('POST', '/api/stage/screen', { kind: null }),
-        'primary',
-      ),
-    );
-    live.append(row);
-    box.append(live);
-  }
-
-  let kind = now?.kind ?? 'starting';
-  const minutes = el('input');
-  minutes.type = 'number';
-  minutes.min = '0';
-  minutes.max = '180';
-  minutes.step = '1';
-  minutes.inputMode = 'numeric';
-  // The words and minutes last used for that screen come back by themselves.
-  const remembered = pages.screenStyle ?? {};
-  const fill = () => {
-    minutes.value = String(remembered[`${kind}Minutes`] ?? (kind === 'pause' ? 5 : 10));
-    words.value = remembered[`${kind}Title`] ?? '';
-  };
-  const words = el('input');
-  words.maxLength = 60;
-  fill();
-  if (now?.title) words.value = now.title;
-  const redraw = () => box.querySelector('.screen-look')?.redraw();
-  words.addEventListener('input', redraw);
-  minutes.addEventListener('input', redraw);
-  const placeholder = () => {
-    words.placeholder = tr(kind === 'pause' ? 'screen.wordsPause' : 'screen.wordsStarting');
-  };
-  placeholder();
-  const kinds = el('div', 'seg');
-  kinds.setAttribute('role', 'group');
-  kinds.setAttribute('aria-label', tr('screen.kind'));
-  const kindButtons = ['starting', 'pause'].map((id) => {
-    const b = button(tr(`screen.${id}`), () => {
-      kind = id;
-      for (const other of kindButtons) other.classList.toggle('on', other === b);
-      fill();
-      placeholder();
-      box.querySelector('.screen-look')?.redraw();
-    });
-    b.classList.toggle('on', kind === id);
-    return b;
-  });
-  kinds.append(...kindButtons);
-  const kindField = el('div', 'field');
-  kindField.append(el('span', '', tr('screen.kind')), kinds);
-
-  const quick = el('div', 'quick');
-  for (const m of [5, 10, 15, 30]) {
-    quick.append(
-      button(
-        String(m),
-        () => {
-          minutes.value = String(m);
-          redraw();
-        },
-        'small',
-      ),
-    );
-  }
-  const minuteRow = el('div', 'range');
-  minuteRow.append(minutes, quick);
-  const show = button(
-    now ? tr('screen.update') : tr('screen.show'),
-    () => {
-      const m = Math.round(Number(minutes.value));
-      return change('POST', '/api/stage/screen', {
-        kind,
-        minutes: m > 0 ? Math.min(180, m) : null,
-        title: words.value.trim() || null,
-      });
-    },
-    now ? '' : 'primary',
-  );
-  box.append(
-    kindField,
-    field(tr('screen.minutes'), minuteRow),
-    field(tr('screen.words'), words),
-    show,
-    el('p', 'note', tr('screen.note')),
-    screenLook(
-      pages,
-      () => kind,
-      () => ({ title: words.value.trim(), minutes: minutes.value }),
-    ),
-  );
-  return box;
-}
-
 const SCREEN_FONTS = {
   fell: ['IM Fell English', "'IM Fell English SC', Georgia, serif"],
   cinzel: ['Cinzel', "'Cinzel', Georgia, serif"],
@@ -3782,25 +4144,13 @@ function screenLook(pages, kindNow, wordsNow) {
     sub.textContent = tr(kind === 'pause' ? 'look.subPause' : 'look.subStarting');
     for (const [key, sync] of controls) sync(look[key]);
   };
-  // Each change is saved at once; the line under the picture says so.
-  const status = el('p', 'note look-status');
-  status.setAttribute('role', 'status');
-  let statusTimer = null;
+  // Each change is saved at once; the status beside the fold's title says so (AC8).
+  const status = saveStatus();
   const save = async (patch) => {
     Object.assign(look, patch);
     draw();
-    clearTimeout(statusTimer);
-    status.textContent = tr('look.saving');
-    status.classList.remove('bad');
-    if (await quietPost('/api/stage/screen-style', patch)) {
+    if (await saveSetting(status, '/api/stage/screen-style', patch)) {
       Object.assign(pages.screenStyle ?? {}, patch);
-      status.textContent = tr('look.saved');
-      statusTimer = setTimeout(() => {
-        status.textContent = '';
-      }, 2500);
-    } else {
-      status.textContent = tr('look.notSaved');
-      status.classList.add('bad');
     }
   };
 
@@ -3925,41 +4275,49 @@ function screenLook(pages, kindNow, wordsNow) {
 
   // An image for each screen; without one the scene's background shows.
   const imageRow = (kind) => {
-    const file = el('input');
-    file.type = 'file';
-    file.accept = pages.backgroundTypes.join(',');
-    file.hidden = true;
-    file.addEventListener('change', async () => {
-      const image = file.files?.[0];
-      if (!image) return;
-      if (image.size > 8 * 1024 * 1024) return notify(tr('stage.tooBig'));
-      const response = await fetch(`/api/stage/screen-image-${kind}`, {
-        method: 'PUT',
-        credentials: 'same-origin',
-        headers: {
-          'Content-Type': image.type || 'application/octet-stream',
-          'X-CSRF-Token': me.csrf,
-        },
-        body: image,
-      });
-      if (!response.ok)
-        return notify(tr(response.status === 415 ? 'stage.badImage' : 'error.change'));
-      await loadPanel();
-    });
     const row = el('div', 'actions');
+    const [upload, file] = imagePicker(
+      tr('look.upload'),
+      pages.backgroundTypes.join(','),
+      async (image) => {
+        const result = await sendImage(`/api/stage/screen-image-${kind}`, image);
+        if (!result.ok)
+          return toast(tr('stage.notChanged'), { detail: result.message, error: true });
+        await loadPanel();
+        toast(tr('stage.changed'));
+      },
+      'small',
+    );
     row.append(
       el(
         'span',
         'look-kind',
         `${tr(`screen.${kind}`)}: ${tr(images[kind] ? 'look.own' : 'look.scene')}`,
       ),
-      button(tr('look.upload'), () => file.click(), 'small'),
+      upload,
       file,
     );
     if (images[kind]) {
-      row.append(
-        confirmButton(tr('look.remove'), () => change('DELETE', `/api/stage/screen-image-${kind}`)),
+      const remove = button(
+        tr('look.remove'),
+        () =>
+          confirmSheet({
+            title: trf('look.removeTitle', { kind: tr(`screen.${kind}`) }),
+            text: tr('look.removeText'),
+            action: tr('look.remove'),
+            opener: remove,
+            onConfirm: () =>
+              change(
+                'DELETE',
+                `/api/stage/screen-image-${kind}`,
+                undefined,
+                tr('stage.removedImage'),
+              ),
+          }),
+        'small ghost',
       );
+      remove.setAttribute('aria-haspopup', 'dialog');
+      row.append(remove);
     }
     return row;
   };
@@ -4021,7 +4379,9 @@ function screenLook(pages, kindNow, wordsNow) {
       el('p', 'note', tr('stage.backgroundNote')),
     ),
   );
-  wrap.append(frame, zeroCheck, status, columns);
+  const summary = wrap.querySelector('summary');
+  summary.append(status.node);
+  wrap.append(frame, zeroCheck, columns);
   // Stays open across the page's redraws (an upload, a change from the Stream Deck).
   wrap.open = lookOpen;
   wrap.addEventListener('toggle', () => {
@@ -4033,55 +4393,186 @@ function screenLook(pages, kindNow, wordsNow) {
   return wrap;
 }
 
+/**
+ * The Starting and Pause screens (scena-telefono, scena-stati): on air, the two actions the live
+ * needs on top; then which one, its countdown and words, and how the screens look.
+ */
+function screenBox(pages) {
+  const now = pages.screen;
+  const kindName = (k) => tr(`screen.${k}`);
+  const card = sceneCard(tr('screen.title'), {
+    live: now ? trf('screen.liveTag', { kind: kindName(now.kind) }) : null,
+    className: 'screen-box',
+  });
+  if (now) {
+    const live = el('div', 'screen-live');
+    const until = now.until
+      ? new Date(now.until).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })
+      : null;
+    const line = el('p');
+    if (until) line.append(tr('screen.endsAt'), ' ', el('strong', '', until), '.');
+    else line.textContent = tr('screen.noCount');
+    const row = el('div', 'actions');
+    if (until) {
+      const more = button(tr('screen.plus'), () =>
+        busy(more, null, () => change('POST', '/api/stage/screen', { add: 5 })),
+      );
+      more.dataset.focus = 'screen-plus';
+      row.append(more);
+    }
+    const off = button(
+      trf('screen.offNamed', { kind: kindName(now.kind) }),
+      () =>
+        busy(off, tr('working'), () =>
+          change('POST', '/api/stage/screen', { kind: null }, tr('screen.offDone')),
+        ),
+      'primary',
+    );
+    off.dataset.focus = 'screen-off';
+    row.append(off);
+    live.append(
+      line,
+      row,
+      el(
+        'p',
+        'note',
+        trf('screen.offNote', { kind: kindName(now.kind), layout: liveLayoutName(pages) }),
+      ),
+    );
+    card.append(live);
+  } else {
+    card.append(el('p', 'note', tr('screen.note')));
+  }
+
+  let kind = now?.kind ?? 'starting';
+  // The words and minutes last used for that screen come back by themselves.
+  const remembered = pages.screenStyle ?? {};
+  const minutesOf = (k) => Number(remembered[`${k}Minutes`] ?? (k === 'pause' ? 5 : 10));
+  const words = el('input');
+  words.maxLength = 60;
+  const redraw = () => card.querySelector('.screen-look')?.redraw();
+  const minutes = sceneStepper(
+    tr('screen.minutes'),
+    minutesOf(kind),
+    { min: 0, max: 180, step: 5 },
+    (m) => (m > 0 ? `${m} min` : tr('screen.noMinutes')),
+    (m) => {
+      minutes.set(m);
+      redraw();
+    },
+  );
+  const fill = () => {
+    minutes.set(minutesOf(kind));
+    words.value = remembered[`${kind}Title`] ?? '';
+    words.placeholder = tr(kind === 'pause' ? 'screen.wordsPause' : 'screen.wordsStarting');
+  };
+  fill();
+  if (now?.title) words.value = now.title;
+  words.addEventListener('input', redraw);
+  const showLabel = () =>
+    trf(now?.kind === kind ? 'screen.updateNamed' : 'screen.showNamed', { kind: kindName(kind) });
+  const show = button(showLabel(), () =>
+    busy(show, tr('working'), () =>
+      change(
+        'POST',
+        '/api/stage/screen',
+        {
+          kind,
+          minutes: minutes.value() > 0 ? minutes.value() : null,
+          title: words.value.trim() || null,
+        },
+        trf('screen.onDone', { kind: kindName(kind) }),
+      ),
+    ),
+  );
+  show.dataset.focus = 'screen-show';
+  const kinds = choiceSeg(
+    tr('screen.kind'),
+    ['starting', 'pause'].map((id) => [id, kindName(id)]),
+    kind,
+    (id) => {
+      kind = id;
+      kinds.set(id);
+      fill();
+      show.textContent = showLabel();
+      redraw();
+    },
+  );
+  const minuteRow = el('div', 'stepper-row');
+  minuteRow.append(el('span', 'quiet small', tr('screen.minutes')), minutes.box);
+  card.append(
+    kinds.box,
+    minuteRow,
+    field(tr('screen.words'), words),
+    show,
+    screenLook(
+      pages,
+      () => kind,
+      () => ({ title: words.value.trim(), minutes: String(minutes.value()) }),
+    ),
+  );
+  return card;
+}
+
+/**
+ * The transition between layouts: it saves at once, with its status beside the title (AC8). The
+ * small picture plays it, only on the panel.
+ */
 function transitionBox(pages, layouts) {
   const grid = pages.grid ?? { cols: 32, rows: 18 };
   const st = pages.stage;
-  const box = el('div', 'move-box');
-  box.append(el('h4', '', tr('move.title')));
-
-  const save = async (patch) => {
-    if (!(await quietPost('/api/stage', patch))) return notify(tr('error.change'));
-    Object.assign(st, patch);
+  const status = saveStatus();
+  const card = sceneCard(tr('move.title'), { status, className: 'move-box' });
+  let kind = st.transition ?? 'slide';
+  const desc = el('p', 'note');
+  const showDesc = () => {
+    desc.textContent = tr(`move.desc.${kind}`);
   };
-  const kinds = el('div', 'seg');
-  const duration = el('input');
-  duration.type = 'range';
-  duration.min = '200';
-  duration.max = '3000';
-  duration.step = '100';
-  duration.value = String(st.transitionMs ?? 900);
-  duration.setAttribute('aria-label', tr('move.duration'));
-  const seconds = el('output');
-  const showSeconds = () => {
-    seconds.textContent = `${(Number(duration.value) / 1000).toLocaleString(lang, {
-      minimumFractionDigits: 1,
-      maximumFractionDigits: 1,
-    })} s`;
-  };
-  showSeconds();
-  duration.addEventListener('input', showSeconds);
-  duration.addEventListener('change', () => save({ transitionMs: Number(duration.value) }));
-  const kindButtons = ['none', 'slide', 'fade', 'cross', 'black'].map((id) => {
-    const b = button(tr(`move.${id}`), async () => {
-      await save({ transition: id });
-      for (const other of kindButtons) other.classList.toggle('on', other === b);
-      duration.disabled = id === 'none';
-    });
-    b.classList.toggle('on', (st.transition ?? 'slide') === id);
-    return b;
-  });
-  duration.disabled = st.transition === 'none';
-  kinds.append(...kindButtons);
-  const range = el('div', 'range');
-  range.append(duration, seconds);
-  // A div, not a label: inside a label a tap on the word "Tipo" would press the first button.
-  const kindField = el('div', 'field');
-  kindField.append(el('span', '', tr('move.kind')), kinds);
-  kinds.setAttribute('role', 'group');
-  kinds.setAttribute('aria-label', tr('move.kind'));
-  box.append(kindField, field(tr('move.duration'), range), el('p', 'note', tr('move.note')));
+  const seconds = (ms) =>
+    `${(ms / 1000).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`;
+  const duration = sceneStepper(
+    tr('move.duration'),
+    st.transitionMs ?? 900,
+    { min: 200, max: 3000, step: 100 },
+    seconds,
+    async (ms) => {
+      const before = duration.value();
+      duration.set(ms);
+      const ok = await saveSetting(status, '/api/stage', { transitionMs: ms }, [
+        duration.minus,
+        duration.plus,
+      ]);
+      if (ok) st.transitionMs = ms;
+      else duration.set(before);
+    },
+  );
+  const kinds = choiceSeg(
+    tr('move.kind'),
+    ['none', 'slide', 'fade', 'cross', 'black'].map((id) => [id, tr(`move.${id}`)]),
+    kind,
+    async (id) => {
+      if (id === kind) return;
+      const before = kind;
+      kind = id;
+      kinds.set(id);
+      showDesc();
+      const ok = await saveSetting(status, '/api/stage', { transition: id }, kinds.buttons);
+      if (!ok) {
+        // Refused: the choice goes back to what the scene has.
+        kind = before;
+        kinds.set(before);
+        showDesc();
+      } else st.transition = id;
+      durationRow.hidden = kind === 'none';
+    },
+  );
+  showDesc();
+  const durationRow = el('div', 'stepper-row');
+  durationRow.append(el('span', 'quiet small', tr('move.duration')), duration.box);
+  durationRow.hidden = kind === 'none';
+  card.append(kinds.box, desc, durationRow);
 
-  // The preview goes from the layout on air to the next one, and back on the next press.
+  // The picture goes from the layout on air to the next one, and back on the next press.
   const from = Math.max(
     0,
     layouts.findIndex((l) => l.live),
@@ -4090,220 +4581,262 @@ function transitionBox(pages, layouts) {
   let at = from;
   const picture = layoutThumb(layouts[from].items, grid);
   picture.classList.add('preview');
-  const play = button(tr('move.preview'), () => {
-    at = at === from ? to : from;
-    animateThumb(
-      picture,
-      layouts[at].items,
-      grid,
-      st.transition ?? 'slide',
-      Number(duration.value),
-    );
-  });
+  const play = button(
+    tr('move.preview'),
+    () => {
+      at = at === from ? to : from;
+      animateThumb(picture, layouts[at].items, grid, kind, duration.value());
+    },
+    'ghost',
+  );
   const row = el('div', 'preview-row');
-  const side = el('div');
-  side.append(play, el('p', 'note', tr('move.previewNote')));
-  row.append(picture, side);
-  box.append(row);
-  return box;
+  row.append(picture, play);
+  card.append(row, el('p', 'note', tr('move.note')));
+  return card;
 }
 
-/** A change that doesn't draw the panel again; true if the server accepted it. */
-async function quietPost(url, body) {
-  const response = await fetch(url, {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf },
-    body: JSON.stringify(body),
+/**
+ * «Documento Ex Libris» on In onda (the product owner's «Dentro Scena OBS»): what is on air in
+ * place of the last roll, «Togli dall'onda», and the way to the Ex Libris page.
+ */
+function exlibrisBlock(pages) {
+  const doc = pages.document;
+  const card = sceneCard(tr('exl.title'), {
+    live: doc ? tr('onair.live') : null,
+    className: 'exl-block',
   });
-  return response.ok;
+  if (doc) {
+    const line = el('p');
+    line.append(el('strong', '', doc.name), ' ', el('span', 'quiet small', tr('exl.instead')));
+    card.append(line);
+  } else card.append(el('p', 'note', tr('exl.none')));
+  const row = el('div', 'actions');
+  if (doc) {
+    const off = button(tr('exl.off'), () =>
+      busy(off, tr('working'), () =>
+        change(
+          'DELETE',
+          `/api/exlibris/show?chronicle=${encodeURIComponent(doc.chronicle)}`,
+          undefined,
+          trf('exl.offDone', { name: doc.name }),
+        ),
+      ),
+    );
+    off.dataset.focus = 'exl-off';
+    row.append(off);
+  }
+  const open = el('a', 'button', tr('exl.open'));
+  open.href = '/exlibris';
+  row.append(open);
+  card.append(row, el('p', 'note', tr('exl.note')));
+  return card;
 }
 
-/** The tab "In onda": every layout as a card with its picture; one tap puts it on the scene. */
+/** Copy of a layout: "Palco (copia)", then "Palco (copia 2)" and on; 32 characters at most. */
+function copyName(saved, name) {
+  const taken = new Set(saved.map((l) => l.name.toLowerCase()));
+  const base = name.replace(/ \([^)]*\)$/, '');
+  for (let n = 1; ; n += 1) {
+    const tag = ` (${tr('onair.copyName')}${n > 1 ? ` ${n}` : ''})`;
+    const candidate =
+      [...base]
+        .slice(0, 32 - tag.length)
+        .join('')
+        .trim() + tag;
+    if (!taken.has(candidate.toLowerCase())) return candidate;
+  }
+}
+
+/** The layout chosen on In onda ('preset:palco', 'saved:3'): chosen is not on air (AC14). */
+let layoutSel = null;
+
+/**
+ * The tab «In onda»: what is on air in the preview, every layout as a card. A tap only chooses a
+ * layout (2 px blood outline); «Metti in onda» under it changes OBS (the product owner's
+ * «Sceglie, poi Metti in onda»). The side column: the Ex Libris Document, the screens, the
+ * transition.
+ */
 function onAirPane(pages) {
   const E = window.ELDER;
   const grid = pages.grid ?? { cols: 32, rows: 18 };
   const saved = pages.saved ?? [];
-  const pane = el('div', 'scene-pane');
-  pane.append(el('p', 'note', tr('onair.hint')), screenBox(pages));
-  const cards = el('div', 'lay-grid');
   const players = Math.max(1, Math.min(12, pages.characters.length || 4));
-  // Every layout in card order, for the transition's preview and the Stream Deck's keys.
-  const layouts = [];
-  const keys = [];
-
-  const card = (name, sub, items, live, actions, order) => {
-    const node = el('div', `lay${live ? ' air' : ''}`);
-    const title = el('h5', '', name);
-    const end = el('span', 'lay-end');
-    if (live) end.append(el('span', 'tag live', tr('onair.live')));
-    if (order) end.append(order);
-    if (end.childElementCount) title.append(end);
-    node.append(layoutThumb(items, grid), title, el('div', 'sub', sub));
-    const row = el('div', 'actions');
-    row.append(...actions);
-    node.append(row);
-    return node;
-  };
-
-  // The automatic layouts first: they fit any number of players. The Storyteller can hide
-  // the ones they never use; the one on the scene always shows.
   const hidden = pages.stage.hiddenPresets ?? [];
-  const setHidden = (list) => change('POST', '/api/stage', { hiddenPresets: list });
+  const liveRef = pages.activeLayout
+    ? `saved:${pages.activeLayout}`
+    : `preset:${pages.stage.layout}`;
+
+  const list = [];
   if (E?.presetItems) {
     for (const id of pages.layouts) {
-      const live = !pages.activeLayout && pages.stage.layout === id;
-      if (hidden.includes(id) && !live) continue;
-      layouts.push({ items: E.presetItems(players, id, grid), live });
+      const ref = `preset:${id}`;
+      if (hidden.includes(id) && ref !== liveRef) continue;
       const [name, ...rest] = tr(`layout.${id}`).split(':');
-      keys.push([name, `preset=${id}`]);
       const text = rest.join(':').trim();
-      cards.append(
-        card(
-          name,
-          text.charAt(0).toUpperCase() + text.slice(1),
-          E.presetItems(players, id, grid),
-          live,
-          [
-            button(
-              live ? tr('onair.live') : tr('onair.use'),
-              async () => {
-                if (pages.activeLayout && !(await quietPost('/api/stage/layout', { id: null }))) {
-                  return notify(tr('error.change'));
-                }
-                return change('POST', '/api/stage', { layout: id });
-              },
-              live ? '' : 'primary',
-            ),
-            ...(live ? [] : [button(tr('onair.hide'), () => setHidden([...hidden, id]))]),
-          ],
+      list.push({
+        ref,
+        id,
+        name,
+        sub: text.charAt(0).toUpperCase() + text.slice(1),
+        items: E.presetItems(players, id, grid),
+      });
+    }
+  }
+  saved.forEach((l, i) => {
+    list.push({
+      ref: `saved:${l.id}`,
+      saved: l,
+      index: i,
+      name: l.name,
+      sub: `${tr('onair.mine')}, ${l.items.players.length} ${tr('editor.frames')}`,
+      items: l.items,
+    });
+  });
+  if (!list.some((l) => l.ref === layoutSel)) layoutSel = liveRef;
+
+  if (preview) {
+    preview.title.textContent = tr('onair.now');
+    preview.tag.hidden = false;
+    preview.note.textContent = pages.screen
+      ? trf('onair.previewScreen', {
+          kind: tr(`screen.${pages.screen.kind}`),
+          layout: liveLayoutName(pages),
+        })
+      : trf('onair.previewNote', { layout: liveLayoutName(pages), theme: liveThemeName(pages) });
+  }
+
+  const putOnAir = async (l) => {
+    if (l.saved) {
+      return change('POST', '/api/stage/layout', { id: l.saved.id }, trf('onair.done', l));
+    }
+    if (pages.activeLayout) {
+      const off = await send('POST', '/api/stage/layout', { id: null });
+      if (!off.ok) {
+        if (!off.gone) toast(off.message, { error: true, retry: () => putOnAir(l) });
+        return false;
+      }
+    }
+    return change('POST', '/api/stage', { layout: l.id }, trf('onair.done', l));
+  };
+  const edit = (l) => {
+    layoutDraft = {
+      id: l.saved.id,
+      name: l.saved.name,
+      items: withMusic(structuredClone(l.saved.items)),
+    };
+    picked = new Set();
+    openSceneTab('editor', true);
+  };
+  const menu = (l, opener) => {
+    const items = [];
+    if (l.saved) {
+      const { first, last } = UI.moveLimits(l.index, saved.length);
+      const move = (delta) => () => change('POST', '/api/stage/order', { id: l.saved.id, delta });
+      items.push(
+        menuItem(tr('onair.copy'), () =>
+          change(
+            'POST',
+            '/api/stage/layouts',
+            { name: copyName(saved, l.name), items: l.saved.items },
+            tr('onair.copied'),
+          ),
+        ),
+        menuItem(tr('up'), move(-1), { disabled: first }),
+        menuItem(tr('down'), move(1), { disabled: last }),
+      );
+    } else {
+      items.push(
+        menuItem(tr('onair.hide'), () =>
+          change('POST', '/api/stage', { hiddenPresets: [...hidden, l.id] }),
         ),
       );
     }
-  }
-  // Your layouts can be put in order: the cards here and the Stream Deck's next/previous.
-  const mover = (l, i) => {
-    const box = el('span', 'order');
-    const move = (delta) => () => change('POST', '/api/stage/order', { id: l.id, delta });
-    const earlier = button('◀', move(-1), 'small');
-    const later = button('▶', move(1), 'small');
-    earlier.setAttribute('aria-label', `${l.name}: ${tr('up')}`);
-    later.setAttribute('aria-label', `${l.name}: ${tr('down')}`);
-    earlier.title = tr('up');
-    later.title = tr('down');
-    earlier.disabled = i === 0;
-    later.disabled = i === saved.length - 1;
-    box.append(earlier, later);
-    return box;
+    menuSheet({ title: l.name, items, opener });
   };
-  // A free name for a copy: "Palco (copia)", then "Palco (copia 2)" and on; 32 characters at most.
-  const copyName = (name) => {
-    const taken = new Set(saved.map((l) => l.name.toLowerCase()));
-    const base = name.replace(/ \([^)]*\)$/, '');
-    for (let n = 1; ; n += 1) {
-      const tag = ` (${tr('onair.copyName')}${n > 1 ? ` ${n}` : ''})`;
-      const candidate =
-        [...base]
-          .slice(0, 32 - tag.length)
-          .join('')
-          .trim() + tag;
-      if (!taken.has(candidate.toLowerCase())) return candidate;
-    }
-  };
-  for (const [i, l] of saved.entries()) {
-    const live = pages.activeLayout === l.id;
-    layouts.push({ items: l.items, live });
-    keys.push([l.name, `name=${encodeURIComponent(l.name)}`]);
-    cards.append(
-      card(
-        l.name,
-        `${tr('onair.mine')} · ${l.items.players.length} ${tr('editor.frames')}`,
-        l.items,
-        live,
-        [
-          button(
-            live ? tr('onair.live') : tr('onair.use'),
-            () => change('POST', '/api/stage/layout', { id: l.id }),
-            live ? '' : 'primary',
-          ),
-          button(tr('onair.edit'), () => {
-            layoutDraft = {
-              id: l.id,
-              name: l.name,
-              items: withMusic(JSON.parse(JSON.stringify(l.items))),
-            };
-            picked = new Set();
-            sceneTab = 'editor';
-            return loadPanel();
-          }),
-          button(tr('onair.copy'), () =>
-            change('POST', '/api/stage/layouts', { name: copyName(l.name), items: l.items }),
-          ),
-        ],
-        saved.length > 1 ? mover(l, i) : null,
-      ),
+
+  const cards = el('div', 'lay-grid');
+  for (const l of list) {
+    const live = l.ref === liveRef;
+    const chosen = l.ref === layoutSel;
+    const card = el('div', `lay${chosen ? ' selected' : ''}`);
+    card.dataset.card = `lay:${l.ref}`;
+    const pick = button(
+      '',
+      () => {
+        layoutSel = l.ref;
+        drawScene();
+      },
+      'lay-pick',
     );
+    pick.dataset.focus = 'pick';
+    pick.setAttribute('aria-pressed', String(chosen));
+    const text = el('span', 'lay-text');
+    text.append(el('strong', '', l.name), el('span', 'sub', l.sub));
+    pick.append(layoutThumb(l.items, grid), text);
+    if (live) pick.append(el('span', 'tag live', tr('onair.live')));
+    card.append(pick);
+    if (chosen) {
+      const row = el('div', 'actions');
+      if (!live) {
+        const go = button(
+          tr('onair.use'),
+          () => busy(go, tr('working'), () => putOnAir(l)),
+          'primary',
+        );
+        go.dataset.focus = 'use';
+        row.append(go);
+      }
+      if (l.saved) {
+        const b = button(tr('onair.edit'), () => edit(l));
+        b.dataset.focus = 'edit';
+        row.append(b);
+      }
+      if (l.saved || !live) {
+        const more = button('⋯', () => menu(l, more), 'icon');
+        more.setAttribute('aria-label', `${l.name}: ${tr('more')}`);
+        more.setAttribute('aria-haspopup', 'dialog');
+        more.dataset.focus = 'more';
+        row.append(more);
+      }
+      if (row.childElementCount) card.append(row);
+    }
+    cards.append(card);
   }
-  const add = el('div', 'lay new');
-  add.append(
-    button(tr('onair.new'), () => {
+
+  const head = el('div', 'section-head');
+  const add = button(
+    tr('onair.new'),
+    () => {
       layoutDraft = null;
       picked = new Set();
-      sceneTab = 'editor';
-      return loadPanel();
-    }),
+      openSceneTab('editor', true);
+    },
+    'ghost',
   );
-  cards.append(add);
-  pane.append(cards);
-  const away = pages.layouts.filter(
-    (id) => hidden.includes(id) && (pages.activeLayout || pages.stage.layout !== id),
-  );
+  head.append(el('h3', '', tr('onair.layouts')), add);
+  const main = [head, el('p', 'note', tr('onair.hint')), cards];
+  const away = pages.layouts.filter((id) => hidden.includes(id) && `preset:${id}` !== liveRef);
   if (away.length) {
     const line = el('p', 'note hidden-presets', tr('onair.hidden'));
     for (const id of away) {
       const show = button(
         `${tr('onair.show')} ${tr(`layout.${id}`).split(':')[0]}`,
-        () => setHidden(hidden.filter((h) => h !== id)),
+        () => change('POST', '/api/stage', { hiddenPresets: hidden.filter((h) => h !== id) }),
         'small',
       );
       line.append(' ', show);
     }
-    pane.append(line);
+    main.push(line);
   }
-  if (layouts.length) pane.append(transitionBox(pages, layouts));
-
-  // A ready address for each layout: the Stream Deck key only needs it and the edit key.
-  const deck = el('details', 'slots deck');
-  deck.append(el('summary', '', tr('deck.title')), el('p', 'note', tr('deck.how')));
-  if (!me.overlayKey) deck.append(el('p', 'note', tr('deck.noKey')));
-  const url = `${location.origin}/api/overlay/layout`;
-  deck.append(...keys.map(([label, query]) => copyField(label, `${url}?${query}`)));
-  if (saved.length > 1) {
-    deck.append(
-      copyField(tr('deck.next'), `${url}?step=1`),
-      copyField(tr('deck.prev'), `${url}?step=-1`),
-    );
-  }
-  // One key per Chronicle puts it on air.
-  for (const c of pages.chronicles ?? []) {
-    deck.append(
-      copyField(
-        `${tr('deck.chronicle')}: ${c.name}`,
-        `${location.origin}/api/overlay/live?cronaca=${encodeURIComponent(c.slug)}`,
-      ),
-    );
-  }
-  // End of the scene: Surges and the Storyteller's Impairment end (the one on air, or ?cronaca=).
-  deck.append(copyField(tr('deck.sceneEnd'), `${location.origin}/api/overlay/scene-end`));
-  const screenUrl = `${location.origin}/api/overlay/screen`;
-  deck.append(
-    copyField(tr('deck.screenStarting'), `${screenUrl}?show=starting&min=10`),
-    copyField(tr('deck.screenPause'), `${screenUrl}?show=pause&min=5`),
-    copyField(tr('deck.screenPlus'), `${screenUrl}?add=5`),
-    copyField(tr('deck.screenOff'), `${screenUrl}?show=off`),
-  );
-  pane.append(deck);
-  return pane;
+  const layouts = list.map((l) => ({ items: l.items, live: l.ref === liveRef }));
+  return {
+    main,
+    side: [
+      exlibrisBlock(pages),
+      screenBox(pages),
+      ...(layouts.length ? [transitionBox(pages, layouts)] : []),
+    ],
+  };
 }
 
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
@@ -4346,7 +4879,7 @@ function editorPane(pages) {
         }
       : fresh();
     picked = new Set();
-    loadPanel();
+    drawScene();
   });
   const name = el('input');
   name.maxLength = 32;
@@ -4578,75 +5111,85 @@ function editorPane(pages) {
   }
   draw();
 
-  const save = async (use) => {
+  const save = async (use, b) => {
     const body = { name: draft.name.trim(), items: draft.items };
     if (draft.id !== undefined) body.id = draft.id;
-    const response = await fetch('/api/stage/layouts', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf },
-      body: JSON.stringify(body),
+    const result = await send('POST', '/api/stage/layouts', body, {
+      duplicate: 'editor.duplicate',
+      limit: 'editor.limit',
     });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      const key = { duplicate: 'error.duplicate', limit: 'error.limit', invalid: 'error.invalid' };
-      return notify(tr(key[data.error] ?? 'error.change'));
+    if (!result.ok) {
+      if (!result.gone) toast(result.message, { error: true });
+      return;
     }
-    draft.id = data.layout.id;
-    if (use) return change('POST', '/api/stage/layout', { id: data.layout.id });
-    return loadPanel();
+    draft.id = result.data.layout.id;
+    layoutSel = `saved:${draft.id}`;
+    if (use) {
+      await change(
+        'POST',
+        '/api/stage/layout',
+        { id: draft.id },
+        trf('onair.done', { name: body.name }),
+      );
+    } else {
+      await loadPanel();
+      toast(trf('editor.saved', { name: body.name }));
+    }
+    b?.focus();
   };
   const bar = el('div', 'savebar');
-  bar.append(
-    button(tr('editor.save'), () => save(false)),
-    button(tr('editor.saveUse'), () => save(true), 'primary'),
+  const saveOnly = button(tr('editor.save'), () =>
+    busy(saveOnly, tr('working'), () => save(false)),
   );
+  const saveUse = button(
+    tr('editor.saveUse'),
+    () => busy(saveUse, tr('working'), () => save(true)),
+    'primary',
+  );
+  saveOnly.dataset.focus = 'editor-save';
+  saveUse.dataset.focus = 'editor-save-use';
+  bar.append(saveOnly, saveUse);
   if (draft.id !== undefined) {
-    const gone = confirmButton(tr('editor.delete'), () => {
-      const id = draft.id;
-      layoutDraft = null;
-      picked = new Set();
-      return change('DELETE', `/api/stage/layouts/${id}`);
-    });
-    gone.classList.add('push');
+    const gone = button(
+      tr('editor.delete'),
+      () =>
+        confirmSheet({
+          title: trf('editor.deleteTitle', { name: draft.name }),
+          text: tr('editor.deleteText'),
+          action: tr('editor.delete'),
+          opener: gone,
+          onConfirm: async () => {
+            const id = draft.id;
+            const ok = await change(
+              'DELETE',
+              `/api/stage/layouts/${id}`,
+              undefined,
+              tr('editor.deleted'),
+            );
+            if (ok) {
+              layoutDraft = null;
+              picked = new Set();
+              drawScene();
+            }
+            return ok;
+          },
+        }),
+      'ghost push',
+    );
+    gone.setAttribute('aria-haspopup', 'dialog');
     bar.append(gone);
   }
   pane.append(bar);
   return pane;
 }
 
-/** The tab "Scena": size, roll box, background and the Storyteller's webcam. */
-function stageBox(pages) {
-  const st = pages.stage;
-  const box = el('div', 'stage-box');
-  const save = (patch) => change('POST', '/api/stage', patch);
-  const resolution = select(
-    'resolution',
-    [
-      { id: '1080', name: 'Full HD · 1920 × 1080' },
-      { id: '1440', name: '2K · 2560 × 1440' },
-    ],
-    st.resolution,
-  );
-  resolution.addEventListener('change', () => save({ resolution: resolution.value }));
-  const rollBox = el('input');
-  rollBox.type = 'checkbox';
-  rollBox.checked = st.rollBox;
-  rollBox.addEventListener('change', () => save({ rollBox: rollBox.checked }));
-  const check = el('label', 'check');
-  check.append(rollBox, el('span', '', tr('stage.rollBox')));
-  box.append(field(tr('stage.resolution'), resolution), check);
-
-  // Background: the file goes as it is, the server checks it is an image.
-  const file = el('input');
-  file.type = 'file';
-  file.accept = pages.backgroundTypes.join(',');
-  file.hidden = true;
-  file.addEventListener('change', async () => {
-    const image = file.files?.[0];
-    if (!image) return;
-    if (image.size > 8 * 1024 * 1024) return notify(tr('stage.tooBig'));
-    const response = await fetch('/api/stage/background', {
+/** Sends an image for the scene (the background or a screen's own): the file goes as it is. */
+async function sendImage(url, image) {
+  if (image.size > 8 * 1024 * 1024) {
+    return { ok: false, message: trf('stage.tooBigSize', { mb: Math.ceil(image.size / 1048576) }) };
+  }
+  try {
+    const response = await fetch(url, {
       method: 'PUT',
       credentials: 'same-origin',
       headers: {
@@ -4655,125 +5198,480 @@ function stageBox(pages) {
       },
       body: image,
     });
-    if (!response.ok)
-      return notify(tr(response.status === 415 ? 'stage.badImage' : 'error.change'));
-    await loadPanel();
-  });
-  const bgActions = el('div', 'actions');
-  bgActions.append(
-    button(tr('stage.upload'), () => file.click()),
-    file,
-  );
-  if (st.background) {
-    bgActions.append(
-      confirmButton(tr('stage.removeBackground'), () => change('DELETE', '/api/stage/background')),
-    );
+    if (response.ok) return { ok: true };
+    return { ok: false, message: tr(response.status === 415 ? 'stage.badImage' : 'error.change') };
+  } catch {
+    return { ok: false, message: tr('error.offline') };
   }
-  box.append(
-    el('h4', '', tr('stage.background')),
-    el(
-      'p',
-      'note',
-      `${tr(st.background ? 'stage.hasBackground' : 'stage.noBackground')} ${tr('stage.backgroundNote')}`,
-    ),
-    bgActions,
-  );
-
-  // The Storyteller's own webcam, in their frame.
-  const camActions = el('div', 'actions');
-  box.append(el('h4', '', tr('cam.mine')));
-  if (st.cam) {
-    box.append(copyField(tr('cam.myLink'), st.cam.push));
-    camActions.append(
-      confirmButton(tr('cam.renew'), () => change('POST', '/api/stage/cam')),
-      confirmButton(tr('cam.remove'), () => change('DELETE', '/api/stage/cam')),
-    );
-  } else {
-    camActions.append(button(tr('cam.create'), () => change('POST', '/api/stage/cam')));
-  }
-  box.append(camActions);
-  return box;
 }
 
-/** The tab "Musica": the Storyteller's own Spotify app and how the box looks in the scene. */
+/** A hidden file input and the button that opens it; `onFile` gets the picked image. */
+function imagePicker(label, accept, onFile, className = '') {
+  const file = el('input');
+  file.type = 'file';
+  file.accept = accept;
+  file.hidden = true;
+  const open = button(label, () => file.click(), className);
+  file.addEventListener('change', async () => {
+    const image = file.files?.[0];
+    file.value = '';
+    if (image) await busy(open, tr('stage.uploading'), () => onFile(image));
+  });
+  return [open, file];
+}
+
+/**
+ * The tab «Impostazioni» (scena-impostazioni; it was «Scena»): size and roll box save at once
+ * with their status, the background with its picture, the Storyteller's webcam.
+ */
+function stageBox(pages) {
+  const st = pages.stage;
+
+  const status = saveStatus();
+  const scene = sceneCard(tr('stage.title'), { status });
+  const resolution = select(
+    'resolution',
+    [
+      { id: '1080', name: '1920 × 1080 (1080p)' },
+      { id: '1440', name: '2560 × 1440 (1440p)' },
+    ],
+    st.resolution,
+  );
+  resolution.addEventListener('change', async () => {
+    const before = st.resolution;
+    if (await saveSetting(status, '/api/stage', { resolution: resolution.value }, [resolution])) {
+      st.resolution = resolution.value;
+    } else resolution.value = before;
+  });
+  const rollBox = el('input');
+  rollBox.type = 'checkbox';
+  rollBox.checked = st.rollBox;
+  rollBox.addEventListener('change', async () => {
+    if (await saveSetting(status, '/api/stage', { rollBox: rollBox.checked }, [rollBox])) {
+      st.rollBox = rollBox.checked;
+    } else rollBox.checked = st.rollBox;
+  });
+  const check = el('label', 'check');
+  check.append(rollBox, el('span', '', tr('stage.rollBox')));
+  scene.append(
+    field(tr('stage.resolution'), resolution),
+    el('p', 'note', tr('stage.resolutionNote')),
+    check,
+  );
+
+  // The background, with its picture: the file goes as it is, the server checks it is an image.
+  const background = sceneCard(tr('stage.background'));
+  const row = el('div', 'bg-row');
+  const picture = el('div', 'bg-thumb');
+  if (st.background) {
+    const img = el('img');
+    img.alt = tr('stage.background');
+    img.src = `/overlay/background?v=${encodeURIComponent(pages.noCamsKey ?? '')}&t=${st.background}`;
+    picture.append(img);
+  } else picture.append(el('span', 'quiet small', tr('stage.noBackgroundShort')));
+  const acts = el('div', 'bg-actions');
+  acts.append(
+    ...imagePicker(
+      tr(st.background ? 'stage.change' : 'stage.upload'),
+      pages.backgroundTypes.join(','),
+      async (image) => {
+        const result = await sendImage('/api/stage/background', image);
+        if (!result.ok) {
+          toast(tr('stage.notChanged'), { detail: result.message, error: true });
+          return;
+        }
+        await loadPanel();
+        toast(tr('stage.changed'));
+      },
+    ),
+  );
+  if (st.background) {
+    const remove = button(
+      tr('stage.removeBackground'),
+      () =>
+        confirmSheet({
+          title: tr('stage.removeTitle'),
+          text: tr('stage.removeText'),
+          action: tr('stage.removeBackground'),
+          opener: remove,
+          onConfirm: () =>
+            change('DELETE', '/api/stage/background', undefined, tr('stage.removed')),
+        }),
+      'ghost',
+    );
+    remove.setAttribute('aria-haspopup', 'dialog');
+    acts.append(remove);
+  }
+  row.append(picture, acts);
+  background.append(row, el('p', 'note', tr('stage.backgroundNote')));
+
+  // The Storyteller's own webcam, in their frame.
+  const cam = sceneCard(tr('cam.mine'));
+  if (st.cam) {
+    const open = el('a', 'button', tr('cam.openMine'));
+    open.href = st.cam.push;
+    open.target = '_blank';
+    open.rel = 'noopener noreferrer';
+    const confirmCam = (action, title, text, done, method, opener) =>
+      confirmSheet({
+        title,
+        text,
+        action,
+        opener,
+        onConfirm: () => change(method, '/api/stage/cam', undefined, done),
+      });
+    const renew = button(tr('cam.renew'), () =>
+      confirmCam(
+        tr('cam.renew'),
+        tr('cam.renewTitle'),
+        tr('cam.renewText'),
+        tr('cam.renewed'),
+        'POST',
+        renew,
+      ),
+    );
+    const remove = button(
+      tr('cam.remove'),
+      () =>
+        confirmCam(
+          tr('cam.remove'),
+          tr('cam.removeTitle'),
+          tr('cam.removeText'),
+          tr('cam.removed'),
+          'DELETE',
+          remove,
+        ),
+      'ghost',
+    );
+    for (const b of [renew, remove]) b.setAttribute('aria-haspopup', 'dialog');
+    const actions = el('div', 'actions');
+    actions.append(renew, remove);
+    cam.append(open, copyField(tr('cam.myLink'), st.cam.push), actions);
+  } else {
+    const make = button(tr('cam.create'), () =>
+      busy(make, tr('working'), () => change('POST', '/api/stage/cam', undefined, tr('cam.made'))),
+    );
+    cam.append(make);
+  }
+  cam.append(el('p', 'note', tr('cam.mineNote')));
+  return { main: [scene, background], side: [cam] };
+}
+
+/** The Stream Deck key, shown once right after it is made (scena-chiave). */
+let newDeckKey = null;
+
+/** The Stream Deck group open in Indirizzi: one at a time, so the page stays short. */
+let deckOpen = null;
+
+/**
+ * The tab «Indirizzi» (AC18, scena-indirizzi, scena-chiave, scena-indirizzi-obs): the Stream Deck
+ * key, every Stream Deck address in groups, then the OBS addresses. The one place for them.
+ */
+function linksPane(pages) {
+  const origin = location.origin;
+
+  // 1. The key.
+  const key = sceneCard(tr('key.title'), { className: 'deck-key' });
+  const make = async () => {
+    const result = await send('POST', '/api/overlay-key');
+    if (!result.ok) {
+      if (!result.gone) toast(result.message, { error: true });
+      return;
+    }
+    // Copied at once when the browser lets it: the button already says «Copiato».
+    const copied = await navigator.clipboard?.writeText(result.data.key).then(
+      () => true,
+      () => false,
+    );
+    newDeckKey = { key: result.data.key, copied: Boolean(copied) };
+    await loadPanel();
+  };
+  if (newDeckKey) {
+    key.append(
+      copyField(tr('key.field'), newDeckKey.key, { copied: newDeckKey.copied }),
+      el('p', 'note warn', tr('key.once')),
+      el('p', 'note', tr('key.paste')),
+    );
+    newDeckKey.copied = false;
+  } else if (me.overlayKey) {
+    const since = new Date(me.overlayKey).toLocaleDateString(lang, {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+    const renew = button(tr('key.renew'), () => busy(renew, tr('working'), () => make()));
+    const revoke = button(
+      tr('key.revokeOpen'),
+      () =>
+        confirmSheet({
+          title: tr('key.revokeTitle'),
+          text: tr('key.revokeText'),
+          action: tr('key.revokeAction'),
+          opener: revoke,
+          onConfirm: () => change('DELETE', '/api/overlay-key', undefined, tr('key.revoked')),
+        }),
+      'danger',
+    );
+    revoke.setAttribute('aria-haspopup', 'dialog');
+    const actions = el('div', 'actions');
+    actions.append(renew, revoke);
+    key.append(
+      el('p', '', trf('key.since', { date: since })),
+      el('p', 'note', tr('key.what')),
+      actions,
+      el('p', 'note', tr('key.renewNote')),
+    );
+  } else {
+    const create = button(
+      tr('key.create'),
+      () => busy(create, tr('working'), () => make()),
+      'primary',
+    );
+    key.append(el('p', 'note', tr('key.what')), create, el('p', 'note', tr('key.createNote')));
+  }
+
+  // 2. The Stream Deck's keys, by group.
+  const deck = sceneCard(tr('deck.title'));
+  deck.append(el('p', 'note', tr('deck.how')), el('p', 'note', tr('deck.ms')));
+  const count = (n) => trf(n === 1 ? 'deck.one' : 'deck.many', { n });
+  const group = (id, title, what, fields) => {
+    const d = el('details', 'deck-group');
+    d.name = 'deck';
+    d.open = deckOpen === id;
+    d.addEventListener('toggle', () => {
+      if (d.open) {
+        deckOpen = id;
+        // One open at a time, also where <details name> is not known yet.
+        for (const other of deck.querySelectorAll('details.deck-group[open]'))
+          if (other !== d) other.open = false;
+      } else if (deckOpen === id) deckOpen = null;
+    });
+    const summary = el('summary');
+    const words = el('span', 'deck-sum');
+    words.append(
+      el('strong', '', title),
+      el('span', 'quiet small', `${count(fields.length)}: ${what}`),
+    );
+    summary.append(words, icon('down', 'chev'));
+    d.append(summary, ...fields);
+    return d;
+  };
+  const layoutUrl = `${origin}/api/overlay/layout`;
+  const hidden = pages.stage.hiddenPresets ?? [];
+  const saved = pages.saved ?? [];
+  const layoutKeys = [
+    ...pages.layouts
+      .filter((id) => !hidden.includes(id))
+      .map((id) => copyField(tr(`layout.${id}`).split(':')[0], `${layoutUrl}?preset=${id}`)),
+    ...saved.map((l) => copyField(l.name, `${layoutUrl}?name=${encodeURIComponent(l.name)}`)),
+    ...(saved.length > 1
+      ? [
+          copyField(tr('deck.next'), `${layoutUrl}?step=1`),
+          copyField(tr('deck.prev'), `${layoutUrl}?step=-1`),
+        ]
+      : []),
+  ];
+  const screenUrl = `${origin}/api/overlay/screen`;
+  const F = pages.frames;
+  const framesUrl = `${origin}/api/overlay/frames`;
+  const themeRefs = F ? [...F.themes, ...F.saved.map((t) => `saved:${t.id}`)] : [];
+  const themeName = (ref) =>
+    F.presets[ref]
+      ? tr(`frames.theme.${ref}`)
+      : (F.saved.find((t) => `saved:${t.id}` === ref)?.name ?? '');
+  const first = pages.characters[0];
+  deck.append(
+    group(
+      'chronicle',
+      tr('deck.chronicle'),
+      tr('deck.chronicleWhat'),
+      (pages.chronicles ?? []).map((c) =>
+        copyField(c.name, `${origin}/api/overlay/live?cronaca=${encodeURIComponent(c.slug)}`),
+      ),
+    ),
+    group('layouts', tr('deck.layouts'), tr('deck.layoutsWhat'), layoutKeys),
+    group('screens', tr('deck.screens'), tr('deck.screensWhat'), [
+      copyField(tr('deck.screenStarting'), `${screenUrl}?show=starting&min=10`),
+      copyField(tr('deck.screenPause'), `${screenUrl}?show=pause&min=5`),
+      copyField(tr('deck.screenPlus'), `${screenUrl}?add=5`),
+      copyField(tr('deck.screenOff'), `${screenUrl}?show=off`),
+    ]),
+    ...(F
+      ? [
+          group('frames', tr('deck.frames'), tr('deck.framesWhat'), [
+            ...themeRefs.map((r) =>
+              copyField(
+                themeName(r),
+                `${framesUrl}?tema=${encodeURIComponent(F.presets[r] ? r : themeName(r))}`,
+              ),
+            ),
+            copyField(tr('frames.deckNext'), `${framesUrl}?step=1`),
+            copyField(tr('frames.deckPrev'), `${framesUrl}?step=-1`),
+          ]),
+        ]
+      : []),
+    group('end', tr('deck.end'), tr('deck.endWhat'), [
+      copyField(tr('deck.sceneEnd'), `${origin}/api/overlay/scene-end`),
+    ]),
+    group('example', tr('deck.example'), trf('deck.exampleWhat', { name: first?.name ?? 'PG' }), [
+      copyField(
+        tr('overlay.example'),
+        `${origin}/api/overlay/adjust?pg=${first?.id ?? 'pg'}&track=vitae&delta=-1`,
+      ),
+    ]),
+  );
+
+  // 3. The OBS addresses: the view key can only show the scene; the noCams key not even webcams.
+  const obs = sceneCard(tr('overlay.title'));
+  const base = `${origin}/overlay`;
+  const v = `v=${encodeURIComponent(pages.viewKey)}`;
+  const noCams = `v=${encodeURIComponent(pages.noCamsKey)}`;
+  const size = pages.stage.resolution === '1440' ? '2560 × 1440' : '1920 × 1080';
+  obs.append(
+    el('p', 'note', trf('overlay.pages', { size })),
+    copyField(tr('overlay.scene'), `${base}/scena?${v}`),
+    el('p', 'note warn', tr('overlay.secret')),
+    copyField(tr('overlay.storyteller'), `${base}/frame?pg=storyteller&${v}`),
+    ...pages.characters.map((c) => copyField(c.name, `${base}/frame?pg=${c.id}&${v}`)),
+    el('p', 'note', tr('overlay.noCams')),
+    copyField(tr('overlay.roll'), `${base}/frame?pg=tiro&${noCams}`),
+    copyField(tr('overlay.music'), `${base}/frame?pg=musica&${noCams}`),
+  );
+  const layout = window.ELDER?.sceneLayout;
+  if (layout) {
+    const names = [...pages.characters.map((c) => c.name), 'Storyteller'];
+    const st = pages.stage;
+    const width = st.resolution === '1440' ? 2560 : 1920;
+    const slots = layout(names.length, { layout: st.layout, width, rollBox: st.rollBox });
+    const details = el('details', 'deck-group');
+    const list = el('ul');
+    list.append(
+      ...names.map((name, i) => {
+        const r = slots[i];
+        return el('li', '', `${name} · X ${r.x}, Y ${r.y} · ${r.w} × ${r.h}`);
+      }),
+    );
+    const summary = el('summary');
+    const words = el('span', 'deck-sum');
+    words.append(
+      el('strong', '', tr('overlay.slots')),
+      el('span', 'quiet small', tr('overlay.slotsWhat')),
+    );
+    summary.append(words, icon('down', 'chev'));
+    details.append(summary, el('p', 'note', tr('overlay.slotsNote')), list);
+    obs.append(details);
+  }
+  const renew = button(
+    tr('overlay.newPagesOpen'),
+    () =>
+      confirmSheet({
+        title: tr('overlay.newPagesTitle'),
+        text: tr('overlay.newPagesNote'),
+        action: tr('overlay.newPages'),
+        opener: renew,
+        onConfirm: () =>
+          change('POST', '/api/overlay-view-key', undefined, tr('overlay.newPagesDone')),
+      }),
+    'danger wide',
+  );
+  renew.setAttribute('aria-haspopup', 'dialog');
+  obs.append(renew, el('p', 'note', tr('overlay.newPagesWhen')));
+  return { main: [key, deck], side: [obs] };
+}
+
+/**
+ * The tab «Musica»: the Storyteller's own Spotify app and how the box looks in the scene. The
+ * look saves at once with its status beside the title (handoff point 8); the rest says how it
+ * went in a toast.
+ */
 function musicPane() {
   const pane = el('div', 'scene-pane music-pane');
   const body = el('div', 'music-body');
-  pane.append(el('h4', '', tr('music.title')), el('p', 'note', tr('music.intro')), body);
+  const intro = sceneCard(tr('music.title'));
+  intro.append(el('p', 'note', tr('music.intro')));
+  pane.append(intro, body);
   const call = async (method, data) => {
-    const response = await fetch('/api/spotify', {
-      method,
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf },
-      body: data === undefined ? undefined : JSON.stringify(data),
-    });
-    if (response.status === 401) {
-      location.href = '/';
+    const result = await send(method, '/api/spotify', data, { 'bad client id': 'music.badId' });
+    if (!result.ok) {
+      if (!result.gone) toast(result.message, { error: true });
       return null;
     }
-    if (!response.ok) {
-      notify(tr(response.status === 400 ? 'music.badId' : 'error.change'));
-      return null;
-    }
-    return response.json();
+    return result.data;
   };
   const draw = (st) => {
     const out = [];
-    const flash = new URLSearchParams(location.search).get('spotify');
-    if (flash)
-      out.push(
-        el(
-          'p',
-          flash === 'ok' ? 'note' : 'error',
-          tr(flash === 'ok' ? 'music.okNow' : 'music.failedNow'),
-        ),
-      );
     // 1. the app
-    out.push(el('h4', '', tr('music.step1')), el('p', 'note', tr('music.step1Hint')));
-    out.push(copyField(tr('music.redirect'), st.redirectUri));
+    const app = sceneCard(tr('music.step1'));
+    app.append(
+      el('p', 'note', tr('music.step1Hint')),
+      copyField(tr('music.redirect'), st.redirectUri),
+    );
     const id = el('input');
     id.name = 'clientId';
     id.value = st.clientId ?? '';
     id.maxLength = 32;
     id.autocomplete = 'off';
     id.spellcheck = false;
-    out.push(field(tr('music.clientId'), id));
-    const idRow = el('div', 'actions');
-    idRow.append(
-      button(tr('music.saveId'), async () => {
+    const saveId = button(tr('music.saveId'), () =>
+      busy(saveId, tr('working'), async () => {
         const next = await call('PUT', { clientId: id.value.trim() });
-        if (next) draw(next);
+        if (next) {
+          draw(next);
+          toast(tr('music.idSaved'));
+        }
       }),
     );
-    out.push(idRow);
-    if (st.state === 'none') return body.replaceChildren(...out);
-    // 2. the account
-    out.push(el('h4', '', tr('music.step2')));
-    if (st.state === 'ok') out.push(el('p', 'note', tr('music.connected')));
-    if (st.state === 'invalid') out.push(el('p', 'error', tr('music.invalid')));
-    const link = el(
-      'a',
-      'button primary',
-      tr(st.state === 'id' ? 'music.connect' : 'music.reconnect'),
-    );
-    link.href = '/spotify/connect';
-    const acts = el('div', 'actions');
-    acts.append(link);
-    if (st.state !== 'id') {
-      acts.append(
-        confirmButton(tr('music.disconnect'), async () => {
-          const next = await call('DELETE');
-          if (next) draw(next);
-        }),
+    app.append(field(tr('music.clientId'), id), saveId);
+    out.push(app);
+    if (st.state !== 'none') {
+      // 2. the account
+      const account = sceneCard(tr('music.step2'), {
+        live: st.state === 'ok' ? tr('music.linked') : null,
+      });
+      if (st.state === 'ok') account.append(el('p', 'note', tr('music.connected')));
+      if (st.state === 'invalid') account.append(el('p', 'error', tr('music.invalid')));
+      const link = el(
+        'a',
+        'button primary',
+        tr(st.state === 'id' ? 'music.connect' : 'music.reconnect'),
       );
+      link.href = '/spotify/connect';
+      const acts = el('div', 'actions');
+      acts.append(link);
+      if (st.state !== 'id') {
+        const off = button(
+          tr('music.disconnect'),
+          () =>
+            confirmSheet({
+              title: tr('music.disconnectTitle'),
+              text: tr('music.disconnectText'),
+              action: tr('music.disconnect'),
+              opener: off,
+              onConfirm: async () => {
+                const next = await call('DELETE');
+                if (next) {
+                  draw(next);
+                  toast(tr('music.disconnected'));
+                }
+                return Boolean(next);
+              },
+            }),
+          'ghost',
+        );
+        off.setAttribute('aria-haspopup', 'dialog');
+        acts.append(off);
+      }
+      account.append(acts);
+      out.push(account);
     }
-    out.push(acts);
     // 3. the look
     if (st.state === 'ok') {
       const s = st.settings;
-      const save = async (patch) => {
-        const next = await call('POST', patch);
-        if (next) st.settings = next.settings;
+      const status = saveStatus();
+      const look = sceneCard(tr('music.step3'), { status });
+      const save = async (patch, control, undo) => {
+        if (await saveSetting(status, '/api/spotify', patch, [control])) Object.assign(s, patch);
+        else undo();
       };
       const pick = (name, ids, key) => {
         const sel = select(
@@ -4781,11 +5679,14 @@ function musicPane() {
           ids.map((v) => ({ id: v, name: tr(`music.${name}.${v}`) })),
           s[key],
         );
-        sel.addEventListener('change', () => save({ [key]: sel.value }));
+        sel.addEventListener('change', () =>
+          save({ [key]: sel.value }, sel, () => {
+            sel.value = s[key];
+          }),
+        );
         return sel;
       };
-      out.push(
-        el('h4', '', tr('music.step3')),
+      look.append(
         field(tr('music.style'), pick('style', ['card', 'strip'], 'style')),
         field(tr('music.position'), pick('pos', ['tl', 'tc', 'tr', 'bl', 'bc', 'br'], 'position')),
         field(tr('music.mode'), pick('mode', ['always', 'change'], 'mode')),
@@ -4797,104 +5698,30 @@ function musicPane() {
         const box = el('input');
         box.type = 'checkbox';
         box.checked = s[key];
-        box.addEventListener('change', () => save({ [key]: box.checked }));
+        box.addEventListener('change', () =>
+          save({ [key]: box.checked }, box, () => {
+            box.checked = s[key];
+          }),
+        );
         const row = el('label', 'check');
         row.append(box, el('span', '', tr(label)));
-        out.push(row);
+        look.append(row);
       }
+      out.push(look);
     }
     out.push(el('p', 'note', tr('music.privacy')));
     body.replaceChildren(...out);
   };
+  // Back from Spotify's login: how it went, once.
+  const flash = new URLSearchParams(location.search).get('spotify');
+  if (flash && !musicToasted) {
+    musicToasted = true;
+    if (flash === 'ok') toast(tr('music.okNow'));
+    else toast(tr('music.failedNow'), { error: true });
+  }
   fetch('/api/spotify', { credentials: 'same-origin' })
     .then((r) => (r.ok ? r.json() : null))
     .then((st) => st && draw(st));
-  return pane;
-}
-
-/** The tab "Indirizzi": the OBS addresses and the Stream Deck's key. */
-function linksPane(newKey) {
-  const pane = el('div', 'scene-pane');
-  // The OBS addresses carry the view key: they can only show the frames.
-  const pages = me.overlay;
-  if (pages) {
-    const base = `${location.origin}/overlay`;
-    const v = `v=${encodeURIComponent(pages.viewKey)}`;
-    // The roll box and the music show no webcam: their key can't reach the VDO.Ninja ids.
-    const noCams = `v=${encodeURIComponent(pages.noCamsKey)}`;
-    pane.append(
-      el('p', 'note', tr('overlay.pages')),
-      el('p', 'note warn', tr('overlay.secret')),
-      copyField(tr('overlay.scene'), `${base}/scena?${v}`),
-      copyField(tr('overlay.storyteller'), `${base}/frame?pg=storyteller&${v}`),
-      ...pages.characters.map((c) => copyField(c.name, `${base}/frame?pg=${c.id}&${v}`)),
-      el('p', 'note', tr('overlay.noCams')),
-      copyField(tr('overlay.roll'), `${base}/frame?pg=tiro&${noCams}`),
-      copyField(tr('overlay.music'), `${base}/frame?pg=musica&${noCams}`),
-    );
-    const layout = window.ELDER?.sceneLayout;
-    if (layout) {
-      const names = [...pages.characters.map((c) => c.name), 'Storyteller'];
-      const st = pages.stage;
-      const width = st.resolution === '1440' ? 2560 : 1920;
-      const slots = layout(names.length, { layout: st.layout, width, rollBox: st.rollBox });
-      const details = el('details', 'slots');
-      const list = el('ul');
-      list.append(
-        ...names.map((name, i) => {
-          const r = slots[i];
-          return el('li', '', `${name} · X ${r.x}, Y ${r.y} · ${r.w} × ${r.h}`);
-        }),
-      );
-      details.append(
-        el('summary', '', tr('overlay.slots')),
-        el('p', 'note', tr('overlay.slotsNote')),
-        list,
-      );
-      pane.append(details);
-    }
-    const renew = el('div', 'actions');
-    renew.append(
-      confirmButton(tr('overlay.newPages'), () => change('POST', '/api/overlay-view-key')),
-    );
-    pane.append(el('p', 'note', tr('overlay.newPagesNote')), renew);
-  }
-
-  pane.append(el('h4', '', tr('overlay.deck')));
-  const actions = el('div', 'actions');
-  const make = async () => {
-    const response = await fetch('/api/overlay-key', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'X-CSRF-Token': me.csrf },
-    });
-    if (!response.ok) return notify(tr('error.change'));
-    const { key } = await response.json();
-    await loadPanel();
-    document.getElementById('overlay').replaceChildren(overlayBox(key));
-  };
-  if (newKey) {
-    const first = pages?.characters[0]?.id ?? 'pg';
-    pane.append(
-      el('p', 'note', tr('overlay.once')),
-      copyField(tr('overlay.key'), newKey),
-      copyField(
-        tr('overlay.example'),
-        `${location.origin}/api/overlay/adjust?pg=${first}&track=vitae&delta=-1`,
-      ),
-    );
-  } else if (me.overlayKey) {
-    const since = new Date(me.overlayKey).toLocaleString(lang);
-    pane.append(el('p', 'note', `${tr('overlay.since')} ${since}.`));
-    actions.append(
-      confirmButton(tr('overlay.renew'), make),
-      confirmButton(tr('overlay.revoke'), () => change('DELETE', '/api/overlay-key')),
-    );
-  } else {
-    pane.append(el('p', 'note', tr('overlay.none')));
-    actions.append(button(tr('overlay.create'), make));
-  }
-  if (actions.childElementCount) pane.append(actions);
   return pane;
 }
 
@@ -4907,8 +5734,6 @@ let framesOpen = {
   symbol: false,
   color: true,
   motion: false,
-  characters: false,
-  deck: false,
 };
 
 const FRAME_CHOICES = {
@@ -5020,10 +5845,14 @@ function frameSketch(look) {
   return svg;
 }
 
+/**
+ * The tab «Cornici» (scena-cornici): the preview on top shows the theme chosen; a tap on a theme
+ * only chooses it and posts its look to the preview, which never reloads. «Metti in onda» under
+ * the chosen theme changes OBS. The side column changes the chosen theme, and each character's.
+ */
 function framesPane(pages) {
   const F = pages.frames;
-  const pane = el('div', 'scene-pane frames-pane');
-  if (!F) return pane;
+  if (!F) return { main: [] };
   const lookOf = (ref) => {
     if (F.presets[ref]) return F.presets[ref];
     const id = Number(String(ref).slice('saved:'.length));
@@ -5038,101 +5867,123 @@ function framesPane(pages) {
     String(framesSel).startsWith('saved:')
       ? F.saved.find((t) => `saved:${t.id}` === framesSel)
       : undefined;
-  const themeName = (ref) => (F.presets[ref] ? tr(`frames.theme.${ref}`) : (lookOfName(ref) ?? ''));
-  const lookOfName = (ref) => F.saved.find((t) => `saved:${t.id}` === ref)?.name;
-
-  pane.append(el('p', 'note', tr('frames.intro')));
-
-  // The live preview: the real /scena page, small; it shows the look being changed.
-  const previewBox = el('div', 'move-box frames-preview-box');
-  const head = el('div', 'frames-head');
-  head.append(el('h4', '', tr('frames.preview')), el('span', 'note', tr('frames.previewNote')));
-  const holder = el('div', 'frames-preview');
-  const [sw, sh] = pages.stage.resolution === '1440' ? [2560, 1440] : [1920, 1080];
-  const iframe = el('iframe');
-  iframe.title = tr('frames.preview');
-  iframe.width = String(sw);
-  iframe.height = String(sh);
-  iframe.src = `/overlay/scena?v=${encodeURIComponent(pages.noCamsKey ?? '')}&webcam=0&anteprima=1`;
-  const fit = () => {
-    const k = holder.clientWidth / sw;
-    if (k > 0) iframe.style.transform = `scale(${k})`;
-  };
-  new ResizeObserver(fit).observe(holder);
-  const send = () =>
-    iframe.contentWindow?.postMessage(
-      { type: 'elder-frame-look', look: framesDraft },
-      location.origin,
-    );
-  // The scene draws after its first data arrives: send the look a few times while it loads.
-  iframe.addEventListener('load', () => {
-    for (const ms of [300, 1200, 3000]) setTimeout(send, ms);
+  const themeName = (ref) =>
+    F.presets[ref]
+      ? tr(`frames.theme.${ref}`)
+      : (F.saved.find((t) => `saved:${t.id}` === ref)?.name ?? '');
+  const dirty = () => !sameLook(framesDraft, lookOf(framesSel));
+  const editorBox = sceneCard(`${tr('frames.edit')}: ${themeName(framesSel)}`, {
+    className: 'frames-editor',
   });
-  holder.append(iframe);
-  previewBox.append(head, holder);
-  pane.append(previewBox);
+  editorBox.id = 'frames-editor';
+  editorBox.tabIndex = -1;
+
+  const showPreviewWords = () => {
+    if (!preview) return;
+    preview.title.textContent = trf('frames.previewOf', { name: themeName(framesSel) });
+    preview.tag.hidden = true;
+    preview.note.textContent =
+      framesSel === F.onAir && !dirty()
+        ? tr('frames.previewSame')
+        : trf('frames.previewStill', { name: liveThemeName(pages) });
+  };
 
   // The themes: the six ready ones, then the Storyteller's own.
-  pane.append(el('h4', 'frames-title', tr('frames.themes')));
-  const cards = el('div', 'frames-cards');
   const refs = [...F.themes, ...F.saved.map((t) => `saved:${t.id}`)];
+  const cards = el('div', 'frames-cards');
+  const chosenActions = el('div', 'frames-pick-actions');
   for (const ref of refs) {
-    const look = lookOf(ref);
-    const card = button(
+    const chosen = ref === framesSel;
+    const item = el('div', `frames-item${chosen ? ' selected' : ''}`);
+    item.dataset.card = `theme:${ref}`;
+    const pick = button(
       '',
       () => {
         framesSel = ref;
-        framesDraft = structuredClone(look);
-        pane.replaceWith(framesPane(pages));
+        framesDraft = structuredClone(lookOf(ref));
+        drawScene();
       },
       'frames-card',
     );
-    card.setAttribute('aria-pressed', String(ref === framesSel));
-    const top = el('div', 'frames-card-head');
-    top.append(el('strong', '', themeName(ref)));
-    if (ref === F.onAir) top.append(el('span', 'badge live', tr('frames.onAir')));
-    else if (!F.presets[ref]) top.append(el('span', 'badge', tr('frames.mine')));
-    card.append(frameSketch(ref === framesSel ? framesDraft : look), top);
-    if (F.presets[ref]) card.append(el('span', 'note', tr(`frames.desc.${ref}`)));
-    cards.append(card);
+    pick.dataset.focus = 'pick';
+    pick.setAttribute('aria-pressed', String(chosen));
+    const text = el('span', 'frames-text');
+    text.append(el('strong', '', themeName(ref)));
+    if (F.presets[ref]) text.append(el('span', 'note', tr(`frames.desc.${ref}`)));
+    else text.append(el('span', 'note', tr('frames.mineDesc')));
+    pick.append(frameSketch(chosen ? framesDraft : lookOf(ref)), text);
+    if (ref === F.onAir) pick.append(el('span', 'tag live', tr('onair.live')));
+    item.append(pick);
+    if (chosen) item.append(chosenActions);
+    cards.append(item);
   }
-  pane.append(cards);
+  const drawChosenActions = () => {
+    const items = [];
+    const edit = button(tr('frames.edit'), () => {
+      editorBox.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      editorBox.focus({ preventScroll: true });
+    });
+    edit.dataset.focus = 'edit';
+    if (dirty()) {
+      chosenActions.replaceChildren(el('p', 'note', tr('frames.dirtyNote')), edit);
+      return;
+    }
+    if (framesSel !== F.onAir) {
+      const go = button(
+        tr('frames.put'),
+        () =>
+          busy(go, tr('working'), () =>
+            change(
+              'POST',
+              '/api/stage/frame',
+              { theme: framesSel },
+              {
+                title: trf('frames.done', { name: themeName(framesSel) }),
+                detail: tr('frames.doneDetail'),
+              },
+            ),
+          ),
+        'primary',
+      );
+      go.dataset.focus = 'use';
+      items.push(go);
+    }
+    items.push(edit);
+    const row = el('div', 'actions');
+    row.append(...items);
+    chosenActions.replaceChildren(
+      row,
+      ...(framesSel !== F.onAir ? [el('p', 'note', tr('frames.putNote'))] : []),
+    );
+  };
 
-  // Changes to the theme picked: seen at once in the preview, on the scene only when saved.
-  const editor = el('div', 'move-box frames-editor');
-  const title = el('div', 'frames-head');
-  title.append(el('h4', '', `${themeName(framesSel)} · ${tr('frames.edit')}`));
+  // Changes to the theme chosen: seen at once in the preview, on the scene only when saved.
   const status = el('span', 'note frames-status');
-  title.append(status);
-  editor.append(title);
+  editorBox.querySelector('.scene-card-head').append(status);
   const controls = [];
   const changed = () => {
-    send();
-    const dirty = !sameLook(framesDraft, lookOf(framesSel));
-    status.textContent = dirty ? tr('frames.changed') : '';
+    sendPreviewLook();
+    status.textContent = dirty() ? tr('frames.changed') : '';
     for (const sync of controls) sync();
-    drawActions(dirty);
-    const sketch = cards.querySelector('[aria-pressed="true"] .frame-sketch');
+    drawActions();
+    drawChosenActions();
+    showPreviewWords();
+    const sketch = cards.querySelector('.frames-item.selected .frame-sketch');
     if (sketch) sketch.replaceWith(frameSketch(framesDraft));
   };
   const seg = (key) => {
-    const box = el('div', 'seg');
-    box.setAttribute('role', 'group');
-    box.setAttribute('aria-label', tr(`frames.${key}`));
-    const buttons = FRAME_CHOICES[key].map((id) => {
-      const b = button(tr(`frames.${key}.${id}`), () => {
+    const choice = choiceSeg(
+      tr(`frames.${key}`),
+      FRAME_CHOICES[key].map((id) => [id, tr(`frames.${key}.${id}`)]),
+      framesDraft[key],
+      (id) => {
         framesDraft[key] = id;
         changed();
-      });
-      b.dataset.id = id;
-      return b;
-    });
-    box.append(...buttons);
-    controls.push(() => {
-      for (const b of buttons) b.classList.toggle('on', b.dataset.id === framesDraft[key]);
-    });
+      },
+    );
+    controls.push(() => choice.set(framesDraft[key]));
     const wrap = el('div', 'field');
-    wrap.append(el('span', '', tr(`frames.${key}`)), box);
+    wrap.append(el('span', '', tr(`frames.${key}`)), choice.box);
     return wrap;
   };
   const number = (key, min, max) => {
@@ -5240,7 +6091,7 @@ function framesPane(pages) {
     characterNote.hidden = framesDraft.colorFrom !== 'character';
   });
 
-  editor.append(
+  editorBox.append(
     group(
       'shape',
       'frames.shape',
@@ -5262,36 +6113,29 @@ function framesPane(pages) {
     group('motion', 'frames.motionGroup', seg('motion'), speedRow, motionNote, reactionsCheck),
   );
 
-  // Put on the scene, save as a new theme, or save the own one.
+  // Save the own theme (and put it on air), save as a new theme, undo, delete.
   const actions = el('div', 'actions frames-actions');
-  const drawActions = (dirty) => {
+  const drawActions = () => {
     const own = savedTheme();
+    const changedNow = dirty();
     const items = [];
-    if (!dirty && framesSel !== F.onAir) {
-      items.push(
-        button(
-          tr('frames.put'),
-          () => change('POST', '/api/stage/frame', { theme: framesSel }),
-          'primary',
-        ),
+    if (changedNow && own) {
+      const save = button(
+        tr('frames.save'),
+        () =>
+          busy(save, tr('working'), () =>
+            change(
+              'POST',
+              '/api/stage/frame-themes',
+              { id: own.id, name: own.name, look: framesDraft, use: true },
+              trf('frames.done', { name: own.name }),
+            ),
+          ),
+        'primary',
       );
+      items.push(save);
     }
-    if (dirty && own) {
-      items.push(
-        button(
-          tr('frames.save'),
-          () =>
-            change('POST', '/api/stage/frame-themes', {
-              id: own.id,
-              name: own.name,
-              look: framesDraft,
-              use: true,
-            }),
-          'primary',
-        ),
-      );
-    }
-    if (dirty || !own) {
+    if (changedNow || !own) {
       const name = el('input');
       name.type = 'text';
       name.maxLength = 40;
@@ -5299,36 +6143,32 @@ function framesPane(pages) {
       name.setAttribute('aria-label', tr('frames.newName'));
       const saveNew = button(
         tr('frames.saveNew'),
-        async () => {
-          const text = name.value.trim();
-          if (!text) return name.focus();
-          const response = await fetch('/api/stage/frame-themes', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf },
-            body: JSON.stringify({ name: text, look: framesDraft, use: true }),
-          });
-          if (!response.ok) {
-            const data = await response.json().catch(() => ({}));
-            return notify(
-              tr(
-                { duplicate: 'frames.duplicate', limit: 'frames.limit' }[data.error] ??
-                  'error.change',
-              ),
+        () =>
+          busy(saveNew, tr('working'), async () => {
+            const text = name.value.trim();
+            if (!text) return name.focus();
+            const result = await send(
+              'POST',
+              '/api/stage/frame-themes',
+              { name: text, look: framesDraft, use: true },
+              { duplicate: 'frames.duplicate', limit: 'frames.limit' },
             );
-          }
-          const data = await response.json();
-          framesSel = `saved:${data.theme.id}`;
-          framesDraft = null;
-          await loadPanel();
-        },
-        dirty && !own ? 'primary' : '',
+            if (!result.ok) {
+              if (!result.gone) toast(result.message, { error: true });
+              return;
+            }
+            framesSel = `saved:${result.data.theme.id}`;
+            framesDraft = null;
+            await loadPanel();
+            toast(trf('frames.done', { name: text }));
+          }),
+        changedNow && !own ? 'primary' : '',
       );
       const saveBox = el('div', 'frames-save');
       saveBox.append(name, saveNew);
       items.push(saveBox);
     }
-    if (dirty) {
+    if (changedNow) {
       items.push(
         button(tr('frames.undo'), () => {
           framesDraft = structuredClone(lookOf(framesSel));
@@ -5337,22 +6177,42 @@ function framesPane(pages) {
         }),
       );
     }
-    if (own && !dirty) {
-      items.push(
-        confirmButton(tr('frames.delete'), async () => {
-          framesSel = null;
-          framesDraft = null;
-          await change('DELETE', `/api/stage/frame-themes/${own.id}`);
-        }),
+    if (own && !changedNow) {
+      const remove = button(
+        tr('frames.delete'),
+        () =>
+          confirmSheet({
+            title: trf('frames.deleteTitle', { name: own.name }),
+            text: tr('frames.deleteText'),
+            action: tr('frames.delete'),
+            opener: remove,
+            onConfirm: async () => {
+              const ok = await change(
+                'DELETE',
+                `/api/stage/frame-themes/${own.id}`,
+                undefined,
+                tr('frames.deleted'),
+              );
+              if (ok) {
+                framesSel = null;
+                framesDraft = null;
+                drawScene();
+              }
+              return ok;
+            },
+          }),
+        'ghost',
       );
+      remove.setAttribute('aria-haspopup', 'dialog');
+      items.push(remove);
     }
     actions.replaceChildren(...items);
   };
-  editor.append(actions);
-  pane.append(editor);
+  editorBox.append(actions);
 
   // Each character's own theme and colour, saved at once.
   const people = el('div', 'frames-people');
+  const peopleStatus = saveStatus();
   if (!F.characters.length) people.append(el('p', 'note', tr('frames.noCharacters')));
   for (const c of F.characters) {
     const line = el('div', 'frames-person');
@@ -5367,34 +6227,35 @@ function framesPane(pages) {
     }
     themeSelect.addEventListener('change', async () => {
       const theme = themeSelect.value || null;
-      if (!(await quietPost('/api/stage/frame-character', { id: c.id, theme }))) {
-        return notify(tr('error.change'));
-      }
-      c.theme = theme;
+      const body = { id: c.id, theme };
+      if (await saveSetting(peopleStatus, '/api/stage/frame-character', body, [themeSelect])) {
+        c.theme = theme;
+      } else themeSelect.value = c.theme ?? '';
     });
+    const clanHue = window.ELDER.CLANS[c.clan]?.hue || '#8a8580';
     const color = el('input');
     color.type = 'color';
-    color.value = c.color ?? (window.ELDER.CLANS[c.clan]?.hue || '#8a8580');
+    color.value = c.color ?? clanHue;
     color.setAttribute('aria-label', `${c.name}: ${tr('frames.colors')}`);
-    color.addEventListener('change', async () => {
-      if (!(await quietPost('/api/stage/frame-character', { id: c.id, color: color.value }))) {
-        return notify(tr('error.change'));
-      }
-      c.color = color.value;
-      reset.hidden = false;
-    });
     const reset = button(
       tr('frames.clanColor'),
       async () => {
-        if (!(await quietPost('/api/stage/frame-character', { id: c.id, color: null }))) {
-          return notify(tr('error.change'));
+        const body = { id: c.id, color: null };
+        if (await saveSetting(peopleStatus, '/api/stage/frame-character', body, [reset])) {
+          c.color = null;
+          color.value = clanHue;
+          reset.hidden = true;
         }
-        c.color = null;
-        color.value = window.ELDER.CLANS[c.clan]?.hue || '#8a8580';
-        reset.hidden = true;
       },
       'small',
     );
+    color.addEventListener('change', async () => {
+      const body = { id: c.id, color: color.value };
+      if (await saveSetting(peopleStatus, '/api/stage/frame-character', body, [color])) {
+        c.color = color.value;
+        reset.hidden = false;
+      } else color.value = c.color ?? clanHue;
+    });
     reset.hidden = !c.color;
     const who = el('div', 'frames-who');
     who.append(
@@ -5404,87 +6265,22 @@ function framesPane(pages) {
     line.append(who, themeSelect, color, reset);
     people.append(line);
   }
-  pane.append(
-    group('characters', 'frames.characters', el('p', 'note', tr('frames.charactersNote')), people),
-  );
+  const charactersBox = sceneCard(tr('frames.characters'), { status: peopleStatus });
+  charactersBox.append(el('p', 'note', tr('frames.charactersNote')), people);
 
-  // Stream Deck keys: each theme by name, next and previous.
-  const deckUrl = `${location.origin}/api/overlay/frames`;
-  pane.append(
-    group(
-      'deck',
-      'frames.deck',
-      el('p', 'note', tr('deck.how')),
-      copyField(tr('frames.deckNext'), `${deckUrl}?step=1`),
-      copyField(tr('frames.deckPrev'), `${deckUrl}?step=-1`),
-      ...refs.map((r) =>
-        copyField(
-          `${tr('frames.deckTheme')}: ${themeName(r)}`,
-          `${deckUrl}?tema=${encodeURIComponent(F.presets[r] ? r : themeName(r))}`,
-        ),
-      ),
-    ),
-  );
+  // The Stream Deck keys of the frames are in Indirizzi, with every other key (AC18).
+  const deckLine = el('div', 'deck-line');
+  const toLinks = button(tr('frames.toLinks'), () => {
+    deckOpen = 'frames';
+    openSceneTab('links', true);
+  });
+  deckLine.append(el('p', 'note', tr('frames.deckWhere')), toLinks);
 
   changed();
-  return pane;
-}
-
-/**
- * The OBS scene page: four tabs (on air, editor, scene, addresses), the one open kept across
- * the redraws that follow every change.
- */
-function overlayBox(newKey) {
-  const box = el('div', 'overlay-box scene-app');
-  const pages = me.overlay;
-  // A new Stream Deck key is shown once, on the tab where it is made.
-  if (newKey) sceneTab = 'links';
-  // Back from Spotify's login: open the Music tab.
-  if (new URLSearchParams(location.search).has('spotify') && !musicSeen) {
-    musicSeen = true;
-    sceneTab = 'music';
-  }
-  const tabs = pages ? ['onair', 'editor', 'frames', 'scene', 'music', 'links'] : ['links'];
-  if (!tabs.includes(sceneTab)) sceneTab = tabs[0];
-  const body = el('div', 'scene-body');
-  const bar = el('div', 'seg');
-  bar.setAttribute('role', 'tablist');
-  const panes = {
-    onair: () => onAirPane(pages),
-    editor: () => editorPane(pages),
-    frames: () => framesPane(pages),
-    scene: () => stageBox(pages),
-    music: () => musicPane(),
-    links: () => linksPane(newKey),
+  return {
+    main: [el('h3', 'frames-title', tr('frames.themes')), cards, deckLine],
+    side: [editorBox, charactersBox],
   };
-  const buttons = new Map();
-  const show = (tab) => {
-    // The layout on air changed elsewhere (Stream Deck) while another tab was open.
-    if (tab === 'onair' && sceneStale) {
-      sceneStale = false;
-      sceneTab = tab;
-      loadPanel();
-      return;
-    }
-    sceneTab = tab;
-    for (const [id, b] of buttons) {
-      b.classList.toggle('on', id === tab);
-      b.setAttribute('aria-selected', String(id === tab));
-    }
-    body.replaceChildren(panes[tab]());
-  };
-  if (tabs.length > 1) {
-    for (const id of tabs) {
-      const b = button(tr(`scene.tab.${id}`), () => show(id));
-      b.setAttribute('role', 'tab');
-      buttons.set(id, b);
-      bar.append(b);
-    }
-    box.append(bar);
-  }
-  box.append(body);
-  show(sceneTab);
-  return box;
 }
 
 /** A sheet in progress from the guided creation, with links to go on or throw it away. */
@@ -5544,7 +6340,6 @@ async function loadPanel() {
   // A Storyteller's cards of a Chronicle know whether it is on air, as the own cards do.
   for (const ch of me.chronicles) for (const c of ch.characters) c.chronicleLive = ch.live;
   const focus = focusMark();
-  document.getElementById('notice').hidden = true;
 
   document.getElementById('user').textContent = me.user.name;
 
@@ -5563,10 +6358,8 @@ async function loadPanel() {
   }
   window.ELDER_NAV?.refresh();
   drawChronicles();
-  // The OBS overlay is for Storytellers; a player only needs their webcam link, on the card.
-  const overlay = document.getElementById('overlay');
-  if (me.overlay) overlay.replaceChildren(overlayBox());
-  else overlay.replaceChildren();
+  // The OBS scene is for Storytellers; a player only needs their webcam link, on the card.
+  drawScene();
   document.getElementById('scene-empty').hidden = !!me.overlay;
   syncSceneStream();
   // The control pressed is drawn again: the focus goes back to it (AC8).
@@ -5586,12 +6379,17 @@ function showView() {
   for (const section of document.querySelectorAll('[data-view]')) {
     section.hidden = section.dataset.view !== view;
   }
+  // The preview of Scena OBS lives only while its view is open: it holds a stream to the scene.
+  if (view === 'scena') {
+    if (me) drawScene();
+  } else dropPreview();
   syncSceneStream();
 }
 
 /**
- * While the OBS scene page is open, the panel asks every couple of seconds which layout is on
- * the scene, so a change from the Stream Deck shows up on "In onda" without a reload. A short
+ * While the OBS scene page is open, the panel asks every couple of seconds which layout, screen
+ * and Ex Libris Document are on the scene, so a change from the Stream Deck (or a roll that takes
+ * the Document off) shows up on "In onda" without a reload. A short
  * request rather than a live stream: it needs no stream slot and gets through any proxy.
  */
 let scenePoll = null;
@@ -5613,12 +6411,13 @@ async function checkOnAir() {
   try {
     const response = await fetch('/api/stage/onair', { credentials: 'same-origin' });
     if (!response.ok) return;
-    const { layout, active, screen } = await response.json();
+    const { layout, active, screen, document: doc } = await response.json();
     const pages = me.overlay;
     if (
       layout === pages.stage.layout &&
       active === (pages.activeLayout ?? null) &&
-      (screen ?? null) === (pages.screen?.kind ?? null)
+      (screen ?? null) === (pages.screen?.kind ?? null) &&
+      (doc ? UI.sameDocument(doc, pages.document) : !pages.document)
     ) {
       return;
     }

@@ -181,6 +181,12 @@ button:hover,
   color: var(--quiet);
 }
 
+/* Approve: a page-level small button on the success colour (Approva / Rifiuta, handoff point 3). */
+:is(button, .button, .btn).ok {
+  border-color: var(--ok);
+  color: var(--ok-text);
+}
+
 :is(button, .button, .btn).small {
   min-height: 30px;
   padding: 3px 10px;
@@ -547,55 +553,6 @@ textarea {
   gap: 8px;
 }
 
-.overlay-box {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  padding: 12px 14px;
-  max-width: 560px;
-  display: grid;
-  gap: 8px;
-}
-
-.overlay-box h3 {
-  margin: 0;
-  font-size: 16px;
-}
-
-.overlay-box h4 {
-  margin: 8px 0 0;
-  font-size: 14px;
-}
-
-.copy-row {
-  display: flex;
-  gap: 8px;
-}
-
-.copy-row input {
-  flex: 1;
-  min-width: 0;
-  font-family: ui-monospace, monospace;
-  font-size: 12px;
-}
-
-.overlay-box details summary {
-  cursor: pointer;
-  font-size: 13px;
-}
-
-.overlay-box details ul {
-  margin: 6px 0 0;
-  padding-left: 18px;
-  font-family: ui-monospace, monospace;
-  font-size: 12px;
-}
-
-/* The Storyteller's scene settings */
-.stage-box {
-  display: grid;
-  gap: 8px;
-}
 .check {
   display: flex;
   align-items: center;
@@ -828,551 +785,6 @@ textarea {
   padding: 0 16px 12px;
 }
 
-/* Ex Libris: a one-line head, what is on air, the filters, then the Documents and a preview.
-   Built to put the Documents near the top, above all on a phone. */
-body[data-page='exlibris'] main {
-  padding-top: 10px;
-}
-
-.ex-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.ex-head h2 {
-  margin: 0;
-}
-
-.ex-who {
-  font-size: 13px;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ex-account {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 6px 0;
-}
-
-/* The folding header: the bar (on-air badge, Room, arrow) is always there. */
-.ex-top {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  margin-top: 8px;
-}
-
-.ex-top-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  cursor: pointer;
-  list-style: none;
-  font-size: 14px;
-  min-height: 40px;
-}
-
-.ex-top-bar::-webkit-details-marker {
-  display: none;
-}
-
-.ex-top-body {
-  border-top: 1px solid var(--line);
-  padding: 2px 10px 8px;
-}
-
-.ex-onair {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  color: var(--quiet);
-}
-
-.ex-onair.live {
-  color: var(--text);
-}
-
-.ex-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--line);
-}
-
-/* On air: the green dot of .tag.live, as on every page (AC14). */
-.ex-onair.live .ex-dot {
-  background: var(--live);
-  box-shadow: 0 0 6px var(--live);
-}
-
-.ex-onair-text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ex-onair button {
-  flex: none;
-}
-
-.ex-onair-label {
-  flex: none;
-  color: var(--ok-text);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.ex-onair button {
-  margin-left: auto;
-}
-
-.ex-top:has(.ex-onair.live) {
-  border-color: color-mix(in srgb, var(--live) 60%, transparent);
-}
-
-.ex-where {
-  flex: 0 1 auto;
-  max-width: 45%;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--quiet);
-  font-size: 13px;
-}
-
-.ex-chevron {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-right: 2px solid var(--quiet);
-  border-bottom: 2px solid var(--quiet);
-  transform: rotate(45deg);
-  margin: 0 4px 4px;
-  transition: transform 0.15s;
-}
-
-.ex-top[open] .ex-chevron {
-  transform: rotate(-135deg);
-  margin-bottom: -2px;
-}
-
-.ex-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: flex-end;
-  margin: 8px 0 6px;
-}
-
-.ex-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  min-width: 0;
-  font-size: 12px;
-}
-
-.ex-bar select,
-.ex-other {
-  font-size: 14px;
-  padding: 6px 8px;
-  max-width: 100%;
-}
-
-.ex-search {
-  box-sizing: border-box;
-  display: block;
-  width: 100%;
-  margin: 8px 0 6px;
-  min-width: 0;
-  font-size: 16px;
-  border-color: var(--blood);
-  border-radius: var(--r-md);
-  padding: 7px 12px;
-}
-
-.ex-filters {
-  margin: 0 0 8px;
-}
-
-/* The Tags stay on one line: on a narrow screen they scroll sideways. */
-.ex-pills {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding-bottom: 2px;
-}
-
-.ex-pills::-webkit-scrollbar {
-  display: none;
-}
-
-/* A Tag filter: the chip of every page (AC12). */
-.ex-pill {
-  flex: none;
-  gap: 6px;
-  min-height: 30px;
-  border-radius: var(--r-pill);
-  padding: 3px 12px;
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.ex-pills .ex-other {
-  flex: none;
-  padding: 4px 8px;
-}
-
-.ex-pill .ex-count {
-  color: var(--quiet);
-  font-weight: 400;
-}
-
-.ex-pill[aria-pressed='true'] {
-  background: var(--blood-soft);
-  border-color: var(--blood);
-}
-
-.ex-picker {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 360px);
-  gap: 16px;
-  align-items: start;
-}
-
-.ex-list-column,
-.ex-preview {
-  min-width: 0;
-}
-
-.ex-list-column > .note:first-child {
-  margin: 0 0 4px;
-  font-size: 13px;
-}
-
-.ex-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  max-height: calc(100vh - 250px);
-  min-height: 240px;
-  overflow-y: auto;
-}
-
-.ex-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  justify-content: flex-start;
-  text-align: left;
-  border-radius: var(--r-lg);
-  padding: 5px 8px;
-  border-color: transparent;
-}
-
-.ex-row.selected {
-  background: var(--blood-soft);
-  border-color: var(--blood);
-}
-
-.ex-thumb,
-.ex-photo {
-  flex: none;
-  object-fit: cover;
-  background: var(--field);
-}
-
-.ex-thumb {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--r-md);
-}
-
-.ex-initial {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--blood-soft);
-  color: var(--blood-text);
-  font-weight: 700;
-}
-
-.ex-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.ex-name {
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ex-sub {
-  color: var(--quiet);
-  font-size: 13px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ex-side {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  flex: none;
-}
-
-.ex-vis {
-  margin: 0;
-  text-transform: uppercase;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-
-.ex-chip {
-  background: var(--raise);
-  border-radius: var(--r-sm);
-  padding: 1px 8px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--quiet);
-}
-
-.ex-preview {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  padding: 12px;
-  min-height: 120px;
-  position: sticky;
-  top: 8px;
-}
-
-.ex-preview-card {
-  display: grid;
-  grid-template-columns: 1fr;
-}
-
-.ex-preview-card > * {
-  min-width: 0;
-}
-
-.ex-photo {
-  display: block;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  max-height: 240px;
-  border-radius: var(--r-md);
-  margin-bottom: 8px;
-}
-
-.ex-photo.ex-initial {
-  display: flex;
-  font-size: 56px;
-  max-height: 120px;
-}
-
-.ex-preview h3 {
-  margin: 0;
-  font-size: 18px;
-}
-
-.ex-preview-card > .note {
-  margin: 0;
-}
-
-.ex-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 6px 0;
-}
-
-.ex-warning {
-  border: 1px solid var(--warn);
-  background: var(--warn-soft);
-  border-radius: var(--r-md);
-  padding: 6px 10px;
-  margin: 6px 0;
-  font-size: 13px;
-}
-
-.ex-description {
-  margin: 6px 0;
-  font-size: 14px;
-  color: var(--quiet);
-  overflow-wrap: anywhere;
-  max-height: 9em;
-  overflow-y: auto;
-}
-
-.ex-preview .actions {
-  margin-top: 6px;
-}
-
-.ex-preview .actions button {
-  flex: 1;
-}
-
-.ex-keys {
-  margin-top: 8px;
-  font-size: 12px;
-}
-
-/* No keyboard on a touch screen or a phone: no keyboard hints. */
-@media (hover: none), (max-width: 760px) {
-  .ex-keys {
-    display: none;
-  }
-}
-
-/* Phone: the list takes the page and scrolls with it; the chosen Document sits in a compact
-   card stuck above the nav bar, with the button under the thumb. */
-@media (max-width: 760px) {
-  .ex-picker {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-
-  .ex-list {
-    max-height: none;
-    min-height: 0;
-    overflow: visible;
-  }
-
-  .ex-side .ex-chip {
-    display: none;
-  }
-
-  .ex-bar .ex-field {
-    flex: 1 1 0;
-  }
-
-  .ex-bar select {
-    width: 100%;
-  }
-
-  /* Linked on a phone: no title, the folding header is the top of the page. */
-  .ex-linked > .ex-head {
-    display: none;
-  }
-
-  .ex-linked .ex-top {
-    margin-top: 0;
-  }
-
-  /* With a card on air its name needs the room: the Room shows when the header opens. */
-  .ex-top:not([open]):has(.ex-onair.live) .ex-where {
-    display: none;
-  }
-
-  .ex-where {
-    max-width: 40%;
-  }
-
-  .ex-preview {
-    position: sticky;
-    top: auto;
-    bottom: 8px;
-    z-index: 5;
-    min-height: 0;
-    padding: 8px;
-    box-shadow: 0 -8px 24px var(--shadow);
-  }
-
-  body.with-nav .ex-preview {
-    bottom: calc(var(--nav-h) + 2px + env(safe-area-inset-bottom));
-  }
-
-  .ex-preview-card {
-    grid-template-columns: 72px minmax(0, 1fr);
-    column-gap: 10px;
-    align-items: start;
-  }
-
-  .ex-preview-card > * {
-    grid-column: 2;
-  }
-
-  .ex-photo,
-  .ex-photo.ex-initial {
-    grid-column: 1;
-    grid-row: 1 / span 3;
-    width: 72px;
-    height: 72px;
-    aspect-ratio: 1;
-    margin: 0;
-    font-size: 32px;
-  }
-
-  .ex-preview h3 {
-    font-size: 16px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .ex-preview-card > .note {
-    font-size: 13px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  /* The row already says what kind of Document it is. */
-  .ex-preview .ex-tags {
-    display: none;
-  }
-
-  .ex-warning {
-    font-size: 12px;
-    padding: 4px 8px;
-    margin: 4px 0 0;
-  }
-
-  .ex-description {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    max-height: none;
-    font-size: 13px;
-    margin: 4px 0 0;
-  }
-
-  .ex-preview .actions {
-    grid-column: 1 / -1;
-    margin-top: 8px;
-  }
-
-  .ex-preview .actions button {
-    padding: 8px 12px;
-  }
-}
-
 /* The navigation (nav.js): links in the top bar, a bar at the bottom on a phone. */
 .main-nav {
   display: flex;
@@ -1547,88 +959,6 @@ button.avatar-button {
 
 button.avatar-button:hover .mini-avatar {
   border-color: var(--blood);
-}
-
-/* The OBS scene page: tabs (In onda, Editor, Scena, Indirizzi) and what is in them. */
-.overlay-box.scene-app {
-  max-width: 1040px;
-}
-
-/* The scene's tabs: the segmented control, one row that scrolls (the 3×2 grid is a later step). */
-.scene-app .seg {
-  display: flex;
-}
-
-.scene-app .seg button {
-  flex: 1;
-  white-space: nowrap;
-}
-
-.scene-app > .seg {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-}
-
-.scene-body,
-.scene-pane {
-  display: grid;
-  gap: 8px;
-}
-
-.scene-body {
-  margin-top: 6px;
-}
-
-/* In onda: one card per layout, with its picture. */
-.lay-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 12px;
-  margin: 4px 0 8px;
-}
-
-.lay {
-  display: grid;
-  align-content: start;
-  gap: 6px;
-  padding: 8px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-}
-
-/* The layout on air (AC14). */
-.lay.air {
-  border-color: var(--live);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--live) 33%, transparent);
-}
-
-.lay.new {
-  place-items: center;
-  min-height: 120px;
-  border-style: dashed;
-}
-
-.lay h5 {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  margin: 0;
-  font-size: 14px;
-}
-
-.lay .sub {
-  font-size: 12px;
-  color: var(--quiet);
-}
-
-.lay .actions {
-  margin-top: 2px;
-}
-
-.lay .actions button {
-  flex: 1;
 }
 
 .grid-canvas.thumb {
@@ -1845,48 +1175,6 @@ button.avatar-button:hover .mini-avatar {
   .frow.head {
     display: none;
   }
-
-  .lay-grid {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  }
-}
-
-/* The transition between layouts, with its preview in small. */
-.move-box {
-  display: grid;
-  gap: 8px;
-  padding: 12px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-}
-
-.move-box h4 {
-  margin: 0;
-}
-
-.move-box .seg {
-  max-width: 640px;
-}
-
-.move-box .range {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  max-width: 420px;
-}
-
-.move-box .range input {
-  flex: 1;
-  min-width: 0;
-  padding: 0;
-}
-
-.move-box .range output {
-  min-width: 3.5em;
-  text-align: right;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
 }
 
 .preview-row {
@@ -2319,44 +1607,6 @@ button.avatar-button:hover .mini-avatar {
   flex: none;
 }
 
-.lay .order {
-  display: flex;
-  gap: 2px;
-}
-
-.lay .order button {
-  min-width: 28px;
-  min-height: 28px;
-  padding: 2px 8px;
-}
-
-.screen-box .seg {
-  max-width: 320px;
-}
-.screen-box .quick {
-  display: flex;
-  gap: 4px;
-}
-.screen-box input[type='number'] {
-  width: 80px;
-}
-.screen-box > button {
-  justify-self: start;
-}
-/* A screen on air (AC14): the on-air colour, the .tag.live label. */
-.screen-live {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border: 1px solid var(--live);
-  border-radius: var(--r-md);
-}
-.screen-live .actions {
-  margin-left: auto;
-}
-
 /* How the Starting/Pause screens look: a small copy of the overlay's screen. Sizes in cqw of
    the 16:9 box, the overlay's vw. */
 .screen-look {
@@ -2581,15 +1831,6 @@ button.avatar-button:hover .mini-avatar {
   pointer-events: none;
 }
 
-.look-status {
-  min-height: 1.2em;
-  margin: 0;
-  color: var(--ok-text);
-}
-.look-status.bad {
-  color: var(--blood-text);
-}
-
 .look-end[hidden] {
   display: none;
 }
@@ -2624,46 +1865,6 @@ button.avatar-button:hover .mini-avatar {
 
 .frames-title {
   margin: 8px 0 0;
-}
-
-.frames-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 8px;
-}
-
-.frames-card {
-  display: grid;
-  justify-content: stretch;
-  gap: 6px;
-  padding: 8px;
-  text-align: left;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  color: var(--text);
-}
-
-.frames-card[aria-pressed='true'] {
-  border-color: var(--blood);
-  box-shadow: 0 0 0 1px var(--blood);
-}
-
-.frames-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-}
-
-.frames-card-head .badge {
-  margin-left: 0;
-  white-space: nowrap;
-}
-
-.frames-card .note {
-  margin: 0;
-  font-size: 12px;
 }
 
 .frame-sketch {
@@ -2762,7 +1963,6 @@ button.avatar-button:hover .mini-avatar {
   .button,
   .btn,
   .chip,
-  .ex-pill,
   .seg button,
   :is(button, .button, .btn).small,
   .sheet-tabs .tab {
@@ -2771,11 +1971,6 @@ button.avatar-button:hover .mini-avatar {
 
   summary {
     min-height: var(--tap);
-  }
-
-  /* One-line folds keep their marker (a list-item can't centre): padding centres the text. */
-  .overlay-box details > summary {
-    padding-block: calc((var(--tap) - 1lh) / 2);
   }
 
   :is(button, .button, .btn).icon,
@@ -2791,6 +1986,11 @@ button.avatar-button:hover .mini-avatar {
     font-size: 16px;
   }
 
+  /* A slider's thumb sits in a full-height track, so the whole row is the target. */
+  input[type='range'] {
+    min-height: var(--tap);
+  }
+
   /* A checkbox or radio is reached through its label: the label is the target. */
   .check,
   label.chip {
@@ -2804,15 +2004,6 @@ button.avatar-button:hover .mini-avatar {
     width: var(--tap-step);
     height: var(--tap-step);
     min-height: var(--tap-step);
-  }
-
-  .lay .order button {
-    min-width: var(--tap);
-    min-height: var(--tap);
-  }
-
-  .ex-top-bar {
-    min-height: var(--tap);
   }
 }
 
@@ -3662,5 +2853,775 @@ button.avatar-button:hover .mini-avatar {
 
   .xp-one {
     grid-template-columns: minmax(0, 1fr) 96px;
+  }
+}
+
+/*
+ * Scena OBS (issue #119, step 5; scena-*.html): the tabs as a 3 × 2 grid on a phone (AC6), the
+ * cards of each tab, the preview that never reloads, the layout and theme cards that are chosen
+ * (blood outline) before «Metti in onda» (green on air, AC14), the copy fields (AC18).
+ */
+.scene-head {
+  display: grid;
+  gap: var(--s1);
+  margin-bottom: var(--s3);
+}
+
+.scene-head h2,
+.scene-head p {
+  margin: 0;
+}
+
+#overlay {
+  display: grid;
+  gap: var(--s4);
+}
+
+.scene-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-self: start;
+}
+
+.scene-tabs button {
+  white-space: nowrap;
+}
+
+.scene-grid {
+  display: grid;
+  gap: var(--s4);
+  align-items: start;
+}
+
+.scene-stage,
+.scene-main,
+.scene-side {
+  display: grid;
+  gap: var(--s4);
+  align-content: start;
+  min-width: 0;
+}
+
+.scene-card,
+.scene-preview {
+  display: grid;
+  gap: var(--s3);
+  min-width: 0;
+  padding: var(--s4);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+
+.scene-preview {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.scene-card p,
+.scene-preview p {
+  margin: 0;
+}
+
+.scene-card > button,
+.scene-card > .button {
+  justify-self: start;
+}
+
+.scene-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+.scene-card-head h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.scene-main > .section-head {
+  margin: 0;
+}
+
+.scene-main > .section-head h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.scene-main > .note {
+  margin: 0;
+}
+
+/* The inline save status beside a card's title (AC8): saving, saved (3 s), not saved. */
+.save-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  font-size: 13px;
+  color: var(--quiet);
+}
+
+.save-status svg {
+  width: 14px;
+  height: 14px;
+}
+
+.save-status[data-state='saved'] {
+  color: var(--ok-text);
+}
+
+.save-status[data-state='failed'] {
+  color: var(--blood-text);
+}
+
+/* A row with a label on the left and a .stepper on the right: countdown, duration. */
+.stepper-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
+.stepper-row[hidden] {
+  display: none;
+}
+
+.scene-card .stepper output {
+  min-width: 4.5em;
+}
+
+/* In onda: layout cards. The card's top is one button that chooses it (aria-pressed). */
+.lay-grid {
+  display: grid;
+  gap: var(--s2);
+}
+
+.lay {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s1);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+
+.lay.selected,
+.frames-item.selected {
+  border: 2px solid var(--blood);
+  padding: calc(var(--s1) - 1px);
+}
+
+.lay-pick,
+.frames-card {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  justify-content: stretch;
+  gap: var(--s3);
+  width: 100%;
+  padding: var(--s2) var(--s3);
+  border: 0;
+  text-align: left;
+  color: var(--text);
+  background: none;
+}
+
+.lay-pick .grid-canvas.thumb {
+  width: 64px;
+  background-image: none;
+  border-radius: var(--r-sm);
+}
+
+/* In a 64 px picture a frame is only its box. */
+.lay-pick .cell-box,
+.preview-row .cell-box {
+  padding: 0;
+  border-radius: 0;
+}
+
+.lay-text,
+.frames-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.lay-text strong,
+.frames-text strong {
+  overflow-wrap: anywhere;
+}
+
+.lay-text .sub,
+.frames-text .note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--quiet);
+}
+
+.lay .actions,
+.frames-pick-actions .actions {
+  margin: 0;
+  padding: 0 var(--s3) var(--s3);
+}
+
+.lay .actions button.primary,
+.frames-pick-actions .actions button.primary {
+  flex: 1 1 10em;
+}
+
+.frames-pick-actions > .note {
+  padding: 0 var(--s3) var(--s3);
+  margin: 0;
+}
+
+.hidden-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+
+/* The screens: what is on air, then the form. */
+.screen-live {
+  display: grid;
+  gap: var(--s3);
+}
+
+.screen-live .actions {
+  margin: 0;
+}
+
+.screen-box > .seg,
+.move-box > .seg {
+  justify-self: start;
+}
+
+.screen-box > button {
+  justify-self: stretch;
+}
+
+/* The transition's picture and its try button. */
+.preview-row {
+  grid-template-columns: minmax(0, 160px) minmax(0, 1fr);
+  align-items: center;
+}
+
+/* Ex Libris on In onda. */
+.exl-block .actions {
+  margin: 0;
+}
+
+/* Cornici: the themes as cards, the chosen one with «Metti in onda» under it. */
+.frames-cards {
+  display: grid;
+  gap: var(--s2);
+}
+
+.frames-item {
+  display: grid;
+  padding: var(--s1);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+
+.frames-card .frame-sketch {
+  width: 64px;
+}
+
+.frames-title {
+  margin: 0;
+  font-size: 17px;
+}
+
+.deck-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+.deck-line .note {
+  flex: 1 1 14em;
+  margin: 0;
+}
+
+.frames-status {
+  margin: 0;
+}
+
+/* The colour pickers are touch targets too (Tester's note on #120). */
+.frames-colors input[type='color'],
+.frames-person input[type='color'],
+.look-group input[type='color'] {
+  min-height: var(--tap);
+}
+
+/* Impostazioni: the background with its picture. */
+.bg-row {
+  display: grid;
+  grid-template-columns: minmax(0, 160px) minmax(0, 1fr);
+  gap: var(--s3);
+  align-items: start;
+}
+
+.bg-thumb {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.bg-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.bg-actions {
+  display: grid;
+  justify-items: start;
+  gap: var(--s2);
+}
+
+/* Copy fields: the value wraps as a monospace block, «Copia» beside it turns «Copiato» (2 s). */
+.copy-field {
+  min-width: 0;
+}
+
+.copy-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s2);
+  align-items: start;
+}
+
+.copy-value {
+  display: block;
+  min-width: 0;
+  padding: var(--s2) var(--s3);
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  color: var(--text);
+  font:
+    12px/1.45 ui-monospace,
+    monospace;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.copy-button {
+  min-width: 6.5em;
+}
+
+.copy-button.copied {
+  border-color: var(--ok);
+  color: var(--ok-text);
+}
+
+.copy-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Indirizzi: the Stream Deck's groups, one open at a time. */
+.deck-group {
+  display: grid;
+  gap: var(--s3);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+
+.deck-group > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  list-style: none;
+  cursor: pointer;
+}
+
+.deck-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+.deck-sum {
+  display: grid;
+  gap: 2px;
+}
+
+.deck-group .chev {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  transition: transform 0.15s;
+}
+
+.deck-group[open] .chev {
+  transform: rotate(180deg);
+}
+
+.deck-group ul {
+  margin: 0;
+  padding-left: var(--s4);
+  font:
+    12px/1.5 ui-monospace,
+    monospace;
+}
+
+button.wide {
+  width: 100%;
+}
+
+@media not (max-width: 760px) {
+  /* Two columns where the tab has a side: preview and layouts left, the rest right. */
+  .scene-grid.two {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .lay-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Cornici and In onda: the preview stays in view while the list scrolls. */
+  .scene-grid[data-tab='frames'] .scene-preview {
+    position: sticky;
+    top: var(--s2);
+    z-index: 2;
+    padding-bottom: var(--s2);
+    background: var(--bg);
+  }
+}
+
+@media (max-width: 760px) {
+  /* All six tabs in view, 3 × 2 (AC6). */
+  .scene-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    justify-self: stretch;
+  }
+
+  .scene-tabs button {
+    min-width: 0;
+    padding-inline: var(--s1);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Cornici: the preview sticks on top, so a theme's effect shows down the list. */
+  .scene-grid[data-tab='frames'] .scene-preview {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding-bottom: var(--s2);
+    background: var(--bg);
+  }
+
+  .scene-grid[data-tab='frames'] .scene-preview .note {
+    font-size: 13px;
+  }
+
+  .scene-card {
+    padding: var(--s3) var(--s4);
+  }
+
+  .bg-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/*
+ * Ex Libris (issue #119, step 5; exlibris-*.html): inside Scena OBS, with a «Scena OBS» back link.
+ * The link form is a real field; once linked, what is on air, then the Documents. On a phone the
+ * chosen Document opens in its row; above 760 px the list sits left and a sticky column right.
+ */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  min-height: var(--tap);
+  color: var(--quiet);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: var(--text);
+}
+
+#exlibris {
+  display: grid;
+  gap: var(--s4);
+}
+
+#exlibris > h2 {
+  margin: 0;
+}
+
+#exlibris .scene-card .field {
+  gap: var(--s1);
+}
+
+#exlibris .field .error {
+  font-size: 13px;
+}
+
+.ex-site {
+  justify-self: start;
+}
+
+.ex-account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+.ex-who {
+  margin: 0;
+}
+
+.ex-layout {
+  display: grid;
+  gap: var(--s4);
+  align-items: start;
+}
+
+.ex-side,
+.ex-list-col {
+  display: grid;
+  gap: var(--s3);
+  min-width: 0;
+  align-content: start;
+}
+
+.ex-title {
+  margin: 0;
+  font-size: 17px;
+}
+
+.ex-where {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10em, 1fr));
+  gap: var(--s3);
+}
+
+.ex-where select,
+.ex-search {
+  width: 100%;
+}
+
+/* The Tag chips scroll sideways and fade at the edge, so more of them show they are there. */
+.ex-chips {
+  display: flex;
+  gap: var(--s2);
+  overflow-x: auto;
+  padding-bottom: var(--s1);
+  mask-image: linear-gradient(to right, var(--ink) 88%, transparent);
+}
+
+.ex-chips > * {
+  flex: none;
+}
+
+.ex-list-col > .note {
+  margin: 0;
+}
+
+.ex-list {
+  display: grid;
+  gap: var(--s2);
+}
+
+.ex-item {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s1);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+
+.ex-item.selected {
+  border: 2px solid var(--blood);
+  padding: calc(var(--s1) - 1px);
+}
+
+.ex-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: start;
+  justify-content: stretch;
+  gap: var(--s3);
+  width: 100%;
+  padding: var(--s2);
+  border: 0;
+  background: none;
+  text-align: left;
+  color: var(--text);
+}
+
+.ex-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-md);
+  object-fit: cover;
+  background: var(--field);
+}
+
+.ex-initial {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  color: var(--quiet);
+  font-weight: 700;
+}
+
+.ex-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ex-name {
+  overflow-wrap: anywhere;
+}
+
+.ex-sub {
+  color: var(--quiet);
+  font-size: 13px;
+}
+
+.ex-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+  margin-top: var(--s1);
+}
+
+.ex-tags .tag[hidden] {
+  display: none;
+}
+
+.ex-onair-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.ex-onair-row .note {
+  margin: 0;
+}
+
+.ex-preview {
+  border: 0;
+  background: none;
+  padding: 0 var(--s2) var(--s2);
+}
+
+.ex-preview h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.ex-photo {
+  width: 100%;
+  max-height: 320px;
+  object-fit: cover;
+  border-radius: var(--r-md);
+  background: var(--field);
+}
+
+.ex-description {
+  white-space: pre-line;
+}
+
+.ex-keys {
+  font-size: 13px;
+}
+
+/* The confirmation of Ex Libris: a <dialog> that looks like the panel's sheets. */
+dialog.ex-confirm {
+  width: min(92vw, 420px);
+  padding: var(--s4);
+  color: var(--text);
+  background: var(--raise);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: 0 8px 24px var(--shadow);
+}
+
+dialog.ex-confirm::backdrop {
+  background: var(--shadow);
+}
+
+dialog.ex-confirm h3 {
+  margin: 0 0 var(--s3);
+  font-size: 17px;
+}
+
+dialog.ex-confirm .actions {
+  justify-content: flex-end;
+}
+
+dialog.ex-confirm .grip {
+  display: none;
+}
+
+@media not (max-width: 760px) {
+  .ex-layout {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .ex-side {
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: var(--s4);
+  }
+
+  .ex-list-col {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  /* On a wide screen the preview is a card of its own, with the chosen outline. */
+  .ex-side .ex-preview {
+    padding: var(--s4);
+    background: var(--card);
+    border: 2px solid var(--blood);
+  }
+}
+
+@media (max-width: 760px) {
+  /* A bottom sheet above the nav, as the panel's own. */
+  dialog.ex-confirm {
+    width: 100%;
+    max-width: none;
+    margin: auto 0 calc(var(--nav-h) + env(safe-area-inset-bottom));
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+  }
+
+  dialog.ex-confirm .grip {
+    display: block;
+    width: 40px;
+    height: 4px;
+    margin: 0 auto var(--s3);
+    border-radius: var(--r-pill);
+    background: var(--line);
+  }
+
+  dialog.ex-confirm .actions button {
+    flex: 1;
   }
 }

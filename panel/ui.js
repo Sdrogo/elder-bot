@@ -310,7 +310,42 @@
     return [];
   }
 
+  /**
+   * Where the arrow keys take the focus in a tablist (AC16, the WAI-ARIA tabs pattern): ← and ↑
+   * go back, → and ↓ forward, wrapping at the ends; Home and End to the first and last. null for
+   * any other key.
+   */
+  function tabMove(key, at, count) {
+    const to = {
+      ArrowRight: at + 1,
+      ArrowDown: at + 1,
+      ArrowLeft: at - 1,
+      ArrowUp: at - 1,
+      Home: 0,
+      End: count - 1,
+    }[key];
+    return to === undefined ? null : (to + count) % count;
+  }
+
+  /**
+   * One tap of a .stepper's − or +: the next multiple of `step` in that direction, kept between
+   * `min` and `max`. Integers only (milliseconds, minutes), so there is no float noise.
+   */
+  function stepValue(value, delta, { min, max, step }) {
+    const next =
+      delta > 0 ? Math.floor(value / step) * step + step : Math.ceil(value / step) * step - step;
+    return clamp(next, min, max);
+  }
+
+  /** Whether two Ex Libris Documents are the same one, as far as /api/exlibris/onair tells. */
+  function sameDocument(a, b) {
+    return !!a && !!b && a.name === b.name && (a.subtitle ?? null) === (b.subtitle ?? null);
+  }
+
   globalThis.ELDER_UI = {
+    tabMove,
+    stepValue,
+    sameDocument,
     hungerLevel,
     rollHint,
     rollSteps,

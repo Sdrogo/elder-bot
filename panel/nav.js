@@ -1,7 +1,8 @@
 /* global document, window, location, navigator */
 // The panel's navigation, the same on every page: Characters, Tira and, for Storytellers,
-// Storyteller, the OBS scene and Ex Libris. On a wide screen it sits in the top bar; on a phone it is a bar
-// at the bottom.
+// Storyteller and the OBS scene. Ex Libris lives inside the OBS scene (issue #119, the product
+// owner's «Dentro Scena OBS»): its page shows the OBS scene as the current item. On a wide screen
+// the nav sits in the top bar; on a phone it is a bar at the bottom.
 
 (() => {
   const it = navigator.language?.toLowerCase().startsWith('it');
@@ -11,7 +12,6 @@
         roll: 'Tira',
         storyteller: 'Narratore',
         scene: 'Scena OBS',
-        exlibris: 'Ex Libris',
         label: 'Sezioni',
       }
     : {
@@ -19,20 +19,17 @@
         roll: 'Roll',
         storyteller: 'Storyteller',
         scene: 'OBS scene',
-        exlibris: 'Ex Libris',
         label: 'Sections',
       };
 
-  // Small line icons, drawn here so the bar needs no files: a person, an open book, a screen, a
-  // scroll.
+  // Small line icons, drawn here so the bar needs no files: a die, a person, an open book, a
+  // screen.
   const ICONS = {
     roll: '<path d="M12 2l9.5 8-9.5 12-9.5-12z"/><path d="M12 2l-4 11 4 2.5 4-2.5z"/><path d="M2.5 10L8 13M21.5 10L16 13M12 15.5V22"/>',
     characters: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/>',
     storyteller:
       '<path d="M3 5c3-1 6-1 9 1v14c-3-2-6-2-9-1z"/><path d="M21 5c-3-1-6-1-9 1v14c3-2 6-2 9-1z"/>',
     scene: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>',
-    exlibris:
-      '<path d="M6 3h11v15a3 3 0 0 1-3 3H6z"/><path d="M9 8h5M9 12h5"/><path d="M17 18h3a3 3 0 0 1-3 3"/>',
   };
 
   const storyteller = () => {
@@ -52,10 +49,13 @@
     }
   };
 
+  const page = () => document.body.dataset.page;
+
   /** Which item is the current page: the home's view, or the page itself. */
   function current() {
     const page = document.body.dataset.page;
-    if (page === 'exlibris') return 'exlibris';
+    // Ex Libris is part of the OBS scene: its page shows that item as current.
+    if (page === 'exlibris') return 'scene';
     if (page === 'roll') return 'roll';
     if (page === 'panel') {
       if (location.hash === '#narratore') return 'storyteller';
@@ -73,11 +73,13 @@
       ['characters', '/#personaggi'],
       // The Tira page: the roll and the live history of rolls.
       ...(roller() || current() === 'roll' ? [['roll', '/tira']] : []),
-      // Narratore, Scene and Ex Libris are for Storytellers of at least one Chronicle (#119, AC20);
-      // who runs none makes the first one from Personaggi.
+      // Narratore and the OBS scene (with Ex Libris in it) are for Storytellers of at least one
+      // Chronicle (#119, AC20); who runs none makes the first one from Personaggi. On the Ex
+      // Libris page the rule is the same: the page itself tells whether this is a Storyteller.
       ...(storyteller() || current() === 'storyteller' ? [['storyteller', '/#narratore']] : []),
-      ...(storyteller() || current() === 'scene' ? [['scene', '/#scena']] : []),
-      ...(storyteller() || current() === 'exlibris' ? [['exlibris', '/exlibris']] : []),
+      ...(storyteller() || (current() === 'scene' && page() === 'panel')
+        ? [['scene', '/#scena']]
+        : []),
     ];
     const here = current();
     nav.replaceChildren(

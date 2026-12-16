@@ -51,6 +51,17 @@ interface Ui {
   ): { key: string; spent: number; budget: number; state: string }[];
   leaveSave(state: { save: string; saving: boolean; queued: boolean }): boolean;
   issueAim(issue: { code: string; target?: string }): { part?: string; pick: string }[];
+  tabMove(key: string, at: number, count: number): number | null;
+  stepValue(
+    value: number,
+    delta: number,
+    range: { min: number; max: number; step: number },
+  ): number;
+  sameDocument(
+    a: { name: string; subtitle: string | null } | null,
+    b: { name: string; subtitle: string | null } | null,
+  ): boolean;
+  SAVED_MS: number;
 }
 
 let ui: Ui;
@@ -420,5 +431,51 @@ describe('creation wizard', () => {
     // Anything else: no control, the step's heading or the item itself.
     expect(aim('lifepaths-too-many')).toEqual([]);
     expect(aim('power-repeated', 'potence-1')).toEqual([]);
+  });
+});
+
+describe('Scena OBS and Ex Libris (step 5)', () => {
+  it('moves along tabs with the arrow keys, Home and End, wrapping at the ends (AC16)', () => {
+    expect(ui.tabMove('ArrowRight', 0, 6)).toBe(1);
+    expect(ui.tabMove('ArrowDown', 2, 6)).toBe(3);
+    expect(ui.tabMove('ArrowLeft', 0, 6)).toBe(5);
+    expect(ui.tabMove('ArrowUp', 3, 6)).toBe(2);
+    expect(ui.tabMove('ArrowRight', 5, 6)).toBe(0);
+    expect(ui.tabMove('Home', 4, 6)).toBe(0);
+    expect(ui.tabMove('End', 1, 6)).toBe(5);
+    // Any other key is not the tablist's: the page keeps it.
+    expect(ui.tabMove('Enter', 1, 6)).toBeNull();
+    expect(ui.tabMove('a', 1, 6)).toBeNull();
+  });
+
+  it('steps a value by its step and keeps it in range (countdown minutes, durations)', () => {
+    const minutes = { min: 0, max: 180, step: 5 };
+    expect(ui.stepValue(10, 1, minutes)).toBe(15);
+    expect(ui.stepValue(10, -1, minutes)).toBe(5);
+    expect(ui.stepValue(0, -1, minutes)).toBe(0);
+    expect(ui.stepValue(180, 1, minutes)).toBe(180);
+    // A value off the step (a remembered 7 minutes) lands on the next step in that direction.
+    expect(ui.stepValue(7, 1, minutes)).toBe(10);
+    expect(ui.stepValue(7, -1, minutes)).toBe(5);
+    // Tenths of a second without float noise: 1.2 s + 0.1 s is 1.3 s.
+    const ms = { min: 200, max: 3000, step: 100 };
+    expect(ui.stepValue(1200, 1, ms)).toBe(1300);
+    expect(ui.stepValue(200, -1, ms)).toBe(200);
+    expect(ui.stepValue(2950, 1, ms)).toBe(3000);
+  });
+
+  it('knows the Document on air in the list by its name and subtitle', () => {
+    const on = { name: 'Lucrezia', subtitle: 'Principe di Roma' };
+    expect(ui.sameDocument(on, { name: 'Lucrezia', subtitle: 'Principe di Roma' })).toBe(true);
+    expect(ui.sameDocument(on, { name: 'Lucrezia', subtitle: null })).toBe(false);
+    expect(ui.sameDocument({ name: 'A', subtitle: null }, { name: 'A', subtitle: null })).toBe(
+      true,
+    );
+    expect(ui.sameDocument(null, on)).toBe(false);
+    expect(ui.sameDocument(on, null)).toBe(false);
+  });
+
+  it('has one constant per timeout (handoff point 10)', () => {
+    expect([ui.TOAST_MS, ui.SAVED_MS, ui.COPIED_MS]).toEqual([4000, 3000, 2000]);
   });
 });
