@@ -42,8 +42,15 @@ Tickets in flight are the open issues with a `status:` label.
     one trait picked (the server counts only a whole pool);
   - Scena OBS: the «Mostra la cornice del Narratore» switch of scena-impostazioni (no such setting
     on the server) (the OBS fonts loaded only when Scena OBS opens: done in #125).
-- #125 (faster first load, loader, `app.js` split): PR 1 of 2 (AC1–AC7) in review; PR 2 splits
-  `panel/app.js` (AC8–AC10) and closes the issue.
+- #125 (faster first load, loader, `app.js` split): PR 1 (AC1–AC7, #127) merged; PR 2 (AC8–AC10)
+  splits `panel/app.js` into classic scripts by area (`text.js`, `shared.js`, `personaggi.js`,
+  `narratore.js`, `scena.js`, `inonda.js`, `impostazioni.js`, `cornici.js`, `start.js`, and
+  `login.js` for the login page), in review; #125 is done when it merges. Left for later tickets:
+  - splitting `panel/wizard.js` (about 2,900 lines) and `panel/roll.js` (about 2,000), out of
+    scope here;
+  - `/overlay/static/*` (`common.js`, `icons.js`, `frames.js`) still cost a 304 each on a second
+    visit of the home: the panel and `frame.html` name `common.js` at different versions;
+  - after deploy, the product owner measures `GET /api/me` in production again (AC5).
 
 ## Next
 

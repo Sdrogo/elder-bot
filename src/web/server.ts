@@ -208,8 +208,23 @@ const MAX_STREAMS_PER_USER = 16;
 /** How often a stream checks the database for changes, in ms. */
 const STREAM_TICK_MS = 1000;
 
+/**
+ * The panel's files, the only ones served from panel/ (any other path is not found). The home's
+ * code is split by area into classic scripts that share one scope (#125, AC8): text.js (also on
+ * the login page, with login.js), shared.js, personaggi.js, narratore.js, scena.js, inonda.js,
+ * impostazioni.js, cornici.js, start.js.
+ */
 const STATIC_FILES: Record<string, string> = {
-  '/app.js': 'text/javascript; charset=utf-8',
+  '/text.js': 'text/javascript; charset=utf-8',
+  '/shared.js': 'text/javascript; charset=utf-8',
+  '/personaggi.js': 'text/javascript; charset=utf-8',
+  '/narratore.js': 'text/javascript; charset=utf-8',
+  '/scena.js': 'text/javascript; charset=utf-8',
+  '/inonda.js': 'text/javascript; charset=utf-8',
+  '/impostazioni.js': 'text/javascript; charset=utf-8',
+  '/cornici.js': 'text/javascript; charset=utf-8',
+  '/start.js': 'text/javascript; charset=utf-8',
+  '/login.js': 'text/javascript; charset=utf-8',
   '/nav.js': 'text/javascript; charset=utf-8',
   '/ui.js': 'text/javascript; charset=utf-8',
   '/toast.js': 'text/javascript; charset=utf-8',
@@ -233,11 +248,7 @@ const MODULE_IMPORT =
   /(\bfrom\s*|\bimport\s*\(?\s*)(['"])(\/game\/[a-z0-9/]+\.js|\.{1,2}\/[^'"?]+\.js)\2/g;
 
 /**
- * Gives every engine import a version, so that a browser or Cloudflare never pairs a new
- * panel script with an engine module kept from the previous deploy.
- */
-/**
- * The version each panel page names for each panel file (`/app.js` -> `79`), read from the pages.
+ * The version each panel page names for each panel file (`/text.js` -> `1`), read from the pages.
  * Only that number is a version that exists: any other `?v=` would be today's file stored under
  * an address a later deploy will name (#125, AC7).
  */
@@ -252,6 +263,10 @@ export async function pageVersions(dir: string): Promise<Map<string, string>> {
   return versions;
 }
 
+/**
+ * Gives every engine import a version, so that a browser or Cloudflare never pairs a new
+ * panel script with an engine module kept from the previous deploy.
+ */
 export function versionImports(code: string, version: string): string {
   return code.replace(MODULE_IMPORT, (_all, head: string, quote: string, spec: string) => {
     return `${head}${quote}${spec}?v=${version}${quote}`;
@@ -3332,9 +3347,9 @@ export function createPanelHandler(deps: PanelDeps) {
 
     // A panel file asked at the version the pages name is kept for good (AC7): a change raises
     // the number, hence a new address. Any other ?v= is checked again on every load, so nobody
-    // can store today's file under a number a later deploy will name. Not a module that imports others (scheda.js, tira.js, wizard.js):
-    // its imports carry this start's version, so it is checked again on every load and always
-    // asks for the engine of the running bot.
+    // can store today's file under a number a later deploy will name. Not a module that imports
+    // others (scheda.js, tira.js, wizard.js): its imports carry this start's version, so it is
+    // checked again on every load and always asks for the engine of the running bot.
     if (method === 'GET' && Object.hasOwn(STATIC_FILES, path)) {
       const file = await readFile(join(staticDir, path.slice(1)));
       const code = path.endsWith('.js') ? file.toString('utf8') : undefined;

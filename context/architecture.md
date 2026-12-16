@@ -1,6 +1,6 @@
 # Architecture Context
 
-Current as of 2026-12-16 (`main` after PR #124, plus issue #125 part 1). Update it in the same change as
+Current as of 2026-12-16 (`main` after PR #127, plus issue #125 part 2). Update it in the same change as
 the code it describes (`context/ai-workflow-rules.md` → Keeping Docs in Sync).
 
 ## Stack
@@ -41,16 +41,39 @@ rules never import Discord, HTTP or SQLite.
 - `src/web/` — the panel and OBS server (`server.ts`), Discord OAuth (`discord.ts`) and the cache
   of Discord lookups (`lookups.ts`, see Discord lookups below).
 - `src/exlibris/`, `src/spotify/` — clients for the two outside APIs.
-- `panel/` — the panel's pages, scripts and styles (Italian and English strings in
-  `panel/app.js` → `TEXT`). `panel/ui.js` holds the pure helpers of the cards and the roll bar (tracker
-  pips and labels, the optimistic step, the table channel's name, the Hunger level, the roll
-  bar's hint and the steps after a roll, the tab keys and the stepper of Scena OBS), loaded by
-  every page and tested in Node by `tests/panelUi.test.ts`. `panel/toast.js` is the one toast,
-  shared by the home and Ex Libris. Scena OBS polls `GET /api/stage/onair` every 2 s while it is
-  open (layout, screen and the Ex Libris Document on air in the Storyteller's own live Chronicle).
-  `panel/boot.js`, loaded first by the home, asks `/api/me` and `/api/drafts` while `app.js` is
-  still downloading and gives the loader its word; `app.js` takes each early answer once
+- `panel/` — the panel's pages, scripts and styles. `panel/ui.js` holds the pure helpers of the
+  cards and the roll bar (tracker pips and labels, the optimistic step, the table channel's name,
+  the Hunger level, the roll bar's hint and the steps after a roll, the tab keys and the stepper
+  of Scena OBS), loaded by every page and tested in Node by `tests/panelUi.test.ts`.
+  `panel/toast.js` is the one toast, shared by the home and Ex Libris. `panel/boot.js`, loaded
+  first by the home, asks `/api/me` and `/api/drafts` while the other scripts are still
+  downloading and gives the loader its word; `start.js` takes each early answer once
   (`ELDER_BOOT.take`).
+- **The home's code by area** (#125): classic `defer` scripts that share one global scope, run in
+  the order `panel/index.html` names them; what one declares at the top, the others use, and only
+  `start.js` acts when it loads. Not ES modules: their imports would be rewritten per start
+  (`versionImports`) and lose the year-long cache. ESLint gives each script the top-level names of
+  its page's scripts (`eslint.config.js`, read from the page); `tests/panelScripts.test.ts` checks
+  the order, that no name is declared twice and each is used, and the 1,500-line limit.
+  - `text.js` — `TEXT` in Italian and English, the reader's language, `tr()`, `translatePage()`.
+    The login page loads only this and `login.js`.
+  - `shared.js` — the DOM helpers (`el`, `button`, `icon`), `me` (what `/api/me` answered),
+    `send`/`change`, the toast, `busy`, the copy field, focus marks, the sheets and their forms.
+  - `personaggi.js` — the character cards and trackers (also in Narratore's table), the character
+    form, the hand-over, the webcam link, the portrait and its cropper, the drafts.
+  - `narratore.js` — the Impairment toggles, the Chronicle form, XP, Masquerade, the Chronicle's
+    header, actions and menu, the Storyteller's table.
+  - `scena.js` — Scena OBS's shared controls and save state, the tabs, the preview, the OBS fonts
+    (added only when Scena OBS opens) and the poll of `GET /api/stage/onair` every 2 s while it is
+    open (layout, screen and the Ex Libris Document on air in the Storyteller's live Chronicle).
+  - `inonda.js` — the tabs In onda and Editor: layouts and their thumbnails, screens and their
+    look, transitions, the Ex Libris block, the layout editor.
+  - `impostazioni.js` — the tabs Impostazioni, Indirizzi and Musica: the scene's images and
+    settings, the OBS and Stream Deck addresses, Spotify.
+  - `cornici.js` — the tab Cornici: the frame themes, the theme editor, each character's theme.
+  - `start.js` — the first load with its loader and «Riprova», `loadPanel`, the views
+    (`showView`), the page's buttons; it starts the home.
+  - `login.js` — the login page's start: its words and «Accesso non riuscito».
 - `overlay/` — the OBS pages (`static/`) and the Elder Overlay program (`src/`, its
   own `tsconfig`, tested in `overlay/tests/`).
 - `scripts/` — `build-dice.sh` (dice art) and `dev-panel.ts` (the panel on this
@@ -140,7 +163,10 @@ server, one after the other). Two ways to read:
   them without asking); every page names each file with the same `?v=N` (`tests/panel.test.ts`),
   and a change to a file raises its number in every page. The server reads these numbers from
   `panel/*.html` once per start (`pageVersions`); a module imported by another (`roll.js`,
-  `history.js`) is kept at the start's version its importers name. Any other `?v=` (a future
+  `history.js`) is kept at the start's version its importers name (`namesThisVersion` accepts that
+  version for any panel file: it changes at every start, so nobody can ask it before a deploy).
+  The home's scripts by area are classic scripts named by the page, so a second visit asks none
+  of them again (#125, AC10). Any other `?v=` (a future
   number, a word, an extra parameter) and no `?v=` get `no-cache` with an `ETag` (one 304): kept
   for a year, a number asked before a deploy would hold today's file under tomorrow's address.
 - Exceptions, `no-cache` with an `ETag`: a module whose imports the server versions per start
@@ -153,7 +179,7 @@ server, one after the other). Two ways to read:
 ## Security headers
 
 - Panel pages: CSP `default-src 'none'`, scripts and connections `'self'`, styles
-  `'self'` + Google Fonts (added by `app.js` only when Scena OBS opens, for its previews), `frame-src 'self'` (the scene preview), `frame-ancestors
+  `'self'` + Google Fonts (added by `scena.js` only when Scena OBS opens, for its previews), `frame-src 'self'` (the scene preview), `frame-ancestors
 'none'`, `form-action 'self' https://discord.com`; `Referrer-Policy: no-referrer`,
   `nosniff`, `COOP same-origin`, `Permissions-Policy` with camera, microphone and
   geolocation off.

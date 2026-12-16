@@ -110,14 +110,14 @@ reference look is `design/119-pannello-telefono/components.html`.
   on a phone, 4 across above 760 px). `.stepper` is the small − value + (Masquerade, Baneful,
   Violations). The pips and labels come from `panel/ui.js` (`tests/panelUi.test.ts`).
 - **A change on a card** draws only that card from the server's answer (`redrawCharacter` in
-  `app.js`), never the whole panel: the pressed control is `aria-busy` with "salvo…", keeps the
+  `personaggi.js`), never the whole panel: the pressed control is `aria-busy` with "salvo…", keeps the
   focus, and an error rolls it back with an error toast and «Riprova». Open forms in a Chronicle's
   header (XP, settings) are kept and put back when it is drawn again.
 - **Menus and confirmations** are sheets (`openSheet`, `menuSheet`, `confirmSheet`): a bottom
   sheet above the nav up to 760 px, a popover by its button (`.sheet.pop`) above. A confirmation
   says the consequence in one `.note.warn` sentence, starts on «Annulla», and its button names the
   object («Elimina Bruno», «Cedi a Dev Giocatore»); a hand-over starts with nobody chosen.
-- The **toast** (`panel/toast.js`, `toast()` in `app.js` and `exlibris.js`) is the feedback of
+- The **toast** (`panel/toast.js`, `toast()` in `shared.js` and `exlibris.js`) is the feedback of
   Personaggi, Narratore, Scena OBS and Ex Libris: a success hides
   after 4 s and is replaced by the next, an error stays with «Riprova». Up to 760 px it sits above
   the nav, and at the top of the screen while a bottom sheet is open; opening a new sheet closes an
@@ -216,7 +216,7 @@ reference look is `design/119-pannello-telefono/components.html`.
   to handle with care. Copy fields with a copy button for every address and key.
 - `wizard.css` and `roll.css` style the creation wizard and the roll bar on top of
   `panel.css`.
-- Languages: Italian and English (`TEXT` in `panel/app.js`), chosen by the browser.
+- Languages: Italian and English (`TEXT` in `panel/text.js`), chosen by the browser.
 
 ## 3. OBS scene (`overlay/static/overlay.css`)
 

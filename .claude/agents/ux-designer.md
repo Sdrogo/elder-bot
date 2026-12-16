@@ -22,8 +22,8 @@ disagree, `ui-context.md` wins.
   (`gh api repos/{owner}/{repo}/issues/<n>` and `.../issues/<n>/comments`).
 - `context/ui-context.md`: which surface (Discord, panel, OBS scene), its tokens,
   type and motion rules. Mockups use them, not a style of your own.
-- The screens the ticket touches (`panel/*.html`, `panel/app.js`,
-  `overlay/static/*`), and how they look today: start `npm run dev:panel` and take
+- The screens the ticket touches (`panel/*.html`, the home's script of that area such as
+  `panel/personaggi.js` or `panel/scena.js`, `overlay/static/*`), and how they look today: start `npm run dev:panel` and take
   "today" screenshots when it helps the comparison.
 - `context/i18n-glossary.md` for the words on screen; game terms stay English.
 
