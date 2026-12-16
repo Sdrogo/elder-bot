@@ -18,6 +18,7 @@ import {
   lifepathOf,
   lifepathOptions,
   meritOptions,
+  moveSireDot,
   pathOptions,
   powerOptions,
   ranksFit,
@@ -26,6 +27,7 @@ import {
   sireOptions,
   skillDots,
   specialtySlots,
+  withSireDot,
   youngAllowed,
 } from '/game/creation.js';
 import {
@@ -90,7 +92,7 @@ const TEXT = {
     'step.details': 'Dettagli',
     'disc.title': 'Discipline e poteri',
     'disc.note': (t) =>
-      `Hai ${t.clanDisciplineDots} punti nelle Discipline del clan${t.extraDisciplineDots ? ` (fino a ${t.extraDisciplineDots} anche fuori clan)` : ''}, più il punto gratis del Sire. Massimo ${t.startDiscipline} punti per Disciplina. Ogni punto dà un potere, di rango non più alto dei punti.`,
+      `Hai ${t.clanDisciplineDots} punti nelle Discipline del clan${t.extraDisciplineDots ? ` (fino a ${t.extraDisciplineDots} anche fuori clan)` : ''}, più il punto del Sire, già messo. Massimo ${t.startDiscipline} punti per Disciplina. Ogni punto dà un potere, di rango non più alto dei punti.`,
     'disc.inClan': 'del clan',
     'disc.outClan': 'fuori clan',
     'disc.sire': 'punto del Sire',
@@ -328,8 +330,6 @@ const TEXT = {
       'powers-rank': (i) => `${nameOf(i.target)}: poteri di rango troppo alto per i punti.`,
       'powers-missing': (i) =>
         `${nameOf(i.target)}: ${one(left(i), 'potere', 'poteri')} da scegliere.`,
-      'sire-dot-missing': (i) =>
-        `Metti almeno un punto in ${nameOf(i.target)}, la Disciplina del Sire.`,
       'out-of-clan': (i) => `Troppi punti fuori clan: ${i.value} su ${i.limit}.`,
       'disciplines-left': (i) => `${points(left(i))} Disciplina da mettere.`,
       'disciplines-over': (i) => `${points(over(i))} Disciplina di troppo.`,
@@ -376,7 +376,7 @@ const TEXT = {
     'step.details': 'Details',
     'disc.title': 'Disciplines and powers',
     'disc.note': (t) =>
-      `You have ${t.clanDisciplineDots} dots in clan Disciplines${t.extraDisciplineDots ? ` (up to ${t.extraDisciplineDots} out of clan too)` : ''}, plus your Sire's free dot. At most ${t.startDiscipline} dots per Discipline. Each dot gives one power, of a rank no higher than the dots.`,
+      `You have ${t.clanDisciplineDots} dots in clan Disciplines${t.extraDisciplineDots ? ` (up to ${t.extraDisciplineDots} out of clan too)` : ''}, plus your Sire's dot, already in place. At most ${t.startDiscipline} dots per Discipline. Each dot gives one power, of a rank no higher than the dots.`,
     'disc.inClan': 'clan',
     'disc.outClan': 'out of clan',
     'disc.sire': "Sire's dot",
@@ -616,8 +616,6 @@ const TEXT = {
       'discipline-max': (i) => `${nameOf(i.target)} above the maximum of ${i.limit}.`,
       'powers-rank': (i) => `${nameOf(i.target)}: powers of too high a rank for the dots.`,
       'powers-missing': (i) => `${nameOf(i.target)}: ${one(left(i), 'power', 'powers')} to choose.`,
-      'sire-dot-missing': (i) =>
-        `Put at least one dot in ${nameOf(i.target)}, your Sire's Discipline.`,
       'out-of-clan': (i) => `Too many dots out of clan: ${i.value} of ${i.limit}.`,
       'disciplines-left': (i) =>
         `${left(i)} Discipline ${one(left(i), 'dot', 'dots', false)} left.`,
@@ -1784,6 +1782,8 @@ const VIEWS = {
             update((x) => {
               x.sire = o.id;
               if (sire.disciplines.length && !sire.disciplines.includes(x.sireDiscipline)) {
+                // The sire's free dot goes with its Discipline (Player Packet p. 36).
+                Object.assign(x, moveSireDot(x, undefined));
                 delete x.sireDiscipline;
               }
               if (o.id !== 'brood-child') delete x.broodmate;
@@ -1800,7 +1800,8 @@ const VIEWS = {
           DISCIPLINE_NAMES[o.id],
           () =>
             update((x) => {
-              x.sireDiscipline = o.id;
+              // The free dot moves to the new Discipline; the dots the player bought stay.
+              Object.assign(x, moveSireDot(x, o.id));
             }),
           'chip',
         );
@@ -2049,6 +2050,7 @@ const VIEWS = {
       head.append(
         title,
         stepper(room.dots, {
+          min: room.min,
           max: t.startDiscipline,
           canAdd: room.dots < room.max,
           label: DISCIPLINE_NAMES[disc],
@@ -2836,7 +2838,7 @@ async function start() {
     if (response.ok) {
       const { draft } = await response.json();
       draftId = draft.id;
-      d = { ...emptyDraft(draft.data.tier), ...draft.data };
+      d = withSireDot({ ...emptyDraft(draft.data.tier), ...draft.data });
       saveState = 'saved';
     } else {
       notify(tr('notFound'));

@@ -41,6 +41,13 @@ body.with-roll-peek main {
   padding-bottom: calc(var(--roll-peek, 0px) + var(--s4));
 }
 
+/* A toast (the bar couldn't refresh, #142) sits above the peek, so «Lancia» stays tappable. */
+@media (max-width: 760px) {
+  body.with-roll-peek .toast {
+    bottom: calc(var(--nav-h) + var(--roll-peek, 0px) + var(--s3) + env(safe-area-inset-bottom));
+  }
+}
+
 /* Only the options and the other tests scroll: the pool and the buttons stay where they are. */
 .roll-scroll {
   flex: 1 1 auto;

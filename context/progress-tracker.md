@@ -86,6 +86,11 @@ Waiting for the product owner's first tickets.
 Newest first. One line per merged ticket: date, issue, PR, what changed, context files
 touched.
 
+- 2026-12-16 — #142, #144 — the roll bar keeps its last options and turns «Lancia» back on
+  when roll-options fails (error toast with «Riprova» on Scheda and Tira); the sire's Discipline
+  starts with its dot already given, in or out of clan, and the dot moves with it (Player Packet
+  pp. 26, 36; `sire-dot-missing` is gone).
+
 - 2026-12-16 — Studio process — lanes S/M/L in the ticket, time limits and chosen cases for
   each check, questions before the code, small findings fixed by the main session, one fix
   round — `studio-workflow.md`, `ai-workflow-rules.md`, the role files, the ticket and PR

@@ -52,6 +52,15 @@ describe('the panel code split by area', () => {
     }
   });
 
+  // #142: the roll bar on Scheda and Tira says in the toast when it couldn't refresh.
+  it('loads ui.js and toast.js on the pages with the roll bar', () => {
+    for (const page of ['scheda.html', 'tira.html']) {
+      expect(scriptsOf(page), page).toEqual(
+        expect.arrayContaining(['panel/ui.js', 'panel/toast.js']),
+      );
+    }
+  });
+
   // AC9: the login page has only its words and its own lines.
   it('gives the login page only the words and the login code', () => {
     expect(scriptsOf('login.html')).toEqual(['panel/text.js', 'panel/login.js']);

@@ -19,6 +19,7 @@ import {
   CUSTOM_LIFEPATH,
   isCustomLifepathId,
   lifepathOf,
+  withSireDot,
   type CustomLifepath,
   type FlawPick,
   type LifepathPick,
@@ -176,5 +177,6 @@ export function parseDraft(v: unknown): SheetDraft | undefined {
     d.characterId = v.characterId as number;
     if (v.editing === true) d.editing = true;
   }
-  return d;
+  // The sire's dot is already given (Player Packet p. 36); one stored before stays the only one.
+  return withSireDot(d);
 }
