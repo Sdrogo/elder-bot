@@ -67,6 +67,9 @@ Tickets in flight are the open issues with a `status:` label.
   user docs (AC17). Still open: on Vetrata with 5 players in Palco, «Lucrezia» ends in «…» at
   the 70% floor while the centred name's clan keeps its column.
 
+- #143 (an older draft save arriving late overwrote a newer one), in review: each save carries
+  `{ page, n }`; the server ignores a page's own save with a number no higher than the stored one.
+
 ## Next
 
 Waiting for the product owner's first tickets.

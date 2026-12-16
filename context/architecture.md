@@ -102,7 +102,8 @@ class:
 - `FrameLooks`: `frame_themes`, `frame_settings`, `character_frames`.
 - `ExLibrisLinks`: `exlibris_links` (key encrypted), `exlibris_rooms`.
 - `SpotifyLinks`: `spotify_links` (refresh token encrypted).
-- `Drafts`: `character_drafts`.
+- `Drafts`: `character_drafts` (with `save_page` and `save_n`, the last save's page id and
+  number: a page's own older save arriving late is thrown away, #143).
 
 Rules:
 
