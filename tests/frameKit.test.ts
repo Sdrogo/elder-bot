@@ -90,6 +90,10 @@ interface Kit {
   ): { size: number; form: number | 'fail'; noMax: boolean; values: number };
   VALUE_FIT_MIN: number;
   fitName(ui: NameUi, mode: string): { scale: number; wrap: boolean };
+  boxUnit(look: FrameLook, H: number, cq: number): number;
+  barEnd(R: number, s: number, cq: number, reach?: number, share?: number): number;
+  clearOf(s: number, reach: number, cq: number, share?: number): number;
+  cornerShare(look: FrameLook, R: number): number;
 }
 const K = (globalThis as unknown as { ELDER: { framekit: Kit } }).ELDER.framekit;
 
@@ -618,5 +622,46 @@ describe('the long name (HANDOFF `longName`)', () => {
     roomy.subs[0]!.hidden = true;
     K.fitName(roomy.ui, 'fit');
     expect(roomy.subs[0]!.hidden).toBe(false);
+  });
+});
+
+// #126 PR 3: the roll box, the Ex Libris card and the music box in the table's theme
+// (HANDOFF «The box rule»: the numbers below are its own, in cqw at 1080p).
+describe('the box rule', () => {
+  const cq = 19.2;
+  const look = (ornamentSize: number) => ({ ...FRAME_PRESETS.gotico, ornamentSize });
+
+  it('draws the ornament at half the frame’s unit, at most 0.5 cqw: sizes 1, 2, then 3-5 alike', () => {
+    const tall = 12 * cq; // a Document card
+    expect(K.boxUnit(look(1), tall, cq) / cq).toBeCloseTo(0.3, 5);
+    expect(K.boxUnit(look(2), tall, cq) / cq).toBeCloseTo(0.4, 5);
+    for (const n of [3, 4, 5]) expect(K.boxUnit(look(n), tall, cq) / cq).toBeCloseTo(0.5, 5);
+  });
+
+  it('keeps the ornament within 20% of a low box’s height, and leaves it out under 0.28 cqw', () => {
+    // A 2 cqw strip: 20% is 0.4 cqw, under the 0.5 cap.
+    expect(K.boxUnit(look(5), 2 * cq, cq) / cq).toBeCloseTo(0.4, 5);
+    // A 1.2 cqw box: 0.24 cqw, too small to read, so none.
+    expect(K.boxUnit(look(5), 1.2 * cq, cq)).toBe(0);
+  });
+
+  it('ends a bar past the corner and past its ornament', () => {
+    // No ornament: today's ends, the corner or 0.35 cqw.
+    expect(K.barEnd(0, 0, cq) / cq).toBeCloseTo(0.35, 5);
+    expect(K.barEnd(10, 0, cq)).toBe(10);
+    // With one: 0.2 cqw in, a gap of 0.15, then 1.6 units, or the drawing's reach if longer.
+    const s = 0.5 * cq;
+    expect(K.barEnd(0, s, cq) / cq).toBeCloseTo(0.35 + 0.8, 5);
+    expect(K.barEnd(0, s, cq, 2.4) / cq).toBeCloseTo(0.35 + 1.2, 5);
+    // A round corner moves the ornament in: the bar moves with it.
+    expect(K.barEnd(0, s, cq, 0, 3) - K.barEnd(0, s, cq)).toBeCloseTo(3, 5);
+  });
+
+  it('starts the words past the side ornaments, and nowhere new without one', () => {
+    expect(K.clearOf(0, 2, cq)).toBe(0);
+    expect(K.clearOf(0.5 * cq, 1, cq) / cq).toBeCloseTo(0.2 + 0.8 + 0.3, 5);
+    expect(K.cornerShare({ ...FRAME_PRESETS.gotico, corners: 'square' }, 10)).toBe(0);
+    expect(K.cornerShare({ ...FRAME_PRESETS.gotico, corners: 'chamfer' }, 10)).toBeCloseTo(3.5, 5);
+    expect(K.cornerShare({ ...FRAME_PRESETS.gotico, corners: 'round' }, 10)).toBeCloseTo(3, 5);
   });
 });

@@ -1964,6 +1964,15 @@ button.avatar-button:hover .mini-avatar {
   border-top: 1px solid var(--line);
 }
 
+/* A theme's name near 40 characters must not widen the page (QA of #132): a select is as wide
+   as its longest option unless its width is set, so it gets one and grows from there. */
+.frames-person select {
+  flex: 1 1 10em;
+  width: 10em;
+  max-width: 100%;
+  min-width: 0;
+}
+
 .frames-who {
   flex: 1 1 10em;
   display: grid;

@@ -13,6 +13,8 @@
   --health: #e9dfcc;
   --will: #9fb4e6;
   --human: #3fae4a;
+  /* A failed roll: a dull red, apart from Bestial's bright blood (#126). */
+  --fail: #a8545a;
   --gold: #c9a45c;
   --band: rgba(16, 12, 18, 0.88);
   --edge: rgba(236, 230, 220, 0.4);
@@ -660,6 +662,7 @@ body {
 .roll {
   --tone: var(--muted);
   position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
@@ -688,7 +691,7 @@ body {
   --tone: var(--gold);
 }
 .roll.fail {
-  --tone: var(--muted);
+  --tone: var(--fail);
 }
 .roll.beast {
   --tone: var(--blood);
@@ -767,8 +770,37 @@ body {
   color: var(--tone);
   white-space: nowrap;
 }
-.roll.fail .outcome {
-  color: var(--fg);
+/* The result's colour on a plain box (#126; a themed box draws it in its own SVG, in the
+   shape of its corners, frames.js dressBox): a glow inside its edge and a tint that grows
+   towards the result, over the box's background or its themed chrome and under the words. */
+.roll:is(.win, .crit, .fail, .beast):not(.doc, .themed-box)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 30%,
+    color-mix(in srgb, var(--tone) 30%, transparent)
+  );
+  box-shadow:
+    inset 0 0 0 0.1cqw color-mix(in srgb, var(--tone) 85%, transparent),
+    inset 0 0 1.6cqw color-mix(in srgb, var(--tone) 60%, transparent);
+}
+/* The word keeps its contrast over the tint, glass bands included. */
+.roll:is(.win, .crit, .fail, .beast):not(.doc) .outcome {
+  text-shadow:
+    0 0 0.25em #000,
+    0 0 0.6em #000;
+}
+.roll-slot.narrow .roll:is(.win, .crit, .fail, .beast):not(.doc, .themed-box)::after {
+  background: linear-gradient(
+    180deg,
+    transparent 40%,
+    color-mix(in srgb, var(--tone) 30%, transparent)
+  );
 }
 /*
  * A Document from Ex Libris in the roll box: text on the left, the image fading in from the
@@ -1663,6 +1695,32 @@ body.screen-on #cams {
 .np.themed-box .np-kicker,
 .themed-box.th-elysium .rhead .what {
   color: var(--a1);
+}
+/* A textured box: its words get the frames' soft dark shadow (#126, the box rule). */
+.themed-box.tex .rhead,
+.themed-box.tex .side,
+.themed-box.tex .outcome,
+.themed-box.tex .np-text,
+.themed-box.tex .doc-body {
+  text-shadow:
+    0 0 0.25em #000,
+    0 0 0.6em #000;
+}
+/* A dressed music strip keeps the height its cover gives it, cover or not, so its words stay
+   out of the textured strip. */
+.np.strip.themed-box.tex,
+.np.strip.themed-box.orn {
+  min-height: 3.1cqw;
+}
+/* The last rolls in a tall box: one texture strip and one set of ornaments around them all,
+   so the rolls keep clear of the strip and the corners. */
+.roll-history.themed-box {
+  position: relative;
+  box-sizing: border-box;
+}
+.roll-history.themed-box.tex,
+.roll-history.themed-box.orn {
+  padding: 0.75cqw;
 }
 /* Red on red reads poorly: a pale kicker on Vitae. */
 .np.themed-box.th-vitae .np-kicker {

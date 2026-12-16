@@ -989,11 +989,16 @@ function dressOne(frame) {
     own: null,
   };
   const tone = frame.classList.contains('roll') && !frame.classList.contains('doc');
-  window.ELDER.frames.dressBox(frame, look, who, { tone });
+  // The last rolls in a tall box: the texture and ornaments once, around them all; each roll
+  // and the Document in it keeps its own band and lines only (#126 PR 3, question 2).
+  const history = frame.classList.contains('roll-history');
+  const plain =
+    !history && !!frame.parentElement && frame.parentElement.classList.contains('roll-history');
+  window.ELDER.frames.dressBox(frame, look, who, { tone, plain });
 }
 /** The boxes dressed like the frames: rolls and Documents in the scene, and the music. */
 const themedBoxes = () => [
-  ...root.querySelectorAll('.roll-slot .roll, .roll-alone .roll'),
+  ...root.querySelectorAll('.roll-slot .roll-history, .roll-slot .roll, .roll-alone .roll'),
   ...(musicNode ? [musicNode] : []),
 ];
 function dressFrames(state) {
