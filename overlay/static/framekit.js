@@ -932,6 +932,51 @@
     return { scale, wrap: false };
   }
 
+  /** The box rule (HANDOFF «The box rule», design/126-cornici/tools/box.mjs `BOX`), in cqw. */
+  const BOX = {
+    /** The textured strip inside the outer edge, where no text goes. */
+    edge: 0.45,
+    /** The texture under the content: a faint field. */
+    field: 0.25,
+    /** Ornament unit: this × the frame's for the same size, ≤ maxH × the box's height, ≤ max. */
+    scale: 0.5,
+    maxH: 0.2,
+    max: 0.5,
+    /** Below this unit the ornament is not drawn. */
+    min: 0.28,
+    /** With an ornament, a Document's text starts this far from the top and bottom edges. */
+    docTop: 1.0,
+    /** The ornament's corner point from the box's corner (plus a share of the corner). */
+    inset: 0.2,
+    /** Pergamena on a box: old dark vellum, so the dice and the words stay readable. */
+    vellum: ['#1d1712', '#0d0a07'],
+  };
+
+  /**
+   * The box rule (#126 decision 8, HANDOFF «The box rule»): the ornament's unit on a box H px
+   * tall, half the frame's for that size, at most 20% of the box and 0.5 cqw; 0 under 0.28 cqw.
+   */
+  function boxUnit(look, H, cq) {
+    const s = Math.min(
+      BOX.scale * (ORN_SIZES[(look.ornamentSize || 3) - 1] ?? 1) * cq,
+      BOX.maxH * H,
+      BOX.max * cq,
+    );
+    return s < BOX.min * cq ? 0 : s;
+  }
+  /**
+   * Where a bar along an edge starts and ends, px: past the corner and its ornament (1.6 units,
+   * or the drawing's reach when it is longer: acanthus, lead).
+   */
+  const barEnd = (R, s, cq, reach = 0, share = 0) =>
+    Math.max(R, 0.35 * cq, s ? (BOX.inset + 0.15) * cq + share + Math.max(1.6, reach) * s : 0);
+  /** How far from the left and right edges the words of a box start, past the ornaments. */
+  const clearOf = (s, reach, cq, share = 0) =>
+    s ? BOX.inset * cq + share + Math.max(1.6, reach) * s + 0.3 * cq : 0;
+  /** The share of a round or cut corner that moves the ornament in from the box's corner. */
+  const cornerShare = (look, R) =>
+    look.corners === 'chamfer' ? R * 0.35 : look.corners === 'square' ? 0 : R * 0.3;
+
   const kit = {
     GAP,
     SYM_H,
@@ -945,6 +990,11 @@
     RAIL_GAP,
     NAME_SIZES,
     ORN_SIZES,
+    BOX,
+    boxUnit,
+    barEnd,
+    clearOf,
+    cornerShare,
     NAME_FONTS,
     THEME_ORNAMENT,
     ORN_REACH,

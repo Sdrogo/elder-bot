@@ -1022,18 +1022,142 @@
    * the theme on the table: the same corners, band, lines, glow and ornaments, drawn behind
    * its content. `tone` draws the roll's outcome colour as a bar inside the left edge.
    */
-  function dressBox(box, look, who, { tone = false } = {}) {
-    box.querySelectorAll(':scope > .box-chrome').forEach((n) => n.remove());
-    for (const k of [...box.classList]) {
-      if (/^(th|band)-/.test(k)) box.classList.remove(k);
+  const { BOX, boxUnit, barEnd, clearOf, cornerShare } = K;
+
+  /**
+   * The texture on a box: full in the strip inside the outer edge, faint under the content,
+   * clipped to the box's shape; a thin inner line marks the strip, leather adds its seam.
+   */
+  function boxTexture(svg, defs, look, colors, g) {
+    const { id, cq, W, H, R, A, line } = g;
+    // Always the dark tile: Pergamena's paper is old dark vellum on a box (decision 10).
+    const tile = K.textureTile(look.texture, cq, colors, { light: false });
+    if (!tile) return false;
+    const pattern = svgEl(
+      'pattern',
+      { id: `${id}t`, patternUnits: 'userSpaceOnUse', width: r2(tile.w), height: r2(tile.h) },
+      defs,
+    );
+    if (tile.cloud) {
+      const cloud = svgEl('radialGradient', { id: `${id}pb` }, defs);
+      svgEl('stop', { offset: 0, 'stop-color': tile.cloud }, cloud);
+      svgEl('stop', { offset: 1, 'stop-color': 'rgba(0,0,0,0)' }, cloud);
     }
+    for (const [tag, attrs] of tile.shapes) {
+      svgEl(tag, attrs.fill === 'cloud' ? { ...attrs, fill: `url(#${id}pb)` } : attrs, pattern);
+    }
+    const E = BOX.edge * cq;
+    const shape = rectPath(0, 0, W, H, R, look.corners);
+    const inner = rectPath(E, E, W - 2 * E, H - 2 * E, Math.max(0, R - E), look.corners);
+    const clip = svgEl('clipPath', { id: `${id}k` }, defs);
+    svgEl('path', { d: shape }, clip);
+    const layer = svgEl('g', { class: 'texture', 'clip-path': `url(#${id}k)` }, svg);
+    svgEl('path', { d: shape, fill: `url(#${id}t)`, opacity: BOX.field }, layer);
+    const strip = `${shape}${inner}`;
+    svgEl('path', { d: strip, fill: `url(#${id}t)`, 'fill-rule': 'evenodd' }, layer);
+    if (tile.tint) svgEl('path', { d: strip, fill: tile.tint, 'fill-rule': 'evenodd' }, layer);
+    if (look.texture === 'leather') {
+      const k = 0.22 * cq;
+      svgEl(
+        'path',
+        {
+          d: rectPath(k, k, W - 2 * k, H - 2 * k, Math.max(0, R - k), look.corners),
+          fill: 'none',
+          stroke: 'rgba(236,224,200,.42)',
+          'stroke-width': r2(0.05 * cq),
+          'stroke-dasharray': `${r2(0.28 * cq)} ${r2(0.2 * cq)}`,
+        },
+        layer,
+      );
+    }
+    svgEl(
+      'path',
+      { d: inner, fill: 'none', stroke: A, 'stroke-width': r2(line * 0.4), opacity: 0.5 },
+      svg,
+    );
+    return true;
+  }
+
+  /**
+   * The words of a box kept clear of its strip and ornaments (HANDOFF «Keeping text clear»):
+   * the Document's text, picture and badge, the music box's bar. Without either, as before.
+   */
+  function boxClearances(box, look, g) {
+    const { cq, R, s, dressed } = g;
+    const { reach } = K.ornamentOf(look, { countOwn: true });
+    const E = BOX.edge * cq;
+    const share = cornerShare(look, R);
+    const clear = clearOf(s, reach, cq, share);
+    const set = (node, prop, value) => {
+      if (!node) return;
+      if (value === null) node.style.removeProperty(prop);
+      else node.style.setProperty(prop, value);
+    };
+    // The Document: text 1.0 cqw from the top and bottom with an ornament, the picture inside
+    // the strip, the badge past the top-right ornament.
+    const body = box.querySelector(':scope > .doc-body');
+    set(body, 'padding-top', s ? px(BOX.docTop * cq) : null);
+    set(body, 'padding-bottom', s ? px(BOX.docTop * cq) : null);
+    set(
+      box.querySelector(':scope > .doc-img'),
+      'inset',
+      dressed ? `${px(E)} ${px(E)} ${px(E)} auto` : null,
+    );
+    set(
+      box.querySelector(':scope > .doc-badge'),
+      'right',
+      clear ? px(Math.max(0.9 * cq, clear)) : null,
+    );
+    // The roll: what was rolled and the result start and end past the side ornaments.
+    if (box.classList.contains('roll') && !box.classList.contains('doc')) {
+      set(box, 'padding-left', clear ? px(Math.max(1.3 * cq, clear)) : null);
+      set(box, 'padding-right', clear ? px(Math.max(1.3 * cq, clear)) : null);
+    }
+    // The music box: its words past the side ornaments (the cover lies over the left ones, as
+    // the portrait does on a frame); on a dressed strip the bar sits on the strip's inner line,
+    // from the text's start to past the bottom-right ornament; on the full box the track stops
+    // before it.
+    const music = box.classList.contains('np');
+    const strip = music && box.classList.contains('strip');
+    if (music) {
+      const cover = box.querySelector('.np-cover');
+      const covered = cover && !cover.hidden;
+      set(box, 'padding-left', clear && !covered ? px(Math.max(0.6 * cq, clear)) : null);
+      set(box, 'padding-right', clear ? px(Math.max((strip ? 1.2 : 1.3) * cq, clear)) : null);
+    }
+    const bar = music ? box.querySelector('.np-bar') : null;
+    if (bar) {
+      const end = barEnd(R, s, cq, reach, share);
+      const cover = box.querySelector('.np-cover');
+      const textStart = cover && !cover.hidden ? (0.5 + 2.4 + 0.7) * cq : Math.max(0.5 * cq, clear);
+      set(bar, 'left', strip && dressed ? px(Math.max(end, textStart)) : null);
+      set(bar, 'right', strip && dressed ? px(end) : null);
+      set(bar, 'bottom', strip && dressed ? px(E) : null);
+      set(bar, 'border-radius', strip && dressed ? '9px' : null);
+      set(bar, 'margin-right', !strip && clear ? px(Math.max(0, clear - 1.3 * cq)) : null);
+    }
+  }
+
+  function dressBox(box, look, who, opts = {}) {
+    const { tone = false, plain = false, again = false } = opts;
+    box.querySelectorAll(':scope > .box-chrome').forEach((n) => n.remove());
+    // Its size with the last drawing's classes (a dressed strip is taller): a box that changes
+    // size is drawn again by the scene's ResizeObserver.
     const W = box.offsetWidth;
     const H = box.offsetHeight;
+    for (const k of [...box.classList]) {
+      if (/^(th|band)-/.test(k) || k === 'tex' || k === 'orn') box.classList.remove(k);
+    }
     if (!W || !H) return;
     const virt = box.closest('.virt');
     const cq = virt ? virt.getBoundingClientRect().width / 100 : 19.2;
     box.classList.add('themed-box', `th-${look.theme}`, `band-${look.band}`);
-    const colors = accentColors(look, who);
+    // Pergamena's ink is made for its light paper: on the dark box its lines, ornaments,
+    // kicker and bar take the paper's two tones (decision 10).
+    const colors =
+      look.theme === 'pergamena' && look.colorFrom === 'custom'
+        ? [...BAND.pergamena]
+        : accentColors(look, who);
     box.style.setProperty('--a1', colors[0]);
     const line = Math.max(1, look.line * 0.05 * cq);
     const R = look.radius * (look.corners === 'chamfer' ? 0.1 : 0.07) * cq;
@@ -1056,7 +1180,7 @@
       svgEl('stop', { offset: r2(i / (stops.length - 1)), 'stop-color': c }, grad),
     );
     const A = `url(#${id}a)`;
-    const [top, bottom] = BAND[look.theme] || BAND.passe;
+    const [top, bottom] = look.theme === 'pergamena' ? BOX.vellum : BAND[look.theme] || BAND.passe;
     const fill = svgEl(
       look.theme === 'vitae' ? 'radialGradient' : 'linearGradient',
       look.theme === 'vitae'
@@ -1076,6 +1200,15 @@
       },
       svg,
     );
+    // The texture: not drawn with no band (as on the frames, AC8), nor on a roll inside a
+    // larger box, which has it once all round (#126 PR 3, question 2).
+    const textured =
+      !plain &&
+      look.band !== 'none' &&
+      look.texture &&
+      look.texture !== 'none' &&
+      boxTexture(svg, defs, look, colors, { id, cq, W, H, R, A, line });
+    if (textured) box.classList.add('tex');
     const lines = svgEl('g', { class: 'lines' }, svg);
     if (look.glow > 0) {
       lines.style.filter = `drop-shadow(0 0 ${r2(look.glow * 0.12 * cq)}px ${colors[0]})`;
@@ -1094,7 +1227,34 @@
     } else {
       stroke(outer, line);
     }
-    if (t === 'elysium') {
+    // The ornament (#126 decision 8): the look's own on the four corners, smaller, under the
+    // content. Elysium's curls and the Reliquary's studs are still drawn their own way below
+    // when the look keeps the theme's ornament.
+    const own = look.ornament === 'theme' || !look.ornament;
+    const { kind } = K.ornamentOf(look);
+    const ornKind =
+      plain || (own && (t === 'elysium' || t === 'reliq')) || !kind || kind === 'none' ? '' : kind;
+    const s = ornKind ? boxUnit(look, H, cq) : 0;
+    if (s) {
+      box.classList.add('orn');
+      const c = BOX.inset * cq + cornerShare(look, R);
+      const body = K.ornament(ornKind, s, A, r2(Math.max(0.8, line * 0.6)), colors);
+      for (const [x, y, sx, sy, q] of [
+        [c, c, 1, 1, 'tl'],
+        [W - c, c, -1, 1, 'tr'],
+        [c, H - c, 1, -1, 'bl'],
+        [W - c, H - c, -1, -1, 'br'],
+      ]) {
+        const g = svgEl(
+          'g',
+          { class: `orn orn-${q}`, transform: `translate(${r2(x)} ${r2(y)}) scale(${sx} ${sy})` },
+          lines,
+        );
+        for (const [tag, attrs] of body) svgEl(tag, attrs, g);
+      }
+    }
+    boxClearances(box, look, { cq, R, s, dressed: !!(s || textured) });
+    if (t === 'elysium' && own && !plain) {
       stroke(at(0.25 * cq), line * 0.4, { opacity: 0.7 });
       const s = Math.min(0.7 * cq, H * 0.22);
       const c = 0.4 * cq;
@@ -1102,7 +1262,7 @@
       curl(lines, W - c, c, -1, 1, s, A, line * 0.6);
       curl(lines, c, H - c, 1, -1, s, A, line * 0.6);
       curl(lines, W - c, H - c, -1, -1, s, A, line * 0.6);
-    } else if (t === 'reliq') {
+    } else if (t === 'reliq' && own && !plain) {
       stroke(at(0.25 * cq), line * 0.35, { opacity: 0.6 });
       const k = look.corners === 'chamfer' ? R / 2 + 0.12 * cq : 0.35 * cq;
       for (const [x, y] of [
@@ -1142,11 +1302,19 @@
     }
     if (tone) {
       // The roll's outcome, as before: a bar inside the left edge, in the outcome's colour.
+      // It starts and ends past the left ornaments, so it never runs over them.
       const x = line + 0.22 * cq;
+      const y0 = barEnd(
+        R,
+        s,
+        cq,
+        s ? K.ornamentOf(look, { countOwn: true }).reach : 0,
+        cornerShare(look, R),
+      );
       const bar = svgEl(
         'path',
         {
-          d: `M${r2(x)} ${r2(Math.max(R, 0.35 * cq))}V${r2(H - Math.max(R, 0.35 * cq))}`,
+          d: `M${r2(x)} ${r2(y0)}V${r2(H - y0)}`,
           fill: 'none',
           'stroke-width': r2(0.3 * cq),
           'stroke-linecap': 'round',
@@ -1156,6 +1324,11 @@
       bar.style.stroke = 'var(--tone)';
     }
     box.prepend(svg);
+    // The texture and ornaments can change the box's size (a strip's height, the words' room):
+    // drawn once more at the new size, so the chrome and the clearances match it.
+    if (!again && (box.offsetWidth !== W || box.offsetHeight !== H)) {
+      dressBox(box, look, who, { ...opts, again: true });
+    }
   }
 
   /*
@@ -1165,7 +1338,7 @@
    * only then scaled, since dressFrame measures the page: so no value is ever clipped that the
    * scene would show. A sample character, no webcam, no movement.
    */
-  const SCENE_CSS = '/overlay/static/overlay.css?v=64';
+  const SCENE_CSS = '/overlay/static/overlay.css?v=65';
   /** The Grid slot (the webcam) and the room around it for the bands, lines and ornaments. */
   const SLOT = { w: 640, h: 360, top: 60, side: 36, bottom: 84 };
   const PICTURE = { x: 0, y: 0, w: SLOT.w + 2 * SLOT.side, h: SLOT.h + SLOT.top + SLOT.bottom };

@@ -1664,6 +1664,32 @@ body.screen-on #cams {
 .themed-box.th-elysium .rhead .what {
   color: var(--a1);
 }
+/* A textured box: its words get the frames' soft dark shadow (#126, the box rule). */
+.themed-box.tex .rhead,
+.themed-box.tex .side,
+.themed-box.tex .outcome,
+.themed-box.tex .np-text,
+.themed-box.tex .doc-body {
+  text-shadow:
+    0 0 0.25em #000,
+    0 0 0.6em #000;
+}
+/* A dressed music strip keeps the height its cover gives it, cover or not, so its words stay
+   out of the textured strip. */
+.np.strip.themed-box.tex,
+.np.strip.themed-box.orn {
+  min-height: 3.1cqw;
+}
+/* The last rolls in a tall box: one texture strip and one set of ornaments around them all,
+   so the rolls keep clear of the strip and the corners. */
+.roll-history.themed-box {
+  position: relative;
+  box-sizing: border-box;
+}
+.roll-history.themed-box.tex,
+.roll-history.themed-box.orn {
+  padding: 0.75cqw;
+}
 /* Red on red reads poorly: a pale kicker on Vitae. */
 .np.themed-box.th-vitae .np-kicker {
   color: #f2c4c7;
