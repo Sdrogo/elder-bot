@@ -92,6 +92,39 @@ describe('Discord lookup cache (#125)', () => {
   });
 });
 
+describe('Discord lookup cache, peek (#126: names on the OBS scene)', () => {
+  it('never waits: nothing before the first read, then the last known value', async () => {
+    const { cache, pending, advance, answer } = setup();
+    expect(cache.peek('a')).toBeUndefined();
+    expect(pending.map((p) => p.key)).toEqual(['a']);
+    // A second peek joins the read already going.
+    expect(cache.peek('a')).toBeUndefined();
+    expect(pending).toHaveLength(1);
+    await answer('Bea');
+    expect(cache.peek('a')).toBe('Bea');
+    expect(pending).toHaveLength(0);
+    // Older than the fresh time: still shown, read again in the background.
+    advance(150);
+    expect(cache.peek('a')).toBe('Bea');
+    expect(pending).toHaveLength(1);
+    await answer('Bea R.');
+    expect(cache.peek('a')).toBe('Bea R.');
+  });
+
+  it('gives nothing past the stale limit, and keeps the old value when Discord fails', async () => {
+    const { cache, pending, advance, answer } = setup();
+    cache.peek('a');
+    await answer('Bea');
+    advance(150);
+    cache.peek('a');
+    pending.shift()!.reject(new Error('down'));
+    await tick();
+    expect(cache.peek('a')).toBe('Bea');
+    advance(2000);
+    expect(cache.peek('a')).toBeUndefined();
+  });
+});
+
 describe('concurrency limit', () => {
   it('never runs more than the limit at once, and runs them all', async () => {
     let active = 0;

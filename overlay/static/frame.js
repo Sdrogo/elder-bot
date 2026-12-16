@@ -105,10 +105,14 @@ function track(kind, label, classes, before) {
 function numberCell(kind, label, current, max, note, hot) {
   const value = el('span', 'nv', String(current));
   if (max !== null) value.append(el('small', '', `/${max}`));
+  // The label's words in their own span: on a themed frame they scale to fit, or take a short
+  // form (frames.js, #126), and the icon stays.
+  const words = el('span', 'nlx', label);
+  words.dataset.kind = kind;
   return el(
     'div',
     `nb ${kind}${hot ? ' hot' : ''}`,
-    el('span', 'nl', trackerIcon(kind), label),
+    el('span', 'nl', el('span', 'nlt', trackerIcon(kind), words)),
     value,
     typeof note === 'string' ? el('span', 'nx', note) : note,
   );
@@ -211,6 +215,9 @@ function renderCharacter(c, before) {
     el('span', 'nm', c.name),
     el('span', 'cl', (CLANS[c.clan] || CLANS.caitiff).name),
   );
+  // The player's Discord name: only sent when the frame's look shows it (P-09); none when not
+  // known (#126 AC6), so the plate then has the character's name alone.
+  if (c.player) plate.append(el('span', 'pl', c.player));
   let rail;
   if (boxStyle) {
     const vitae = track('vitae', 'Vitae', now.vitae, old && old.vitae);
@@ -255,6 +262,8 @@ function renderStoryteller(chronicle, before, cam) {
     plate.prepend(symbol(chronicle.sect, frame));
     plate.append(el('span', 'cl', SECTS[chronicle.sect] || ''));
   }
+  // With «Nome e giocatore» the Storyteller's frame shows their own Discord name (#126).
+  if (chronicle.storyteller) plate.append(el('span', 'pl', chronicle.storyteller));
   const bar = el('div', 'masqbar');
   for (let i = 0; i < 10; i++) {
     const was = before ? i < before.masquerade : null;
@@ -1416,8 +1425,20 @@ function renderMusic(state) {
 }
 
 window.addEventListener('resize', placeCams);
-// Web fonts change the text's size: look again at what fits once they are in.
-if (document.fonts) document.fonts.ready.then(fitDocuments);
+// Web fonts change the text's size: look again at what fits once they are in. A name font is
+// fetched the first time a frame uses it: the frames are measured again then (#126).
+let refit = 0;
+const fontsIn = () => {
+  window.clearTimeout(refit);
+  refit = window.setTimeout(() => {
+    fitDocuments();
+    if (lastState) dressFrames(lastState);
+  }, 50);
+};
+if (document.fonts) {
+  document.fonts.ready.then(fontsIn);
+  document.fonts.addEventListener('loadingdone', fontsIn);
+}
 
 // EventSource reconnects by itself if the overlay program or the bot restarts.
 const events = new EventSource(`events${view}`);

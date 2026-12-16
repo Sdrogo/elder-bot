@@ -237,10 +237,44 @@ The stream look, gothic and legible on video. Variables:
 | `--cond`                   | Barlow Condensed                 | Numbers, labels             |
 
 - Sizes in `cqw` of the scene, so 1080p and 1440p look the same.
-- Frame themes (`src/state/frames.ts`, `overlay/static/frames.js`): six ready ones plus
-  the Storyteller's own; each changes band, lines, ornaments, webcam shape and
-  animated accent. A new theme option is a new field with a default, so saved themes
-  keep working.
+- Frame themes (`src/state/frames.ts`, `overlay/static/frames.js`): 18 ready ones (#126) in
+  four groups, today's six (Attuali), four clan style families (Clan: any clan may use them),
+  three sects (Sette) and five moods (Atmosfere), plus the Storyteller's own; each changes band,
+  lines, ornaments, texture, webcam shape, name font and size, plate text and animated accent. A
+  new theme option is a new field with a default that draws what was there before, so saved
+  themes keep working.
+- **Frame rules** (#126, `design/126-cornici/HANDOFF.md`; the measures in
+  `overlay/static/framekit.js`):
+  - **G = 0.5 cqw** from the frame's innermost line (the leather seam where it is innermost; the
+    webcam line's centre without a band). The corner pieces (portrait, medallion, a shield beside
+    a left name), the whole drawing with its rings, are G from the line on both sides of their
+    corner; a big round, cut or notched corner pushes them in by the same amount on both sides.
+    What follows a corner piece (the plate, the rail's first cell) starts G after it.
+  - What sits in a band is centred there, at least G/2 from both lines: the plate symbol and the
+    drop 1.25 cqw tall on every theme, the shield 3.2 × 2.6 cqw hanging G under the line.
+  - **Ornaments on all four corners**, the same drawing mirrored, on a layer under the corner
+    pieces (which cover them where they meet); without a band on the frame box's outer corners.
+    No text runs over an ornament: the plate and the rail start past it.
+  - **Textures** fill the band (not drawn without one, at 60% on glass), follow the accent and
+    stay out of the text boxes; a textured band gives its texts a soft dark shadow.
+  - **Tracker labels** share one size per rail, the largest up to 0.72 cqw at which all show
+    whole; never under 0.5 cqw (9.6 px at 1080p): below it the short forms «Vitae», «Will» and
+    «Hum.», then the icon alone. Never a clipped label. «/max» goes only when the four values do
+    not fit. The values keep their size wherever the icons alone fit; on a rail too narrow even
+    for those, the values («/max» gone), the Hunger number and the icons shrink together to the
+    largest size that fits, down to 65% (values 1.3 cqw × the compact rail's 0.8: 20 px at
+    1080p), the product owner's decision on PR #130. Every cell's contents count, not only where
+    the last cell ends: the aggravated damage «✕N» always shows whole, «/max» goes first, then
+    the values (and «✕N» with them) shrink; Palco with 5 players and two-digit values needs it
+    on some themes (to 74% at least), and with 6 players. The fit is measured in fractional px
+    against the rail's inner box, so the last value never runs into its padding, and at rest
+    (not mid-pop when a value changes).
+    A rail that does not fit even at 65% is marked `data-form="fail"` (Barocco with 6 players).
+  - **Names**: one of the seven OBS fonts, five sizes; long names first lose the clan (or the
+    player's name), then shrink to 70% («Rimpicciolisci», the new themes' default), go on two
+    lines («Va a capo») or end with an ellipsis («Taglia», today's six). «Nome e giocatore» shows
+    the player's Discord name, the Storyteller's own on their frame, nothing when not known.
+  - Pergamena is the only light band: ink text, the trackers on their own dark box.
 - Clan colours come from `CLANS` in `overlay/static/common.js`; clan and sect symbols
   from `symbols/` (not in git).
 - Motion: only `transform` and `opacity` animate; webcams never resize every frame

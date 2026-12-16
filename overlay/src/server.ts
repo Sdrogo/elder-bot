@@ -36,6 +36,7 @@ const STATIC_FILES: Record<string, string> = {
   'common.js': 'text/javascript; charset=utf-8',
   'icons.js': 'text/javascript; charset=utf-8',
   'frame.js': 'text/javascript; charset=utf-8',
+  'framekit.js': 'text/javascript; charset=utf-8',
   'frames.js': 'text/javascript; charset=utf-8',
   'dock.js': 'text/javascript; charset=utf-8',
 };

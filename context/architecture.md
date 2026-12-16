@@ -75,7 +75,9 @@ rules never import Discord, HTTP or SQLite.
     (`showView`), the page's buttons; it starts the home.
   - `login.js` — the login page's start: its words and «Accesso non riuscito».
 - `overlay/` — the OBS pages (`static/`) and the Elder Overlay program (`src/`, its
-  own `tsconfig`, tested in `overlay/tests/`).
+  own `tsconfig`, tested in `overlay/tests/`). `static/framekit.js` holds the frames' measures and
+  drawings without the page (the spacing rule, the ornaments and textures as lists of elements,
+  the label fit), loaded before `frames.js` and tested in Node by `tests/frameKit.test.ts`.
 - `scripts/` — `build-dice.sh` (dice art) and `dev-panel.ts` (the panel on this
   machine with sample data, see the `run-dev-panel` skill).
 - `context/` — this folder: specs and rules for people and agents, not shipped.
@@ -130,6 +132,10 @@ Rules:
   webcam ids; `elr_` gives everything but the webcam ids (roll box, music, the panel's
   preview). Renewing ("Cambia tutti gli indirizzi…", formerly "Nuovi indirizzi") changes both keys, renews every webcam id of
   the Storyteller's Chronicles and theirs, and closes open streams.
+- **Players' names on the scene** (#126): the stream's view carries a player's Discord name (and
+  the Storyteller's own) only for a frame whose look shows it (`plate: 'player'`), read from the
+  lookup cache without waiting (`LookupCache.peek`): unknown, it is left out, and a name not read
+  yet comes with a later tick. The Stream Deck's `/api/overlay` never carries them.
 - **Stream Deck and Elder Overlay**: `/api/overlay*` with the `elk_` key in
   `X-Elder-Token` or `Authorization: Bearer`; any request with an `Origin` header is
   refused, so no web page can use it.

@@ -60,6 +60,7 @@ import {
   isFrameColor,
   parseFrameLook,
   parseFrameRef,
+  type FrameLook,
   type FrameRef,
 } from '../state/frames.js';
 import { decodeImpairKey, impairedCategories, type ImpairKey } from '../game/sheetPool.js';
@@ -188,6 +189,7 @@ const OVERLAY_FILES: Record<string, string> = {
   'common.js': 'text/javascript; charset=utf-8',
   'icons.js': 'text/javascript; charset=utf-8',
   'frame.js': 'text/javascript; charset=utf-8',
+  'framekit.js': 'text/javascript; charset=utf-8',
   'frames.js': 'text/javascript; charset=utf-8',
   'overlay.css': 'text/css; charset=utf-8',
 };
@@ -491,6 +493,18 @@ const FRAME_THEME_NAMES: Record<(typeof FRAME_THEMES)[number], string> = {
   filo: 'Filo',
   neon: 'Neon',
   vitae: 'Vitae',
+  gotico: 'Gotico',
+  corte: 'Corte',
+  bestiale: 'Bestiale',
+  occulto: 'Occulto',
+  camarilla: 'Camarilla',
+  anarch: 'Anarch',
+  sabbat: 'Sabbat',
+  barocco: 'Barocco',
+  industriale: 'Industriale',
+  pergamena: 'Pergamena',
+  vetrata: 'Vetrata',
+  noir: 'Noir',
 };
 
 /** The automatic layouts by the names the panel shows, in Italian and English. */
@@ -508,12 +522,18 @@ export interface OverlayViewOptions {
   cams?: boolean;
   /** Every Chronicle of the Storyteller, for the dock and the Stream Deck; not for OBS's pages. */
   chronicles?: boolean;
+  /**
+   * A person's Discord name on a server, as last known (never waits); undefined when not known.
+   * Asked only for the frames whose look shows the player (`plate: 'player'`): the scene is
+   * public (P-09, Invariant 3), so a name reaches it only when the Storyteller chose to show it.
+   */
+  names?: (guildId: string, userId: string) => string | undefined;
 }
 
 export function overlayView(
   store: Store,
   userId: string,
-  { cams = true, chronicles = true }: OverlayViewOptions = {},
+  { cams = true, chronicles = true, names }: OverlayViewOptions = {},
 ) {
   const { campaign } = store;
   const runs = campaign.chroniclesRunBy(userId);
@@ -524,6 +544,9 @@ export function overlayView(
   const [width, height] = RESOLUTIONS[stage.resolution];
   const custom = store.stage.activeLayout(userId);
   const move = store.stage.transitionOf(userId);
+  const tableLook = store.frames.lookOf(userId, store.frames.onAir(userId)) ?? FRAME_PRESETS.passe;
+  const nameIfShown = (look: FrameLook, guildId: string, personId: string) =>
+    (look.plate === 'player' && names?.(guildId, personId)) || null;
   return {
     // The /scena page: its size, where the frames go, the background and the roll box.
     stage: {
@@ -540,7 +563,7 @@ export function overlayView(
       grid: GRID,
       custom: custom ? { name: custom.name, items: custom.items } : null,
       // How the frames look: the theme on the table (characters may have their own below).
-      frame: store.frames.lookOf(userId, store.frames.onAir(userId)) ?? FRAME_PRESETS.passe,
+      frame: tableLook,
     },
     // The Starting or Pause screen over the whole scene, with its countdown; null for none.
     screen: screenView(store, userId),
@@ -552,13 +575,21 @@ export function overlayView(
     // The last rolls, newest first, for a roll box taller than it is wide.
     rolls: custom && live ? store.stage.recentRolls(live.id) : [],
     chronicle: live
-      ? { slug: live.slug, name: live.name, sect: live.sect, masquerade: live.masquerade }
+      ? {
+          slug: live.slug,
+          name: live.name,
+          sect: live.sect,
+          masquerade: live.masquerade,
+          // The Storyteller's Discord name, only for a table's theme with «Nome e giocatore».
+          storyteller: nameIfShown(tableLook, live.guildId, live.storytellerId),
+        }
       : null,
     ...(chronicles
       ? { chronicles: runs.map((c) => ({ slug: c.slug, name: c.name, live: isLive(c) })) }
       : {}),
     characters: characters.map(({ id, c }) => {
       const v = c.values;
+      const frame = characterFrameView(store, userId, c.id);
       return {
         id,
         name: c.name,
@@ -571,7 +602,9 @@ export function overlayView(
         cam: (cams && store.stage.camOf(c.id)) || null,
         portrait: store.stage.portraitTag(c.id) ?? null,
         portraitCrop: store.stage.portraitInfo(c.id)?.crop ?? null,
-        frame: characterFrameView(store, userId, c.id),
+        frame,
+        // The player's Discord name, only when this frame's look shows it (P-09); null if unknown.
+        player: nameIfShown(frame.look ?? tableLook, c.guildId, c.ownerId),
       };
     }),
   };
@@ -717,9 +750,12 @@ export function createPanelHandler(deps: PanelDeps) {
     s.stop();
   }
 
-  /** What OBS's pages get: no list of Chronicles, and webcams only with the full view key. */
+  /**
+   * What OBS's pages get: no list of Chronicles, webcams only with the full view key, and the
+   * players' names a look shows, as last known (a name not read yet comes a tick later).
+   */
   const streamView = (userId: string, cams: boolean) =>
-    overlayView(store, userId, { cams, chronicles: false });
+    overlayView(store, userId, { cams, chronicles: false, names: knownName });
   let ticker: NodeJS.Timeout | undefined;
 
   // Spotify: each Storyteller with an OBS stream open and a connection gets looked at every few
@@ -928,6 +964,9 @@ export function createPanelHandler(deps: PanelDeps) {
     return discord(() => deps.memberName!(guildId, userId));
   });
   type Read = 'fresh' | 'shown';
+  /** A name for display on the scene, never awaited: the last known, or undefined (#126 AC6). */
+  const knownName = (guildId: string, userId: string) =>
+    deps.memberName ? nameCache.peek(`${guildId}:${userId}`) : undefined;
 
   /**
    * Servers where the user may create a character: shared with the bot, or already used.

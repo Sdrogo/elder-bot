@@ -1300,7 +1300,7 @@ body.screen-on #cams {
    name and clan). */
 .frame.name-center > .plate {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
   /* One row as tall as the band: a taller shield overflows it, as in the plain plate. */
   grid-template-rows: 100%;
   justify-content: stretch;
@@ -1315,10 +1315,13 @@ body.screen-on #cams {
 }
 .frame.name-center > .plate > .nm {
   grid-column: 2;
+  max-width: 100%;
 }
-.frame.name-center > .plate > .cl {
+.frame.name-center > .plate > .cl,
+.frame.name-center > .plate > .pl {
   grid-column: 3;
   justify-self: start;
+  max-width: 100%;
 }
 .frame.name-center.sym-shield > .plate > .nm {
   grid-column: 1;
@@ -1355,7 +1358,8 @@ body.screen-on #cams {
     0 0 0.3cqw #000,
     0 0 0.8cqw #000;
 }
-.frame.band-none > .rail {
+.frame.band-none > .rail,
+.frame.boxed > .rail {
   top: calc(100% - 1.2cqw);
   height: auto;
   left: 1.1cqw;
@@ -1373,9 +1377,9 @@ body.screen-on #cams {
 .frame.th-vitae > .plate .nm {
   text-shadow: 0 0 0.6cqw #7a0c12;
 }
-.frame.th-elysium > .rail {
-  left: 1.6cqw;
-  right: 1.6cqw;
+/* #126: the boxed rail (no band, or Pergamena's light band) rests where frames.js puts it. */
+.frame.themed.boxed > .rail {
+  top: auto;
 }
 
 /* The symbol: its colour, and its holders (medallion, shield, drop). */
@@ -1452,6 +1456,137 @@ body.screen-on #cams {
   width: 1.25cqw;
   height: 1.25cqw;
   background: #1a0508;
+}
+
+/* #126, the name: its font and size (frames.js sets --nf and --ns from the look), what follows
+   it (the clan, or the player's name: .pl, shown only with «Nome e giocatore»), long names. */
+.frame.themed > .plate .nm {
+  font-family: var(--nf, var(--display));
+  font-size: calc(1.45cqw * var(--ns, 1));
+}
+.slot.compact .frame.themed:not(.name-tag) > .plate .nm {
+  font-size: calc(1.45cqw * var(--ns, 1) * 0.92);
+}
+.frame.themed.name-tag > .plate .nm {
+  font-size: calc(1.25cqw * var(--ns, 1));
+}
+.frame.themed > .plate .nm.wrap {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+  font-size: 0.98cqw;
+  line-height: 1.02;
+}
+.plate .pl {
+  display: none;
+  font-family: var(--cond);
+  font-size: 0.81cqw;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 20;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.frame.themed.plate-player > .plate .pl:not([hidden]) {
+  display: inline;
+}
+.frame.themed.plate-name > .plate .cl,
+.frame.themed.plate-player > .plate .cl {
+  display: none;
+}
+.frame.tex > .plate .nm,
+.frame.tex > .plate .cl,
+.frame.tex > .plate .pl {
+  text-shadow:
+    0 0 0.25em #000,
+    0 0 0.6em #000;
+}
+/* Pergamena: the only light band, ink on paper; its trackers sit on their own dark box. */
+.frame.th-pergamena > .plate .nm {
+  color: #2b1d10;
+  text-shadow: none;
+}
+.frame.th-pergamena > .plate .cl,
+.frame.th-pergamena > .plate .pl {
+  color: #6a4a2a;
+  text-shadow: none;
+}
+
+/* #126, the spacing rule G: frames.js places the plate, the portrait, the medallion and the rail;
+   the symbols in the band are one size on every theme (--sym, --drop), the shield 3.2 × 2.6. */
+.frame.themed > .plate > .sym {
+  width: var(--sym, 1.7cqw);
+  height: var(--sym, 1.7cqw);
+}
+.frame.themed .dropb {
+  width: var(--drop, 2cqw);
+  height: var(--drop, 2cqw);
+  translate: 0 calc(var(--drop, 2cqw) * 0.1035);
+}
+.frame.themed .dropb .sym {
+  width: calc(var(--drop, 2cqw) * 0.625);
+  height: calc(var(--drop, 2cqw) * 0.625);
+}
+.frame.themed .badge {
+  height: 2.6cqw;
+  align-self: start;
+  margin-top: var(--shield-top, 0.9cqw);
+}
+.frame.themed .badge .sym {
+  width: 1.5cqw;
+  height: 1.5cqw;
+  margin-bottom: 0.57cqw;
+}
+/* The rail: its four cells content-sized and spread, centred between the webcam's line and the
+   frame's innermost line; the labels scale to fit (frames.js), the values keep their size. */
+.frame.themed > .rail {
+  align-content: center;
+}
+.frame.themed > .rail.num {
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: 0 0.6cqw;
+}
+.frame.themed .nb {
+  min-width: auto;
+}
+.frame.themed .nl {
+  display: grid;
+  grid-template-columns: minmax(0, max-content);
+  overflow: visible;
+  line-height: 1;
+}
+.frame.themed .nl > .nlt {
+  overflow: hidden;
+  white-space: nowrap;
+}
+.frame.themed .nv,
+.frame.themed .nx {
+  line-height: 0.8;
+}
+/* A rail too narrow for its values even with the icons alone: frames.js sets --vk below 1 and
+   the values, «/max», the note «✕N» and the Hunger number shrink together (the icons with the
+   labels). */
+.frame.themed .nv {
+  font-size: calc(2cqw * var(--vk, 1));
+}
+.frame.themed .nv small {
+  font-size: calc(1.05cqw * var(--vk, 1));
+}
+.frame.themed .nx {
+  font-size: calc(0.9cqw * var(--vk, 1));
+}
+/* While frames.js fits the rail: the values at rest, not mid-pop. */
+.frame.themed > .rail.fitting * {
+  animation: none !important;
+}
+.frame.themed .nx.hunger .hn {
+  font-size: calc(1.6cqw * var(--vk, 1));
 }
 
 /* The portrait: size and shape; its ring is drawn by frames.js. */
