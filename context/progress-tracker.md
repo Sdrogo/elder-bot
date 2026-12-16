@@ -16,7 +16,7 @@ Summarised from the git history (PRs up to #117); details are in the README and 
   approvals; invitations; table channel (`/elder table`); Impairment; Masquerade
   Tracker; handing over; five bot languages.
 - **Panel**: Discord login; characters, sheet with roll bar (tap traits, power picks,
-  Blood Surge box), Tira page with live roll history; Chronicles; Ex Libris page;
+  Blood Surge box), Tira page with live roll history; Chronicles; Ex Libris page (inside Scena OBS);
   Spotify link.
 - **OBS**: scene, frames, roll box, music; layouts and the layout editor; transitions;
   frame themes with animated accents and tracker reactions; portraits; Starting and
@@ -32,11 +32,16 @@ Summarised from the git history (PRs up to #117); details are in the README and 
 
 Tickets in flight are the open issues with a `status:` label.
 
-- #119 (panel on a phone, one look): steps 1–3 merged; step 4 (the creation wizard) in review.
-  Next: Scena OBS and Ex Libris. The wizard's long «Dettagli» explanations are Italian only: an
-  English version is a later ticket.
-  For a later ticket: a «Da approvare» strip in Narratore needs the pending items from the server
-  (today `/api/me` gives only a count per character).
+- #119 (panel on a phone, one look): steps 1–4 merged; step 5 (Scena OBS and Ex Libris), the
+  last, in review. When it merges #119 is done. Left for later tickets, across the five steps:
+  - a «Da approvare» strip in Narratore (the mockup's Approva / Rifiuta at once): the server gives
+    only a count per character today; `.small.ok` is ready for its Approva;
+  - the wizard's long «Dettagli» explanations in English;
+  - the wizard's «Concetto», «Ambizione» and «Cronaca» fields (the draft doesn't keep them);
+  - on the sheet: the «Tracciati» card with − / +, the shorter history entries, «= N dadi» with
+    one trait picked (the server counts only a whole pool);
+  - Scena OBS: the «Mostra la cornice del Narratore» switch of scena-impostazioni (no such setting
+    on the server), and the OBS fonts loaded only when Scena OBS opens.
 
 ## Next
 
@@ -56,6 +61,15 @@ Waiting for the product owner's first tickets.
 
 Newest first. One line per merged ticket: date, issue, PR, what changed, context files
 touched.
+
+- 2026-12-16 — #119 step 5/5 — Scena OBS and Ex Libris: six tabs, 3 × 2 on a phone, with arrow
+  keys (AC6, AC16); a tap chooses a layout, a frame theme or a Document and «Metti in onda» puts it
+  on air; the live preview is `/overlay/scena` with the no-webcam key, kept across redraws and
+  updated by `postMessage`; settings save at once with an inline status; the Stream Deck key, its
+  keys and the OBS addresses all in Indirizzi (AC18); Ex Libris inside Scena OBS (nav, back link,
+  «Documento Ex Libris» on In onda), toasts (`panel/toast.js`), `lang`, a real key field (AC21);
+  `#notice` gone from both pages; `/api/stage/onair` and `/api/me` tell the Document on air —
+  `ui-context.md`, `i18n-glossary.md`, `architecture.md`. Closes #119.
 
 - 2026-12-16 — #119 step 4/5 — the creation wizard: sticky step header with points and «Passi»
   sheet, sticky action bar, no panel nav on a phone; pills and a sticky summary above 760 px; save

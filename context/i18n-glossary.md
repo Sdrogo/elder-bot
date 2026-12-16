@@ -33,13 +33,23 @@ Deck) and user content.
 
 The panel speaks only Italian and English (FR-L2).
 
-| Term                    | Italiano          | English     |
-| ----------------------- | ----------------- | ----------- |
-| On air (a Chronicle)    | in onda           | on air      |
-| Frame (around a webcam) | cornice           | frame       |
-| Roll box                | riquadro dei tiri | roll box    |
-| End session             | Chiudi sessione   | End session |
-| OBS scene               | Scena OBS         | OBS scene   |
+| Term                                                       | Italiano          | English      |
+| ---------------------------------------------------------- | ----------------- | ------------ |
+| On air (a Chronicle)                                       | in onda           | on air       |
+| Frame (around a webcam)                                    | cornice           | frame        |
+| Roll box                                                   | riquadro dei tiri | roll box     |
+| End session                                                | Chiudi sessione   | End session  |
+| OBS scene                                                  | Scena OBS         | OBS scene    |
+| Put on air (a layout, a frame theme, a screen, a Document) | Metti in onda     | Put on air   |
+| Take off air                                               | Togli dall’onda   | Take off air |
+| Choose (select, not yet on air)                            | scegli            | choose       |
+| Room (Ex Libris)                                           | Stanza            | Room         |
+| Document (Ex Libris)                                       | Documento         | Document     |
+| Settings (Scena OBS tab, was «Scena»)                      | Impostazioni      | Settings     |
+| Addresses (Scena OBS tab)                                  | Indirizzi         | Addresses    |
+
+«Metti in onda» is the one verb for putting anything on the OBS scene (issue #119): never «Metti
+in scena» or «Mostra in onda».
 
 A term that moves into the bot's messages gets its Spanish, French and German words in
 the first table, taken from the catalogs once they exist.
