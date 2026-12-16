@@ -56,8 +56,16 @@ or an agent.
 
 - Plain browser modules, no build. Build the DOM with `el()` and `textContent`; never
   `innerHTML` with anything a user typed.
-- Strings in `panel/app.js` → `TEXT` (Italian and English), looked up with `tr()`;
+- Strings in `panel/text.js` → `TEXT` (Italian and English), looked up with `tr()`;
   a new string goes in both.
+- The home's code lives by area in classic scripts (`architecture.md` → System Boundaries): a
+  Personaggi change goes in `personaggi.js`, a Scena OBS tab in its own file, shared helpers in
+  `shared.js`. They share one global scope: a top-level name is declared once across the page's
+  scripts, and only `start.js` acts at load (`tests/panelScripts.test.ts`). A new script is named
+  in lowercase letters only (`pageVersions` in `src/web/server.ts` reads `/[a-z]+.js`) and goes in
+  `panel/index.html` (before `start.js`), in `STATIC_FILES` and in the lists of
+  `tests/panel.test.ts` and `tests/panelScripts.test.ts`. Keep each under 1,500 lines (`TEXT` may
+  grow past it).
 - Fetches send `credentials: 'same-origin'` and `X-CSRF-Token` on changes.
 - Styles use the variables in `panel/panel.css` (`ui-context.md`), not new colours.
 - A panel file is loaded as `/<file>?v=N`, with the same `N` in every page that loads it
