@@ -18,6 +18,8 @@ playtest. One TypeScript codebase on Node.js 22, SQLite, deployed by hand on one
 
 When a skill or a habit disagrees with a `context/` file, the `context/` file wins.
 
+A role agent reads the files its own `.claude/agents/` file lists, not all of these.
+
 ## Commands
 
 ```bash

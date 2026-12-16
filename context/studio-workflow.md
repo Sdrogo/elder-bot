@@ -54,6 +54,71 @@ The Security reviewer is required when the PR touches permissions, the panel's r
 the OBS pages, keys or secrets, storage, outside services, dependencies or
 `.github/`; for a pure game-rule or text change the product owner may skip it.
 
+## Keeping it fast
+
+The product owner's decisions on this (after ticket #126, where every round took an
+hour or more): checks sized to the risk, small fixes made on the spot, questions asked
+before the code.
+
+### Lanes
+
+The Product Owner agent writes the lane in the ticket (`## Lane`), and the product
+owner approves it with the ticket.
+
+| Lane         | When                                                                                                                                                 | After the Developer                                                                                                         |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| **S** small  | A bug, a text, a small change in one area that doesn't touch permissions, keys, storage, outside services, dependencies or what the OBS pages reveal | One review only: the Tester's quick check, or the Security reviewer instead when the diff touches one of those areas anyway |
+| **M** normal | Everything else                                                                                                                                      | Tester and Security reviewer (when required, above) in parallel                                                             |
+| **L** large  | Several PRs (the ticket says how it splits)                                                                                                          | As M, for each PR                                                                                                           |
+
+The automatic code review runs on every PR, in every lane.
+
+### Time limits
+
+Every role works to a budget and reports what it left unchecked instead of going past
+it.
+
+| Step                       | Budget |
+| -------------------------- | ------ |
+| Tester, first check (S)    | 15 min |
+| Tester, first check (M, L) | 30 min |
+| Security reviewer          | 15 min |
+| Any re-check after a fix   | 10 min |
+
+A check covers **a chosen set of cases, not every combination**: the defaults, plus
+the worst cases for what changed (longest name, most players, two-digit values, 375 px,
+1440p, webcam off, the player's view). A full sweep of every combination runs only
+when an acceptance criterion asks for one, and then only once per PR, as a script.
+
+### Questions before the code
+
+Before writing code the Developer lists, in one `## Question` comment, every case the
+ticket and the design leave undecided (edge layouts, limits, what happens when it
+doesn't fit), each with a suggested answer. The product owner answers them all at
+once. A doubt that comes up later:
+
+- about **permissions, what OBS shows, keys and secrets, or a game rule**: stop and
+  ask, as before;
+- anything else: take the most sensible choice, write it in the PR under
+  "Decisions taken for you", and carry on. The product owner can change it at review.
+
+### Fixing findings
+
+- **Small finding** (a clear fix of a few lines, in one area): the main session fixes
+  it straight away, runs the suites, checks that point itself and replies on the PR.
+  The reviewer doesn't run again, except the Security reviewer for a finding of medium
+  or above, who re-checks only that finding.
+- **Larger finding**: the same Developer agent that built the PR is resumed (it keeps
+  what it knows), and the reviewer re-checks only the findings plus the suites.
+- One fix round, then the product owner decides: what's left becomes a follow-up or a
+  note in the PR, not another full round.
+
+### Running the roles
+
+- The main session starts the Developer with the Agent tool, so it can be resumed for
+  fixes. The Tester and the Security reviewer run in the background, in parallel.
+- Each role reads only what its file lists, not every `context/` file.
+
 ## Labels
 
 | Label                                            | Meaning                                       | Set by                                            |
@@ -106,7 +171,8 @@ Comments an agent posts on GitHub end with the footer
 
 - "Write a ticket for ..." → Product Owner agent.
 - "Design #N" → UX Designer.
-- "Implement #N" / "fix the QA findings on #M" → Developer.
+- "Implement #N" → Developer; "fix the QA findings on #M" → the main session for small
+  findings, the Developer for larger ones (see "Fixing findings").
 - "QA PR #M" → Tester. "Security review PR #M" → Security reviewer.
 - "Where are we?" → `gh issue list --label status:in-review` and friends, and
   `context/progress-tracker.md`.

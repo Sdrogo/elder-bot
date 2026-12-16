@@ -81,6 +81,11 @@ Waiting for the product owner's first tickets.
 Newest first. One line per merged ticket: date, issue, PR, what changed, context files
 touched.
 
+- 2026-12-16 — Studio process — lanes S/M/L in the ticket, time limits and chosen cases for
+  each check, questions before the code, small findings fixed by the main session, one fix
+  round — `studio-workflow.md`, `ai-workflow-rules.md`, the role files, the ticket and PR
+  templates.
+
 - 2026-12-16 — #125 part 1/2 — `/api/me` asks Discord at once (cap 8), shows cached names and
   channels at once and refreshes them in the background, waits at most 1.5 s; decisions still read
   Discord fresh; versioned panel files cached for a year; the home's loader and «Riprova»;

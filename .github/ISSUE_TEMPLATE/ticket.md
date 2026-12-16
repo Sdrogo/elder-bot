@@ -36,6 +36,11 @@ labels: status:needs-approval
 
 <!-- "Needed" (adds the needs-design label) or "Not needed", and why. -->
 
+## Lane
+
+<!-- S, M or L (context/studio-workflow.md, "Lanes"), and why. For L, how it splits
+     into PRs. -->
+
 ## Out of scope
 
 ## Open questions
