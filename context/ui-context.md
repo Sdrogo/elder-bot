@@ -131,6 +131,24 @@ reference look is `design/119-pannello-telefono/components.html`.
   bottom. Above 760 px the bar is a card in a right column (`main.with-rail` + `.sheet-rail`) with
   the live history. One primary per view: the Willpower reroll on a failure, Lancia otherwise. The
   hint and the steps come from `rollHint()` / `rollSteps()` in `panel/ui.js`.
+- The **creation wizard** (`crea.html`, `wizard.js`, `wizard.css`; `crea-*.html`): up to 760 px the
+  panel's top bar, nav and Esci are hidden (the product owner's decision, an exception to AC2) and a
+  sticky header holds ×, «Passo N di 12» with the step, the save state, «Passi» with the count of
+  things to fix (a bottom sheet with each step's state and a «Vai» button per thing to fix), 12
+  segments and the step's points (`wizardTally()` in `ui.js`); the action bar (Indietro, Avanti on
+  the right) is sticky at the bottom. Above 760 px: a title with the save state, the 12 steps as
+  pills (arrow keys, one Tab stop) and a sticky summary column (points, trackers, things to fix).
+  A step is done, started (warm half mark) or to do (`wizardStepState()`). The save state is a dot
+  and a word: «Salvato», «Salvo…» (a turning ring), «Non salvato» with the `--warn` strip and
+  «Riprova ora»; every save goes with `keepalive`, again on `pagehide`, and the × waits for it. On
+  the last step Avanti becomes the one primary, «Crea il personaggio», off with the reason and
+  «Vedi cosa manca» while something is left, the consequence in one line when ready. − / + are the
+  `.stepper`; a Resource of a lifepath is a column on a phone (name, detail, − +). The control
+  «Vai» reaches gets a `--warn` edge (`.flash`) for a moment; it is the control that adds what is
+  missing (a card, a chip, a +, «Aggiungi», an empty box: `UI.issueAim` and the step's
+  `data-part`), never a − or the «Nascondi» switch; points over the limit land on the −. Short descriptions follow the browser
+  language (`en` beside `it` in `src/game/alpha2`); the long «Dettagli» are Italian only and say so
+  in English.
 - **Dice**: square for a normal die, round with a 2 px `--blood` edge for Hunger, a filled skull
   for a Hunger 1; a success is `--ok` on both, so shape tells them apart, not only colour; each die
   has a label («Hunger 1, teschio»).

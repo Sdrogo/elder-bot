@@ -266,7 +266,9 @@ export function lifepathOf(pick: LifepathPick): Lifepath | undefined {
     group: c.group,
     skills: c.skills.map((skill) => ({ skill })),
     resources: c.resources,
+    // The player's own words, the same in every language.
     it: c.description,
+    en: c.description,
   };
 }
 

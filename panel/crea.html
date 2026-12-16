@@ -7,20 +7,26 @@
     <title>ElderBot · Crea scheda</title>
     <link rel="stylesheet" href="/panel.css?v=74" />
     <script src="/nav.js?v=6" defer></script>
-    <link rel="stylesheet" href="/wizard.css?v=62" />
-    <script type="module" src="/wizard.js?v=55"></script>
+    <script src="/ui.js?v=3" defer></script>
+    <link rel="stylesheet" href="/wizard.css?v=63" />
+    <script type="module" src="/wizard.js?v=56"></script>
   </head>
   <body data-page="wizard">
     <header class="top">
       <h1>ElderBot</h1>
       <a class="button" href="/" id="back">← Pannello</a>
       <span id="user"></span>
+      <button id="logout" type="button">Esci</button>
     </header>
-    <main class="wizard">
+    <main class="wz">
       <p class="notice" id="notice" role="status" hidden></p>
-      <nav class="steps" id="steps" aria-label="Passi"></nav>
-      <div class="wizard-body">
-        <section class="step" id="step" aria-live="polite"></section>
+      <div class="wz-head" id="wz-head"></div>
+      <div class="wz-top" id="wz-top"></div>
+      <div class="wz-grid">
+        <div class="wz-main">
+          <section class="wz-body step" id="step"></section>
+          <div class="wz-bar" id="wz-bar"></div>
+        </div>
         <aside class="side" id="side"></aside>
       </div>
     </main>
