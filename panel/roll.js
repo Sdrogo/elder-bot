@@ -58,6 +58,9 @@ const TEXT = {
     spends: (n) => `spende ${n} Vitae`,
     clear: 'Svuota il tiro',
     close: 'Chiudi il risultato',
+    refreshFailed: 'Non riesco ad aggiornare il tiro.',
+    refreshRetry: 'Riprova',
+    toastClose: 'Chiudi',
     history: 'Cronologia',
     dice: (n) => `${n} ${n === 1 ? 'dado' : 'dadi'}`,
     hungerPill: (n) => `${n} Hunger`,
@@ -198,6 +201,9 @@ const TEXT = {
     spends: (n) => `spends ${n} Vitae`,
     clear: 'Clear the roll',
     close: 'Close the result',
+    refreshFailed: 'Couldn’t update the roll.',
+    refreshRetry: 'Retry',
+    toastClose: 'Close',
     history: 'History',
     dice: (n) => `${n} ${n === 1 ? 'die' : 'dice'}`,
     hungerPill: (n) => `${n} Hunger`,
@@ -713,16 +719,14 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
     // One primary per view: on a failure the Willpower reroll is it.
     const stepFirst = !result.hidden && result.querySelector('.roll-steps .primary');
     rollButton.classList.toggle('primary', !stepFirst);
-    const why =
-      options && !options.enabled ? 'unavailable' : options && !options.table ? 'noChronicle' : '';
-    const p = options?.pool;
     // Try again with the same pool: the hint already says to change it, the server would refuse.
     const samePool =
       retrying && state.attribute === retryFrom.attribute && state.with === retryFrom.with;
-    rollButton.disabled = busy || Boolean(why) || !p || 'issue' in p || samePool;
-    if (busy) rollButton.setAttribute('aria-busy', 'true');
+    const button = UI.rollButtonState({ busy, options, samePool });
+    rollButton.disabled = button.disabled;
+    if (button.busy) rollButton.setAttribute('aria-busy', 'true');
     else rollButton.removeAttribute('aria-busy');
-    if (why) showWarning(text(why));
+    if (button.why) showWarning(text(button.why));
   }
 
   // ---- The last five rolls, kept on this device for this character.
@@ -1033,14 +1037,42 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
     }
   }
 
+  /** The toast this bar showed when it couldn't refresh, so a later refresh takes only that one. */
+  let refreshToast = null;
+
+  /** The roll options from the server, or null when the request failed (#142). */
+  async function fetchOptions() {
+    try {
+      const response = await fetch(`/api/characters/${characterId}/roll-options?${query()}`, {
+        credentials: 'same-origin',
+      });
+      return response.ok ? await response.json() : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** The bar couldn't refresh: «Lancia» works on the last options, and the toast says so. */
+  function refreshFailed() {
+    drawButtons();
+    const toast = window.ELDER_TOAST;
+    if (!toast) return;
+    toast.show(text('refreshFailed'), {
+      error: true,
+      retry: () => refresh(),
+      words: { retry: text('refreshRetry'), close: text('toastClose') },
+    });
+    refreshToast = toast.open();
+  }
+
   async function refresh() {
     drawParts();
     drawHint();
-    const response = await fetch(`/api/characters/${characterId}/roll-options?${query()}`, {
-      credentials: 'same-origin',
-    });
-    if (!response.ok) return;
-    options = await response.json();
+    const after = UI.rollOptionsAfter(options, await fetchOptions());
+    options = after.options;
+    if (after.failed) return refreshFailed();
+    if (refreshToast && window.ELDER_TOAST?.open() === refreshToast) window.ELDER_TOAST.dismiss();
+    refreshToast = null;
     drawPicker();
     fill(specialization, options.specialties, state.specialization, text('none'));
     specialtyField.hidden = !options.specialties.length;
@@ -1444,6 +1476,9 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
       } else {
         failure(data);
       }
+    } catch {
+      // No connection: the roll wasn't sent. Said as a refusal, never an error in the console.
+      failure({});
     } finally {
       busy = false;
       await refresh();

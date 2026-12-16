@@ -63,6 +63,22 @@ interface Ui {
   ): boolean;
   SAVED_MS: number;
   holdBusy(event: FakeClick): boolean;
+  rollOptionsAfter(last: RollOptions | undefined, fresh: RollOptions | null): RollRefresh;
+  rollButtonState(state: { busy: boolean; options: RollOptions | undefined; samePool: boolean }): {
+    disabled: boolean;
+    busy: boolean;
+    why: string;
+  };
+}
+
+interface RollOptions {
+  enabled: boolean;
+  table: boolean;
+  pool?: { dice: number } | { issue: string };
+}
+interface RollRefresh {
+  options: RollOptions | undefined;
+  failed: boolean;
 }
 
 interface FakeClick {
@@ -508,5 +524,60 @@ describe('Scena OBS and Ex Libris (step 5)', () => {
 
   it('has one constant per timeout (handoff point 10)', () => {
     expect([ui.TOAST_MS, ui.SAVED_MS, ui.COPIED_MS]).toEqual([4000, 3000, 2000]);
+  });
+});
+
+// #142: «Lancia» after a roll-options request that failed (a 429, a 5xx, no connection).
+describe('the roll bar after a failed refresh', () => {
+  const ready: RollOptions = { enabled: true, table: true, pool: { dice: 5 } };
+  const next: RollOptions = { enabled: true, table: true, pool: { dice: 7 } };
+
+  it('keeps the last options and says the refresh failed', () => {
+    expect(ui.rollOptionsAfter(ready, null)).toEqual({ options: ready, failed: true });
+    expect(ui.rollOptionsAfter(ready, next)).toEqual({ options: next, failed: false });
+    // The very first load failed: there is nothing to keep.
+    expect(ui.rollOptionsAfter(undefined, null)).toEqual({ options: undefined, failed: true });
+  });
+
+  it('turns «Lancia» back on with the kept options once the roll is over', () => {
+    const kept = ui.rollOptionsAfter(ready, null).options;
+    expect(ui.rollButtonState({ busy: false, options: kept, samePool: false })).toEqual({
+      disabled: false,
+      busy: false,
+      why: '',
+    });
+    // While the roll is sent: off and busy.
+    expect(ui.rollButtonState({ busy: true, options: kept, samePool: false })).toEqual({
+      disabled: true,
+      busy: true,
+      why: '',
+    });
+  });
+
+  it('leaves «Lancia» off, not busy, when no options ever came', () => {
+    const first = ui.rollOptionsAfter(undefined, null).options;
+    expect(ui.rollButtonState({ busy: false, options: first, samePool: false })).toEqual({
+      disabled: true,
+      busy: false,
+      why: '',
+    });
+  });
+
+  it('still refuses a pool with an issue, the same pool on Try again, and a closed bar', () => {
+    const state = (options: RollOptions, samePool = false) =>
+      ui.rollButtonState({ busy: false, options, samePool });
+    expect(state({ ...ready, pool: { issue: 'no-attribute' } }).disabled).toBe(true);
+    expect(state({ ...ready, pool: undefined }).disabled).toBe(true);
+    expect(state(ready, true).disabled).toBe(true);
+    expect(state({ ...ready, enabled: false })).toEqual({
+      disabled: true,
+      busy: false,
+      why: 'unavailable',
+    });
+    expect(state({ ...ready, table: false })).toEqual({
+      disabled: true,
+      busy: false,
+      why: 'noChronicle',
+    });
   });
 });

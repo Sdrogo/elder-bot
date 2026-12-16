@@ -337,6 +337,29 @@
     return clamp(next, min, max);
   }
 
+  /**
+   * The roll options the bar keeps after asking the server (#142): the fresh ones, or, when the
+   * request failed (a 429, a 5xx, no connection: `fresh` is null), the last ones it had.
+   */
+  function rollOptionsAfter(last, fresh) {
+    return fresh ? { options: fresh, failed: false } : { options: last, failed: true };
+  }
+
+  /**
+   * «Lancia»: off while a roll is sent (and busy), off with no pool to roll (no options yet, a
+   * pool with an issue, Try again with the same pool), and `why` when the bar can't roll at all.
+   */
+  function rollButtonState({ busy, options, samePool }) {
+    const why =
+      options && !options.enabled ? 'unavailable' : options && !options.table ? 'noChronicle' : '';
+    const pool = options?.pool;
+    return {
+      disabled: busy || Boolean(why) || !pool || 'issue' in pool || samePool,
+      busy,
+      why,
+    };
+  }
+
   /** Whether two Ex Libris Documents are the same one, as far as /api/exlibris/onair tells. */
   function sameDocument(a, b) {
     return !!a && !!b && a.name === b.name && (a.subtitle ?? null) === (b.subtitle ?? null);
@@ -365,6 +388,8 @@
     tabMove,
     stepValue,
     sameDocument,
+    rollOptionsAfter,
+    rollButtonState,
     hungerLevel,
     rollHint,
     rollSteps,
