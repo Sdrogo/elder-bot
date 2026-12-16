@@ -159,6 +159,116 @@
     return out;
   }
 
+  /**
+   * The look of a creation step (issue #119, crea-passi): "done" when nothing is left to fix and
+   * the player has been there, "started" when it holds something but work is left, "todo" when
+   * nothing was done in it yet. Hints are advice, not work left.
+   */
+  function wizardStepState({ issues, touched }) {
+    if (!touched) return 'todo';
+    return issues.some((i) => i.severity !== 'hint') ? 'started' : 'done';
+  }
+
+  const filled = (o) => !!o && Object.keys(o).length > 0;
+
+  /**
+   * Whether the draft holds anything for a step, so a step nobody opened does not look done. The
+   * tier always has a value, so the first step counts as touched.
+   */
+  function wizardTouched(step, d) {
+    switch (step) {
+      case 'type':
+        return true;
+      case 'clan':
+        return !!d.clan;
+      case 'sire':
+        return !!d.sire || d.generation !== undefined;
+      case 'lifepaths':
+        return (d.lifepaths?.length ?? 0) > 0;
+      case 'attributes':
+        return !!d.attributePriority || filled(d.attributes);
+      case 'skills':
+        return filled(d.extraSkills) || filled(d.specialties);
+      case 'disciplines':
+        return filled(d.disciplines) || (d.powers?.length ?? 0) > 0;
+      case 'traits':
+        return (d.clanTraits?.length ?? 0) > 0;
+      case 'merits':
+        return (d.merits?.length ?? 0) > 0;
+      case 'humanity':
+        return d.path !== undefined;
+      case 'resources':
+        return (d.extraResources?.length ?? 0) > 0;
+      case 'details':
+        return !!d.name || (d.flaws?.length ?? 0) > 0;
+      default:
+        return false;
+    }
+  }
+
+  const tally = (key, { spent, budget }, minimum = false) => ({
+    key,
+    spent,
+    budget,
+    state:
+      spent === budget || (minimum && spent > budget) ? 'full' : spent < budget ? 'left' : 'over',
+  });
+  const sum = (list) =>
+    list.reduce((a, p) => ({ spent: a.spent + p.spent, budget: a.budget + p.budget }), {
+      spent: 0,
+      budget: 0,
+    });
+
+  /**
+   * The points of the current step in one line, for the sticky header on a phone (issue #119,
+   * AC7): `pools` is the rules engine's evaluate().pools, `lifepaths` how many are chosen and
+   * wanted. Each item is a key of the wizard's text and "left", "full" or "over". Flaws are a
+   * minimum, so more than enough is full.
+   */
+  function wizardTally(step, pools, lifepaths) {
+    switch (step) {
+      case 'lifepaths': {
+        const out = [
+          tally('tally.lifepaths', { spent: lifepaths.chosen, budget: lifepaths.wanted }),
+        ];
+        if (pools.lifepathSkills.length) {
+          out.push(tally('tally.skills', sum(pools.lifepathSkills)));
+          out.push(tally('tally.resources', sum(pools.lifepathResources)));
+        }
+        return out;
+      }
+      case 'attributes':
+        return ['physical', 'social', 'mental'].map((c) => tally(`cat.${c}`, pools.attributes[c]));
+      case 'skills':
+        return [tally('tally.extraSkills', pools.extraSkills)];
+      case 'disciplines':
+        return [
+          tally('tally.disciplines', pools.disciplines),
+          ...(pools.outOfClan.budget ? [tally('tally.outOfClan', pools.outOfClan)] : []),
+          tally('tally.powers', pools.powers),
+        ];
+      case 'traits':
+        return [tally('tally.traits', pools.clanTraits)];
+      case 'merits':
+        return [tally('tally.merits', pools.merits)];
+      case 'resources':
+        return [tally('tally.extraResources', pools.extraResources)];
+      case 'details':
+        return [tally('tally.flaws', pools.flaws, true)];
+      default:
+        return [];
+    }
+  }
+
+  /**
+   * Whether leaving the wizard must send the draft with a keepalive request (AC11): a change is
+   * waiting for its timer or failed to save, or came after the save already on its way.
+   */
+  function leaveSave({ save, saving, queued }) {
+    if (saving) return queued;
+    return save === 'dirty' || save === 'error';
+  }
+
   globalThis.ELDER_UI = {
     hungerLevel,
     rollHint,
@@ -176,5 +286,11 @@
     TOAST_MS: 4000,
     SAVED_MS: 3000,
     COPIED_MS: 2000,
+    // The wizard tries a failed draft save again after this long (crea-salvataggio).
+    RETRY_SAVE_MS: 5000,
+    wizardStepState,
+    wizardTouched,
+    wizardTally,
+    leaveSave,
   };
 })();

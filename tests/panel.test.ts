@@ -1125,6 +1125,36 @@ describe('character creation wizard', () => {
     expect((await send('GET', `/api/drafts/${draft.id}`)).status).toBe(404);
   });
 
+  it('takes the save sent when the wizard page closes only with the CSRF token and the panel Origin', async () => {
+    // The wizard sends the last change with fetch keepalive on pagehide (issue #119, AC11): the
+    // same route, the same checks (Invariant 4), and still only the owner's own draft (P-01).
+    const cookie = await login();
+    const me = (await (await get('/api/me', cookie)).json()) as { csrf: string };
+    const mine = store.drafts.create('111', { ...emptyDraft('neonate'), name: 'Prima' });
+    const theirs = store.drafts.create('222', { ...emptyDraft('neonate'), name: 'Loro' });
+    if (mine === 'limit' || theirs === 'limit') throw new Error('setup');
+    const leave = (id: number, headers: Record<string, string>) =>
+      fetch(`${base}/api/drafts/${id}`, {
+        method: 'POST',
+        keepalive: true,
+        headers: { cookie, 'content-type': 'application/json', ...headers },
+        body: JSON.stringify({ data: { ...emptyDraft('neonate'), name: 'Dopo' } }),
+      });
+
+    expect(
+      (await leave(mine.id, { origin: 'https://evil.example', 'x-csrf-token': me.csrf })).status,
+    ).toBe(403);
+    expect((await leave(mine.id, { origin: PUBLIC })).status).toBe(403);
+    expect((await leave(mine.id, { origin: PUBLIC, 'x-csrf-token': 'wrong' })).status).toBe(403);
+    expect(store.drafts.get(mine.id, '111')?.data.name).toBe('Prima');
+
+    expect((await leave(theirs.id, { origin: PUBLIC, 'x-csrf-token': me.csrf })).status).toBe(404);
+    expect(store.drafts.get(theirs.id, '222')?.data.name).toBe('Loro');
+
+    expect((await leave(mine.id, { origin: PUBLIC, 'x-csrf-token': me.csrf })).status).toBe(200);
+    expect(store.drafts.get(mine.id, '111')?.data.name).toBe('Dopo');
+  });
+
   it('keeps other people drafts out of reach and caps how many one user keeps', async () => {
     const other = store.drafts.create('222', emptyDraft('elder'));
     if (other === 'limit') throw new Error('setup');

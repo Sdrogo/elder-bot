@@ -1,66 +1,6 @@
-/* The guided character creation page: steps on top, the step on the left, points on the right. */
-
-.wizard {
-  max-width: 1200px;
-}
-
 .quiet {
   color: var(--quiet);
   font-size: 13px;
-}
-
-.steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 8px 0 16px;
-}
-
-.steps .tab {
-  border-radius: var(--r-pill);
-  padding: 4px 12px;
-  font-size: 14px;
-}
-
-.steps .tab.done::after {
-  content: ' ✓';
-  color: var(--ok-text);
-}
-
-.steps .tab.error::after {
-  content: ' !';
-  color: var(--blood-text);
-  font-weight: 700;
-}
-
-.steps .tab[aria-current='step'] {
-  background: var(--blood);
-  border-color: var(--blood);
-  font-weight: 600;
-}
-
-.wizard-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
-  gap: 20px;
-  align-items: start;
-}
-
-@media (max-width: 900px) {
-  .wizard-body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.side {
-  position: sticky;
-  top: 12px;
-}
-
-.side h3 {
-  font-size: 14px;
-  margin: 14px 0 6px;
-  color: var(--quiet);
 }
 
 .step-head h2 {
@@ -124,13 +64,6 @@
   gap: 6px;
 }
 
-.stepper {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-}
-
 .dots {
   display: inline-flex;
   align-items: center;
@@ -172,17 +105,23 @@
 
 .trait input,
 .specialties input {
-  font-size: 13px;
-  padding: 4px 8px;
   max-width: 320px;
 }
 
-.lifepath {
-  margin-bottom: 10px;
-}
+/* Smaller text in these boxes only above 760 px: on a phone inputs keep 16 px (no iOS zoom). */
+@media not (max-width: 760px) {
+  .trait input,
+  .specialties input {
+    font-size: 13px;
+    padding: 4px 8px;
+  }
 
-.lifepath .pool {
-  margin-top: 10px;
+  .field textarea,
+  .custom-grid select,
+  .resource-buttons select {
+    font-size: 14px;
+    padding: 5px 8px;
+  }
 }
 
 .attr-grid {
@@ -221,32 +160,15 @@
   color: var(--blood-text);
 }
 
-.skills {
-  display: grid;
-  gap: 6px;
-}
-
 .skill-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 12px;
+  gap: var(--s2) var(--s3);
   align-items: center;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
-  padding: 8px 12px;
-}
-
-.skill-name {
-  display: grid;
-}
-
-.skill-counts {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  padding: var(--s2) var(--s3);
 }
 
 .specialties {
@@ -256,68 +178,11 @@
   gap: 6px;
 }
 
-ul.issues {
-  margin: 8px 0;
-  padding-left: 18px;
-  font-size: 13px;
-}
-
-ul.issues li.error {
-  color: var(--blood-text);
-}
-
-ul.issues li.todo {
-  color: var(--text);
-}
-
-ul.issues li.hint {
-  color: var(--quiet);
-}
-
-.save {
-  margin: 0;
-  font-size: 13px;
-  color: var(--quiet);
-}
-
-.save.saved {
-  color: var(--ok-text);
-}
-
-.save.error {
-  color: var(--blood-text);
-}
-
-.step-nav {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  margin-top: 20px;
-  flex-wrap: wrap;
-}
-
-@media (max-width: 520px) {
-  .skill-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .skill-counts {
-    justify-content: flex-start;
-  }
-}
-
 .lifepath-list summary {
   cursor: pointer;
   margin: 14px 0 4px;
   color: var(--quiet);
   font-size: 14px;
-}
-
-.stepper .count {
-  min-width: 24px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
 }
 
 .discipline {
@@ -330,36 +195,6 @@ ul.issues li.hint {
 
 .powers {
   margin-top: 10px;
-}
-
-.resource-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-.resource-row select,
-.resource-row input {
-  font-size: 14px;
-  padding: 5px 8px;
-}
-
-.resource-row input {
-  flex: 1;
-  min-width: 160px;
-}
-
-.resource-row .hint {
-  flex-basis: 100%;
-}
-
-.create {
-  margin-top: 20px;
-  display: grid;
-  gap: 8px;
-  justify-items: start;
 }
 
 .sheet-grid {
@@ -425,18 +260,10 @@ ul.issues li.hint {
   background: var(--quiet);
 }
 
-.lifepath .specialties {
-  padding: 2px 0 8px 16px;
-}
-
 .resource-buttons {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-
-.resource-row strong {
-  font-size: 14px;
 }
 
 .rating {
@@ -483,17 +310,8 @@ details.explain p {
 }
 
 .discipline > details.explain,
-.lifepath > details.explain {
+.lp > details.explain {
   margin: 4px 0 8px;
-}
-
-/* A lifepath the player writes, and Flaws written by hand. */
-.field textarea,
-.custom-grid select,
-.resource-row textarea,
-.resource-buttons select {
-  font-size: 14px;
-  padding: 5px 8px;
 }
 
 .custom-lifepath h4 {
@@ -509,23 +327,10 @@ details.explain p {
   margin-bottom: 8px;
 }
 
-.custom-grid .resource-row {
-  grid-column: 1 / -1;
-  margin: 0;
-}
-
 .custom-lifepath {
   padding-bottom: 8px;
   border-bottom: 1px solid var(--line);
   margin-bottom: 8px;
-}
-
-.resource-row textarea {
-  flex-basis: 100%;
-}
-
-.resource-row .disc-title {
-  flex: 1;
 }
 
 .resource-buttons select {
@@ -962,5 +767,943 @@ details.fold > p {
     width: var(--tap);
     height: var(--tap);
     min-height: var(--tap);
+  }
+}
+
+/*
+ * The creation wizard (issue #119, design/119-pannello-telefono/crea-*.html). On a phone: a sticky
+ * step header (×, step, save state, «Passi», 12 segments, the step's points), the step, a sticky
+ * action bar; the panel's nav and Esci are hidden (the product owner's decision). Above 760 px:
+ * the panel's top bar, a title with step pills, the step beside a sticky summary.
+ */
+.wz {
+  max-width: 1200px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+}
+
+.wz-head {
+  display: none;
+}
+
+.wz-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+}
+
+.wz-top {
+  display: grid;
+  gap: var(--s3);
+}
+
+.wz-top .wz-row {
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s3);
+}
+
+.wz-top .wz-name {
+  margin: 0;
+  font-size: 20px;
+}
+
+.wz-top .save {
+  margin-left: auto;
+}
+
+/* Save state: a dot and a word; a turning ring while saving, the warning colour when unsaved. */
+.save {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  font-size: 12px;
+  color: var(--quiet);
+  white-space: nowrap;
+}
+
+.save::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+
+.save[data-state='new']::before {
+  background: transparent;
+  border: 1px solid var(--quiet);
+}
+
+.save:is([data-state='saving'], [data-state='dirty'])::before {
+  width: 10px;
+  height: 10px;
+  background: transparent;
+  border: 2px solid var(--quiet);
+  border-top-color: transparent;
+  animation: wz-spin 0.9s linear infinite;
+}
+
+.save[data-state='error'] {
+  color: var(--warn);
+}
+
+.save[data-state='error']::before {
+  background: var(--warn);
+}
+
+@keyframes wz-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* The unsaved strip with «Riprova ora». */
+.save-warn {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--warn);
+  border-radius: var(--r-md);
+  background: var(--warn-soft);
+  font-size: 13px;
+}
+
+.save-warn[hidden] {
+  display: none;
+}
+
+.save-warn p {
+  flex: 1;
+  margin: 0;
+}
+
+.save-warn b {
+  display: block;
+}
+
+/* Step pills above 760 px: the state's mark, the current step in a blood outline. */
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pill {
+  gap: var(--s1);
+  min-height: 32px;
+  padding: var(--s1) var(--s3);
+  border-radius: var(--r-pill);
+  color: var(--quiet);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.pills .done .pill {
+  color: var(--text);
+}
+
+.pills .started .pill {
+  color: var(--text);
+  border-color: var(--warn);
+}
+
+.pill[aria-current='step'] {
+  background: var(--blood-soft);
+  border-color: var(--blood);
+  font-weight: 600;
+}
+
+/* A step's mark: filled with a tick when done, half when started, empty when to do. */
+.st {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--line);
+}
+
+.done > * > .st,
+.done > .st {
+  color: var(--quiet);
+}
+
+.started > * > .st,
+.started > .st {
+  color: var(--warn);
+}
+
+.st .tick {
+  stroke: var(--bg);
+}
+
+.wz-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  align-items: start;
+  gap: var(--s5);
+}
+
+@media (max-width: 900px) {
+  .wz-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.wz-main {
+  min-width: 0;
+}
+
+.wz-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+  padding-bottom: var(--s4);
+}
+
+.wz-body > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s3);
+  min-width: 0;
+}
+
+.step-head {
+  display: grid;
+  gap: var(--s1);
+}
+
+.step-head h2 {
+  margin: 0;
+}
+
+.step-head p {
+  margin: 0;
+}
+
+.step h3,
+.step h4 {
+  margin: 0;
+}
+
+.step h4 {
+  font-size: 15px;
+}
+
+.group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+.count {
+  font-size: 13px;
+  color: var(--quiet);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.count.left,
+.tally-line.left {
+  color: var(--warn);
+}
+
+.count.ok,
+.tally-line.ok {
+  color: var(--ok-text);
+}
+
+.count.over {
+  color: var(--blood-text);
+}
+
+/* The sticky action bar: Indietro, Avanti always on the right. */
+.wz-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: grid;
+  gap: var(--s2);
+  margin-top: var(--s2);
+  padding: var(--s2) var(--s3);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+
+.wz-bar .acts {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+.wz-bar .acts .btn {
+  min-width: 9rem;
+}
+
+.wz-bar p {
+  margin: 0;
+}
+
+.why-not {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: 13px;
+  color: var(--quiet);
+}
+
+.why-not p {
+  flex: 1;
+}
+
+.bar-error {
+  display: grid;
+  gap: 2px;
+  padding: var(--s2) var(--s3);
+  border-left: 3px solid var(--blood);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  background: var(--raise);
+  font-size: 13px;
+}
+
+/* The summary above 760 px: points, trackers, what is left, each a button to its place. */
+.side {
+  position: sticky;
+  top: var(--s4);
+  display: grid;
+  gap: var(--s4);
+  max-height: calc(100vh - 2 * var(--s4));
+  overflow-y: auto;
+  padding: var(--s4);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+
+.side section {
+  display: grid;
+  gap: var(--s2);
+}
+
+.side h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.side h3 {
+  margin: var(--s1) 0 0;
+  font-size: 13px;
+  color: var(--quiet);
+}
+
+.sum {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.sum li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s2);
+  color: var(--quiet);
+}
+
+.sum b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sum li.left b {
+  color: var(--warn);
+}
+
+.sum li.over b {
+  color: var(--blood-text);
+}
+
+/* Something to fix: a warm edge and «Vai». */
+.issues {
+  display: grid;
+  gap: var(--s1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.issue {
+  justify-content: flex-start;
+  gap: var(--s2);
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--s1) var(--s3);
+  border: 0;
+  border-left: 3px solid var(--warn);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  background: var(--warn-soft);
+  font-size: 13px;
+  text-align: left;
+}
+
+.issue span:first-child {
+  flex: 1;
+}
+
+.issue .go {
+  flex: none;
+  color: var(--quiet);
+  font-size: 12px;
+}
+
+/* The issues listed inside a step: plain lines. */
+ul.hints {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+ul.hints:empty {
+  display: none;
+}
+
+ul.hints li.error {
+  color: var(--blood-text);
+}
+
+ul.hints li.hint {
+  color: var(--quiet);
+}
+
+/* The control «Vai» went to: a warning edge for a moment (a state uses the border, not outline). */
+.flash {
+  border-color: var(--warn);
+  box-shadow: 0 0 0 2px var(--warn);
+}
+
+/* Rows of name and − value + (Skills of a lifepath, Attributes, Disciplines, Resources). */
+.pt-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pt-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s1) 0;
+}
+
+.pt-name {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+
+.pt-name small {
+  color: var(--quiet);
+  font-size: 12px;
+}
+
+.stepper {
+  flex: none;
+}
+
+.skills.pt-list {
+  gap: var(--s2);
+}
+
+.skill-row .stepper {
+  justify-self: end;
+}
+
+.skill-row .blurb {
+  display: none;
+}
+
+@media not (max-width: 760px) {
+  .skill-row .blurb {
+    display: block;
+  }
+}
+
+/* A chosen lifepath: its head, then Skills and Resources, each with what is left. */
+.lp {
+  display: grid;
+  gap: var(--s3);
+}
+
+.lp-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+}
+
+.lp-head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.lp-head p {
+  margin: 2px 0 0;
+}
+
+.lp-part {
+  display: grid;
+  gap: var(--s2);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+
+.spec-row .specialties {
+  padding: 0 0 var(--s2);
+}
+
+/* A Resource: name, then the detail across the width, then − + (no sideways scroll, AC21). */
+.res-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s2);
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.lp-part .res-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.res-name {
+  display: grid;
+  font-weight: 600;
+}
+
+.res-name small {
+  font-weight: 400;
+  color: var(--quiet);
+  font-size: 12px;
+}
+
+.res-row .field input {
+  width: 100%;
+  min-width: 0;
+}
+
+.res-row .stepper {
+  justify-self: start;
+}
+
+.res-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+.card.res-row {
+  margin-bottom: var(--s2);
+  padding: var(--s3);
+}
+
+@media not (max-width: 760px) {
+  .lp-part .res-row {
+    grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr) auto;
+    align-items: end;
+    gap: var(--s3);
+  }
+
+  .lp-part .res-row .res-name {
+    align-self: center;
+  }
+}
+
+/* The other lifepaths: compact rows, name, one line, Skills and «Aggiungi». */
+.lifepath-list > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  font-weight: 600;
+}
+
+.lifepath-list h4 {
+  margin: var(--s3) 0 var(--s2);
+  color: var(--quiet);
+  font-size: 13px;
+}
+
+.lp-list {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lp-mini {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.lp-mini > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.lp-mini p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--quiet);
+}
+
+.lp-mini .skills {
+  font-size: 12px;
+}
+
+.lp-mini .reason {
+  color: var(--blood-text);
+}
+
+.lp-mini.locked {
+  opacity: 0.6;
+}
+
+.lp-mini.custom {
+  margin-top: var(--s3);
+  border-style: dashed;
+}
+
+.flaw-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin-bottom: var(--s2);
+  padding: var(--s3);
+}
+
+.flaw-row .pt-name,
+.flaw-row > input {
+  flex: 1;
+  min-width: 0;
+}
+
+.flaw-row > :last-child {
+  flex-basis: 100%;
+}
+
+.custom-resource {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  grid-column: 1 / -1;
+}
+
+.custom-resource input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The step list, a bottom sheet on a phone. */
+.sheet.steps {
+  max-height: calc(100% - var(--s6));
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.sheet-head h2 {
+  flex: 1;
+  margin: 0;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s3);
+  margin: var(--s2) 0 var(--s3);
+  font-size: 12px;
+  color: var(--quiet);
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+}
+
+.steps-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps-list > li {
+  border-bottom: 1px solid var(--line);
+}
+
+.steps-list > li:last-child {
+  border-bottom: 0;
+}
+
+.step-row {
+  justify-content: flex-start;
+  gap: var(--s3);
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--s1);
+  border: 0;
+  text-align: left;
+}
+
+.step-row .name {
+  flex: 1;
+}
+
+.step-row .state {
+  font-size: 13px;
+  color: var(--quiet);
+}
+
+.step-row[aria-current='step'] {
+  background: var(--blood-soft);
+  border-radius: var(--r-sm);
+}
+
+.step-row[aria-current='step'] .name {
+  font-weight: 700;
+}
+
+.steps-list .started .step-row .state {
+  color: var(--warn);
+}
+
+.steps-list .issues {
+  margin: 0 0 var(--s2);
+  padding-left: var(--s6);
+}
+
+/*
+ * The phone layout (≤ 760 px): no panel top bar or nav (the × goes back to Personaggi), the
+ * sticky header on top, the action bar at the bottom of the screen.
+ */
+@media (max-width: 760px) {
+  body[data-page='wizard'] > .top,
+  body[data-page='wizard'] .main-nav,
+  .wz-top,
+  .side {
+    display: none;
+  }
+
+  body.with-nav[data-page='wizard'] {
+    padding-bottom: 0;
+  }
+
+  /* The header shows it on a phone. */
+  .wz-bar .save-warn {
+    display: none;
+  }
+
+  /* The action bar rests at the bottom of the screen even on a short step. */
+  main.wz {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    min-height: 100dvh;
+    padding: 0;
+  }
+
+  .wz-grid,
+  .wz-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .wz-body {
+    flex: 1;
+    align-content: start;
+  }
+
+  main.wz > .notice {
+    margin: var(--s3);
+  }
+
+  .wz-head {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: grid;
+    gap: var(--s2);
+    padding: var(--s2) var(--s3);
+    padding-top: calc(var(--s2) + env(safe-area-inset-top));
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .wz-title {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+  }
+
+  .wz-title .of {
+    font-size: 12px;
+    color: var(--quiet);
+    line-height: 1.3;
+  }
+
+  .wz-step {
+    font-size: 17px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wz-head .tag {
+    margin-left: var(--s1);
+  }
+
+  /* 12 segments: done, started with work left, untouched; the current one taller. */
+  .prog {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: center;
+    gap: var(--s1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .prog li {
+    height: 6px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+  }
+
+  .prog li.done {
+    background: var(--quiet);
+    border-color: var(--quiet);
+  }
+
+  .prog li.started {
+    border-color: var(--warn);
+    background: linear-gradient(90deg, var(--warn) 50%, transparent 50%);
+  }
+
+  .prog li[aria-current='step'] {
+    height: 10px;
+    box-shadow:
+      0 0 0 2px var(--card),
+      0 0 0 3px var(--text);
+  }
+
+  /* The step's points in one line, wrapping rather than hiding a counter. */
+  .tally {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px var(--s3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    color: var(--quiet);
+  }
+
+  .tally li {
+    white-space: nowrap;
+  }
+
+  .tally li + li {
+    padding-left: var(--s3);
+    border-left: 1px solid var(--line);
+  }
+
+  .tally b {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tally li.left,
+  .tally li.left b {
+    color: var(--warn);
+  }
+
+  .tally li.over,
+  .tally li.over b {
+    color: var(--blood-text);
+  }
+
+  .tally-line {
+    margin: 0;
+    font-size: 13px;
+  }
+
+  .wz-body {
+    padding: var(--s4) var(--s3);
+  }
+
+  .wz-bar {
+    margin: 0;
+    padding: var(--s2) var(--s3) calc(var(--s2) + env(safe-area-inset-bottom));
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+  }
+
+  .wz-bar .acts .btn {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .wz-bar .acts .btn.next {
+    flex-grow: 2;
+  }
+
+  .issue,
+  .step-row,
+  .pill {
+    min-height: var(--tap);
+  }
+
+  .lp-mini {
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .save:is([data-state='saving'], [data-state='dirty'])::before {
+    animation: none;
+    border-top-color: var(--quiet);
+  }
+}
+
+/* Above 760 px the strip sits in the action bar, always in view: one strip per layout. */
+@media not (max-width: 760px) {
+  .wz-top .save-warn {
+    display: none;
   }
 }

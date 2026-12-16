@@ -41,6 +41,15 @@ interface Ui {
   }): { step: string; primary?: boolean; count?: number; done?: boolean }[];
   TOAST_MS: number;
   COPIED_MS: number;
+  RETRY_SAVE_MS: number;
+  wizardStepState(state: { issues: { severity: string }[]; touched: boolean }): string;
+  wizardTouched(step: string, d: Record<string, unknown>): boolean;
+  wizardTally(
+    step: string,
+    pools: Record<string, unknown>,
+    lifepaths: { chosen: number; wanted: number },
+  ): { key: string; spent: number; budget: number; state: string }[];
+  leaveSave(state: { save: string; saving: boolean; queued: boolean }): boolean;
 }
 
 let ui: Ui;
@@ -260,5 +269,113 @@ describe('the steps after a roll (open point 5)', () => {
       { step: 'retry', done: true },
     ]);
     expect(ui.rollSteps({ actions: null, tone: 'fail', dice: 5 })).toEqual([]);
+  });
+});
+
+describe('creation wizard', () => {
+  const todo = { severity: 'todo' };
+  const hint = { severity: 'hint' };
+
+  it('tells the three looks of a step apart: done, started with work left, not started', () => {
+    expect(ui.wizardStepState({ issues: [], touched: true })).toBe('done');
+    expect(ui.wizardStepState({ issues: [todo], touched: true })).toBe('started');
+    expect(ui.wizardStepState({ issues: [{ severity: 'error' }], touched: true })).toBe('started');
+    expect(ui.wizardStepState({ issues: [todo], touched: false })).toBe('todo');
+    // A step with nothing to fix that nobody opened yet (Humanity on an empty draft) is not done.
+    expect(ui.wizardStepState({ issues: [], touched: false })).toBe('todo');
+    // A hint is advice, not work left.
+    expect(ui.wizardStepState({ issues: [hint], touched: true })).toBe('done');
+  });
+
+  it('counts a step as touched only when the draft holds something for it', () => {
+    const empty = {
+      tier: 'neonate',
+      lifepaths: [],
+      attributes: {},
+      extraSkills: {},
+      specialties: {},
+      disciplines: {},
+      powers: [],
+      clanTraits: [],
+      merits: [],
+      extraResources: [],
+      flaws: [],
+    };
+    for (const step of ['clan', 'sire', 'lifepaths', 'attributes', 'skills', 'disciplines']) {
+      expect(ui.wizardTouched(step, empty), step).toBe(false);
+    }
+    for (const step of ['traits', 'merits', 'humanity', 'resources', 'details']) {
+      expect(ui.wizardTouched(step, empty), step).toBe(false);
+    }
+    expect(ui.wizardTouched('clan', { ...empty, clan: 'brujah' })).toBe(true);
+    expect(ui.wizardTouched('sire', { ...empty, generation: 12 })).toBe(true);
+    expect(ui.wizardTouched('attributes', { ...empty, attributePriority: ['mental'] })).toBe(true);
+    expect(ui.wizardTouched('skills', { ...empty, extraSkills: { fighting: 1 } })).toBe(true);
+    expect(ui.wizardTouched('humanity', { ...empty, path: 'path-of-caine' })).toBe(true);
+    expect(ui.wizardTouched('details', { ...empty, name: 'Bruno' })).toBe(true);
+    expect(ui.wizardTouched('resources', { ...empty, extraResources: [{ dots: 1 }] })).toBe(true);
+  });
+
+  const pool = (spent: number, budget: number) => ({ spent, budget });
+  const pools = {
+    attributes: { physical: pool(7, 7), social: pool(3, 5), mental: pool(4, 3) },
+    lifepathSkills: [pool(5, 5), pool(2, 5)],
+    lifepathResources: [pool(2, 3), pool(3, 3)],
+    extraSkills: pool(3, 8),
+    disciplines: pool(0, 3),
+    outOfClan: pool(0, 0),
+    powers: pool(1, 4),
+    clanTraits: pool(2, 2),
+    merits: pool(0, 1),
+    extraResources: pool(0, 3),
+    flaws: pool(2, 1),
+  };
+
+  it('puts the current step points in one line: what is left, full or over (AC7)', () => {
+    expect(ui.wizardTally('lifepaths', pools, { chosen: 2, wanted: 2 })).toEqual([
+      { key: 'tally.lifepaths', spent: 2, budget: 2, state: 'full' },
+      { key: 'tally.skills', spent: 7, budget: 10, state: 'left' },
+      { key: 'tally.resources', spent: 5, budget: 6, state: 'left' },
+    ]);
+    expect(ui.wizardTally('attributes', pools, { chosen: 2, wanted: 2 })).toEqual([
+      { key: 'cat.physical', spent: 7, budget: 7, state: 'full' },
+      { key: 'cat.social', spent: 3, budget: 5, state: 'left' },
+      { key: 'cat.mental', spent: 4, budget: 3, state: 'over' },
+    ]);
+    expect(ui.wizardTally('skills', pools, { chosen: 2, wanted: 2 })).toEqual([
+      { key: 'tally.extraSkills', spent: 3, budget: 8, state: 'left' },
+    ]);
+    // No out-of-clan dots for this tier: no counter for them.
+    expect(
+      ui.wizardTally('disciplines', pools, { chosen: 2, wanted: 2 }).map((t) => t.key),
+    ).toEqual(['tally.disciplines', 'tally.powers']);
+    // Flaws are a minimum: more than enough is still "full".
+    expect(ui.wizardTally('details', pools, { chosen: 2, wanted: 2 })).toEqual([
+      { key: 'tally.flaws', spent: 2, budget: 1, state: 'full' },
+    ]);
+    expect(ui.wizardTally('clan', pools, { chosen: 2, wanted: 2 })).toEqual([]);
+  });
+
+  it('shows only the lifepath count until a lifepath is chosen', () => {
+    expect(
+      ui.wizardTally(
+        'lifepaths',
+        { ...pools, lifepathSkills: [], lifepathResources: [] },
+        {
+          chosen: 0,
+          wanted: 2,
+        },
+      ),
+    ).toEqual([{ key: 'tally.lifepaths', spent: 0, budget: 2, state: 'left' }]);
+  });
+
+  it('sends the draft on leaving only when a change is not on the server yet (AC11)', () => {
+    expect(ui.leaveSave({ save: 'saved', saving: false, queued: false })).toBe(false);
+    expect(ui.leaveSave({ save: 'new', saving: false, queued: false })).toBe(false);
+    expect(ui.leaveSave({ save: 'dirty', saving: false, queued: false })).toBe(true);
+    expect(ui.leaveSave({ save: 'error', saving: false, queued: false })).toBe(true);
+    // A save on its way already carries the last change, unless another one came after it.
+    expect(ui.leaveSave({ save: 'saving', saving: true, queued: false })).toBe(false);
+    expect(ui.leaveSave({ save: 'saving', saving: true, queued: true })).toBe(true);
   });
 });

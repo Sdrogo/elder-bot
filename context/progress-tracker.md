@@ -32,8 +32,9 @@ Summarised from the git history (PRs up to #117); details are in the README and 
 
 Tickets in flight are the open issues with a `status:` label.
 
-- #119 (panel on a phone, one look): steps 1 (components and colours) merged; step 2
-  (Personaggi and Narratore) in review. Next: Scheda and Tira, the wizard, Scena OBS and Ex Libris.
+- #119 (panel on a phone, one look): steps 1–3 merged; step 4 (the creation wizard) in review.
+  Next: Scena OBS and Ex Libris. The wizard's long «Dettagli» explanations are Italian only: an
+  English version is a later ticket.
   For a later ticket: a «Da approvare» strip in Narratore needs the pending items from the server
   (today `/api/me` gives only a count per character).
 
@@ -55,6 +56,12 @@ Waiting for the product owner's first tickets.
 
 Newest first. One line per merged ticket: date, issue, PR, what changed, context files
 touched.
+
+- 2026-12-16 — #119 step 4/5 — the creation wizard: sticky step header with points and «Passi»
+  sheet, sticky action bar, no panel nav on a phone; pills and a sticky summary above 760 px; save
+  states with «Riprova ora», keepalive saves and a save on `pagehide` (AC11); the last step's one
+  create action; Lifepath Resources fit at 375 px; English short descriptions (`en` in
+  `src/game/alpha2`) and singular/plural in the issue lines — `ui-context.md`.
 
 - 2026-12-15 — #119 step 3/5 — Scheda and Tira: the roll bar as a peek above the nav on a phone
   (result on top with the focus, options upward, neutral hint, Surge cost and Hunger in the pool,

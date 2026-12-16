@@ -1,7 +1,9 @@
 /* global document, fetch, location, navigator, history, setTimeout, clearTimeout, URLSearchParams */
 // Guided character creation (Alpha 2.0). The rules engine is the server's own code, loaded from
 // /game/: the page asks it what is allowed and what is left, and saves the sheet as a draft.
-// Every text goes in with textContent: names come from users.
+// Every text goes in with textContent: names come from users. The look is issue #119's
+// design/119-pannello-telefono/crea-*.html: on a phone a sticky step header and action bar, the
+// steps in a bottom sheet; above 760 px step pills and a sticky summary.
 
 import {
   attributeDots,
@@ -61,6 +63,7 @@ import {
   YOUNG_EXTRA_SKILLS,
   YOUNG_MAX_SKILL,
 } from '/game/alpha2/tiers.js';
+import { logoutButton } from './roll.js';
 
 const TEXT = {
   it: {
@@ -68,11 +71,11 @@ const TEXT = {
     error: 'Qualcosa è andato storto. Ricarica la pagina.',
     notFound: 'Bozza non trovata: ne parte una nuova.',
     limit: 'Hai già il numero massimo di bozze: eliminane una dal pannello.',
-    'save.saved': 'Bozza salvata',
-    'save.dirty': 'Modifiche da salvare…',
-    'save.saving': 'Salvataggio…',
-    'save.error': 'Salvataggio non riuscito: riprovo alla prossima modifica.',
-    'save.new': 'Bozza non ancora salvata',
+    'save.saved': 'Salvato',
+    'save.dirty': 'Salvo…',
+    'save.saving': 'Salvo…',
+    'save.error': 'Non salvato',
+    'save.new': 'Bozza nuova',
     'step.type': 'Tipo',
     'step.clan': 'Clan',
     'step.sire': 'Sire',
@@ -108,7 +111,7 @@ const TEXT = {
       `Ai punti dei lifepath si aggiungono ${n} punti da mettere dove vuoi: puoi alzare una Resource dei lifepath, aggiungerne una nuova o contribuire all’haven di coterie. La stessa Resource da più fonti si somma, fino a ${max} punti.`,
     'res.fromLifepaths': 'Dai lifepath',
     'res.fromLifepathsNote':
-      'I pallini grigi vengono dai lifepath; con + li alzi usando i punti extra.',
+      'Il numero comprende i punti dei lifepath; con + li alzi usando i punti extra.',
     'res.coterie': 'Haven di coterie',
     'res.coterieAdd': 'Contribuisci all’haven di coterie',
     'res.coterieName': 'Nome dell’haven (facoltativo)',
@@ -136,7 +139,6 @@ const TEXT = {
       `Stai modificando la scheda di ${name}. I tracciati attuali (Health, Vitae, Willpower...) restano come sono.`,
     'create.saveButton': 'Salva le modifiche',
     'create.complete': (name) => `La scheda completerà ${name}, che hai già sul bot.`,
-    'create.notYet': 'Il bottone si attiva quando non resta niente da sistemare.',
     'create.approvals': (list) => `Il Narratore dovrà approvare: ${list}.`,
     'create.noServer':
       'Il bot non è in nessun server con te: aggiungilo prima di creare il personaggio.',
@@ -154,8 +156,8 @@ const TEXT = {
     'reason.rank': (r) => `Serve almeno ${r.rank} punti nella Disciplina.`,
     'reason.curse': (r) => `Solo con la maledizione ${r.curse}.`,
     'reason.clan': 'Di un altro clan.',
-    prev: '← Indietro',
-    next: 'Avanti →',
+    prev: 'Indietro',
+    next: 'Avanti',
     'type.title': 'Che personaggio vuoi creare?',
     'type.note':
       'Il livello lo scegli tu. Quando il personaggio entrerà in una Cronaca, dovrà avere lo stesso livello della Cronaca.',
@@ -213,8 +215,6 @@ const TEXT = {
     'skills.title': 'Skill e specialità',
     'skills.note': (n) =>
       `Oltre ai punti dei lifepath hai ${n} punti da mettere dove vuoi. Ricevi una specialità a 1, 3 e 5 punti, e una in più se due lifepath danno punti alla stessa Skill.`,
-    'skills.fromLifepaths': 'dai lifepath',
-    'skills.extra': 'extra',
     'skills.specialty': 'Specialità',
     'skills.specialtyExtra': 'Specialità extra (due lifepath)',
     'cat.physical': 'Fisici',
@@ -233,6 +233,62 @@ const TEXT = {
     'reason.taken': 'Già scelto.',
     'reason.budget': 'Nessun punto rimasto.',
     'reason.storyteller': 'Serve l’approvazione del Narratore.',
+    close: 'Salva e torna a Personaggi',
+    logout: 'Esci',
+    'head.of': (n, total) => `Passo ${n} di ${total}`,
+    'title.new': 'Crea il personaggio',
+    'title.edit': 'Modifica la scheda',
+    'title.complete': 'Completa la scheda',
+    steps: 'Passi',
+    'steps.toFix': (n) => `${n} da sistemare`,
+    'steps.done': 'Fatto',
+    'steps.started': 'Da finire',
+    'steps.todo': 'Da fare',
+    'steps.here': 'Sei qui',
+    'steps.go': 'Vai',
+    'steps.close': 'Chiudi',
+    'steps.count': (n) => (n === 1 ? '1 cosa da sistemare' : `${n} cose da sistemare`),
+    'unsaved.title': 'Modifiche non salvate: resta sulla pagina',
+    'unsaved.text': 'Il pannello non risponde. Riprovo tra pochi secondi.',
+    'unsaved.retry': 'Riprova ora',
+    'tally.of': 'di',
+    'tally.lifepaths': 'Lifepath',
+    'tally.skills': 'Skill',
+    'tally.resources': 'Resources',
+    'tally.extraSkills': 'Skill extra',
+    'tally.disciplines': 'Discipline',
+    'tally.outOfClan': 'fuori clan',
+    'tally.powers': 'Poteri',
+    'tally.traits': 'Tratti di clan',
+    'tally.merits': 'Merit',
+    'tally.extraResources': 'Resources extra',
+    'tally.flaws': 'Flaws',
+    'left.all': (n, steps) =>
+      n === 0
+        ? 'Tutti i passi sono a posto.'
+        : `${n === 1 ? '1 cosa' : `${n} cose`} da sistemare in ${steps === 1 ? '1 passo' : `${steps} passi`}.`,
+    'create.pending': 'Creo il personaggio…',
+    'create.pendingSave': 'Salvo le modifiche…',
+    'create.pendingComplete': 'Completo la scheda…',
+    'create.whyNot': (n) =>
+      `Si attiva quando non resta niente da sistemare: ${n === 1 ? 'manca 1 cosa' : `mancano ${n} cose`}.`,
+    'create.whatsLeft': 'Vedi cosa manca',
+    'create.will': (name, server) =>
+      `Crea ${name || 'il personaggio'} sul server ${server}: poi lo trovi in Personaggi.`,
+    'create.failedTitle': 'Personaggio non creato',
+    'create.failedSave': 'Scheda non salvata',
+    'create.saveFirst': 'La bozza non si è salvata: riprova tra un attimo.',
+    'lp.count': (n, b) =>
+      n === b
+        ? `${n} di ${b}, finiti`
+        : n < b
+          ? `${n} di ${b}, ${b - n === 1 ? 'ne manca 1' : `ne mancano ${b - n}`}`
+          : `${n} di ${b}, troppi`,
+    'lp.addable': (n) => (n <= 0 ? 'Hai tutti i lifepath' : `Ne puoi aggiungere ${n}`),
+    'lp.write': 'Scrivilo',
+    'lp.total': (n) => `In tutto ${n}`,
+    'skills.source': (fromLp, max) => `${fromLp} dai lifepath, massimo ${max}`,
+    'res.source': (n) => `${n} dai lifepath`,
     issue: {
       'clan-missing': 'Scegli un clan.',
       'clan-incomplete': 'Questo clan è ancora in sviluppo nel playtest.',
@@ -252,41 +308,43 @@ const TEXT = {
       'lifepath-tier': (i) => `${nameOf(i.target)} non è per questo livello.`,
       'custom-lifepath-incomplete': (i) =>
         `${nameOf(i.target)}: dagli un nome e scegli ${CUSTOM_LIFEPATH.skills} Skill diverse e ${CUSTOM_LIFEPATH.resources} Resources.`,
-      'lifepath-skills-left': (i) => `${nameOf(i.target)}: ${left(i)} punti Skill da mettere.`,
-      'lifepath-skills-over': (i) => `${nameOf(i.target)}: ${over(i)} punti Skill di troppo.`,
+      'lifepath-skills-left': (i) => `${nameOf(i.target)}: ${points(left(i))} Skill da mettere.`,
+      'lifepath-skills-over': (i) => `${nameOf(i.target)}: ${points(over(i))} Skill di troppo.`,
       'lifepath-resources-left': (i) =>
-        `${nameOf(i.target)}: ${left(i)} punti Resource da mettere.`,
-      'lifepath-resources-over': (i) => `${nameOf(i.target)}: ${over(i)} punti Resource di troppo.`,
+        `${nameOf(i.target)}: ${points(left(i))} Resource da mettere.`,
+      'lifepath-resources-over': (i) =>
+        `${nameOf(i.target)}: ${points(over(i))} Resource di troppo.`,
       'skill-not-in-lifepath': 'Punti in una Skill che il lifepath non ha.',
       'priority-missing': 'Ordina le categorie di Attributi.',
-      'attributes-left': (i) => `Attributi ${nameOf(i.target)}: ${left(i)} punti da mettere.`,
-      'attributes-over': (i) => `Attributi ${nameOf(i.target)}: ${over(i)} punti di troppo.`,
+      'attributes-left': (i) => `Attributi ${nameOf(i.target)}: ${points(left(i))} da mettere.`,
+      'attributes-over': (i) => `Attributi ${nameOf(i.target)}: ${points(over(i))} di troppo.`,
       'attribute-max': (i) => `${nameOf(i.target)} oltre il massimo di ${i.limit}.`,
-      'extra-skills-left': (i) => `${left(i)} punti Skill extra da mettere.`,
-      'extra-skills-over': (i) => `${over(i)} punti Skill extra di troppo.`,
+      'extra-skills-left': (i) => `${points(left(i))} Skill extra da mettere.`,
+      'extra-skills-over': (i) => `${points(over(i))} Skill extra di troppo.`,
       'skill-max': (i) => `${nameOf(i.target)} oltre il massimo di ${i.limit}.`,
       'specialties-too-many': (i) => `${nameOf(i.target)}: troppe specialità.`,
       'specialties-free': (i) => `${nameOf(i.target)}: ${left(i)} specialità da scegliere.`,
       'discipline-max': (i) => `${nameOf(i.target)} oltre il massimo di ${i.limit}.`,
       'powers-rank': (i) => `${nameOf(i.target)}: poteri di rango troppo alto per i punti.`,
-      'powers-missing': (i) => `${nameOf(i.target)}: ${left(i)} poteri da scegliere.`,
+      'powers-missing': (i) =>
+        `${nameOf(i.target)}: ${one(left(i), 'potere', 'poteri')} da scegliere.`,
       'sire-dot-missing': (i) =>
         `Metti almeno un punto in ${nameOf(i.target)}, la Disciplina del Sire.`,
       'out-of-clan': (i) => `Troppi punti fuori clan: ${i.value} su ${i.limit}.`,
-      'disciplines-left': (i) => `${left(i)} punti Disciplina da mettere.`,
-      'disciplines-over': (i) => `${over(i)} punti Disciplina di troppo.`,
-      'powers-left': (i) => `${left(i)} poteri da scegliere.`,
-      'powers-over': (i) => `${over(i)} poteri di troppo.`,
+      'disciplines-left': (i) => `${points(left(i))} Disciplina da mettere.`,
+      'disciplines-over': (i) => `${points(over(i))} Disciplina di troppo.`,
+      'powers-left': (i) => `${one(left(i), 'potere', 'poteri')} da scegliere.`,
+      'powers-over': (i) => `${one(over(i), 'potere', 'poteri')} di troppo.`,
       'power-repeated': 'Lo stesso potere due volte.',
-      'clan-traits-left': (i) => `${left(i)} tratti di clan da scegliere.`,
-      'clan-traits-over': (i) => `${over(i)} tratti di clan di troppo.`,
+      'clan-traits-left': (i) => `${one(left(i), 'tratto', 'tratti')} di clan da scegliere.`,
+      'clan-traits-over': (i) => `${one(over(i), 'tratto', 'tratti')} di clan di troppo.`,
       'merits-left': (i) => `${left(i)} Merit da scegliere.`,
       'merits-over': (i) => `${over(i)} Merit di troppo.`,
       prereq: (i) => `${nameOf(i.target)}: requisiti non più soddisfatti.`,
       'other-clan': (i) => `${nameOf(i.target)} è di un altro clan.`,
       repeated: (i) => `${nameOf(i.target)} scelto due volte.`,
-      'extra-resources-left': (i) => `${left(i)} punti Resource extra da mettere.`,
-      'extra-resources-over': (i) => `${over(i)} punti Resource extra di troppo.`,
+      'extra-resources-left': (i) => `${points(left(i))} Resource extra da mettere.`,
+      'extra-resources-over': (i) => `${points(over(i))} Resource extra di troppo.`,
       'resource-detail-missing': (i) => `${nameOf(i.target)}: scrivi di cosa si tratta.`,
       'resource-max': (i) => `${nameOf(i.target)} oltre il massimo di ${i.limit}.`,
       'flaws-missing': (i) => `Flaw scelti: ${i.value} di ${i.limit}.`,
@@ -299,11 +357,11 @@ const TEXT = {
     error: 'Something went wrong. Reload the page.',
     notFound: 'Draft not found: starting a new one.',
     limit: 'You already have the maximum number of drafts: delete one from the panel.',
-    'save.saved': 'Draft saved',
-    'save.dirty': 'Unsaved changes…',
+    'save.saved': 'Saved',
+    'save.dirty': 'Saving…',
     'save.saving': 'Saving…',
-    'save.error': 'Saving failed: trying again on the next change.',
-    'save.new': 'Draft not saved yet',
+    'save.error': 'Not saved',
+    'save.new': 'New draft',
     'step.type': 'Type',
     'step.clan': 'Clan',
     'step.sire': 'Sire',
@@ -323,8 +381,8 @@ const TEXT = {
     'disc.outClan': 'out of clan',
     'disc.sire': "Sire's dot",
     'disc.noPowers': 'This Discipline has no powers in the playtest yet.',
-    more: 'Details',
-    'disc.rules': 'How powers work',
+    more: 'Details (in Italian)',
+    'disc.rules': 'How powers work (in Italian)',
     'traits.title': (n) => (n === 1 ? 'Choose 1 clan trait' : `Choose ${n} clan traits`),
     'traits.note': 'Some traits need dots in a Discipline or a higher tier.',
     'traits.noClan': 'Choose a clan first.',
@@ -338,7 +396,8 @@ const TEXT = {
     'res.note': (n, max) =>
       `On top of the lifepaths' dots you have ${n} dots to put anywhere: raise a lifepath Resource, add a new one or contribute to the coterie's haven. The same Resource from several sources adds up, to at most ${max} dots.`,
     'res.fromLifepaths': 'From lifepaths',
-    'res.fromLifepathsNote': 'Grey dots come from the lifepaths; + raises them with extra dots.',
+    'res.fromLifepathsNote':
+      'The number includes the lifepaths’ dots; + raises it with extra dots.',
     'res.coterie': 'Coterie haven',
     'res.coterieAdd': 'Contribute to the coterie haven',
     'res.coterieName': 'Haven name (optional)',
@@ -365,7 +424,6 @@ const TEXT = {
       `You are changing ${name}'s sheet. Current trackers (Health, Vitae, Willpower...) stay as they are.`,
     'create.saveButton': 'Save the changes',
     'create.complete': (name) => `This sheet will complete ${name}, already on the bot.`,
-    'create.notYet': 'The button turns on when nothing is left to fix.',
     'create.approvals': (list) => `The Storyteller will have to approve: ${list}.`,
     'create.noServer': 'The bot shares no server with you: add it before creating the character.',
     'create.duplicate': 'You already have a character with this name on that server.',
@@ -381,8 +439,8 @@ const TEXT = {
     'reason.rank': (r) => `Needs at least ${r.rank} dots in the Discipline.`,
     'reason.curse': (r) => `Only with the ${r.curse} curse.`,
     'reason.clan': 'Another clan’s.',
-    prev: '← Back',
-    next: 'Next →',
+    prev: 'Back',
+    next: 'Next',
     'type.title': 'What kind of character?',
     'type.note':
       'You choose the tier. When the character joins a Chronicle, its tier must match the Chronicle’s.',
@@ -439,8 +497,6 @@ const TEXT = {
     'skills.title': 'Skills and specialties',
     'skills.note': (n) =>
       `On top of the lifepaths’ dots you have ${n} dots to put anywhere. You get a specialty at 1, 3 and 5 dots, and one more when two lifepaths feed the same Skill.`,
-    'skills.fromLifepaths': 'from lifepaths',
-    'skills.extra': 'extra',
     'skills.specialty': 'Specialty',
     'skills.specialtyExtra': 'Extra specialty (two lifepaths)',
     'cat.physical': 'Physical',
@@ -459,6 +515,62 @@ const TEXT = {
     'reason.taken': 'Already chosen.',
     'reason.budget': 'No points left.',
     'reason.storyteller': 'Needs the Storyteller’s approval.',
+    close: 'Save and go back to Characters',
+    logout: 'Log out',
+    'head.of': (n, total) => `Step ${n} of ${total}`,
+    'title.new': 'Create the character',
+    'title.edit': 'Edit the sheet',
+    'title.complete': 'Complete the sheet',
+    steps: 'Steps',
+    'steps.toFix': (n) => `${n} to fix`,
+    'steps.done': 'Done',
+    'steps.started': 'To finish',
+    'steps.todo': 'To do',
+    'steps.here': 'You are here',
+    'steps.go': 'Go',
+    'steps.close': 'Close',
+    'steps.count': (n) => (n === 1 ? '1 thing to fix' : `${n} things to fix`),
+    'unsaved.title': 'Changes not saved: stay on this page',
+    'unsaved.text': 'The panel is not answering. Trying again in a few seconds.',
+    'unsaved.retry': 'Retry now',
+    'tally.of': 'of',
+    'tally.lifepaths': 'Lifepaths',
+    'tally.skills': 'Skills',
+    'tally.resources': 'Resources',
+    'tally.extraSkills': 'Extra Skills',
+    'tally.disciplines': 'Disciplines',
+    'tally.outOfClan': 'out of clan',
+    'tally.powers': 'Powers',
+    'tally.traits': 'Clan traits',
+    'tally.merits': 'Merits',
+    'tally.extraResources': 'Extra Resources',
+    'tally.flaws': 'Flaws',
+    'left.all': (n, steps) =>
+      n === 0
+        ? 'Every step is in order.'
+        : `${n === 1 ? '1 thing' : `${n} things`} to fix in ${steps === 1 ? '1 step' : `${steps} steps`}.`,
+    'create.pending': 'Creating the character…',
+    'create.pendingSave': 'Saving the changes…',
+    'create.pendingComplete': 'Completing the sheet…',
+    'create.whyNot': (n) =>
+      `Turns on when nothing is left to fix: ${n === 1 ? '1 thing left' : `${n} things left`}.`,
+    'create.whatsLeft': 'See what is left',
+    'create.will': (name, server) =>
+      `Creates ${name || 'the character'} on the ${server} server: you will find them in Characters.`,
+    'create.failedTitle': 'Character not created',
+    'create.failedSave': 'Sheet not saved',
+    'create.saveFirst': 'The draft did not save: try again in a moment.',
+    'lp.count': (n, b) =>
+      n === b
+        ? `${n} of ${b}, done`
+        : n < b
+          ? `${n} of ${b}, ${b - n} left`
+          : `${n} of ${b}, too many`,
+    'lp.addable': (n) => (n <= 0 ? 'You have all your lifepaths' : `You can add ${n} more`),
+    'lp.write': 'Write it',
+    'lp.total': (n) => `${n} in all`,
+    'skills.source': (fromLp, max) => `${fromLp} from lifepaths, at most ${max}`,
+    'res.source': (n) => `${n} from lifepaths`,
     issue: {
       'clan-missing': 'Choose a clan.',
       'clan-incomplete': 'This clan is still in development in the playtest.',
@@ -478,40 +590,53 @@ const TEXT = {
       'lifepath-tier': (i) => `${nameOf(i.target)} is not for this tier.`,
       'custom-lifepath-incomplete': (i) =>
         `${nameOf(i.target)}: give it a name and pick ${CUSTOM_LIFEPATH.skills} different Skills and ${CUSTOM_LIFEPATH.resources} Resources.`,
-      'lifepath-skills-left': (i) => `${nameOf(i.target)}: ${left(i)} Skill dots left.`,
-      'lifepath-skills-over': (i) => `${nameOf(i.target)}: ${over(i)} Skill dots too many.`,
-      'lifepath-resources-left': (i) => `${nameOf(i.target)}: ${left(i)} Resource dots left.`,
-      'lifepath-resources-over': (i) => `${nameOf(i.target)}: ${over(i)} Resource dots too many.`,
+      'lifepath-skills-left': (i) =>
+        `${nameOf(i.target)}: ${left(i)} Skill ${one(left(i), 'dot', 'dots', false)} left.`,
+      'lifepath-skills-over': (i) =>
+        `${nameOf(i.target)}: ${over(i)} Skill ${one(over(i), 'dot', 'dots', false)} too many.`,
+      'lifepath-resources-left': (i) =>
+        `${nameOf(i.target)}: ${left(i)} Resource ${one(left(i), 'dot', 'dots', false)} left.`,
+      'lifepath-resources-over': (i) =>
+        `${nameOf(i.target)}: ${over(i)} Resource ${one(over(i), 'dot', 'dots', false)} too many.`,
       'skill-not-in-lifepath': 'Dots in a Skill the lifepath does not have.',
       'priority-missing': 'Order the Attribute categories.',
-      'attributes-left': (i) => `${nameOf(i.target)} Attributes: ${left(i)} dots left.`,
-      'attributes-over': (i) => `${nameOf(i.target)} Attributes: ${over(i)} dots too many.`,
+      'attributes-left': (i) =>
+        `${nameOf(i.target)} Attributes: ${left(i)} ${one(left(i), 'dot', 'dots', false)} left.`,
+      'attributes-over': (i) =>
+        `${nameOf(i.target)} Attributes: ${over(i)} ${one(over(i), 'dot', 'dots', false)} too many.`,
       'attribute-max': (i) => `${nameOf(i.target)} above the maximum of ${i.limit}.`,
-      'extra-skills-left': (i) => `${left(i)} extra Skill dots left.`,
-      'extra-skills-over': (i) => `${over(i)} extra Skill dots too many.`,
+      'extra-skills-left': (i) =>
+        `${left(i)} extra Skill ${one(left(i), 'dot', 'dots', false)} left.`,
+      'extra-skills-over': (i) =>
+        `${over(i)} extra Skill ${one(over(i), 'dot', 'dots', false)} too many.`,
       'skill-max': (i) => `${nameOf(i.target)} above the maximum of ${i.limit}.`,
       'specialties-too-many': (i) => `${nameOf(i.target)}: too many specialties.`,
-      'specialties-free': (i) => `${nameOf(i.target)}: ${left(i)} specialties to choose.`,
+      'specialties-free': (i) =>
+        `${nameOf(i.target)}: ${one(left(i), 'specialty', 'specialties')} to choose.`,
       'discipline-max': (i) => `${nameOf(i.target)} above the maximum of ${i.limit}.`,
       'powers-rank': (i) => `${nameOf(i.target)}: powers of too high a rank for the dots.`,
-      'powers-missing': (i) => `${nameOf(i.target)}: ${left(i)} powers to choose.`,
+      'powers-missing': (i) => `${nameOf(i.target)}: ${one(left(i), 'power', 'powers')} to choose.`,
       'sire-dot-missing': (i) =>
         `Put at least one dot in ${nameOf(i.target)}, your Sire's Discipline.`,
       'out-of-clan': (i) => `Too many dots out of clan: ${i.value} of ${i.limit}.`,
-      'disciplines-left': (i) => `${left(i)} Discipline dots left.`,
-      'disciplines-over': (i) => `${over(i)} Discipline dots too many.`,
-      'powers-left': (i) => `${left(i)} powers to choose.`,
-      'powers-over': (i) => `${over(i)} powers too many.`,
+      'disciplines-left': (i) =>
+        `${left(i)} Discipline ${one(left(i), 'dot', 'dots', false)} left.`,
+      'disciplines-over': (i) =>
+        `${over(i)} Discipline ${one(over(i), 'dot', 'dots', false)} too many.`,
+      'powers-left': (i) => `${one(left(i), 'power', 'powers')} to choose.`,
+      'powers-over': (i) => `${one(over(i), 'power', 'powers')} too many.`,
       'power-repeated': 'The same power twice.',
-      'clan-traits-left': (i) => `${left(i)} clan traits to choose.`,
-      'clan-traits-over': (i) => `${over(i)} clan traits too many.`,
-      'merits-left': (i) => `${left(i)} Merits to choose.`,
-      'merits-over': (i) => `${over(i)} Merits too many.`,
+      'clan-traits-left': (i) => `${one(left(i), 'clan trait', 'clan traits')} to choose.`,
+      'clan-traits-over': (i) => `${one(over(i), 'clan trait', 'clan traits')} too many.`,
+      'merits-left': (i) => `${one(left(i), 'Merit', 'Merits')} to choose.`,
+      'merits-over': (i) => `${one(over(i), 'Merit', 'Merits')} too many.`,
       prereq: (i) => `${nameOf(i.target)}: requirements no longer met.`,
       'other-clan': (i) => `${nameOf(i.target)} belongs to another clan.`,
       repeated: (i) => `${nameOf(i.target)} chosen twice.`,
-      'extra-resources-left': (i) => `${left(i)} extra Resource dots left.`,
-      'extra-resources-over': (i) => `${over(i)} extra Resource dots too many.`,
+      'extra-resources-left': (i) =>
+        `${left(i)} extra Resource ${one(left(i), 'dot', 'dots', false)} left.`,
+      'extra-resources-over': (i) =>
+        `${over(i)} extra Resource ${one(over(i), 'dot', 'dots', false)} too many.`,
       'resource-detail-missing': (i) => `${nameOf(i.target)}: say what it is.`,
       'resource-max': (i) => `${nameOf(i.target)} above the maximum of ${i.limit}.`,
       'flaws-missing': (i) => `Flaws chosen: ${i.value} of ${i.limit}.`,
@@ -528,6 +653,10 @@ const tr = (key, ...args) => {
 };
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const left = (i) => i.limit - i.value;
+/** "1 potere" / "3 poteri": the number with the word in the right form; bare word when !withN. */
+const one = (n, single, many, withN = true) =>
+  withN ? `${n} ${n === 1 ? single : many}` : n === 1 ? single : many;
+const points = (n) => one(n, 'punto', 'punti');
 const over = (i) => i.value - i.limit;
 
 /** A readable name for an issue's target: a lifepath, Skill, Attribute, category, clan… */
@@ -567,6 +696,9 @@ function reasonText(r) {
   return tr(`reason.${r.kind}`, r);
 }
 
+/** The summary next to a name in the browser's language (AC21); the Italian one if none. */
+const blurb = (x) => (lang === 'it' ? x.it : (x.en ?? x.it));
+
 // ---------- Small DOM helpers ----------
 
 function el(tag, className, text) {
@@ -583,49 +715,30 @@ function button(text, onClick, className = '') {
   return b;
 }
 
-/** Filled and empty dots are drawn, not typed, so both always have the same size. */
-function dotRow(n, max) {
-  const dots = el('span', 'dots');
-  const total = Math.max(max, n);
-  for (let i = 0; i < total; i++) dots.append(el('span', i < n ? 'dot on' : 'dot'));
-  return dots;
-}
-
-/** Dots with the number beside them, which is easier to add up (Andrea's choice). */
-function rating(n, max) {
-  const box = el('span', 'rating');
-  box.append(dotRow(n, max), el('span', 'num', String(Math.max(0, n))));
-  return box;
-}
-
-/** − dots + : `canAdd` says whether + may go one higher. */
 /**
- * − dots + : `canAdd` says whether + may go one higher. `base` dots come from elsewhere (another
- * lifepath, the extra points): they show first, dimmed, so the dots add up to the real level.
+ * − value + : the panel's one stepper (panel.css .stepper, 44 px on a phone: AC1). `canAdd` says
+ * whether + may go one higher; `base` points come from elsewhere (another lifepath, the extra
+ * points) and count towards `max`; `shown` is the number in the middle.
  */
-function stepper(value, { min = 0, max, canAdd = true, onChange, label, plain = false, base = 0 }) {
-  const box = el('span', 'stepper');
-  const minus = button('−', () => onChange(value - 1), 'step-btn');
+function stepper(
+  value,
+  { min = 0, max, canAdd = true, onChange, label, base = 0, shown = base + value },
+) {
+  const box = el('div', 'stepper');
+  box.setAttribute('role', 'group');
+  box.setAttribute('aria-label', `${label} ${shown}`);
+  const minus = button('−', () => onChange(value - 1));
   minus.disabled = value <= min;
   minus.setAttribute('aria-label', `${label} −1`);
-  const plus = button('+', () => onChange(value + 1), 'step-btn');
+  const plus = button('+', () => onChange(value + 1));
   plus.disabled = !canAdd || base + value >= max;
   plus.setAttribute('aria-label', `${label} +1`);
-  let shown;
-  if (plain) shown = el('span', 'count', `+${value}`);
-  else {
-    shown = el('span', 'rating');
-    const dots = el('span', 'dots');
-    for (let i = 0; i < base; i++) dots.append(el('span', 'dot on other'));
-    for (let i = 0; i < max - base; i++) dots.append(el('span', i < value ? 'dot on' : 'dot'));
-    // The number beside the dots is the whole level, easier to add up than dots.
-    shown.append(dots, el('span', 'num', String(base + value)));
-  }
-  box.append(minus, shown, plus);
+  const out = el('output', '', String(shown));
+  out.setAttribute('aria-hidden', 'true');
+  box.append(minus, out, plus);
   return box;
 }
 
-/** A clickable card; locked ones show why instead of acting. */
 /** A folded box with a longer explanation; paragraphs are separated by blank lines. */
 function more(text, label = tr('more')) {
   const box = el('details', 'explain');
@@ -656,8 +769,9 @@ function isHidden({ selected, available = true, reasons = [] }) {
 
 let hideLocked = globalThis.localStorage.getItem('elder.hideLocked') !== '0';
 
+/** Only the steps with choices that can be locked show the switch, under their heading. */
 function hideSwitch() {
-  const wrap = el('label', 'hide-switch');
+  const wrap = el('label', 'hide-switch check');
   const box = document.createElement('input');
   box.type = 'checkbox';
   box.checked = hideLocked;
@@ -692,16 +806,64 @@ function field(label, input) {
   return wrap;
 }
 
+const NS = 'http://www.w3.org/2000/svg';
+
+/** The mark of a step's state: a filled circle with a tick, a half-filled one, an empty one. */
+function stateIcon(state) {
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('class', 'st');
+  svg.setAttribute('aria-hidden', 'true');
+  const ring = document.createElementNS(NS, 'circle');
+  ring.setAttribute('cx', '8');
+  ring.setAttribute('cy', '8');
+  ring.setAttribute('r', '6.5');
+  ring.setAttribute('fill', state === 'done' ? 'currentColor' : 'none');
+  ring.setAttribute('stroke', 'currentColor');
+  ring.setAttribute('stroke-width', '1.5');
+  svg.append(ring);
+  if (state === 'done') {
+    const tick = document.createElementNS(NS, 'path');
+    tick.setAttribute('d', 'M5 8.2l2 2 4-4.4');
+    tick.setAttribute('class', 'tick');
+    tick.setAttribute('fill', 'none');
+    tick.setAttribute('stroke-width', '1.8');
+    svg.append(tick);
+  } else if (state === 'started') {
+    const half = document.createElementNS(NS, 'path');
+    half.setAttribute('d', 'M8 1.5a6.5 6.5 0 0 0 0 13z');
+    half.setAttribute('fill', 'currentColor');
+    svg.append(half);
+  }
+  return svg;
+}
+
 // ---------- State and saving ----------
+
+const UI = globalThis.ELDER_UI;
+const phone = globalThis.matchMedia('(max-width: 760px)');
 
 let me;
 let draftId;
 let d = emptyDraft('neonate');
 let step = 'type';
+/** 'new' (nothing to save yet), 'dirty', 'saving', 'saved' or 'error'. */
 let saveState = 'new';
+/** Why the last save failed: 'limit' (too many drafts, no retry) or 'error'. */
+let saveProblem = null;
 let saveTimer;
+let retryTimer;
 let saving = false;
 let again = false;
+/** Every change bumps it; a save remembers which one it sent, so a later change stays unsaved. */
+let version = 0;
+let sentVersion = 0;
+/** Steps the player has opened in this visit: a step counts as touched once seen. */
+const visited = new Set(['type']);
+let guildId;
+let creating = false;
+/** Why the last creation was refused, and the field to fix when there is one. */
+let createError = null;
 
 const STEPS = [
   'type',
@@ -730,21 +892,34 @@ function issuesOf(tab, issues) {
   return issues.filter((i) => i.step === tab && !isLifepathIssue(i));
 }
 
+/** What is still to fix in a step: hints are advice, and free specialties show as empty boxes. */
+const workIn = (tab) => issuesOf(tab, current.issues).filter((i) => i.severity !== 'hint');
+
+function stepState(tab) {
+  return UI.wizardStepState({
+    issues: workIn(tab),
+    touched: visited.has(tab) || UI.wizardTouched(tab, d),
+  });
+}
+
 /** Applies a change; text fields skip redrawing the step so they keep the focus. */
 function update(change, redraw = true) {
   change(d);
-  saveState = 'dirty';
+  version += 1;
+  createError = null;
+  if (!saving) saveState = 'dirty';
   clearTimeout(saveTimer);
   saveTimer = setTimeout(save, 1200);
   render(redraw);
 }
 
-async function api(method, url, body) {
+async function api(method, url, body, extra = {}) {
   const response = await fetch(url, {
     method,
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf },
     body: body === undefined ? undefined : JSON.stringify(body),
+    ...extra,
   });
   if (response.status === 401) {
     location.href = '/';
@@ -753,40 +928,103 @@ async function api(method, url, body) {
   return response;
 }
 
+const draftUrl = () => (draftId ? `/api/drafts/${draftId}` : '/api/drafts');
+
+/**
+ * Saves the draft. Every save goes with `keepalive`, so one on its way when the page closes still
+ * reaches the server (AC11); it carries the CSRF token and the browser sends the panel's Origin
+ * (Invariant 4). A failed save tries again after UI.RETRY_SAVE_MS.
+ */
 async function save() {
   if (saving) {
     again = true;
     return;
   }
+  clearTimeout(saveTimer);
+  clearTimeout(retryTimer);
   saving = true;
+  sentVersion = version;
   saveState = 'saving';
   renderSave();
   try {
-    const response = await api('POST', draftId ? `/api/drafts/${draftId}` : '/api/drafts', {
-      data: d,
-    });
+    const response = await api('POST', draftUrl(), { data: d }, { keepalive: true });
     if (response.status === 409) {
-      notify(tr('limit'));
       saveState = 'error';
+      saveProblem = 'limit';
     } else if (!response.ok) {
       saveState = 'error';
+      saveProblem = 'error';
     } else {
       const { draft } = await response.json();
       if (!draftId) {
         draftId = draft.id;
         history.replaceState(null, '', `/crea?bozza=${draftId}`);
       }
-      saveState = 'saved';
+      saveProblem = null;
+      saveState = version === sentVersion ? 'saved' : 'dirty';
     }
   } catch {
     saveState = 'error';
+    saveProblem = 'error';
   }
   saving = false;
+  if (saveState === 'error' && saveProblem === 'error') {
+    retryTimer = setTimeout(save, UI.RETRY_SAVE_MS);
+  }
   renderSave();
   if (again) {
     again = false;
     save();
   }
+}
+
+/** Saves now, waiting for a save already on its way. Nothing to save, nothing sent. */
+async function flush() {
+  clearTimeout(saveTimer);
+  const settle = async () => {
+    while (saving) await new Promise((resolve) => setTimeout(resolve, 100));
+  };
+  await settle();
+  if (saveState === 'dirty' || saveState === 'error') await save();
+  await settle();
+}
+
+/**
+ * The page is going away (pagehide) or out of sight (a phone switching app): what is not on the
+ * server yet goes now (AC11). A save already on its way survives the page (keepalive); a change
+ * made after it goes in its own keepalive request. A brand-new draft still being created is left
+ * to that request, or the server would make two.
+ */
+function saveOnLeave() {
+  if (!me) return;
+  if (!UI.leaveSave({ save: saveState, saving, queued: version !== sentVersion })) return;
+  if (!saving) {
+    save();
+    return;
+  }
+  if (!draftId) return;
+  fetch(draftUrl(), {
+    method: 'POST',
+    keepalive: true,
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf },
+    body: JSON.stringify({ data: d }),
+  }).catch(() => {});
+}
+
+/** The × of the wizard: it saves, waits for the save, then goes back to Personaggi. */
+async function closeWizard(b) {
+  if (b.getAttribute('aria-busy') === 'true') return;
+  b.setAttribute('aria-busy', 'true');
+  const failedBefore = saveState === 'error';
+  await flush();
+  // A second × after a failure leaves anyway: the browser asks first (beforeunload).
+  if (saveState === 'saved' || saveState === 'new' || failedBefore) {
+    location.href = '/';
+    return;
+  }
+  b.removeAttribute('aria-busy');
+  document.querySelector('#wz-head .save-warn button')?.focus();
 }
 
 function notify(text) {
@@ -799,130 +1037,590 @@ function notify(text) {
 
 let current;
 
+/** The creation's mode: a new character, the sheet of one with trackers only, or an edit. */
+function mode() {
+  if (d.editing) return 'edit';
+  const existing = d.characterId !== undefined && me.characters.find((c) => c.id === d.characterId);
+  return existing ? 'complete' : 'new';
+}
+
 function render(redraw = true) {
   current = evaluate(d);
-  renderSteps();
-  if (redraw) {
-    const view = VIEWS[step]();
-    const nav = el('div', 'step-nav');
-    const at = STEPS.indexOf(step);
-    if (at > 0) nav.append(button(tr('prev'), () => go(STEPS[at - 1])));
-    if (at < STEPS.length - 1) nav.append(button(tr('next'), () => go(STEPS[at + 1]), 'primary'));
-    document.getElementById('step').replaceChildren(hideSwitch(), view, nav);
-  }
+  renderHead();
+  renderTop();
+  if (redraw) renderStep();
   renderSide();
+  renderBar();
+}
+
+/** Where the focus is inside `box`, so the same control gets it back after a redraw. */
+function focusMark(box) {
+  const a = document.activeElement;
+  if (!a || a === box || !box.contains(a)) return null;
+  const name = (n) => n.getAttribute('aria-label') ?? n.textContent;
+  const same = [...box.querySelectorAll(a.tagName)].filter((n) => name(n) === name(a));
+  return { tag: a.tagName, label: name(a), index: same.indexOf(a), name };
+}
+
+function restoreFocus(box, mark) {
+  if (!mark) return;
+  const same = [...box.querySelectorAll(mark.tag)].filter((n) => mark.name(n) === mark.label);
+  let target = same[mark.index] ?? same[0];
+  // + or − just went off: the other one of the same stepper takes the focus.
+  if (target?.disabled) {
+    target = target.closest('.stepper')?.querySelector('button:not(:disabled)') ?? null;
+  }
+  (target ?? box.querySelector('h2'))?.focus({ preventScroll: true });
+}
+
+/** A redraw of the step keeps the focus on the control that was pressed (AC8, AC16). */
+function renderStep() {
+  const box = document.getElementById('step');
+  const mark = focusMark(box);
+  box.replaceChildren(VIEWS[step]());
+  restoreFocus(box, mark);
 }
 
 function go(next) {
+  visited.add(next);
   step = next;
+  createError = null;
   render();
-  document.getElementById('step').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  globalThis.scrollTo({ top: 0 });
+  document.querySelector('#step h2')?.focus({ preventScroll: true });
 }
 
-function renderSteps() {
-  const nav = document.getElementById('steps');
-  nav.replaceChildren(
-    ...STEPS.map((s, n) => {
-      const issues = issuesOf(s, current.issues);
-      const state = issues.some((i) => i.severity === 'error')
-        ? 'error'
-        : issues.some((i) => i.severity === 'todo')
-          ? 'todo'
-          : 'done';
-      const b = button(`${n + 1}. ${tr(`step.${s}`)}`, () => go(s), `tab ${state}`);
-      if (s === step) b.setAttribute('aria-current', 'step');
-      return b;
-    }),
+/** The tab an issue belongs to. */
+const tabOf = (issue) => STEPS.find((s) => issuesOf(s, [issue]).length) ?? step;
+
+/**
+ * «Vai» on something to fix: the step opens, scrolls to the control and gives it the focus, with
+ * a warning edge for a moment (crea-passi).
+ */
+function goToIssue(issue) {
+  go(tabOf(issue));
+  const box = document.getElementById('step');
+  const scope =
+    (issue.target &&
+      [...box.querySelectorAll('[data-target]')].find((n) => n.dataset.target === issue.target)) ||
+    box;
+  const part = /resource/.test(issue.code)
+    ? scope.querySelector('[data-part="resources"]')
+    : /skill/.test(issue.code)
+      ? scope.querySelector('[data-part="skills"]')
+      : null;
+  const area = part ?? scope;
+  const control = /detail|name/.test(issue.code)
+    ? [...area.querySelectorAll('input')].find((n) => !n.value && !n.hidden)
+    : ([...area.querySelectorAll('.stepper')]
+        .map((s) => s.querySelector('button:last-child'))
+        .find((b) => !b.disabled && b.parentElement.querySelector('output').textContent === '0') ??
+      area.querySelector('.stepper button:last-child:not(:disabled)') ??
+      area.querySelector('input, select, button:not(:disabled)'));
+  if (!control || control === box) return;
+  control.scrollIntoView({ block: 'center' });
+  control.focus({ preventScroll: true });
+  control.classList.add('flash');
+  setTimeout(() => control.classList.remove('flash'), UI.SAVED_MS);
+}
+
+const allWork = () => STEPS.flatMap((s) => workIn(s));
+const stepsWithWork = () => STEPS.filter((s) => workIn(s).length).length;
+
+function saveNode() {
+  const box = el('span', 'save', tr(`save.${saveState}`));
+  box.dataset.state = saveState;
+  return box;
+}
+
+/** The unsaved strip with «Riprova ora» (crea-salvataggio), in the header of either layout. */
+function strip() {
+  const box = el('div', 'save-warn');
+  box.setAttribute('role', 'alert');
+  box.hidden = saveState !== 'error';
+  if (box.hidden) return box;
+  const words = el('p');
+  words.append(
+    el('b', '', tr('unsaved.title')),
+    el('span', '', saveProblem === 'limit' ? tr('limit') : tr('unsaved.text')),
   );
+  box.append(words);
+  if (saveProblem !== 'limit') box.append(button(tr('unsaved.retry'), () => save(), 'btn small'));
+  return box;
 }
 
+/** The save state changed: only the words and the strip change, nothing loses the focus. */
 function renderSave() {
-  const box = document.getElementById('save-state');
-  if (box) {
-    box.textContent = tr(`save.${saveState}`);
-    box.className = `save ${saveState}`;
+  for (const node of document.querySelectorAll('.save[data-state]')) {
+    node.textContent = tr(`save.${saveState}`);
+    node.dataset.state = saveState;
+  }
+  for (const node of document.querySelectorAll('.save-warn')) {
+    const had = node.contains(document.activeElement);
+    const fresh = strip();
+    node.replaceWith(fresh);
+    if (had) fresh.querySelector('button')?.focus();
   }
 }
 
-function pool(label, p) {
-  const row = el(
-    'div',
-    'pool' + (p.spent > p.budget ? ' over' : p.spent === p.budget ? ' full' : ''),
-  );
-  row.append(el('span', '', label), el('span', 'count', `${p.spent}/${p.budget}`));
-  return row;
+/** The whole creation in one line: how many things are left and in how many steps. */
+function overallLine() {
+  const n = allWork().length;
+  return el('p', n ? 'tally-line left' : 'tally-line ok', tr('left.all', n, stepsWithWork()));
 }
 
+/** The current step's points in one line (AC7). */
+function tallyNode() {
+  const items =
+    step === 'details'
+      ? []
+      : UI.wizardTally(step, current.pools, {
+          chosen: d.lifepaths.length,
+          wanted: lifepathCount(d),
+        });
+  if (!items.length) return overallLine();
+  const list = el('ul', 'tally');
+  for (const t of items) {
+    const li = el('li', t.state);
+    li.append(`${tr(t.key)} `, el('b', '', t.spent), ` ${tr('tally.of')} ${t.budget}`);
+    list.append(li);
+  }
+  return list;
+}
+
+/** "Bruno, Brujah Neonate": who is being made, as far as the draft says. */
+function whoLine() {
+  const kind = [d.clan && CLAN_INFO[d.clan]?.name, cap(d.tier)].filter(Boolean).join(' ');
+  return [d.name, kind].filter(Boolean).join(', ');
+}
+
+/** Keeps the focus on a control of `box` with the same id across its redraw. */
+function redrawKeeping(box, children) {
+  const id = box.contains(document.activeElement) ? document.activeElement.id : '';
+  box.replaceChildren(...children);
+  if (id) document.getElementById(id)?.focus({ preventScroll: true });
+}
+
+/**
+ * The phone's sticky header (crea-telefono): ×, the step and its number, the save state, «Passi»
+ * with what is left to fix, the 12 segments and the step's points. The panel's nav and Esci are
+ * not on this page on a phone (the product owner's decision, an exception to AC2).
+ */
+function renderHead() {
+  const head = document.getElementById('wz-head');
+  const at = STEPS.indexOf(step);
+  const row = el('div', 'wz-row');
+  const close = button('×', () => closeWizard(close), 'btn icon ghost');
+  close.id = 'wz-close';
+  close.setAttribute('aria-label', tr('close'));
+  const title = el('div', 'wz-title');
+  title.append(
+    el('span', 'of', tr('head.of', at + 1, STEPS.length)),
+    el('strong', 'wz-step', tr(`step.${step}`)),
+  );
+  const n = allWork().length;
+  const open = button(tr('steps'), () => openSteps(), 'btn small');
+  open.id = 'wz-steps';
+  open.setAttribute('aria-haspopup', 'dialog');
+  if (n) {
+    open.append(el('span', 'tag todo', n));
+    open.setAttribute('aria-label', `${tr('steps')}, ${tr('steps.count', n)}`);
+  }
+  row.append(close, title, saveNode(), open);
+  const prog = el('ol', 'prog');
+  prog.setAttribute('aria-hidden', 'true');
+  for (const s of STEPS) {
+    const li = el('li', stepState(s));
+    if (s === step) li.setAttribute('aria-current', 'step');
+    prog.append(li);
+  }
+  redrawKeeping(head, [row, prog, strip(), tallyNode()]);
+}
+
+/** Above 760 px (crea-desktop): the title, the save state and the 12 steps as pills. */
+function renderTop() {
+  const top = document.getElementById('wz-top');
+  const row = el('div', 'wz-row');
+  row.append(
+    el('h2', 'wz-name', tr(`title.${mode()}`)),
+    el('span', 'quiet', whoLine()),
+    saveNode(),
+  );
+  const nav = el('nav', 'pill-nav');
+  nav.setAttribute('aria-label', tr('steps'));
+  const list = el('ol', 'pills');
+  STEPS.forEach((s) => {
+    const state = stepState(s);
+    const li = el('li', state);
+    const pill = button('', () => go(s), 'pill');
+    pill.id = `pill-${s}`;
+    pill.dataset.step = s;
+    pill.tabIndex = s === step ? 0 : -1;
+    pill.append(stateIcon(state), el('span', '', tr(`step.${s}`)));
+    pill.setAttribute('aria-label', `${tr(`step.${s}`)}, ${tr(`steps.${state}`)}`);
+    if (s === step) pill.setAttribute('aria-current', 'step');
+    li.append(pill);
+    list.append(li);
+  });
+  // Arrow keys move along the pills, one Tab stop for all of them (AC16).
+  list.addEventListener('keydown', (event) => {
+    const pills = [...list.querySelectorAll('.pill')];
+    const at = pills.indexOf(document.activeElement);
+    if (at < 0) return;
+    const to = {
+      ArrowRight: at + 1,
+      ArrowDown: at + 1,
+      ArrowLeft: at - 1,
+      ArrowUp: at - 1,
+      Home: 0,
+      End: pills.length - 1,
+    }[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    const next = pills[(to + pills.length) % pills.length];
+    for (const p of pills) p.tabIndex = p === next ? 0 : -1;
+    next.focus();
+  });
+  nav.append(list);
+  redrawKeeping(top, [row, strip(), nav]);
+}
+
+/** One thing to fix, as a button that goes to it. */
+function issueButton(issue, onPick) {
+  const b = el('button', 'issue');
+  b.type = 'button';
+  b.append(el('span', '', issueText(issue)), el('span', 'go', tr('steps.go')));
+  b.addEventListener('click', () => onPick(issue));
+  return b;
+}
+
+function stateWords(s) {
+  const n = workIn(s).length;
+  const state = stepState(s);
+  if (s === step) return n ? `${tr('steps.here')}, ${tr('steps.toFix', n)}` : tr('steps.here');
+  if (state === 'started') return tr('steps.toFix', n);
+  return tr(`steps.${state}`);
+}
+
+let stepsSheet = null;
+
+function closeSteps(back = true) {
+  if (!stepsSheet) return;
+  stepsSheet.scrim.remove();
+  stepsSheet.sheet.remove();
+  document.removeEventListener('keydown', stepsSheet.onKey, true);
+  stepsSheet = null;
+  if (back) document.getElementById('wz-steps')?.focus();
+}
+
+/**
+ * «Passi» on a phone (crea-passi): the 12 steps with their state, as a bottom sheet; under each
+ * step the things to fix, each a button to the right place. Esc, a tap outside or «Chiudi».
+ */
+function openSteps() {
+  closeSteps(false);
+  const scrim = el('div', 'scrim');
+  const sheet = el('section', 'sheet steps');
+  sheet.setAttribute('role', 'dialog');
+  sheet.setAttribute('aria-modal', 'true');
+  const head = el('div', 'sheet-head');
+  const title = el('h2', '', tr('steps'));
+  title.id = 'steps-title';
+  sheet.setAttribute('aria-labelledby', title.id);
+  head.append(title);
+  const n = allWork().length;
+  if (n) head.append(el('span', 'tag todo', tr('steps.toFix', n)));
+  head.append(button(tr('steps.close'), () => closeSteps(), 'btn small ghost'));
+  const legend = el('p', 'legend');
+  legend.setAttribute('aria-hidden', 'true');
+  for (const state of ['done', 'started', 'todo']) {
+    const item = el('span', state);
+    item.append(stateIcon(state), tr(`steps.${state}`));
+    legend.append(item);
+  }
+  const list = el('ul', 'steps-list');
+  let here;
+  for (const s of STEPS) {
+    const li = el('li', stepState(s));
+    const row = button(
+      '',
+      () => {
+        closeSteps(false);
+        go(s);
+      },
+      'step-row',
+    );
+    row.append(
+      stateIcon(stepState(s)),
+      el('span', 'name', tr(`step.${s}`)),
+      el('span', 'state', stateWords(s)),
+    );
+    if (s === step) {
+      row.setAttribute('aria-current', 'step');
+      here = row;
+    }
+    li.append(row);
+    const work = workIn(s);
+    if (work.length) {
+      const issues = el('ul', 'issues');
+      for (const i of work) {
+        const item = el('li');
+        item.append(
+          issueButton(i, (issue) => {
+            closeSteps(false);
+            goToIssue(issue);
+          }),
+        );
+        issues.append(item);
+      }
+      li.append(issues);
+    }
+    list.append(li);
+  }
+  sheet.append(el('div', 'grip'), head, legend, list);
+  const onKey = (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeSteps();
+    } else if (event.key === 'Tab') {
+      const items = [...sheet.querySelectorAll('button')];
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+  };
+  scrim.addEventListener('click', () => closeSteps());
+  document.addEventListener('keydown', onKey, true);
+  document.body.append(scrim, sheet);
+  stepsSheet = { scrim, sheet, onKey };
+  here?.focus();
+}
+
+/** One line of the summary: a label and "spent di budget", warm while points are left. */
+function sumLine(label, p, minimum = false) {
+  const full = p.spent === p.budget || (minimum && p.spent > p.budget);
+  const li = el('li', full ? '' : p.spent < p.budget ? 'left' : 'over');
+  li.append(el('span', '', label), el('b', '', `${p.spent} ${tr('tally.of')} ${p.budget}`));
+  return li;
+}
+
+/** Above 760 px, the sticky summary beside the step: points, trackers, what is left to fix. */
 function renderSide() {
   const side = document.getElementById('side');
   const { pools, derived } = current;
-  const box = el('div', 'card');
-  const saveLine = el('p', '', '');
-  saveLine.id = 'save-state';
-  box.append(saveLine);
-
-  box.append(el('h3', '', tr('side.points')));
-  for (const cat of ATTRIBUTE_CATEGORIES) {
-    box.append(
-      pool(`${tr('step.attributes')} ${tr(`cat.${cat}`).toLowerCase()}`, pools.attributes[cat]),
-    );
-  }
+  const points = el('section');
+  const sums = el('ul', 'sum');
+  sums.append(
+    sumLine(tr('tally.lifepaths'), { spent: d.lifepaths.length, budget: lifepathCount(d) }),
+  );
   d.lifepaths.forEach((pick, n) => {
     const name = lifepathOf(pick)?.name ?? pick.id;
-    box.append(pool(tr('side.lifepathSkills', name), pools.lifepathSkills[n]));
-    box.append(pool(tr('side.lifepathResources', name), pools.lifepathResources[n]));
+    sums.append(sumLine(tr('side.lifepathSkills', name), pools.lifepathSkills[n]));
+    sums.append(sumLine(tr('side.lifepathResources', name), pools.lifepathResources[n]));
   });
-  box.append(pool(tr('side.extraSkills'), pools.extraSkills));
-  box.append(pool(tr('side.disciplines'), pools.disciplines));
-  if (pools.outOfClan.budget) box.append(pool(tr('side.outOfClan'), pools.outOfClan));
-  box.append(pool(tr('side.powers'), pools.powers));
-  box.append(pool(tr('side.traits'), pools.clanTraits));
-  box.append(pool(tr('side.merits'), pools.merits));
-  box.append(pool(tr('side.extraResources'), pools.extraResources));
+  for (const cat of ATTRIBUTE_CATEGORIES) {
+    sums.append(sumLine(`${tr('step.attributes')}: ${tr(`cat.${cat}`)}`, pools.attributes[cat]));
+  }
+  sums.append(sumLine(tr('side.extraSkills'), pools.extraSkills));
+  sums.append(sumLine(tr('side.disciplines'), pools.disciplines));
+  if (pools.outOfClan.budget) sums.append(sumLine(tr('side.outOfClan'), pools.outOfClan));
+  sums.append(sumLine(tr('side.powers'), pools.powers));
+  sums.append(sumLine(tr('side.traits'), pools.clanTraits));
+  sums.append(sumLine(tr('side.merits'), pools.merits));
+  sums.append(sumLine(tr('side.extraResources'), pools.extraResources));
   // Flaws are a minimum, not a budget: more than enough is fine.
-  const flaws = pools.flaws;
-  box.append(pool('Flaws', { spent: Math.min(flaws.spent, flaws.budget), budget: flaws.budget }));
+  sums.append(sumLine('Flaws', pools.flaws, true));
+  points.append(el('h2', '', tr('side.points')), sums);
 
-  box.append(el('h3', '', tr('side.derived')));
+  const trackers = el('section');
+  const list = el('ul', 'sum');
   for (const [label, value] of [
     ['Health', derived.health],
     ['Willpower', derived.willpower],
     ['Vitae', derived.vitae],
     ['Humanity', derived.humanity],
   ]) {
-    const row = el('div', 'pool');
-    row.append(el('span', '', label), el('span', 'count', value));
-    box.append(row);
+    const li = el('li');
+    li.append(el('span', '', label), el('b', '', value));
+    list.append(li);
   }
+  trackers.append(el('h2', '', tr('side.derived')), list);
 
-  box.append(el('h3', '', tr('side.issues')));
-  const shown = STEPS.flatMap((s) => issuesOf(s, current.issues)).filter(
-    (i) => i.severity !== 'hint',
-  );
-  if (!shown.length) box.append(el('p', 'quiet', tr('side.allGood')));
-  else {
-    const list = el('ul', 'issues');
-    for (const i of shown) list.append(el('li', i.severity, issueText(i)));
-    box.append(list);
+  const fix = el('section');
+  const head = el('div', 'group-head');
+  head.append(el('h2', '', tr('side.issues')));
+  const n = allWork().length;
+  if (n) head.append(el('span', 'tag todo', n));
+  fix.append(head);
+  if (!n) fix.append(el('p', 'quiet small', tr('side.allGood')));
+  for (const s of STEPS) {
+    const work = workIn(s);
+    if (!work.length) continue;
+    const issues = el('ul', 'issues flat');
+    for (const i of work) {
+      const item = el('li');
+      item.append(issueButton(i, goToIssue));
+      issues.append(item);
+    }
+    fix.append(el('h3', '', tr(`step.${s}`)), issues);
   }
-  side.replaceChildren(box);
-  renderSave();
+  const mark = focusMark(side);
+  side.replaceChildren(points, trackers, fix);
+  restoreFocus(side, mark);
 }
 
-function stepHead(title, note) {
+/** The words of the last step's button and of its pending state, by mode. */
+const CREATE_WORDS = {
+  new: ['create.button', 'create.pending'],
+  complete: ['create.completeButton', 'create.pendingComplete'],
+  edit: ['create.saveButton', 'create.pendingSave'],
+};
+
+/**
+ * The action bar (sticky at the bottom): Indietro and Avanti, Avanti always on the right. On the
+ * last step Avanti is the one primary action that creates the character (crea-ultimo): off with
+ * the reason while something is left, the consequence said in one line when it is ready.
+ */
+function renderBar() {
+  const bar = document.getElementById('wz-bar');
+  const at = STEPS.indexOf(step);
+  const acts = el('div', 'acts');
+  const back = button(tr('prev'), () => go(STEPS[at - 1]), 'btn');
+  back.id = 'wz-prev';
+  back.disabled = at === 0 || creating;
+  const lines = [];
+  let next;
+  if (at < STEPS.length - 1) {
+    next = button(tr('next'), () => go(STEPS[at + 1]), 'btn primary next');
+  } else {
+    const m = mode();
+    const [word, pending] = CREATE_WORDS[m];
+    next = button(creating ? tr(pending) : tr(word), () => createCharacter(), 'btn primary next');
+    if (creating) next.setAttribute('aria-busy', 'true');
+    const noServer = m === 'new' && !me.guilds.length;
+    next.disabled = !current.complete || noServer;
+    if (createError) {
+      const box = el('div', 'bar-error');
+      box.setAttribute('role', 'alert');
+      box.append(
+        el('b', '', tr(m === 'new' ? 'create.failedTitle' : 'create.failedSave')),
+        el('span', '', createError.text),
+      );
+      lines.push(box);
+    }
+    if (!current.complete) {
+      const why = el('div', 'why-not');
+      const n = allWork().length;
+      why.append(
+        el('p', '', tr('create.whyNot', n)),
+        button(tr('create.whatsLeft'), () => whatIsLeft(), 'btn small'),
+      );
+      lines.push(why);
+    } else if (noServer) {
+      lines.push(el('p', 'error small', tr('create.noServer')));
+    } else {
+      const name = d.name || '';
+      const server = me.guilds.find((g) => g.id === guildId)?.name ?? '';
+      const says = {
+        new: () => tr('create.will', name, server),
+        complete: () =>
+          tr('create.complete', me.characters.find((c) => c.id === d.characterId)?.name ?? name),
+        edit: () => tr('create.editing', name),
+      }[m]();
+      const words = el('p', 'note small', says);
+      if (current.approvals.length) words.append(' ', tr('create.approvals', approvalNames()));
+      lines.push(words);
+    }
+  }
+  next.id = 'wz-next';
+  acts.append(back, next);
+  // Above 760 px the title may be scrolled away: the unsaved strip shows in the bar too.
+  redrawKeeping(bar, [strip(), ...lines, acts]);
+}
+
+/** «Vedi cosa manca»: the step list on a phone, the summary's first item above 760 px. */
+function whatIsLeft() {
+  if (phone.matches) openSteps();
+  else document.querySelector('#side .issue')?.focus();
+}
+
+function approvalNames() {
+  return current.approvals
+    .map((a) =>
+      a.code === 'path'
+        ? nameOf(a.target)
+        : a.code === 'custom-lifepath'
+          ? `Lifepath: ${a.target}`
+          : 'Brood Child',
+    )
+    .join(', ');
+}
+
+/** The last step's action: saves the draft, then asks the server to make the character. */
+async function createCharacter() {
+  if (creating) return;
+  creating = true;
+  createError = null;
+  renderBar();
+  const m = mode();
+  try {
+    await flush();
+    if (saveState !== 'saved' || !draftId) {
+      createError = { text: tr('create.saveFirst') };
+    } else {
+      const response = await api('POST', `/api/drafts/${draftId}/create`, {
+        guild: m === 'new' ? guildId : undefined,
+      });
+      if (response.ok) {
+        location.href = d.editing ? `/scheda?id=${d.characterId}` : '/';
+        return;
+      }
+      const data = await response.json().catch(() => ({}));
+      const known = ['duplicate', 'limit', 'tier'].includes(data.error);
+      createError = {
+        text: tr(known ? `create.${data.error}` : 'create.failed'),
+        field: data.error === 'duplicate' ? 'name' : undefined,
+      };
+    }
+  } catch {
+    createError = { text: tr('create.failed') };
+  }
+  creating = false;
+  const error = createError;
+  render();
+  if (error?.field === 'name') document.getElementById('details-name')?.focus();
+  else document.getElementById('wz-next')?.focus();
+}
+
+function stepHead(title, note, { lockable = false } = {}) {
   const head = el('div', 'step-head');
-  head.append(el('h2', '', title));
+  const h = el('h2', '', title);
+  h.tabIndex = -1;
+  head.append(h);
   if (note) head.append(el('p', 'quiet', note));
+  if (lockable) head.append(hideSwitch());
   return head;
 }
 
 function hints(tab) {
-  const list = el('ul', 'issues');
+  const list = el('ul', 'hints');
   // Free specialty slots already show as empty boxes: no need to list them too.
   for (const i of issuesOf(tab, current.issues)) {
     if (i.code !== 'specialties-free') list.append(el('li', i.severity, issueText(i)));
   }
   return list;
+}
+
+/** "5 di 5, finiti" / "2 di 3, ne manca 1", warm while points are left. */
+function countNode(p) {
+  const state = p.spent === p.budget ? 'ok' : p.spent < p.budget ? 'left' : 'over';
+  return el('span', `count ${state}`, tr('lp.count', p.spent, p.budget));
 }
 
 const VIEWS = {
@@ -980,7 +1678,7 @@ const VIEWS = {
 
   clan() {
     const box = el('div');
-    box.append(stepHead(tr('clan.title'), tr('clan.note')));
+    box.append(stepHead(tr('clan.title'), tr('clan.note'), { lockable: true }));
     const grid = el('div', 'choices');
     for (const o of clanOptions()) {
       const info = CLAN_INFO[o.id];
@@ -990,7 +1688,7 @@ const VIEWS = {
         choiceCard({
           title: info.name,
           lines: [
-            info.it,
+            blurb(info),
             discs.join(', '),
             info.curse ? `${tr('clan.curse')}: ${info.curse}` : '',
             info.beast ? `${tr('clan.beast')}: ${info.beast}` : '',
@@ -1011,16 +1709,16 @@ const VIEWS = {
     if (info?.choice) {
       const row = el('div', 'chips');
       for (const disc of info.choice) {
-        row.append(
-          button(
-            DISCIPLINE_NAMES[disc],
-            () =>
-              update((x) => {
-                x.clanChoice = disc;
-              }),
-            'chip' + (d.clanChoice === disc ? ' selected' : ''),
-          ),
+        const chip = button(
+          DISCIPLINE_NAMES[disc],
+          () =>
+            update((x) => {
+              x.clanChoice = disc;
+            }),
+          'chip',
         );
+        chip.setAttribute('aria-pressed', String(d.clanChoice === disc));
+        row.append(chip);
       }
       box.append(el('h3', '', tr('clan.choice')), row);
     }
@@ -1038,7 +1736,7 @@ const VIEWS = {
         choiceCard({
           title: sire.name,
           lines: [
-            sire.it,
+            blurb(sire),
             sire.disciplines.length
               ? sire.disciplines.map((x) => DISCIPLINE_NAMES[x]).join(', ')
               : tr('sire.anyDiscipline'),
@@ -1059,16 +1757,16 @@ const VIEWS = {
     if (d.sire) {
       const row = el('div', 'chips');
       for (const o of sireDisciplineOptions(d)) {
-        row.append(
-          button(
-            DISCIPLINE_NAMES[o.id],
-            () =>
-              update((x) => {
-                x.sireDiscipline = o.id;
-              }),
-            'chip' + (d.sireDiscipline === o.id ? ' selected' : ''),
-          ),
+        const chip = button(
+          DISCIPLINE_NAMES[o.id],
+          () =>
+            update((x) => {
+              x.sireDiscipline = o.id;
+            }),
+          'chip',
         );
+        chip.setAttribute('aria-pressed', String(d.sireDiscipline === o.id));
+        row.append(chip);
       }
       box.append(el('h3', '', tr('sire.discipline')), row);
     }
@@ -1108,10 +1806,17 @@ const VIEWS = {
     const young = youngAllowed(d.tier) && d.young;
     const skillBudget = LIFEPATH_SKILL_DOTS + (young ? YOUNG_EXTRA_SKILLS : 0);
     const resBudget = LIFEPATH_RESOURCE_DOTS + (young ? YOUNG_EXTRA_RESOURCES : 0);
-    box.append(stepHead(tr('lp.title', wanted), tr('lp.note', skillBudget, resBudget)));
+    box.append(
+      stepHead(tr('lp.title', wanted), tr('lp.note', skillBudget, resBudget), { lockable: true }),
+    );
 
     if (d.lifepaths.length) {
-      box.append(el('h3', '', tr('lp.chosen')));
+      const head = el('div', 'group-head');
+      head.append(
+        el('h3', '', tr('lp.chosen')),
+        countNode({ spent: d.lifepaths.length, budget: wanted }),
+      );
+      box.append(head);
       d.lifepaths.forEach((pick, n) => box.append(chosenLifepath(pick, n)));
     }
     box.append(hints('lifepaths'));
@@ -1121,50 +1826,71 @@ const VIEWS = {
     // Once every lifepath is chosen, the list folds away: it is only there to look again.
     const list = el('details', 'lifepath-list');
     list.open = !full;
-    list.append(el('summary', '', tr('lp.all')));
+    const summary = el('summary');
+    summary.append(
+      el('span', '', tr('lp.all')),
+      el('span', 'count', tr('lp.addable', wanted - d.lifepaths.length)),
+    );
+    list.append(summary);
     box.append(list);
     for (const group of ['mortal', 'neonate', 'ancilla']) {
-      const head = el('h3', '', tr(`group.${group}`));
-      const grid = el('div', 'choices');
+      const items = el('ul', 'lp-list');
       for (const lp of LIFEPATHS.filter((l) => l.group === group)) {
         const o = options.get(lp.id);
-        grid.append(
-          choiceCard({
-            title: lp.name,
-            lines: [
-              lp.it,
-              `${tr('lp.skills')}: ${lp.skills.map(skillLabel).join(', ')}`,
-              `${tr('lp.resources')}: ${lp.resources.map(resourceLabel).join(', ')}`,
-            ],
-            available: o.available && !full,
-            reasons: o.available ? [{ kind: 'full' }] : o.reasons,
-            more: LIFEPATH_DETAILS[lp.id],
-            onPick: () =>
-              update((x) => {
-                x.lifepaths.push({ id: lp.id, skills: {}, resources: lp.resources.map(() => 0) });
-              }),
-          }),
+        const card = {
+          available: o.available && !full,
+          reasons: o.available ? [{ kind: 'full' }] : o.reasons,
+        };
+        if (isHidden(card)) continue;
+        const li = el('li', 'lp-mini' + (card.available ? '' : ' locked'));
+        const words = el('div');
+        words.append(
+          el('strong', '', lp.name),
+          el('p', '', blurb(lp)),
+          el('p', 'skills', lp.skills.map(skillLabel).join(', ')),
+          el('p', 'skills', `${tr('lp.resources')}: ${lp.resources.map(resourceLabel).join(', ')}`),
         );
+        if (!card.available) {
+          for (const r of card.reasons) words.append(el('p', 'reason', reasonText(r)));
+        }
+        if (LIFEPATH_DETAILS[lp.id]) words.append(more(LIFEPATH_DETAILS[lp.id]));
+        const add = button(
+          tr('lp.add'),
+          () =>
+            update((x) => {
+              x.lifepaths.push({ id: lp.id, skills: {}, resources: lp.resources.map(() => 0) });
+            }),
+          'btn small',
+        );
+        add.disabled = !card.available;
+        add.setAttribute('aria-label', `${tr('lp.add')} ${lp.name}`);
+        li.append(words, add);
+        items.append(li);
       }
-      if (grid.childElementCount) list.append(head, grid);
+      if (items.childElementCount) list.append(el('h4', '', tr(`group.${group}`)), items);
     }
     // A lifepath the player writes (p. 29).
-    const custom = el('div', 'card');
-    custom.append(el('h3', '', tr('lp.custom')), el('p', 'quiet', tr('lp.customNote')));
-    const make = button(tr('lp.custom'), () =>
-      update((x) => {
-        let k = 1;
-        while (x.lifepaths.some((p) => p.id === `custom-${k}`)) k++;
-        x.lifepaths.push({
-          id: `custom-${k}`,
-          custom: { name: '', description: '', group: 'mortal', skills: [], resources: [] },
-          skills: {},
-          resources: [],
-        });
-      }),
+    const custom = el('div', 'lp-mini custom');
+    const words = el('div');
+    words.append(el('strong', '', tr('lp.custom')), el('p', '', tr('lp.customNote')));
+    const make = button(
+      tr('lp.write'),
+      () =>
+        update((x) => {
+          let k = 1;
+          while (x.lifepaths.some((p) => p.id === `custom-${k}`)) k++;
+          x.lifepaths.push({
+            id: `custom-${k}`,
+            custom: { name: '', description: '', group: 'mortal', skills: [], resources: [] },
+            skills: {},
+            resources: [],
+          });
+        }),
+      'btn small',
     );
     make.disabled = full;
-    custom.append(make);
+    make.setAttribute('aria-label', tr('lp.custom'));
+    custom.append(words, make);
     list.append(custom);
     return box;
   },
@@ -1177,24 +1903,29 @@ const VIEWS = {
     const grid = el('div', 'attr-grid');
     for (const cat of ATTRIBUTE_CATEGORIES) {
       const col = el('div', 'card');
-      col.append(el('h3', '', tr(`cat.${cat}`)));
+      col.dataset.target = cat;
+      const p = current.pools.attributes[cat];
+      const head = el('div', 'group-head');
+      head.append(el('h3', '', tr(`cat.${cat}`)), countNode(p));
+      col.append(head);
       const ranks = el('div', 'chips');
       t.attributes.forEach((dots, rank) => {
-        ranks.append(
-          button(
-            `${tr('attr.rank')[rank]} (${dots})`,
-            () => update((x) => setPriority(x, cat, rank)),
-            'chip' + (priority?.[rank] === cat ? ' selected' : ''),
-          ),
+        const chip = button(
+          `${tr('attr.rank')[rank]} (${dots})`,
+          () => update((x) => setPriority(x, cat, rank)),
+          'chip',
         );
+        chip.setAttribute('aria-pressed', String(priority?.[rank] === cat));
+        ranks.append(chip);
       });
       col.append(ranks);
-      const p = current.pools.attributes[cat];
+      const rows = el('ul', 'pt-list');
       for (const a of ATTRIBUTES_BY_CATEGORY[cat]) {
         const value = attributeDots(d, a);
-        const row = el('div', 'trait');
+        const row = el('li', 'pt-row');
+        row.dataset.target = a;
         row.append(
-          el('span', '', ATTRIBUTE_NAMES[a]),
+          el('span', 'pt-name', ATTRIBUTE_NAMES[a]),
           stepper(value, {
             min: 1,
             max: t.maxDots,
@@ -1207,9 +1938,9 @@ const VIEWS = {
               }),
           }),
         );
-        col.append(row);
+        rows.append(row);
       }
-      col.append(pool(tr('side.points'), p));
+      col.append(rows);
       grid.append(col);
     }
     box.append(grid, hints('attributes'));
@@ -1222,26 +1953,25 @@ const VIEWS = {
     box.append(stepHead(tr('skills.title'), tr('skills.note', t.extraSkills)));
     const extra = current.pools.extraSkills;
     const cap = skillCap();
-    const table = el('div', 'skills');
+    const table = el('ul', 'skills pt-list');
     for (const skill of SKILLS) {
       const info = SKILL_INFO[skill];
       const total = skillDots(d, skill);
-      const fromLp = total - (d.extraSkills[skill] ?? 0);
-      const row = el('div', 'skill-row');
-      const name = el('div', 'skill-name');
-      name.append(el('strong', '', info.name), el('span', 'quiet', info.it));
       const own = d.extraSkills[skill] ?? 0;
-      const counts = el('div', 'skill-counts');
-      counts.append(
-        rating(total, cap),
-        el(
-          'span',
-          'quiet',
-          `${fromLp} ${tr('skills.fromLifepaths')} + ${own} ${tr('skills.extra')}`,
-        ),
+      const fromLp = total - own;
+      const row = el('li', 'skill-row');
+      row.dataset.target = skill;
+      const name = el('div', 'pt-name');
+      name.append(
+        el('strong', '', info.name),
+        el('small', '', tr('skills.source', fromLp, cap)),
+        el('small', 'blurb', blurb(info)),
+      );
+      row.append(
+        name,
         stepper(own, {
           max: cap,
-          plain: true,
+          base: fromLp,
           canAdd: extra.spent < extra.budget && total < cap,
           label: info.name,
           onChange: (v) =>
@@ -1251,7 +1981,6 @@ const VIEWS = {
             }),
         }),
       );
-      row.append(name, counts);
       const slots = specialtySlots(d, skill);
       if (slots) row.append(specialtyInputs(skill, slots));
       table.append(row);
@@ -1263,17 +1992,18 @@ const VIEWS = {
   disciplines() {
     const box = el('div');
     const t = TIER_RULES[d.tier];
-    box.append(stepHead(tr('disc.title'), tr('disc.note', t)));
+    box.append(stepHead(tr('disc.title'), tr('disc.note', t), { lockable: true }));
     box.append(more(DISCIPLINE_RULES, tr('disc.rules')), hints('disciplines'));
     for (const room of disciplineRoom(d)) {
       const disc = room.discipline;
       const card = el('div', 'card discipline');
-      const head = el('div', 'trait');
-      const title = el('span', 'disc-title');
+      card.dataset.target = disc;
+      const head = el('div', 'pt-row');
+      const title = el('span', 'pt-name');
       title.append(el('strong', '', DISCIPLINE_NAMES[disc]));
       const tags = [room.inClan ? tr('disc.inClan') : tr('disc.outClan')];
       if (d.sireDiscipline === disc) tags.push(tr('disc.sire'));
-      title.append(el('span', 'quiet', tags.join(' · ')));
+      title.append(el('small', '', tags.join(' · ')));
       head.append(
         title,
         stepper(room.dots, {
@@ -1295,7 +2025,7 @@ const VIEWS = {
               title: p.name,
               lines: [
                 `Rank ${p.rank} · ${DISCIPLINE_NAMES[disc]} + ${ATTRIBUTE_NAMES[p.attribute]}${p.maturing ? ' · [Maturing]' : ''}`,
-                p.it,
+                blurb(p),
               ],
               selected: d.powers.includes(p.id),
               more: POWER_DETAILS[p.id],
@@ -1315,15 +2045,20 @@ const VIEWS = {
   traits() {
     const box = el('div');
     const t = TIER_RULES[d.tier];
-    box.append(stepHead(tr('traits.title', t.clanTraits), tr('traits.note')));
-    if (!d.clan) box.append(el('p', 'quiet', tr('traits.noClan')));
+    box.append(stepHead(tr('traits.title', t.clanTraits), tr('traits.note'), { lockable: true }));
+    if (!d.clan) {
+      box.append(
+        el('p', 'quiet', tr('traits.noClan')),
+        button(tr('step.clan'), () => go('clan'), 'btn'),
+      );
+    }
     const grid = el('div', 'choices');
     for (const o of clanTraitOptions(d)) {
       const trait = CLAN_TRAITS_BY_ID.get(o.id);
       grid.append(
         choiceCard({
           title: trait.name,
-          lines: [trait.it],
+          lines: [blurb(trait)],
           selected: d.clanTraits.includes(o.id),
           available: o.available,
           reasons: o.reasons,
@@ -1338,14 +2073,14 @@ const VIEWS = {
   merits() {
     const box = el('div');
     const t = TIER_RULES[d.tier];
-    box.append(stepHead(tr('merits.title', t.merits), tr('merits.note')));
+    box.append(stepHead(tr('merits.title', t.merits), tr('merits.note'), { lockable: true }));
     const grid = el('div', 'choices');
     for (const o of meritOptions(d)) {
       const merit = MERITS_BY_ID.get(o.id);
       grid.append(
         choiceCard({
           title: merit.name,
-          lines: [merit.it],
+          lines: [blurb(merit)],
           selected: d.merits.includes(o.id),
           more: MERIT_DETAILS[o.id],
           available: o.available,
@@ -1378,7 +2113,7 @@ const VIEWS = {
       grid.append(
         choiceCard({
           title: path.name,
-          lines: [path.it, tr('reason.storyteller')],
+          lines: [blurb(path), tr('reason.storyteller')],
           selected: d.path === o.id,
           onPick: () =>
             update((x) => {
@@ -1398,7 +2133,7 @@ const VIEWS = {
     const extra = current.pools.extraResources;
     const canAdd = extra.spent < extra.budget && d.extraResources.length < 12;
 
-    // Lifepath Resources, one row per Resource: the lifepaths' dots dimmed, extra dots on top.
+    // Lifepath Resources, one row per Resource: the lifepaths' points, extra points on top.
     const fromLifepaths = el('div', 'card');
     fromLifepaths.append(el('h3', '', tr('res.fromLifepaths')));
     const rows = new Map();
@@ -1415,13 +2150,20 @@ const VIEWS = {
       });
     }
     const isRaise = (r, key) => !isCoterieHaven(r) && resourceKey(r.kind, r.detail) === key;
+    const list = el('ul', 'pt-list');
     for (const [key, row] of rows) {
       const n = d.extraResources.findIndex((r) => isRaise(r, key));
       const raised = n >= 0 ? d.extraResources[n].dots : 0;
       const name = RESOURCE_INFO[row.kind].name;
-      const line = el('div', 'trait');
-      line.append(
+      const line = el('li', 'pt-row');
+      line.dataset.target = key;
+      const words = el('span', 'pt-name');
+      words.append(
         el('span', '', row.subject ? `${name}: ${row.subject}` : name),
+        el('small', '', tr('res.source', row.dots)),
+      );
+      line.append(
+        words,
         stepper(raised, {
           max: t.maxDots,
           base: Math.min(row.dots, t.maxDots),
@@ -1436,8 +2178,9 @@ const VIEWS = {
             }),
         }),
       );
-      fromLifepaths.append(line);
+      list.append(line);
     }
+    fromLifepaths.append(list);
     if (rows.size) fromLifepaths.append(el('p', 'quiet', tr('res.fromLifepathsNote')));
     else fromLifepaths.append(el('p', 'quiet', tr('res.none')));
     box.append(fromLifepaths);
@@ -1447,11 +2190,12 @@ const VIEWS = {
     d.extraResources.forEach((r, n) => {
       if (!isCoterieHaven(r) && rows.has(resourceKey(r.kind, r.detail))) return;
       const coterie = isCoterieHaven(r);
-      const row = el('div', 'card resource-row');
+      const row = el('div', 'card res-row');
       let kind;
-      if (coterie) kind = el('strong', '', tr('res.coterie'));
+      if (coterie) kind = el('strong', 'res-name', tr('res.coterie'));
       else {
         kind = el('select');
+        kind.setAttribute('aria-label', tr('res.title'));
         for (const k of RESOURCE_KINDS) {
           const opt = el('option', '', RESOURCE_INFO[k].name);
           opt.value = k;
@@ -1467,15 +2211,15 @@ const VIEWS = {
       const detail = el('input');
       detail.maxLength = 120;
       detail.placeholder = coterie ? tr('res.coterieName') : tr('lp.detail');
+      detail.setAttribute('aria-label', detail.placeholder);
       detail.value = r.detail;
       detail.addEventListener('input', () =>
         update((x) => {
           x.extraResources[n].detail = detail.value;
         }, false),
       );
-      row.append(
-        kind,
-        detail,
+      const controls = el('div', 'res-controls');
+      controls.append(
         stepper(r.dots, {
           max: t.maxDots,
           canAdd: extra.spent < extra.budget,
@@ -1485,30 +2229,42 @@ const VIEWS = {
               x.extraResources[n].dots = v;
             }),
         }),
-        button(tr('lp.remove'), () =>
-          update((x) => {
-            x.extraResources.splice(n, 1);
-          }),
+        button(
+          tr('lp.remove'),
+          () =>
+            update((x) => {
+              x.extraResources.splice(n, 1);
+            }),
+          'btn small',
         ),
       );
       row.append(
-        el('span', 'quiet hint', coterie ? tr('res.coterieHint') : RESOURCE_INFO[r.kind].it),
+        kind,
+        detail,
+        controls,
+        el('span', 'quiet hint', coterie ? tr('res.coterieHint') : blurb(RESOURCE_INFO[r.kind])),
       );
       box.append(row);
     });
-    const add = button(tr('res.add'), () =>
-      update((x) => {
-        x.extraResources.push({ kind: 'contact', detail: '', dots: 1 });
-      }),
+    const add = button(
+      tr('res.add'),
+      () =>
+        update((x) => {
+          x.extraResources.push({ kind: 'contact', detail: '', dots: 1 });
+        }),
+      'btn',
     );
     add.disabled = !canAdd;
     const buttons = el('div', 'resource-buttons');
     buttons.append(add);
     if (!d.extraResources.some(isCoterieHaven)) {
-      const coterie = button(tr('res.coterieAdd'), () =>
-        update((x) => {
-          x.extraResources.push({ kind: 'haven', detail: '', dots: 1, coterie: true });
-        }),
+      const coterie = button(
+        tr('res.coterieAdd'),
+        () =>
+          update((x) => {
+            x.extraResources.push({ kind: 'haven', detail: '', dots: 1, coterie: true });
+          }),
+        'btn',
       );
       coterie.disabled = !canAdd;
       buttons.append(coterie);
@@ -1521,6 +2277,7 @@ const VIEWS = {
     const box = el('div');
     box.append(stepHead(tr('details.title'), tr('details.note', current.pools.flaws.budget)));
     const name = el('input');
+    name.id = 'details-name';
     name.maxLength = me.options.maxName;
     name.value = d.name ?? '';
     name.addEventListener('input', () =>
@@ -1528,21 +2285,31 @@ const VIEWS = {
         x.name = name.value || undefined;
       }, false),
     );
-    box.append(field(tr('details.name'), name));
+    const nameField = field(tr('details.name'), name);
+    if (createError?.field === 'name') {
+      nameField.classList.add('invalid');
+      const why = el('span', 'error', createError.text);
+      why.id = 'details-name-error';
+      name.setAttribute('aria-describedby', why.id);
+      name.setAttribute('aria-invalid', 'true');
+      nameField.append(why);
+    }
+    box.append(nameField);
 
     box.append(el('h3', '', 'Flaws'));
     box.append(el('p', 'quiet', tr('details.flawRule')));
     d.flaws.forEach((f, n) => {
       const known = f.id && FLAWS.find((k) => k.id === f.id);
-      const row = el('div', 'card resource-row');
+      const row = el('div', 'card flaw-row');
       let title;
       if (known) {
-        title = el('span', 'disc-title');
-        title.append(el('strong', '', known.name), el('span', 'quiet', known.it));
+        title = el('span', 'pt-name');
+        title.append(el('strong', '', known.name), el('small', '', blurb(known)));
       } else {
         title = el('input');
         title.maxLength = 120;
         title.placeholder = tr('details.customName');
+        title.setAttribute('aria-label', title.placeholder);
         title.value = f.name;
         title.addEventListener('input', () =>
           update((x) => {
@@ -1554,6 +2321,7 @@ const VIEWS = {
       note.maxLength = 400;
       if (!known) note.rows = 2;
       note.placeholder = known ? tr('details.flawNote') : tr('details.customNote');
+      note.setAttribute('aria-label', note.placeholder);
       note.value = f.note ?? '';
       note.addEventListener('input', () =>
         update((x) => {
@@ -1563,10 +2331,13 @@ const VIEWS = {
       );
       row.append(
         title,
-        button(tr('lp.remove'), () =>
-          update((x) => {
-            x.flaws.splice(n, 1);
-          }),
+        button(
+          tr('lp.remove'),
+          () =>
+            update((x) => {
+              x.flaws.splice(n, 1);
+            }),
+          'btn small',
         ),
         note,
       );
@@ -1574,10 +2345,11 @@ const VIEWS = {
     });
     const adders = el('div', 'resource-buttons');
     const pick = el('select');
+    pick.setAttribute('aria-label', tr('details.pickExample'));
     pick.append(el('option', '', tr('details.pickExample')));
     for (const f of FLAWS) {
       if (d.flaws.some((x) => x.id === f.id)) continue;
-      const opt = el('option', '', `${f.name} · ${f.it}`);
+      const opt = el('option', '', `${f.name} · ${blurb(f)}`);
       opt.value = f.id;
       pick.append(opt);
     }
@@ -1588,14 +2360,33 @@ const VIEWS = {
           x.flaws.push({ id: f.id, name: f.name });
         });
     });
-    const add = button(tr('details.addFlaw'), () =>
-      update((x) => {
-        x.flaws.push({ name: '' });
-      }),
+    const add = button(
+      tr('details.addFlaw'),
+      () =>
+        update((x) => {
+          x.flaws.push({ name: '' });
+        }),
+      'btn',
     );
     pick.disabled = add.disabled = d.flaws.length >= 12;
     adders.append(pick, add);
-    box.append(adders, hints('details'), createBox());
+    box.append(adders, hints('details'));
+
+    // Where the character goes; the button that makes it is the bar's primary (crea-ultimo).
+    if (mode() === 'new' && me.guilds.length) {
+      const guild = el('select');
+      for (const g of me.guilds) {
+        const opt = el('option', '', g.name);
+        opt.value = g.id;
+        opt.selected = g.id === guildId;
+        guild.append(opt);
+      }
+      guild.addEventListener('change', () => {
+        guildId = guild.value;
+        renderBar();
+      });
+      box.append(el('h3', '', tr('create.title')), field(tr('create.server'), guild));
+    }
     return box;
   },
 };
@@ -1611,75 +2402,6 @@ function setPriority(x, cat, rank) {
   const from = p.indexOf(cat);
   [p[from], p[rank]] = [p[rank], p[from]];
   x.attributePriority = p;
-}
-
-/** The last box: where the character goes, and the button that makes it. */
-function createBox() {
-  const box = el('div', 'card create');
-  box.append(el('h3', '', d.editing ? tr('create.saveButton') : tr('create.title')));
-  if (current.approvals.length) {
-    const names = current.approvals.map((a) =>
-      a.code === 'path'
-        ? nameOf(a.target)
-        : a.code === 'custom-lifepath'
-          ? `Lifepath: ${a.target}`
-          : 'Brood Child',
-    );
-    box.append(el('p', 'quiet', tr('create.approvals', names.join(', '))));
-  }
-  const existing = d.characterId !== undefined && me.characters.find((c) => c.id === d.characterId);
-  let guild;
-  if (d.editing) box.append(el('p', '', tr('create.editing', d.name || '')));
-  else if (existing) box.append(el('p', '', tr('create.complete', existing.name)));
-  else if (!me.guilds.length) box.append(el('p', 'error', tr('create.noServer')));
-  else {
-    guild = el('select');
-    for (const g of me.guilds) {
-      const opt = el('option', '', g.name);
-      opt.value = g.id;
-      guild.append(opt);
-    }
-    box.append(field(tr('create.server'), guild));
-  }
-  const make = button(
-    d.editing
-      ? tr('create.saveButton')
-      : existing
-        ? tr('create.completeButton')
-        : tr('create.button'),
-    async () => {
-      make.disabled = true;
-      try {
-        await flush();
-        if (saveState !== 'saved' || !draftId) throw new Error('save');
-        const response = await api('POST', `/api/drafts/${draftId}/create`, {
-          guild: guild?.value,
-        });
-        if (response.ok) {
-          location.href = d.editing ? `/scheda?id=${d.characterId}` : '/';
-          return;
-        }
-        const data = await response.json().catch(() => ({}));
-        const known = ['duplicate', 'limit', 'tier'].includes(data.error);
-        notify(tr(known ? `create.${data.error}` : 'create.failed'));
-      } catch {
-        notify(tr('create.failed'));
-      }
-      make.disabled = false;
-    },
-    'primary',
-  );
-  make.disabled = !current.complete || (!existing && !d.editing && !guild);
-  box.append(make);
-  if (!current.complete) box.append(el('p', 'quiet', tr('create.notYet')));
-  return box;
-}
-
-/** Saves now, waiting for a save already on its way. */
-async function flush() {
-  clearTimeout(saveTimer);
-  while (saving) await new Promise((resolve) => setTimeout(resolve, 100));
-  if (saveState !== 'saved') await save();
 }
 
 /** Sets a Discipline's dots and drops the powers that no longer fit, highest rank first. */
@@ -1712,6 +2434,13 @@ function skillLabel(s) {
   if (s.specialties) return `${name} (${s.specialties.join(' / ')})`;
   if (s.choose) return `${name} (${s.choose})`;
   return name;
+}
+
+/** The specialty a lifepath gives with a Skill, as the small line under its name. */
+function skillNote(s) {
+  if (s.specialties) return `${tr('skills.specialty')}: ${s.specialties.join(' / ')}`;
+  if (s.choose) return `${tr('skills.specialty')}: ${s.choose}`;
+  return '';
 }
 
 function resourceLabel(r) {
@@ -1794,7 +2523,7 @@ function customLifepathEditor(pick, n) {
   const resources = el('div', 'custom-grid');
   for (let i = 0; i < CUSTOM_LIFEPATH.resources; i++) {
     const r = c.resources[i];
-    const row = el('div', 'resource-row');
+    const row = el('div', 'custom-resource');
     const kind = el('select');
     kind.setAttribute('aria-label', tr('lp.customResource', i + 1));
     kind.append(el('option', '', '—'));
@@ -1818,6 +2547,7 @@ function customLifepathEditor(pick, n) {
     const detail = el('input');
     detail.maxLength = 80;
     detail.placeholder = tr('lp.customDetail');
+    detail.setAttribute('aria-label', detail.placeholder);
     detail.value = r?.detail ?? '';
     detail.disabled = !r;
     detail.addEventListener('input', () =>
@@ -1834,18 +2564,29 @@ function customLifepathEditor(pick, n) {
   return box;
 }
 
+/**
+ * A chosen lifepath (crea-telefono): its Skills, then its Resources, each with what is left. A
+ * Resource is a column on a phone (name, detail across the width, then − +), so nothing goes off
+ * the screen at 375 px (AC21); a row when the card is wide enough.
+ */
 function chosenLifepath(pick, n) {
   const lp = lifepathOf(pick);
-  const card = el('div', 'card lifepath');
-  const head = el('div', 'section-head');
-  head.append(
-    el('h3', '', lp?.name ?? pick.id),
-    button(tr('lp.remove'), () =>
+  const card = el('div', 'card lp');
+  card.dataset.target = pick.id;
+  const head = el('div', 'lp-head');
+  const words = el('div');
+  words.append(el('h3', '', lp?.name ?? pick.id));
+  if (lp && !pick.custom && blurb(lp)) words.append(el('p', 'quiet', blurb(lp)));
+  const remove = button(
+    tr('lp.remove'),
+    () =>
       update((x) => {
         x.lifepaths.splice(n, 1);
       }),
-    ),
+    'btn small',
   );
+  remove.setAttribute('aria-label', `${tr('lp.remove')} ${lp?.name ?? pick.id}`);
+  head.append(words, remove);
   card.append(head);
   if (!lp) return card;
   if (pick.custom) card.append(customLifepathEditor(pick, n));
@@ -1854,60 +2595,84 @@ function chosenLifepath(pick, n) {
   const rp = current.pools.lifepathResources[n];
   const cap = skillCap();
 
-  card.append(pool(tr('lp.skills'), sp));
+  const skills = el('div', 'lp-part');
+  skills.dataset.part = 'skills';
+  const skillHead = el('div', 'group-head');
+  skillHead.append(el('h4', '', tr('lp.skills')), countNode(sp));
+  const skillList = el('ul', 'pt-list');
+  skills.append(skillHead, skillList);
   for (const s of lp.skills) {
     const value = pick.skills[s.skill] ?? 0;
-    const row = el('div', 'trait');
+    const base = skillDots(d, s.skill) - value;
+    const row = el('li', 'pt-row');
+    row.dataset.target = s.skill;
+    const name = el('span', 'pt-name');
+    name.append(el('span', '', SKILL_INFO[s.skill].name));
+    const note = [skillNote(s), base > 0 ? tr('lp.total', base + value) : '']
+      .filter(Boolean)
+      .join(' · ');
+    if (note) name.append(el('small', '', note));
     row.append(
-      el('span', '', skillLabel(s)),
+      name,
       stepper(value, {
         max: cap,
-        // The Skill's level so far: other lifepaths and extra points show before this one's.
-        base: skillDots(d, s.skill) - value,
+        // The Skill's level so far: other lifepaths and extra points count before this one's.
+        base,
+        shown: value,
         canAdd: sp.spent < sp.budget && skillDots(d, s.skill) < cap,
         label: SKILL_INFO[s.skill].name,
         onChange: (v) =>
           update((x) => {
-            const skills = x.lifepaths[n].skills;
-            if (v <= 0) delete skills[s.skill];
-            else skills[s.skill] = v;
+            const own = x.lifepaths[n].skills;
+            if (v <= 0) delete own[s.skill];
+            else own[s.skill] = v;
           }),
       }),
     );
-    card.append(row);
+    skillList.append(row);
     // Specialties right where the dots go, under every lifepath that feeds the Skill: the boxes
     // are the same specialties, so typing in one updates the others.
     const slots = specialtySlots(d, s.skill);
-    if (slots && value > 0) card.append(specialtyInputs(s.skill, slots));
+    if (slots && value > 0) {
+      const li = el('li', 'spec-row');
+      li.append(specialtyInputs(s.skill, slots));
+      skillList.append(li);
+    }
   }
+  card.append(skills);
 
-  card.append(pool(tr('lp.resources'), rp));
+  const resources = el('div', 'lp-part');
+  resources.dataset.part = 'resources';
+  const resHead = el('div', 'group-head');
+  resHead.append(el('h4', '', tr('lp.resources')), countNode(rp));
+  resources.append(resHead);
   const max = TIER_RULES[d.tier].maxDots;
   lp.resources.forEach((r, i) => {
     const value = pick.resources[i] ?? 0;
-    const row = el('div', 'trait');
-    const label = el('span', 'resource');
-    label.append(el('span', '', resourceLabel(r)));
-    const detail = el('input');
-    detail.hidden = !!pick.custom;
-    detail.maxLength = 120;
-    detail.placeholder = tr('lp.detail');
-    detail.value = pick.resourceDetails?.[i] ?? '';
-    detail.addEventListener('input', () =>
-      update((x) => {
-        const p = x.lifepaths[n];
-        const details = p.resourceDetails ?? lp.resources.map(() => '');
-        details[i] = detail.value;
-        p.resourceDetails = details;
-      }, false),
-    );
-    label.append(detail);
+    const row = el('div', 'res-row');
+    const name = el('span', 'res-name');
+    name.append(resourceLabel(r), el('small', '', blurb(RESOURCE_INFO[r.kind])));
+    row.append(name);
+    if (!pick.custom) {
+      const detail = el('input');
+      detail.maxLength = 120;
+      detail.placeholder = tr('lp.detail');
+      detail.value = pick.resourceDetails?.[i] ?? '';
+      detail.addEventListener('input', () =>
+        update((x) => {
+          const p = x.lifepaths[n];
+          const details = p.resourceDetails ?? lp.resources.map(() => '');
+          details[i] = detail.value;
+          p.resourceDetails = details;
+        }, false),
+      );
+      row.append(field(tr('lp.detail'), detail));
+    }
     row.append(
-      label,
       stepper(value, {
         max,
         canAdd: rp.spent < rp.budget,
-        label: RESOURCE_INFO[r.kind].name,
+        label: resourceLabel(r),
         onChange: (v) =>
           update((x) => {
             const p = x.lifepaths[n];
@@ -1915,8 +2680,9 @@ function chosenLifepath(pick, n) {
           }),
       }),
     );
-    card.append(row);
+    resources.append(row);
   });
+  card.append(resources);
   return card;
 }
 
@@ -1948,6 +2714,7 @@ function specialtyInputs(skill, slots) {
       overlap && i === slots - 1
         ? tr('skills.specialtyExtra')
         : `${tr('skills.specialty')} ${i + 1}`;
+    input.setAttribute('aria-label', `${SKILL_INFO[skill].name}: ${input.placeholder}`);
     input.value = chosen[i] ?? '';
     input.dataset.specialty = `${skill}:${i}`;
     input.addEventListener('input', () => {
@@ -1984,8 +2751,18 @@ function prefill(id) {
   for (const a of ['stamina', 'composure', 'resolve']) {
     if (c.attributes[a] > 1) d.attributes[a] = c.attributes[a];
   }
+  version += 1;
   saveState = 'dirty';
   saveTimer = setTimeout(save, 0);
+}
+
+/** An existing draft opens with every step up to the furthest one it touched counted as seen. */
+function markSeen() {
+  let last = 0;
+  STEPS.forEach((s, n) => {
+    if (UI.wizardTouched(s, d)) last = n;
+  });
+  for (const s of STEPS.slice(0, last + 1)) visited.add(s);
 }
 
 async function start() {
@@ -1999,6 +2776,8 @@ async function start() {
   if (!meResponse.ok) throw new Error(String(meResponse.status));
   me = await meResponse.json();
   document.getElementById('user').textContent = me.user.name;
+  logoutButton(me.csrf, tr('logout'));
+  guildId = me.guilds[0]?.id;
 
   const params = new URLSearchParams(location.search);
   const from = Number(params.get('personaggio'));
@@ -2016,7 +2795,22 @@ async function start() {
       history.replaceState(null, '', '/crea');
     }
   }
+  markSeen();
   render();
+
+  // Leaving right after a change does not lose it (AC11).
+  globalThis.addEventListener('pagehide', saveOnLeave);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') saveOnLeave();
+  });
+  // A change the server refused: the browser asks before the page goes.
+  globalThis.addEventListener('beforeunload', (event) => {
+    if (saveState === 'error') event.preventDefault();
+  });
+  // The step list belongs to the phone layout: it closes when the screen grows past 760 px.
+  phone.addEventListener('change', () => {
+    if (!phone.matches) closeSteps(false);
+  });
 }
 
 start().catch(() => {
