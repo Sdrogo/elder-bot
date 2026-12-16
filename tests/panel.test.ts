@@ -1,3 +1,4 @@
+import { readFileSync, readdirSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -181,13 +182,73 @@ describe('web panel', () => {
     expect((await get('/%2e%2e/package.json')).status).toBe(401);
   });
 
-  it('makes browsers check the panel script again on every load', async () => {
-    const first = await get('/app.js?v=33');
+  it('makes browsers check a panel file without a version again on every load', async () => {
+    const first = await get('/app.js');
     expect(first.status).toBe(200);
     expect(first.headers.get('cache-control')).toBe('no-cache');
     const etag = first.headers.get('etag')!;
     const again = await fetch(base + '/app.js', { headers: { 'if-none-match': etag } });
     expect(again.status).toBe(304);
+  });
+
+  // #125, AC7: an address with ?v= names one version of the file, so browsers keep it for good;
+  // a new version is a new number, hence a new address.
+  it('lets browsers keep a versioned panel file for a year without asking again', async () => {
+    for (const path of ['/app.js?v=33', '/panel.css?v=76', '/roll.js?v=abc', '/ui.js?v=5']) {
+      const res = await get(path);
+      expect(res.status, path).toBe(200);
+      expect(res.headers.get('cache-control'), path).toBe('public, max-age=31536000, immutable');
+      expect(res.headers.get('set-cookie'), path).toBeNull();
+    }
+    // The answer is the file as it is now, whatever number was asked.
+    expect(await (await get('/app.js?v=1')).text()).toBe(await (await get('/app.js')).text());
+  });
+
+  it('checks again a module whose imports carry the running bot version', async () => {
+    const scheda = await get('/scheda.js?v=67');
+    expect(scheda.headers.get('cache-control')).toBe('no-cache');
+    const version = /\/game\/creation\.js\?v=([\w-]+)/.exec(await scheda.text())![1]!;
+    // Its engine modules: kept for good at this start's version only.
+    const engine = await get(`/game/creation.js?v=${version}`);
+    expect(engine.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+    for (const path of ['/game/creation.js', '/game/creation.js?v=old']) {
+      expect((await get(path)).headers.get('cache-control'), path).toBe('no-cache');
+    }
+  });
+
+  it('keeps user data and pages out of every cache, and OBS files as they were', async () => {
+    const cookie = await login();
+    for (const path of ['/api/me', '/', '/scheda?id=1', '/api/drafts']) {
+      const res = await get(path, cookie);
+      expect(res.headers.get('cache-control'), path).toBe('no-store');
+    }
+    expect((await get('/')).headers.get('cache-control')).toBe('no-store');
+    // /overlay/* does not change in #125: OBS and the panel check these again on every load.
+    const overlay = await get('/overlay/static/common.js?v=45');
+    expect(overlay.status).toBe(200);
+    expect(overlay.headers.get('cache-control')).toBe('no-cache');
+  });
+
+  // Every page names the version of each panel file it loads, the same number everywhere: with
+  // files kept for good, a page left on an old number would run an old file.
+  it('names one version of every panel file in every page', async () => {
+    const dir = new URL('../panel/', import.meta.url);
+    const pages = readdirSync(dir).filter((f) => f.endsWith('.html'));
+    expect(pages.length).toBeGreaterThanOrEqual(6);
+    const versions = new Map<string, Set<string>>();
+    for (const page of pages) {
+      const html = readFileSync(new URL(page, dir), 'utf8');
+      for (const [, ref] of html.matchAll(/(?:src|href)="(\/[^"]*)"/g)) {
+        const [file, query] = ref!.split('?') as [string, string | undefined];
+        if (!/\.(js|css)$/.test(file)) continue;
+        const v = new URLSearchParams(query ?? '').get('v');
+        expect(v, `${page}: ${ref}`).toMatch(/^\d+$/);
+        versions.set(file, (versions.get(file) ?? new Set()).add(v!));
+        expect((await get(file)).status, `${page}: ${file}`).toBe(200);
+      }
+    }
+    expect(versions.size).toBeGreaterThanOrEqual(10);
+    for (const [file, seen] of versions) expect([...seen], file).toHaveLength(1);
   });
 });
 
@@ -1886,5 +1947,279 @@ describe('answers that let the panel update one card', () => {
     const noCsrf = await send('POST', path, { character: theirs.id, targets: ['social'] }, 'x');
     expect(noCsrf.status).toBe(403);
     expect(store.campaign.getImpairments(theirs.id)).toEqual([]);
+  });
+});
+
+// Issue #125, AC3 and AC4: /api/me asks Discord everything at once, shows what it already knows
+// without waiting, and gives up on Discord after a fixed time.
+describe('Discord lookups in /api/me', () => {
+  const CALL_MS = 300;
+  const GUILDS = ['g1', 'g2', 'g3'];
+  const PLAYERS = ['20001', '20002', '20003', '20004'];
+  let clock: number;
+  let slow: Server;
+  let slowBase: string;
+  let calls: string[];
+  /** Who is on which server, and each player's name: changed by a test to play Discord. */
+  let onServer: Set<string>;
+  let nameOf: Map<string, string>;
+  let blocked: Set<string>;
+  /** Player ids whose name Discord never sends. */
+  let hanging: Set<string>;
+
+  const call = async <T>(what: string, answer: () => T): Promise<T> => {
+    calls.push(what);
+    await new Promise((resolve) => setTimeout(resolve, CALL_MS));
+    return answer();
+  };
+
+  async function start(discordWaitMs?: number) {
+    const handle = createPanelHandler({
+      store,
+      publicUrl: PUBLIC,
+      clientId: '42',
+      clientSecret: 'shh',
+      fetchFn: fakeDiscord,
+      now: () => clock,
+      ...(discordWaitMs === undefined ? {} : { discordWaitMs }),
+      guildsOf: (userId) =>
+        call(`guilds:${userId}`, () =>
+          GUILDS.filter((g) => onServer.has(`${g}:${userId}`)).map((id) => ({
+            id,
+            name: `Server ${id}`,
+          })),
+        ),
+      channelsOf: (guildId) =>
+        call(`channels:${guildId}`, () => [
+          {
+            id: `${guildId}-ch`,
+            name: `#tavolo-${guildId}`,
+            ...(blocked.has(`${guildId}-ch`) ? { blocked: 'bot-send' as const } : {}),
+          },
+        ]),
+      memberName: (guildId, userId) =>
+        hanging.has(userId)
+          ? new Promise<undefined>(() => undefined)
+          : call(`name:${guildId}:${userId}`, () =>
+              onServer.has(`${guildId}:${userId}`) ? nameOf.get(userId) : undefined,
+            ),
+    });
+    slow = createServer((req, res) => void handle(req, res));
+    await new Promise<void>((resolve) => slow.listen(0, '127.0.0.1', resolve));
+    slowBase = `http://127.0.0.1:${(slow.address() as AddressInfo).port}`;
+  }
+
+  beforeEach(() => {
+    clock = Date.UTC(2026, 11, 16, 12);
+    calls = [];
+    blocked = new Set();
+    hanging = new Set();
+    onServer = new Set([
+      ...GUILDS.map((g) => `${g}:111`),
+      'g1:20001',
+      'g1:20002',
+      'g2:20003',
+      'g2:20004',
+    ]);
+    nameOf = new Map(PLAYERS.map((id) => [id, `Giocatore ${id}`]));
+    // Two Chronicles of 111, on g1 and g2, each with two players' characters.
+    const values = newCharacter({ tier: 'neonate', stamina: 3, composure: 3, resolve: 2 });
+    for (const [guildId, name, players] of [
+      ['g1', 'Roma', ['20001', '20002']],
+      ['g2', 'Napoli', ['20003', '20004']],
+    ] as const) {
+      const chronicle = store.campaign.createChronicle({
+        guildId,
+        storytellerId: '111',
+        name,
+        sect: 'camarilla',
+      });
+      if (typeof chronicle !== 'object') throw new Error('setup');
+      store.campaign.bindChannel(chronicle.id, `${guildId}-ch`);
+      for (const ownerId of players) {
+        const c = store.campaign.createCharacter({
+          guildId,
+          ownerId,
+          name: `PG ${ownerId}`,
+          clan: 'brujah',
+          values,
+        });
+        if (typeof c !== 'object') throw new Error('setup');
+        store.campaign.join(chronicle.id, c.id);
+      }
+    }
+  });
+
+  afterEach(async () => {
+    if (slow) await new Promise((resolve) => slow.close(resolve));
+  });
+
+  async function loginSlow(): Promise<string> {
+    const start = await fetch(`${slowBase}/login`, { redirect: 'manual' });
+    const stateCookie = start.headers.get('set-cookie')!.split(';')[0]!;
+    const state = new URL(start.headers.get('location')!).searchParams.get('state')!;
+    const back = await fetch(`${slowBase}/callback?code=good&state=${state}`, {
+      redirect: 'manual',
+      headers: { cookie: stateCookie },
+    });
+    return back.headers
+      .getSetCookie()
+      .find((c) => c.startsWith('elder_session='))!
+      .split(';')[0]!;
+  }
+
+  interface MeView {
+    csrf: string;
+    guilds: { id: string; name: string }[];
+    chronicles: {
+      id: number;
+      channelName: string | null;
+      characters: { name: string; player: string | null }[];
+    }[];
+  }
+
+  /** GET /api/me with how long it took. */
+  async function timedMe(cookie: string) {
+    const t0 = performance.now();
+    const res = await fetch(`${slowBase}/api/me`, { headers: { cookie } });
+    const body = (await res.json()) as MeView;
+    return { ms: performance.now() - t0, status: res.status, body };
+  }
+
+  const players = (me: MeView) =>
+    me.chronicles
+      .flatMap((ch) => ch.characters.map((c) => c.player))
+      .sort((a, b) => (a ?? '').localeCompare(b ?? ''));
+
+  it('asks Discord everything at once: a cold /api/me takes about one call, not their sum', async () => {
+    await start();
+    const cookie = await loginSlow();
+    const { ms, status, body } = await timedMe(cookie);
+    expect(status).toBe(200);
+    // 1 call for the servers, 2 for the channels, 4 for the players: 7 × 300 ms one after another.
+    expect(calls).toHaveLength(7);
+    expect(ms).toBeGreaterThanOrEqual(CALL_MS - 20);
+    expect(ms).toBeLessThan(2 * CALL_MS);
+    expect(players(body)).toEqual(PLAYERS.map((id) => `Giocatore ${id}`));
+    expect(body.chronicles.map((c) => c.channelName).sort()).toEqual(['#tavolo-g1', '#tavolo-g2']);
+    expect(body.guilds.map((g) => g.id)).toEqual(GUILDS);
+  });
+
+  it('shows the last known names at once when they are stale, and refreshes them once', async () => {
+    await start();
+    const cookie = await loginSlow();
+    await timedMe(cookie);
+    calls = [];
+    // Six minutes later a player changed their name on Discord.
+    clock += 6 * 60_000;
+    nameOf.set('20001', 'Nuovo nome');
+    const [first, second] = await Promise.all([timedMe(cookie), timedMe(cookie)]);
+    for (const answer of [first, second]) {
+      expect(answer.ms).toBeLessThan(CALL_MS / 2);
+      expect(players(answer.body)).toContain('Giocatore 20001');
+    }
+    // One refresh per lookup in the background, not one per request.
+    await new Promise((resolve) => setTimeout(resolve, CALL_MS + 100));
+    expect(calls).toHaveLength(7);
+    const after = await timedMe(cookie);
+    expect(after.ms).toBeLessThan(CALL_MS / 2);
+    expect(players(after.body)).toContain('Nuovo nome');
+    expect(calls).toHaveLength(7);
+  });
+
+  it('answers within its time limit without what Discord has not sent', async () => {
+    await start(500);
+    hanging.add('20003');
+    const cookie = await loginSlow();
+    const { ms, status, body } = await timedMe(cookie);
+    expect(status).toBe(200);
+    expect(ms).toBeLessThan(500 + CALL_MS);
+    expect(ms).toBeGreaterThanOrEqual(480);
+    // The player whose name never came shows no name, as when Discord fails; the rest is there.
+    expect(players(body)).toEqual([null, 'Giocatore 20001', 'Giocatore 20002', 'Giocatore 20004']);
+    expect(body.guilds.map((g) => g.id)).toEqual(GUILDS);
+  });
+
+  it('falls back to the known servers and channel ids when Discord is slower than the limit', async () => {
+    await start(100);
+    const cookie = await loginSlow();
+    const { ms, body } = await timedMe(cookie);
+    expect(ms).toBeLessThan(CALL_MS);
+    // Only the servers of the user's own Chronicles, by id, and the channel ids: as when Discord fails.
+    expect([...body.guilds].sort((a, b) => a.id.localeCompare(b.id))).toEqual([
+      { id: 'g1', name: 'g1' },
+      { id: 'g2', name: 'g2' },
+    ]);
+    expect(body.chronicles.map((c) => c.channelName).sort()).toEqual(['g1-ch', 'g2-ch']);
+    expect(players(body)).toEqual([null, null, null, null]);
+    // The reads go on: the next /api/me has them.
+    await new Promise((resolve) => setTimeout(resolve, CALL_MS));
+    expect(players((await timedMe(cookie)).body)).toEqual(PLAYERS.map((id) => `Giocatore ${id}`));
+  });
+
+  // Invariant 1: a stale value may be shown, but what it would allow is checked with Discord again.
+  it('decides with a fresh read even when /api/me showed a stale one', async () => {
+    await start();
+    const cookie = await loginSlow();
+    const me = (await timedMe(cookie)).body;
+    const send = (method: string, path: string, body: unknown) =>
+      fetch(slowBase + path, {
+        method,
+        headers: {
+          cookie,
+          'content-type': 'application/json',
+          'x-csrf-token': me.csrf,
+          origin: PUBLIC,
+        },
+        body: JSON.stringify(body),
+      });
+    const roma = me.chronicles.find((c) => c.channelName === '#tavolo-g1')!.id;
+    // Before: the same channel can be chosen.
+    expect((await send('POST', `/api/chronicles/${roma}`, { channel: 'g1-ch' })).status).toBe(200);
+    // Later 111 leaves g3, the bot loses the right to post in g1's channel and 20002 leaves g1.
+    clock += 6 * 60_000;
+    onServer.delete('g3:111');
+    onServer.delete('g1:20002');
+    blocked.add('g1-ch');
+    // No /api/me in between: each decision below would get the stale value from a `shown` read.
+
+    const chronicle = await send('POST', '/api/chronicles', {
+      guild: 'g3',
+      name: 'Firenze',
+      sect: 'anarch',
+    });
+    expect(chronicle.status).toBe(400);
+    expect(store.campaign.chroniclesRunBy('111')).toHaveLength(2);
+
+    const character = await send('POST', '/api/characters', {
+      guild: 'g3',
+      name: 'Nuovo',
+      clan: 'brujah',
+      tier: 'neonate',
+      stamina: 3,
+      composure: 3,
+      resolve: 2,
+    });
+    expect(character.status).toBe(400);
+    expect(store.campaign.charactersOwnedBy('111')).toHaveLength(0);
+
+    expect((await send('POST', `/api/chronicles/${roma}`, { channel: 'g1-ch' })).status).toBe(400);
+
+    const mine = store.campaign.createCharacter({
+      guildId: 'g1',
+      ownerId: '111',
+      name: 'Mio',
+      clan: 'brujah',
+      values: newCharacter({ tier: 'neonate', stamina: 3, composure: 3, resolve: 2 }),
+    });
+    if (typeof mine !== 'object') throw new Error('setup');
+    expect((await send('POST', `/api/characters/${mine.id}/give`, { to: '20002' })).status).toBe(
+      400,
+    );
+    expect(store.campaign.getCharacter(mine.id)?.ownerId).toBe('111');
+    // A player still on the server can receive it.
+    expect((await send('POST', `/api/characters/${mine.id}/give`, { to: '20001' })).status).toBe(
+      204,
+    );
   });
 });
