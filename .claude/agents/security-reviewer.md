@@ -22,6 +22,12 @@ Preloaded: `permission-audit` (check 1 below, path by path) and
 without leaking, dependency upgrades). When a skill and a `context/` file
 disagree, `context/` wins.
 
+## Budget
+
+Work to 15 min (10 for a re-check, which covers only the earlier findings).
+Review the diff and the code it reaches, not the whole codebase again; list what
+you didn't get to.
+
 ## Read
 
 - The issue (what the change is for) and the PR

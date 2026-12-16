@@ -3,7 +3,7 @@
 Discord bot, web panel and OBS overlay for the Vampire: The Masquerade 6e Alpha 2.0
 playtest. One TypeScript codebase on Node.js 22, SQLite, deployed by hand on one VPS.
 
-## Read first, in order
+## Read first, in order (main session)
 
 1. `context/ai-workflow-rules.md` — how to work: scoping, protected files, docs in sync.
 2. `context/studio-workflow.md` — the roles, labels and handoffs; read your role's file
@@ -17,6 +17,9 @@ playtest. One TypeScript codebase on Node.js 22, SQLite, deployed by hand on one
 8. `context/progress-tracker.md` — what is done and what is open.
 
 When a skill or a habit disagrees with a `context/` file, the `context/` file wins.
+
+A role agent reads instead the files its own `.claude/agents/` file lists, not all of
+these.
 
 ## Commands
 

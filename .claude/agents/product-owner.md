@@ -36,6 +36,10 @@ and a `context/` file disagree, `context/` wins.
    owner's words in "Request". Every acceptance criterion must be something the
    Tester can check: in the panel or the OBS pages with `npm run dev:panel`, with
    a test, or on the Discord test server (say which). Number them AC1, AC2, ...
+   Fill `## Lane` (S, M or L, `context/studio-workflow.md` "Lanes") and, for L,
+   how it splits into PRs. Where you can already see edge cases (limits, long
+   names, many players, what happens when it doesn't fit), ask the product owner
+   now, so the Developer has fewer questions later.
 3. Show the draft in the conversation. Create the issue only when the product
    owner says so, writing the body to a scratch file first:
    `gh api repos/{owner}/{repo}/issues -f title="<short title>" -F body=@<file> -f "labels[]=status:needs-approval" -f "labels[]=enhancement"`

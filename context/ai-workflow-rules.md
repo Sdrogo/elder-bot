@@ -32,7 +32,9 @@ Who does what, and how a ticket moves from request to merge, is in
 - A game rule comes with its source: the Player Packet or Storyteller Packet page.
   Without one, ask.
 - An unclear requirement: comment on the issue under `## Question` with the
-  `blocked:question` label and stop that part. A gap in the spec: add it to
+  `blocked:question` label and stop that part. Gather the questions before the code,
+  all in one comment; a later doubt outside permissions, OBS, keys and game rules is
+  decided and noted in the PR (`studio-workflow.md`, "Questions before the code"). A gap in the spec: add it to
   `progress-tracker.md` → Open questions.
 
 ## Protected files

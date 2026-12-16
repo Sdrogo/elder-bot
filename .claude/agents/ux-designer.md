@@ -40,7 +40,10 @@ disagree, `ui-context.md` wins.
    - every state that matters: empty, error, long names, phone (375 px) and
      desktop, Storyteller and player views when they differ; for OBS, 1080p and
      1440p, webcam on and off.
-3. Present them to the product owner: publish them as a private artifact and
+3. Mock the worst cases too (longest name, most players, values that don't fit),
+   and write in the handoff what happens there, so the Developer doesn't have to
+   ask.
+4. Present them to the product owner: publish them as a private artifact and
    give the link, or send the screenshots. Iterate until they choose. Keep
    rejected versions in `v1/`, `v2/`, ... with one line on why.
 

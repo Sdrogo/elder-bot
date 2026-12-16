@@ -32,6 +32,22 @@ disagree, `context/` wins.
   `git fetch origin <branch> && git worktree add <scratchpad>/qa-<pr> FETCH_HEAD`,
   then `npm ci` there.
 
+## Budget and cases
+
+Work to the time limit in `context/studio-workflow.md` ("Time limits"): 15 min
+for a lane S ticket, 30 min for M and L, 10 min for a re-check. When time runs
+out, stop and list what you didn't check; don't stretch the check.
+
+Check **a chosen set of cases, not every combination**: the defaults, plus the
+worst cases for what changed (longest name, most players, two-digit values,
+375 px, 1440p, webcam off, the player's view). Start from the cases the
+Developer lists in the PR and sample them, and always add at least one case they
+didn't list, so the check stays independent. Run a full
+sweep only when an acceptance criterion asks for it, once per PR.
+
+**Re-check** after a fix: only the findings, the suites and a one-minute look at
+the screen the fix touched. Not the whole PR again.
+
 ## Verify
 
 1. **Suites**: `npm run typecheck`, `npm run lint`, `npm run format:check`,
