@@ -263,9 +263,12 @@ The stream look, gothic and legible on video. Variables:
     not fit. The values keep their size wherever the icons alone fit; on a rail too narrow even
     for those, the values («/max» gone), the Hunger number and the icons shrink together to the
     largest size that fits, down to 65% (values 1.3 cqw × the compact rail's 0.8: 20 px at
-    1080p), the product owner's decision on PR #130. Palco with 5 players never needs it, even
-    with two-digit values and portrait 5; with 6 players it does. The fit is measured in
-    fractional px against the rail's inner box, so the last value never runs into its padding.
+    1080p), the product owner's decision on PR #130. Every cell's contents count, not only where
+    the last cell ends: the aggravated damage «✕N» always shows whole, «/max» goes first, then
+    the values (and «✕N» with them) shrink; Palco with 5 players and two-digit values needs it
+    on some themes (to 74% at least), and with 6 players. The fit is measured in fractional px
+    against the rail's inner box, so the last value never runs into its padding, and at rest
+    (not mid-pop when a value changes).
     A rail that does not fit even at 65% is marked `data-form="fail"` (Barocco with 6 players).
   - **Names**: one of the seven OBS fonts, five sizes; long names first lose the clan (or the
     player's name), then shrink to 70% («Rimpicciolisci», the new themes' default), go on two

@@ -215,7 +215,9 @@
    * The tracker labels of one rail at the largest size that shows them whole (HANDOFF «The label
    * rule»): «/max» only when the values do not fit, then short forms below the minimum, never a
    * clipped label; on a rail too narrow even for the icons alone, the values shrink with them
-   * (`--vk`). Measured once per draw; the frame draws again when the fonts come in.
+   * (`--vk`), and every cell's contents count: a note «✕N» squeezed inside an earlier cell
+   * never moves the last cell's end. Measured once per draw; the frame draws again when the
+   * fonts come in.
    */
   function fitRail(rail, cq, z) {
     if (!rail || !rail.classList.contains('num')) return;
@@ -223,6 +225,9 @@
     if (!labels.length) return;
     const texts = labels.map((n) => n.querySelector('.nlx'));
     const maxes = [...rail.querySelectorAll('.nv small')];
+    // A changed value pops in at 1.35 × (numpop): measured mid-pop it would read too wide, so
+    // the fit reads the rail at rest and the pop starts again when it is done.
+    rail.classList.add('fitting');
     const result = K.fitLabels(
       {
         setSize: (size) => labels.forEach((n) => (n.style.fontSize = px(size / z))),
@@ -237,11 +242,13 @@
           .map((n) => n.querySelector('.nlt'))
           .filter(Boolean)
           .map(measured),
+        contents: [...rail.querySelectorAll('.nb > .nv, .nb > .nx')].map(measured),
         rail: railMeasured(rail),
       },
       K.LABEL_MAX * cq * z,
       K.LABEL_MIN * cq,
     );
+    rail.classList.remove('fitting');
     rail.dataset.label = (result.size / cq).toFixed(3);
     rail.dataset.form = String(result.form);
     rail.dataset.nomax = result.noMax ? '1' : '0';

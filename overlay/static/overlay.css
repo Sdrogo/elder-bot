@@ -1570,12 +1570,20 @@ body.screen-on #cams {
   line-height: 0.8;
 }
 /* A rail too narrow for its values even with the icons alone: frames.js sets --vk below 1 and
-   the values, «/max» and the Hunger number shrink together (the icons with the labels). */
+   the values, «/max», the note «✕N» and the Hunger number shrink together (the icons with the
+   labels). */
 .frame.themed .nv {
   font-size: calc(2cqw * var(--vk, 1));
 }
 .frame.themed .nv small {
   font-size: calc(1.05cqw * var(--vk, 1));
+}
+.frame.themed .nx {
+  font-size: calc(0.9cqw * var(--vk, 1));
+}
+/* While frames.js fits the rail: the values at rest, not mid-pop. */
+.frame.themed > .rail.fitting * {
+  animation: none !important;
 }
 .frame.themed .nx.hunger .hn {
   font-size: calc(1.6cqw * var(--vk, 1));

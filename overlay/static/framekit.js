@@ -845,14 +845,17 @@
    * never under `min`. When even the icons alone at `min` and no «/max» do not fit (the
    * product owner's decision on #130), the values and the icons shrink together, by halving, to
    * the largest scale that fits, down to VALUE_FIT_MIN. `ui`: {setSize(px), setForm(level),
-   * setMax(shown), setValues(k), labels, rail}, where each label and the rail have `text` (the
+   * setMax(shown), setValues(k), labels, contents, rail}, where each label, each cell's content
+   * (the value with «/max», the note «✕N», the Hunger number: a note squeezed inside an earlier
+   * cell never moves the last cell's end, so it is read on its own and «/max» goes, then the
+   * values shrink, before the aggravated damage is cut) and the rail have `text` (the
    * texts' width; the rail's: up to its last cell's end) and `box` (the inner width), in
    * fractional px read afresh each time (scrollWidth counted the rail's padding as room and
    * let the last value run up to 3.6 px past its inner end). Gives {size, form (0 whole … 3 icons, or 'fail'), noMax, values}. A rail that does
    * not fit even at the floor is a frame drawn too narrow: 'fail' at the floor, never hidden.
    */
   function fitLabels(ui, max, min) {
-    const ok = () => ui.labels.every(fits) && fits(ui.rail);
+    const ok = () => ui.labels.every(fits) && (ui.contents || []).every(fits) && fits(ui.rail);
     ui.setValues(1);
     ui.setMax(true);
     ui.setForm(3);

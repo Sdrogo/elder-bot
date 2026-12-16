@@ -18,6 +18,8 @@ interface FitUi {
   setMax(shown: boolean): void;
   setValues(k: number): void;
   labels: { text: number; box: number }[];
+  /** Each cell's contents (the value with «/max», the note «✕N», the Hunger number). */
+  contents: { text: number; box: number }[];
   rail: { text: number; box: number };
   /** The rail as the DOM's whole-px scrollWidth and clientWidth read it (+0.5 px slack). */
   ok(): boolean;
@@ -292,6 +294,7 @@ describe('the tracker labels (HANDOFF «The label rule»)', () => {
       },
       setValues: (v) => (k = v),
       labels: [label, label],
+      contents: [],
       rail: line,
       ok: () =>
         Math.round(label.text) <= Math.round(label.box) + 0.5 &&
@@ -397,6 +400,72 @@ describe('the tracker labels (HANDOFF «The label rule»)', () => {
     expect(out).toMatchObject({ form: 'fail', noMax: true, values: 0.65 });
     expect(out.size).toBeCloseTo(9.6 * 0.65, 6);
     expect(K.fitLabels(rail(0.5).ui, 0.72, 0.5).form).toBe('fail');
+  });
+
+  /**
+   * A fake Health cell squeezed inside the rail (Palco 5, Barocco): its contents are the value
+   * (`value` × scale, «/max» `max` × scale) and the note «✕N» (`note` × scale), with `gap`
+   * between them; the note gets what the cell's `room` leaves, as `.nx` (min-width 0, overflow
+   * hidden) does. The rail's last cell ends inside the rail all the while.
+   */
+  function squeezed(room: number, { value = 30, max = 20, note = 18, gap = 6 } = {}) {
+    let shown = true;
+    let k = 1;
+    const valueBox = {
+      get text() {
+        return (value + (shown ? max : 0)) * k;
+      },
+      get box() {
+        return this.text;
+      },
+    };
+    const noteBox = {
+      get text() {
+        return note * k;
+      },
+      get box() {
+        return Math.max(0, room - valueBox.text - gap);
+      },
+    };
+    const ui: FitUi = {
+      setSize: () => {},
+      setForm: () => {},
+      setMax: (s) => (shown = s),
+      setValues: (v) => (k = v),
+      labels: [],
+      contents: [valueBox, noteBox],
+      rail: { text: 100, box: 200 },
+      ok: () => true,
+    };
+    return { ui, cut: () => noteBox.text - noteBox.box };
+  }
+
+  it('drops «/max» before it cuts the aggravated damage «✕N»', () => {
+    // 30 + 20 + 6 + 18 = 74 px in a 70.6 px cell: «✕1» cut by 3.4 px with «/max» shown.
+    const r = squeezed(70.6);
+    expect(K.fitLabels(r.ui, 13.8, 9.6)).toMatchObject({ noMax: true, values: 1 });
+    expect(r.cut()).toBeLessThanOrEqual(0);
+  });
+
+  it('shrinks the values before it cuts «✕N», read to the fraction of a pixel', () => {
+    // Without «/max»: 30 + 6 + 18 = 54 px in a 53.7 px cell, 0.3 px cut (whole px read 54 ≤ 54).
+    const r = squeezed(53.7);
+    const out = K.fitLabels(r.ui, 13.8, 9.6);
+    expect(out.noMax).toBe(true);
+    expect(out.form).toBe(3);
+    // 48 k + 6 ≤ 53.7 + 1/64: k ≤ 0.994076.
+    expect(out.values).toBeLessThanOrEqual(0.994076);
+    expect(out.values).toBeGreaterThan(0.99);
+    expect(r.cut()).toBeLessThanOrEqual(1 / 64);
+  });
+
+  it('says when «✕N» does not show whole even at the floor', () => {
+    expect(K.fitLabels(squeezed(20).ui, 13.8, 9.6)).toMatchObject({ form: 'fail', values: 0.65 });
+  });
+
+  it('leaves a rail whose notes show whole as it was', () => {
+    const r = squeezed(200);
+    expect(K.fitLabels(r.ui, 13.8, 9.6)).toEqual({ size: 13.8, form: 0, noMax: false, values: 1 });
   });
 
   it('has the short forms of the design, English on stream', () => {
