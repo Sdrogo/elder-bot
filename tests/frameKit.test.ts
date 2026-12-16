@@ -17,6 +17,17 @@ interface FitUi {
   setMax(shown: boolean): void;
   ok(): boolean;
 }
+interface Box {
+  scrollWidth: number;
+  clientWidth: number;
+  hidden: boolean;
+}
+interface NameUi {
+  name: Box;
+  subs: Box[];
+  setScale(k: number): void;
+  setWrap(): void;
+}
 interface Kit {
   GAP: number;
   LABEL_MIN: number;
@@ -67,6 +78,7 @@ interface Kit {
     max: number,
     min: number,
   ): { size: number; form: number | 'fail'; noMax: boolean };
+  fitName(ui: NameUi, mode: string): { scale: number; wrap: boolean };
 }
 const K = (globalThis as unknown as { ELDER: { framekit: Kit } }).ELDER.framekit;
 
@@ -146,6 +158,18 @@ describe('the spacing rule G (HANDOFF rules 1-3)', () => {
     const ely = K.frameLayout(FRAME_PRESETS.elysium, { ...single, face: 5.8 });
     const clear = K.ornClear({ ...FRAME_PRESETS.elysium, ornament: 'curl' }, single.W, CQ, false);
     near(ely.rail.right + 0.2, clear);
+  });
+
+  it('starts a tag past the medallion, G after its outer ring', () => {
+    for (const theme of ['filo', 'passe', 'bestiale'] as const) {
+      const look = { ...FRAME_PRESETS[theme], name: 'tag', symbol: 'medal' } as FrameLook;
+      const lay = K.frameLayout(look, { ...single, face: 5.8 });
+      // The medallion's outer ring ends at at − ring + d; the tag starts G after it.
+      near(lay.plate.tagLeft, lay.medal.at - 0.46 + lay.medal.d + 0.5);
+    }
+    // Without the medallion the tag keeps its place, 1.1 cqw from the webcam's edge.
+    const plain = { ...FRAME_PRESETS.filo, name: 'tag', symbol: 'plate' } as FrameLook;
+    near(K.frameLayout(plain, { ...single, face: 5.8 }).plate.tagLeft, single.side + 1.1);
   });
 });
 
@@ -279,5 +303,98 @@ describe('the tracker labels (HANDOFF «The label rule»)', () => {
     expect(K.LABEL_FORMS.willpower![2]).toBe('Will');
     expect(K.LABEL_FORMS.humanity![2]).toBe('Hum.');
     expect(K.LABEL_FORMS.health).toEqual(['Health', 'Health', 'Health', '']);
+  });
+});
+
+describe('the long name (HANDOFF `longName`)', () => {
+  /**
+   * A fake plate laid out as the browser's flex row does: the name (flex-shrink 1) and the clan
+   * or player's name (flex-shrink 20, min-width 0) share `room` px, `gap` between shown items;
+   * the overflow is taken in proportion to shrink × width, nothing goes under 0 px.
+   */
+  function plate(room: number, nameW: number, subW: number[], gap = 8) {
+    let scale = 1;
+    let wrap = false;
+    const name = { content: () => nameW * scale, shrink: 1, hidden: false, w: 0 };
+    const subs = subW.map((c) => ({ content: () => c, shrink: 20, hidden: false, w: 0 }));
+    const layout = () => {
+      const items = [name, ...subs].filter((i) => !i.hidden);
+      for (const i of items) i.w = i.content();
+      let over = items.reduce((t, i) => t + i.w, 0) + gap * (items.length - 1) - room;
+      for (let pass = 0; pass < 5 && over > 1e-9; pass++) {
+        const live = items.filter((i) => i.w > 0);
+        const weight = live.reduce((t, i) => t + i.shrink * i.content(), 0);
+        let taken = 0;
+        for (const i of live) {
+          const cut = Math.min(i.w, (over * i.shrink * i.content()) / weight);
+          i.w -= cut;
+          taken += cut;
+        }
+        over -= taken;
+      }
+    };
+    const box = (i: typeof name): Box => ({
+      get scrollWidth() {
+        layout();
+        return i.hidden ? 0 : Math.max(i.w, i.content());
+      },
+      get clientWidth() {
+        layout();
+        return i.hidden ? 0 : i.w;
+      },
+      get hidden() {
+        return i.hidden;
+      },
+      set hidden(v) {
+        i.hidden = v;
+      },
+    });
+    const ui: NameUi = {
+      name: box(name),
+      subs: subs.map(box),
+      setScale: (k) => (scale = k),
+      setWrap: () => (wrap = true),
+    };
+    return { ui, scale: () => scale, wrap: () => wrap, subs, name };
+  }
+
+  it('leaves a name that fits, and its clan, as they are', () => {
+    const p = plate(400, 200, [60]);
+    expect(K.fitName(p.ui, 'fit')).toEqual({ scale: 1, wrap: false });
+    expect(p.subs[0]!.hidden).toBe(false);
+  });
+
+  it('hides a clan flex squeezed to 0 px, so it cannot take back the room the name gives up', () => {
+    // Room 250, name 300, clan 60: flex takes the clan to 0 px and the name to 250 px. With the
+    // clan kept, shrinking the name to 250/300 let the clan back to «V…» and cut the name again.
+    const p = plate(250, 300, [60]);
+    expect(p.ui.subs[0]!.clientWidth).toBe(0);
+    const out = K.fitName(p.ui, 'fit');
+    expect(p.subs[0]!.hidden).toBe(true);
+    expect(out.scale).toBeCloseTo(250 / 300, 3);
+    expect(p.ui.name.scrollWidth).toBeLessThanOrEqual(p.ui.name.clientWidth + 1);
+  });
+
+  it('hides a clan that no longer shows whole, and shrinks the name to 70% at most', () => {
+    const p = plate(200, 330, [60]);
+    expect(K.fitName(p.ui, 'fit').scale).toBe(0.7);
+    expect(p.subs[0]!.hidden).toBe(true);
+  });
+
+  it('wraps or cuts the name when asked, the clan gone either way', () => {
+    const wrap = plate(250, 300, [60]);
+    expect(K.fitName(wrap.ui, 'wrap')).toEqual({ scale: 1, wrap: true });
+    expect(wrap.subs[0]!.hidden).toBe(true);
+    const cut = plate(250, 300, [60]);
+    expect(K.fitName(cut.ui, 'cut')).toEqual({ scale: 1, wrap: false });
+    expect(cut.scale()).toBe(1);
+    expect(cut.subs[0]!.hidden).toBe(true);
+  });
+
+  it('shows the clan again on a later draw when the name has room', () => {
+    const roomy = plate(500, 300, [60]);
+    roomy.subs[0]!.hidden = true;
+    K.fitName(roomy.ui, 'fit');
+    expect(roomy.subs[0]!.hidden).toBe(false);
   });
 });

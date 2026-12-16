@@ -279,8 +279,9 @@
     const railR = Math.max(Li + G, railClear) - padX;
     const railTop = top + (H - top - bottom) + L;
     const railBottom = hasFace ? bFace : none ? side - L / 2 : Li + G;
-    // The tag's start: 1.1 cqw from the webcam's edge, or past the ornament.
-    const tagLeft = Math.max(side + 1.1 * cq, clear);
+    // The tag's start: 1.1 cqw from the webcam's edge, or past the ornament, or G after the
+    // medallion's outer ring (the medallion sits over the tag's line in the corner).
+    const tagLeft = Math.max(side + 1.1 * cq, clear, medal && tag ? bMedal + medalD + G : 0);
     return {
       il,
       Li,
@@ -854,6 +855,32 @@
     return { size: min, form: 'fail', noMax };
   }
 
+  /** The smallest a long name shrinks with `fit`, of its size (HANDOFF «long name»). */
+  const NAME_FIT_MIN = 0.7;
+  /** A text shows whole: one with text in a box squeezed to 0 px does not. */
+  const whole = (n) => n.scrollWidth <= n.clientWidth + 1;
+
+  /**
+   * A long name (HANDOFF `longName`). `ui`: {name, subs, setScale(k), setWrap()}, where name and
+   * subs (the clan, the player's name) have scrollWidth, clientWidth and hidden, as the DOM's.
+   * First every sub that does not show whole vanishes, even one flex squeezed to nothing, so it
+   * cannot take back the room the name gives up; then `fit` shrinks the name (to 70% at most),
+   * `wrap` puts it on two lines, `cut` leaves the ellipsis.
+   */
+  function fitName(ui, mode) {
+    for (const s of ui.subs) s.hidden = false;
+    for (const s of ui.subs) if (!whole(s)) s.hidden = true;
+    if (!ui.name.clientWidth || whole(ui.name)) return { scale: 1, wrap: false };
+    if (mode === 'wrap') {
+      ui.setWrap();
+      return { scale: 1, wrap: true };
+    }
+    if (mode !== 'fit') return { scale: 1, wrap: false };
+    const scale = Math.max(NAME_FIT_MIN, ui.name.clientWidth / ui.name.scrollWidth);
+    ui.setScale(scale);
+    return { scale, wrap: false };
+  }
+
   const kit = {
     GAP,
     SYM_H,
@@ -884,6 +911,7 @@
     ornament,
     textureTile,
     fitLabels,
+    fitName,
   };
   const root = typeof window !== 'undefined' ? window : globalThis;
   root.ELDER = root.ELDER || {};

@@ -123,27 +123,23 @@
   };
   const px = (n) => `${r2(n)}px`;
 
-  /**
-   * A long name (HANDOFF `longName`): first the clan or the player's name gives way, vanishing
-   * when it no longer fits whole; then `fit` shrinks the name to at most 70%, `wrap` puts it on
-   * two smaller lines, `cut` leaves the ellipsis.
-   */
+  /** A long name (HANDOFF `longName`): the rule is framekit.js fitName, on the plate's texts. */
   function fitName(frame, look) {
     const plate = frame.querySelector(':scope > .plate');
     const nm = plate && plate.querySelector('.nm');
     if (!nm) return;
     nm.classList.remove('wrap');
     nm.style.fontSize = '';
-    for (const sub of plate.querySelectorAll('.cl, .pl')) {
-      sub.hidden = false;
-      if (sub.clientWidth && sub.scrollWidth > sub.clientWidth + 1) sub.hidden = true;
-    }
-    if (nm.scrollWidth <= nm.clientWidth + 1) return;
-    if (look.longName === 'fit') {
-      const size = parseFloat(getComputedStyle(nm).fontSize);
-      const k = Math.max(0.7, nm.clientWidth / nm.scrollWidth);
-      nm.style.fontSize = px(size * k);
-    } else if (look.longName === 'wrap') nm.classList.add('wrap');
+    const size = parseFloat(getComputedStyle(nm).fontSize);
+    K.fitName(
+      {
+        name: nm,
+        subs: [...plate.querySelectorAll('.cl, .pl')],
+        setScale: (k) => (nm.style.fontSize = px(size * k)),
+        setWrap: () => nm.classList.add('wrap'),
+      },
+      look.longName,
+    );
   }
 
   /**
