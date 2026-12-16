@@ -285,6 +285,16 @@ The stream look, gothic and legible on video. Variables:
     lines («Va a capo») or end with an ellipsis («Taglia», today's six). «Nome e giocatore» shows
     the player's Discord name, the Storyteller's own on their frame, nothing when not known.
   - Pergamena is the only light band: ink text, the trackers on their own dark box.
+  - **Boxes** (the roll box, the Ex Libris card, the music box; `dressBox`): the table's theme,
+    never the name font. The texture is full in a 0.45 cqw strip inside the edge (no text there)
+    and at 25% under the content; not drawn with no band. The look's ornament on the four
+    corners at a unit of half the frame's, at most 20% of the box's height and 0.5 cqw, not drawn
+    under 0.28 cqw; Elysium's curls and the Reliquary's studs stay their own. Words and bars
+    start past the ornaments: the roll's tone bar and the music strip's bar end past them, the
+    Document's text is 1.0 cqw from the top and bottom, its picture stops at the strip, the
+    «Pubblico» badge moves left; a dressed music strip keeps 3.1 cqw of height. Pergamena's box
+    stays dark (old vellum) with the paper's tones. A tall box of the last rolls has one strip
+    and one set of ornaments around them all.
 - Clan colours come from `CLANS` in `overlay/static/common.js`; clan and sect symbols
   from `symbols/` (not in git).
 - Motion: only `transform` and `opacity` animate; webcams never resize every frame

@@ -88,7 +88,9 @@ reused; a dropped one stays, struck through, with the date.
   about a second of a change.
 - **FR-O2** Layouts: Grid, Stage, Sides, and up to 10 saved layouts from the editor;
   transitions (slide, cross, fade, black, none).
-- **FR-O3** Frame themes (6 ready, 10 own), each character's own theme and colour,
+- **FR-O3** Frame themes (18 ready, grouped as today's, clan, sect and atmosphere; 10 own),
+  each with its name font and size, plate text, corner ornaments and band texture; the roll
+  box, Documents and the music box in the table's theme; each character's own theme and colour,
   portraits shown when a webcam is off, reactions to tracker changes.
 - **FR-O4** Webcams through VDO.Ninja: a fixed link per character and for the
   Storyteller, video only.

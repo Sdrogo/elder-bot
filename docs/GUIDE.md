@@ -196,6 +196,10 @@ See [Characters and Chronicles](#characters-and-chronicles).
 
 The link to the web panel, only for you.
 
+#### Frame themes on the OBS scene
+
+In the panel's _OBS scene → Frames_ the Storyteller picks the look of the frames around the webcams: 18 ready themes in four groups (Today's, Clan, Sects, Moods; a clan theme is a style for several clans and suits any character) plus up to 10 of their own. _Customise_ changes the shape, the name (font, size, position, what the plate shows: the name only, the name and clan, or the name and the player's Discord name, which then shows live on stream; and what a long name does), the corner ornaments and the band's texture, the symbol and portrait, the colour and the movement. The preview shows every change at once; OBS changes only with **Put on air**. The roll box, the Ex Libris card and the music box take the table theme's texture and a smaller ornament.
+
 #### Ex Libris cards on air
 
 A Storyteller who uses [Ex Libris](https://exlibris.world) can link their account on the panel's Ex Libris page, which lives inside the OBS scene section (_On air → Ex Libris Document → Open Ex Libris_; the key is made on Ex Libris's Account page; the bot keeps it encrypted and never shows it again). From there you pick a Room, search by name, filter by Tag (buttons for the main Tags show how many Documents each has) and tap a Document to choose it and see its preview; with the keyboard, type, use the arrow keys and press Enter. **Put on air** puts the chosen Document on air: its card (favourite image, name, subtitle, Tags, a short description, "Played by") takes the place of the last roll in the OBS roll box. It leaves when the next roll comes, or when you press **Take off air** (on the Ex Libris page or on _On air_ in the OBS scene; a Stream Deck key calls `/api/overlay/document/hide`). A Document that Players can't all see is marked _Master only_, _Private_ or _Selective_, and asks for a confirmation before it goes on air.
