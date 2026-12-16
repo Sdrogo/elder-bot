@@ -139,7 +139,8 @@ button {
 /*
  * Buttons. A plain <button>, .button (links and summaries that act as buttons) and .btn are the
  * same control; .primary (one per view), .danger, .ghost, .small and .icon change it. A pending
- * button carries aria-busy="true" and takes no second tap. This replaces button.small,
+ * button carries aria-busy="true" and takes no second tap: ui.js swallows the click, so the tap
+ * still lands on the button and the focus stays there (AC8). This replaces button.small,
  * .button.small and the per-file copies (AC12).
  */
 button,
@@ -201,7 +202,6 @@ button:hover,
 :is(button, .button, .btn)[aria-busy='true'] {
   opacity: 0.65;
   cursor: progress;
-  pointer-events: none;
 }
 
 button:disabled,
@@ -1152,6 +1152,7 @@ button.avatar-button:hover .mini-avatar {
 
   .frow .nm {
     grid-column: 1 / 4;
+    min-height: var(--tap);
   }
 
   .frow > button {
@@ -3375,7 +3376,10 @@ button.wide {
 }
 
 .ex-site {
+  display: inline-flex;
+  align-items: center;
   justify-self: start;
+  min-height: var(--tap);
 }
 
 .ex-account {

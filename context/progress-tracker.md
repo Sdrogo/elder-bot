@@ -69,7 +69,9 @@ touched.
   keys and the OBS addresses all in Indirizzi (AC18); Ex Libris inside Scena OBS (nav, back link,
   «Documento Ex Libris» on In onda), toasts (`panel/toast.js`), `lang`, a real key field (AC21);
   `#notice` gone from both pages; `/api/stage/onair` and `/api/me` tell the Document on air —
-  `ui-context.md`, `i18n-glossary.md`, `architecture.md`. Closes #119.
+  `ui-context.md`, `i18n-glossary.md`, `architecture.md`. Closes #119. After QA: a busy control
+  keeps a second tap and the focus (`UI.holdBusy`, no `pointer-events: none`); the Document on air
+  offers no «Metti in onda»; 40 px layer names and «Apri Ex Libris».
 
 - 2026-12-16 — #119 step 4/5 — the creation wizard: sticky step header with points and «Passi»
   sheet, sticky action bar, no panel nav on a phone; pills and a sticky summary above 760 px; save

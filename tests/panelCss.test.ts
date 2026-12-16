@@ -208,6 +208,33 @@ describe('panel CSS: radii and breakpoints (AC13)', () => {
     expect(tap.length).toBeGreaterThan(0);
   });
 
+  it('gives the layer name in the Editor and «Apri Ex Libris» a --tap target up to 760 px', () => {
+    // The «Seleziona: …» label of a layer row and the link of the Ex Libris form were 24 px tall.
+    const at = (selector: string, property: string) =>
+      all.find(
+        (d) =>
+          d.file === 'panel.css' &&
+          d.context[0] === '@media (max-width: 760px)' &&
+          d.context.at(-1) === selector &&
+          d.property === property,
+      )?.value;
+    expect(at('.frow .nm', 'min-height')).toBe('var(--tap)');
+    const site = all.filter((d) => d.file === 'panel.css' && d.context.at(-1) === '.ex-site');
+    expect(Object.fromEntries(site.map((d) => [d.property, d.value]))).toMatchObject({
+      display: 'inline-flex',
+      'min-height': 'var(--tap)',
+    });
+  });
+
+  it('lets a busy control keep the tap: no pointer-events: none on [aria-busy] (AC8)', () => {
+    // With pointer-events: none a second tap fell through to the container and the focus went to
+    // <body>; ui.js swallows the click on a busy control instead.
+    const through = all.filter(
+      (d) => /aria-busy/.test(d.context.at(-1)!) && d.property === 'pointer-events',
+    );
+    expect(through.map(where)).toEqual([]);
+  });
+
   it('keeps − and + at --tap-step on a phone: no later rule shrinks them back', () => {
     // Same selector, same specificity: the last declaration in panel.css that applies up to
     // 760 px wins. Rules under "not (max-width: 760px)" don't apply on a phone.

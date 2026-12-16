@@ -342,7 +342,26 @@
     return !!a && !!b && a.name === b.name && (a.subtitle ?? null) === (b.subtitle ?? null);
   }
 
+  /**
+   * A busy control takes no second tap (AC8). The click is swallowed here, before the control's
+   * own listener, instead of `pointer-events: none`, which let the tap fall through to the
+   * container and sent the focus to <body>. True if it held the click.
+   */
+  function holdBusy(event) {
+    const target = event.target;
+    const busy =
+      target && typeof target.closest === 'function'
+        ? target.closest(":is(button, a, .button, .btn)[aria-busy='true']")
+        : null;
+    if (!busy) return false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    return true;
+  }
+  if (globalThis.document) globalThis.document.addEventListener('click', holdBusy, true);
+
   globalThis.ELDER_UI = {
+    holdBusy,
     tabMove,
     stepValue,
     sameDocument,

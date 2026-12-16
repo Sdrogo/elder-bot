@@ -62,6 +62,13 @@ interface Ui {
     b: { name: string; subtitle: string | null } | null,
   ): boolean;
   SAVED_MS: number;
+  holdBusy(event: FakeClick): boolean;
+}
+
+interface FakeClick {
+  target: unknown;
+  preventDefault(): void;
+  stopImmediatePropagation(): void;
 }
 
 let ui: Ui;
@@ -473,6 +480,30 @@ describe('Scena OBS and Ex Libris (step 5)', () => {
     );
     expect(ui.sameDocument(null, on)).toBe(false);
     expect(ui.sameDocument(on, null)).toBe(false);
+  });
+
+  it('swallows a second tap on a busy control, and only there (AC8)', () => {
+    // A stand-in for Element.closest: the control itself, or the busy one it sits in.
+    const node = (busyAncestor: object | null) => ({
+      closest: (selector: string) =>
+        selector === ":is(button, a, .button, .btn)[aria-busy='true']" ? busyAncestor : null,
+    });
+    const click = (target: unknown) => {
+      const seen: string[] = [];
+      const event: FakeClick = {
+        target,
+        preventDefault: () => seen.push('prevent'),
+        stopImmediatePropagation: () => seen.push('stop'),
+      };
+      return { held: ui.holdBusy(event), seen };
+    };
+    const busyButton = {};
+    // On the busy button, or on the icon inside it: the click goes no further.
+    expect(click(node(busyButton))).toEqual({ held: true, seen: ['prevent', 'stop'] });
+    // Anything else, a text node without closest and no target at all, goes on as usual.
+    expect(click(node(null))).toEqual({ held: false, seen: [] });
+    expect(click({ nodeType: 3 })).toEqual({ held: false, seen: [] });
+    expect(click(null)).toEqual({ held: false, seen: [] });
   });
 
   it('has one constant per timeout (handoff point 10)', () => {

@@ -87,7 +87,8 @@ reference look is `design/119-pannello-telefono/components.html`.
 - **Buttons**: a plain `<button>`, `.button` (a link or a summary that acts as one) and `.btn`
   are the same control. Variants: `.primary` (one per view), `.danger`, `.ghost`, `.small`,
   `.icon`, and `.ok` (a small Approve on `--ok`, handoff point 3). A pending button has
-  `aria-busy="true"` and takes no second tap.
+  `aria-busy="true"` and takes no second tap: `ui.js` swallows the click (`UI.holdBusy`), so the
+  tap still lands on the button and the focus stays there; no `pointer-events: none`.
 - **Fields**: every `input`, `select` and `textarea` shares one base (`--field` inside, `--r-sm`);
   `.field` wraps a label around one, `.field.invalid` marks an error.
 - **Chips** (`.chip`, pressed with `aria-pressed`, or `.selected`/`.on` in older code), **segmented

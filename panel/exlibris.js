@@ -64,6 +64,7 @@ const TEXT = {
     hiddenFromPlayers:
       'I giocatori non vedono questo Documento su Ex Libris. In onda lo vedrebbero loro e il pubblico della diretta.',
     put: 'Metti in onda',
+    alreadyOn: 'È già in onda: lo togli da «In onda».',
     putting: 'Metto in onda…',
     confirmTitle: (name) => `Mettere in onda «${name}»?`,
     keys: 'Con la tastiera: ↑ ↓ per scegliere, Invio per mettere in onda, Esc per svuotare la ricerca.',
@@ -131,6 +132,7 @@ const TEXT = {
     hiddenFromPlayers:
       'Players can’t see this Document on Ex Libris. On air, they and the stream’s audience would.',
     put: 'Put on air',
+    alreadyOn: 'Already on air: take it off under «On air».',
     putting: 'Putting on air…',
     confirmTitle: (name) => `Put «${name}» on air?`,
     keys: 'With the keyboard: ↑ ↓ to choose, Enter to put on air, Esc to clear the search.',
@@ -445,6 +447,8 @@ async function browse(root, account) {
       const tag = list.children[i]?.querySelector('.tag.live');
       if (tag) tag.hidden = !UI.sameDocument(current, d);
     });
+    // … and its open row loses «Metti in onda», or gets it back once taken off.
+    if (selected >= 0) drawPreview();
   }
 
   async function refreshOnAir() {
@@ -527,13 +531,26 @@ async function browse(root, account) {
     if (d.visibility !== 'room') parts.push(el('p', 'note warn', tr('hiddenFromPlayers')));
     if (d.description) parts.push(el('p', 'ex-description', d.description));
     if (d.playedBy) parts.push(el('p', 'note', `${tr('playedBy')} ${d.playedBy}`));
-    const go = button(tr('put'), () => askPut(d, go), 'primary wide');
-    parts.push(go);
+    // The Document already on air offers no «Metti in onda», as the layout on air on In onda.
+    if (UI.sameDocument(onAirNow, d)) {
+      parts.push(el('p', 'note', tr('alreadyOn')));
+      press = null;
+    } else {
+      const go = button(tr('put'), () => askPut(d, go), 'primary wide');
+      parts.push(go);
+      press = () => go.click();
+    }
     if (wide.matches) parts.push(el('p', 'note ex-keys', tr('keys')));
+    // The focus on «Metti in onda» goes back to the row when the button goes.
+    const hadFocus = previewCard.contains(document.activeElement);
     previewCard.replaceChildren(...parts);
-    press = () => go.click();
     const home = wide.matches ? side : list.children[selected];
     if (previewCard.parentNode !== home) home.append(previewCard);
+    if (hadFocus && !previewCard.contains(document.activeElement)) {
+      (
+        previewCard.querySelector('button') ?? list.children[selected]?.querySelector('.ex-row')
+      )?.focus();
+    }
   }
 
   function select(i, scroll = true) {
