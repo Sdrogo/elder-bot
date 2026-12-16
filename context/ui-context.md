@@ -86,7 +86,9 @@ reference look is `design/119-pannello-telefono/components.html`.
 
 - **Buttons**: a plain `<button>`, `.button` (a link or a summary that acts as one) and `.btn`
   are the same control. Variants: `.primary` (one per view), `.danger`, `.ghost`, `.small`,
-  `.icon`. A pending button has `aria-busy="true"` and takes no second tap.
+  `.icon`, and `.ok` (a small Approve on `--ok`, handoff point 3). A pending button has
+  `aria-busy="true"` and takes no second tap: `ui.js` swallows the click (`UI.holdBusy`), so the
+  tap still lands on the button and the focus stays there; no `pointer-events: none`.
 - **Fields**: every `input`, `select` and `textarea` shares one base (`--field` inside, `--r-sm`);
   `.field` wraps a label around one, `.field.invalid` marks an error.
 - **Chips** (`.chip`, pressed with `aria-pressed`, or `.selected`/`.on` in older code), **segmented
@@ -115,10 +117,12 @@ reference look is `design/119-pannello-telefono/components.html`.
   sheet above the nav up to 760 px, a popover by its button (`.sheet.pop`) above. A confirmation
   says the consequence in one `.note.warn` sentence, starts on «Annulla», and its button names the
   object («Elimina Bruno», «Cedi a Dev Giocatore»); a hand-over starts with nobody chosen.
-- The **toast** (`toast()` in `app.js`) is the feedback of Personaggi and Narratore: a success hides
+- The **toast** (`panel/toast.js`, `toast()` in `app.js` and `exlibris.js`) is the feedback of
+  Personaggi, Narratore, Scena OBS and Ex Libris: a success hides
   after 4 s and is replaced by the next, an error stays with «Riprova». Up to 760 px it sits above
   the nav, and at the top of the screen while a bottom sheet is open; opening a new sheet closes an
-  error left from an earlier action. Scena OBS still uses `#notice` until its own step of #119.
+  error left from an earlier action. The home and Ex Libris have no `#notice` any more; the
+  sheet, Tira and the wizard keep theirs.
 - `details.more` is the ⋯ menu of the other pages (scheda, wizard, Ex Libris); the wizard's folded
   explanations are `details.explain`.
 - The **roll bar** (`panel/roll.js`, `roll.css`) on the sheet and on Tira: up to 760 px a peek
@@ -149,6 +153,35 @@ reference look is `design/119-pannello-telefono/components.html`.
   `data-part`), never a − or the «Nascondi» switch; points over the limit land on the −. Short descriptions follow the browser
   language (`en` beside `it` in `src/game/alpha2`); the long «Dettagli» are Italian only and say so
   in English.
+- **Scena OBS** (`scena-*.html`): six tabs in the order In onda, Editor, Cornici, Musica,
+  Impostazioni (it was «Scena»), Indirizzi; a `.seg.scene-tabs` tablist with arrow keys, Home and
+  End (`UI.tabMove`), one row above 760 px and a 3 × 2 grid up to 760 px (AC6). Each tab is a main
+  column and, above 760 px, a side column of `.scene-card`s (title, a `.tag.live` or the save
+  status beside it). In onda and Cornici start with the **live preview**: the real
+  `/overlay/scena` in an iframe with the no-webcam key (`elr_`, never `elv_`), made once while the
+  view is open and never moved, so it never reloads; Cornici posts the theme being changed to it
+  (`elder-frame-look`), In onda posts none (the look on air). A tap on a layout card (`.lay`) or a
+  theme (`.frames-item`) only **chooses** it: a 2 px `--blood` outline and `aria-pressed`; «Metti
+  in onda» (the view's one primary) under it changes OBS, and the one on air has `.tag.live`. The
+  Stream Deck changes the scene at once, as before. Choices inside a card are a `.seg` with
+  `role=radiogroup` (one Tab stop, arrows choose). A setting that saves at once shows `.save-status`
+  beside its card's title: «Salvo…», «Salvato» with a tick for `UI.SAVED_MS`, «Non salvato.
+  Riprova.» in `--blood-text`, and the control goes back to the value before. Numbers are a
+  `.stepper` (`UI.stepValue`: countdown minutes by 5, durations by 0.1 s). Indirizzi holds the
+  Stream Deck key (none / just made, shown once and copied / active, with «Nuova chiave» and
+  «Revoca…»), the Stream Deck's addresses in groups that open one at a time, then the OBS
+  addresses with their warning and «Cambia tutti gli indirizzi…» (AC18). A **copy field**
+  (`copyField`) is the value as a wrapping monospace block beside «Copia», which says «Copiato»
+  with a tick for `UI.COPIED_MS`. Up to 760 px colour pickers and sliders are `--tap` tall too.
+- **Ex Libris** (`exlibris-*.html`) is part of Scena OBS: the nav shows Scena OBS as current, a
+  «‹ Scena OBS» link goes back, and In onda has a «Documento Ex Libris» card with «Togli dall'onda»
+  and «Apri Ex Libris». Only Storytellers see it (the page says so to anyone else, as the server
+  does). The link form is a `.field` with its help and an error under it, «Verifico…» while Ex
+  Libris answers. Linked: the account line, «In onda» with «Togli dall'onda», then the Documents
+  (Cronaca and Stanza, search, Tag `.chip`s that scroll sideways and fade, the list). A tap on a
+  Document chooses it (blood outline) and shows its preview with «Metti in onda»: inside its row up
+  to 760 px, in a sticky column on the right above. One not visible to all players asks first in a
+  `<dialog>` that looks like a sheet. The page sets `document.documentElement.lang` (AC21).
 - **Dice**: square for a normal die, round with a 2 px `--blood` edge for Hunger, a filled skull
   for a Hunger 1; a success is `--ok` on both, so shape tells them apart, not only colour; each die
   has a label («Hunger 1, teschio»).
@@ -168,7 +201,7 @@ reference look is `design/119-pannello-telefono/components.html`.
   1280 px.
 - Up to 760 px the navigation is a bar at the bottom, `--nav-h` tall plus the safe area; the
   page keeps that much padding at the bottom, and anything stuck to the bottom (roll bar, save
-  bar, Ex Libris preview) sits above it. Above 760 px it is in the top bar.
+  bar) sits above it. Above 760 px it is in the top bar.
 - Up to 760 px every button, chip, segment, summary and field is at least `--tap` tall and − / +
   are `--tap-step` square (AC1); inputs use 16 px text so iOS does not zoom.
 - `.note` for quiet explanations, `.note.warn` (red left rule) for an address or action

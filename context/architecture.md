@@ -43,8 +43,10 @@ rules never import Discord, HTTP or SQLite.
 - `panel/` — the panel's pages, scripts and styles (Italian and English strings in
   `panel/app.js` → `TEXT`). `panel/ui.js` holds the pure helpers of the cards and the roll bar (tracker
   pips and labels, the optimistic step, the table channel's name, the Hunger level, the roll
-  bar's hint and the steps after a roll), loaded by every page and tested in Node by
-  `tests/panelUi.test.ts`.
+  bar's hint and the steps after a roll, the tab keys and the stepper of Scena OBS), loaded by
+  every page and tested in Node by `tests/panelUi.test.ts`. `panel/toast.js` is the one toast,
+  shared by the home and Ex Libris. Scena OBS polls `GET /api/stage/onair` every 2 s while it is
+  open (layout, screen and the Ex Libris Document on air in the Storyteller's own live Chronicle).
 - `overlay/` — the OBS pages (`static/`) and the Elder Overlay program (`src/`, its
   own `tsconfig`, tested in `overlay/tests/`).
 - `scripts/` — `build-dice.sh` (dice art) and `dev-panel.ts` (the panel on this
@@ -99,7 +101,7 @@ Rules:
   user; 120 requests a minute per address (`cf-connecting-ip`, set by cloudflared).
 - **OBS pages**: `?v=` with a view key. `elv_` gives the whole scene with the VDO.Ninja
   webcam ids; `elr_` gives everything but the webcam ids (roll box, music, the panel's
-  preview). Renewing ("Nuovi indirizzi") changes both keys, renews every webcam id of
+  preview). Renewing ("Cambia tutti gli indirizzi…", formerly "Nuovi indirizzi") changes both keys, renews every webcam id of
   the Storyteller's Chronicles and theirs, and closes open streams.
 - **Stream Deck and Elder Overlay**: `/api/overlay*` with the `elk_` key in
   `X-Elder-Token` or `Authorization: Bearer`; any request with an `Origin` header is

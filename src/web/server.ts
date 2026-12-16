@@ -211,6 +211,7 @@ const STATIC_FILES: Record<string, string> = {
   '/app.js': 'text/javascript; charset=utf-8',
   '/nav.js': 'text/javascript; charset=utf-8',
   '/ui.js': 'text/javascript; charset=utf-8',
+  '/toast.js': 'text/javascript; charset=utf-8',
   '/panel.css': 'text/css; charset=utf-8',
   '/wizard.js': 'text/javascript; charset=utf-8',
   '/wizard.css': 'text/css; charset=utf-8',
@@ -1537,6 +1538,19 @@ export function createPanelHandler(deps: PanelDeps) {
     };
   }
 
+  /**
+   * The Ex Libris Document on air in the Chronicle on air that this user runs (P-02), for the
+   * «Documento Ex Libris» block of Scena OBS; null when there is none.
+   */
+  function documentOnAir(userId: string) {
+    const { campaign } = store;
+    const live = campaign
+      .chroniclesRunBy(userId)
+      .find((c) => campaign.liveChronicle(c.guildId, c.storytellerId)?.id === c.id);
+    const doc = live && store.stage.document(live.id);
+    return doc && live ? { name: doc.name, subtitle: doc.subtitle, chronicle: live.slug } : null;
+  }
+
   /** The characters whose frame this Storyteller may change: those in their Chronicles. */
   function storytellerOf(userId: string, characterId: number): boolean {
     const c = store.campaign.getCharacter(characterId);
@@ -1566,6 +1580,8 @@ export function createPanelHandler(deps: PanelDeps) {
         layout: now.layout,
         active: now.activeLayout ?? null,
         screen: store.stage.screen(me.userId)?.kind ?? null,
+        // A new roll takes the Document off: Scena OBS notices it here too.
+        document: documentOnAir(me.userId),
       });
     }
     if (idText !== undefined && action !== 'layouts' && action !== 'frame-themes') {
@@ -3487,6 +3503,7 @@ export function createPanelHandler(deps: PanelDeps) {
               saved: store.stage.layouts(me.userId),
               activeLayout: stage.activeLayout ?? null,
               screen: store.stage.screen(me.userId) ?? null,
+              document: documentOnAir(me.userId),
               screenStyle: store.stage.screenStyle(me.userId),
               screenImages: store.stage.screenImageTags(me.userId),
               grid: GRID,

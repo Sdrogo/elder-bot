@@ -61,7 +61,7 @@ I simboli sono marchi di Paradox Interactive, quindi non stanno nel repository. 
 
 Se usi il pannello web del bot, l'overlay può prendere da lì personaggi e tracciati della Cronaca **in onda**: quando metti in onda un'altra Cronaca (dal pannello, da Discord o dallo Stream Deck) le cornici cambiano da sole.
 
-1. Nel pannello web apri **Scena OBS → Indirizzi**, sezione _Chiave per lo Stream Deck_, premi _Crea la chiave_ e copia indirizzo e chiave. La chiave si vede una volta sola.
+1. Nel pannello web apri **Scena OBS → Indirizzi**, riquadro _Chiave dello Stream Deck_, premi _Crea la chiave_ e copia indirizzo e chiave (il pulsante _Copia_ dice _Copiato_ per un attimo). La chiave si vede una volta sola.
 2. Nel dock di OBS apri **Collega al bot**, incolla indirizzo (per esempio `https://panel.elderbot.party`) e chiave, e premi _Collega_.
 
 Da quel momento:

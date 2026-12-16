@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>ElderBot</title>
-    <link rel="stylesheet" href="/panel.css?v=74" />
+    <link rel="stylesheet" href="/panel.css?v=76" />
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500&family=IM+Fell+English+SC&family=Cinzel:wght@500&family=Cormorant+SC:wght@500&family=Playfair+Display+SC&family=Pirata+One&family=Oswald:wght@500&display=swap"
@@ -13,9 +13,10 @@
     <script src="/overlay/static/common.js?v=45" defer></script>
     <script src="/overlay/static/icons.js?v=40" defer></script>
     <script src="/overlay/static/frames.js?v=4" defer></script>
-    <script src="/nav.js?v=6" defer></script>
-    <script src="/ui.js?v=3" defer></script>
-    <script src="/app.js?v=76" defer></script>
+    <script src="/nav.js?v=7" defer></script>
+    <script src="/ui.js?v=5" defer></script>
+    <script src="/toast.js?v=1" defer></script>
+    <script src="/app.js?v=78" defer></script>
   </head>
   <body data-page="panel">
     <header class="top">
@@ -24,7 +25,6 @@
       <button id="logout" type="button" data-t="logout">Esci</button>
     </header>
     <main>
-      <p class="notice" id="notice" role="status" hidden></p>
       <section data-view="personaggi">
         <div class="section-head">
           <h2 data-t="characters.title">I miei personaggi</h2>
@@ -66,7 +66,6 @@
         <div class="section-head">
           <h2 data-t="chronicles.title">Le mie Cronache</h2>
           <div class="head-actions">
-            <a class="button" href="/exlibris" data-t="exlibris.link">Ex Libris</a>
             <button id="new-chronicle" type="button" aria-haspopup="dialog" data-t="chronicles.new">
               Nuova Cronaca
             </button>
@@ -78,7 +77,10 @@
         <div id="chronicles"></div>
       </section>
       <section data-view="scena">
-        <h2 data-t="nav.scene">Scena OBS</h2>
+        <div class="scene-head">
+          <h2 data-t="nav.scene">Scena OBS</h2>
+          <p class="small quiet" id="scene-live"></p>
+        </div>
         <p class="empty" id="scene-empty" data-t="scene.empty" hidden>
           La scena di OBS è per i Narratori: crea prima una Cronaca.
         </p>

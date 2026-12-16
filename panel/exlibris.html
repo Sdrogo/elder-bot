@@ -5,18 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>ElderBot · Ex Libris</title>
-    <link rel="stylesheet" href="/panel.css?v=74" />
-    <script src="/nav.js?v=6" defer></script>
-    <script src="/exlibris.js?v=60" defer></script>
+    <link rel="stylesheet" href="/panel.css?v=76" />
+    <script src="/nav.js?v=7" defer></script>
+    <script src="/ui.js?v=5" defer></script>
+    <script src="/toast.js?v=1" defer></script>
+    <script src="/exlibris.js?v=62" defer></script>
   </head>
   <body data-page="exlibris">
     <header class="top">
       <h1>ElderBot</h1>
-      <a class="button" href="/">← Pannello</a>
       <span id="user"></span>
+      <button id="logout" type="button" data-t="logout">Esci</button>
     </header>
     <main>
-      <p class="notice" id="notice" role="status" hidden></p>
+      <!-- Ex Libris lives inside Scena OBS (issue #119): the way back to it. -->
+      <a class="back-link" id="back-scene" href="/#scena"
+        ><span aria-hidden="true">‹</span> <span data-t="back">Scena OBS</span></a
+      >
       <section id="exlibris"></section>
     </main>
   </body>

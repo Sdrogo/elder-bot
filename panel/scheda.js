@@ -612,8 +612,8 @@ function xpSection(xp, character, canApprove) {
   for (const r of xp.requests ?? []) {
     const line = row(`${tr('request.title')}: ${advanceLabel(r.advance)}`, `${r.cost}`);
     const buttons = el('span', 'chips');
-    const yes = el('button', 'chip', tr('request.approve'));
-    const no = el('button', 'chip', tr(canApprove ? 'request.refuse' : 'request.cancel'));
+    const yes = el('button', 'small ok', tr('request.approve'));
+    const no = el('button', 'small', tr(canApprove ? 'request.refuse' : 'request.cancel'));
     yes.type = 'button';
     no.type = 'button';
     yes.addEventListener('click', () => post('answer', { request: r.id, approved: true }, yes));
@@ -866,10 +866,10 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
       r.append(el('span', '', text), status);
       if (canApprove && a.status === 'pending') {
         const buttons = el('span', 'chips');
-        const yes = el('button', 'chip', tr('approve'));
+        const yes = el('button', 'small ok', tr('approve'));
         yes.type = 'button';
         yes.addEventListener('click', () => answer(index, true));
-        const no = el('button', 'chip', tr('reject'));
+        const no = el('button', 'small', tr('reject'));
         no.type = 'button';
         no.addEventListener('click', () => answer(index, false));
         buttons.append(yes, no);
