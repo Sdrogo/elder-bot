@@ -55,6 +55,8 @@ export interface Power {
    */
   rollable?: false;
   it: string;
+  /** The same summary in English, for a panel in English (#119, AC21). */
+  en: string;
 }
 
 /** Blood Sorcery and Necromancy have no powers in the Alpha 2.0 packet. */
@@ -69,6 +71,7 @@ export const POWERS: readonly Power[] = [
     maturing: true,
     rollable: false,
     it: 'Assumi un tratto animale.',
+    en: 'You take on an animal trait.',
   },
   {
     id: 'bestial-instinct',
@@ -80,6 +83,7 @@ export const POWERS: readonly Power[] = [
     maturing: true,
     rollable: false,
     it: 'Percepisci ciò che è innaturale.',
+    en: 'You sense what is unnatural.',
   },
   {
     id: 'sweet-whispers',
@@ -90,6 +94,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'manipulation',
     maturing: true,
     it: 'Convinci un animale a svolgere un compito.',
+    en: 'You talk an animal into a task.',
   },
   {
     id: 'animal-messenger',
@@ -100,6 +105,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'charisma',
     maturing: true,
     it: 'Mandi un messaggio tramite un animale.',
+    en: 'You send a message through an animal.',
   },
   {
     id: 'call-of-the-wild',
@@ -110,6 +116,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'charisma',
     maturing: true,
     it: 'Richiami animali a te.',
+    en: 'You call animals to you.',
   },
   {
     id: 'feral-claws',
@@ -121,6 +128,7 @@ export const POWERS: readonly Power[] = [
     maturing: true,
     rollable: false,
     it: 'Ti spuntano artigli o zanne.',
+    en: 'Claws or fangs grow out of you.',
   },
   {
     id: 'beast-shape',
@@ -132,6 +140,7 @@ export const POWERS: readonly Power[] = [
     maturing: true,
     rollable: false,
     it: 'Ti trasformi in un animale.',
+    en: 'You turn into an animal.',
   },
   {
     id: 'plague-of-beasts',
@@ -142,6 +151,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'charisma',
     maturing: true,
     it: 'Scateni animali contro un bersaglio.',
+    en: 'You unleash animals on a target.',
   },
   {
     id: 'analyze',
@@ -153,6 +163,7 @@ export const POWERS: readonly Power[] = [
     maturing: true,
     rollable: false,
     it: 'Ricavi da un oggetto ciò che sa.',
+    en: 'You draw from an object what it knows.',
   },
   {
     id: 'heightened-senses',
@@ -164,6 +175,7 @@ export const POWERS: readonly Power[] = [
     maturing: true,
     rollable: false,
     it: 'Potenzi i tuoi sensi.',
+    en: 'You sharpen your senses.',
   },
   {
     id: 'sense-the-unseen',
@@ -174,6 +186,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'wits',
     maturing: false,
     it: 'Percepisci esseri soprannaturali nascosti.',
+    en: 'You sense hidden supernatural beings.',
   },
   {
     id: 'premonition',
@@ -185,6 +198,7 @@ export const POWERS: readonly Power[] = [
     maturing: false,
     rollable: false,
     it: 'Intravedi frammenti di futuro.',
+    en: 'You glimpse fragments of the future.',
   },
   {
     id: 'psychometry',
@@ -195,6 +209,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'intelligence',
     maturing: false,
     it: 'Leggi la storia di un oggetto.',
+    en: 'You read an object’s history.',
   },
   {
     id: 'telepathy',
@@ -205,6 +220,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'intelligence',
     maturing: true,
     it: 'Leggi i pensieri superficiali e parli con la mente.',
+    en: 'You read surface thoughts and speak mind to mind.',
   },
   {
     id: 'clairvoyance',
@@ -216,6 +232,7 @@ export const POWERS: readonly Power[] = [
     maturing: true,
     rollable: false,
     it: 'Proietti i tuoi sensi lontano.',
+    en: 'You project your senses far away.',
   },
   {
     id: 'share-senses',
@@ -226,6 +243,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'wits',
     maturing: true,
     it: 'Senti attraverso i sensi di un altro.',
+    en: 'You sense through someone else’s senses.',
   },
   {
     id: 'cats-grace',
@@ -237,6 +255,7 @@ export const POWERS: readonly Power[] = [
     maturing: true,
     rollable: false,
     it: 'Corri su superfici strettissime.',
+    en: 'You run on the narrowest surfaces.',
   },
   {
     id: 'kinetic-disruption',
@@ -247,6 +266,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'dexterity',
     maturing: true,
     it: 'Il tuo tocco frantuma gli oggetti.',
+    en: 'Your touch shatters objects.',
   },
   {
     id: 'rapid-reflexes',
@@ -257,6 +277,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'dexterity',
     maturing: true,
     it: 'Diventi difficile da colpire.',
+    en: 'You become hard to hit.',
   },
   {
     id: 'blink',
@@ -268,6 +289,7 @@ export const POWERS: readonly Power[] = [
     maturing: true,
     rollable: false,
     it: 'Ti sposti a velocità accecante.',
+    en: 'You move at blinding speed.',
   },
   {
     id: 'rush-job',
@@ -278,6 +300,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'dexterity',
     maturing: true,
     it: 'Completi in fretta lavori lunghi.',
+    en: 'You finish long jobs in a hurry.',
   },
   {
     id: 'willful-grace',
@@ -289,6 +312,7 @@ export const POWERS: readonly Power[] = [
     maturing: true,
     rollable: false,
     it: 'Affini riflessi e grazia.',
+    en: 'You hone your reflexes and grace.',
   },
   {
     id: 'blurred-passage',
@@ -300,6 +324,7 @@ export const POWERS: readonly Power[] = [
     maturing: true,
     rollable: false,
     it: 'Attraversi oggetti solidi.',
+    en: 'You pass through solid objects.',
   },
   {
     id: 'fighters-alacrity',
@@ -311,6 +336,7 @@ export const POWERS: readonly Power[] = [
     maturing: true,
     rollable: false,
     it: 'Agisci il doppio degli altri.',
+    en: 'You act twice as often as others.',
   },
   {
     id: 'contradict',
@@ -321,6 +347,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'manipulation',
     maturing: true,
     it: 'Ribalti l’intenzione di qualcuno.',
+    en: 'You turn someone’s intention around.',
   },
   {
     id: 'doubt-competence',
@@ -331,6 +358,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'manipulation',
     maturing: true,
     it: 'Il bersaglio dubita di sé.',
+    en: 'The target doubts themselves.',
   },
   {
     id: 'nightmare-glimpses',
@@ -341,6 +369,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'charisma',
     maturing: true,
     it: 'Il bersaglio vede i suoi incubi.',
+    en: 'The target sees their nightmares.',
   },
   {
     id: 'dark-secrets',
@@ -351,6 +380,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'manipulation',
     maturing: false,
     it: 'Scopri i segreti profondi di qualcuno.',
+    en: 'You uncover someone’s deep secrets.',
   },
   {
     id: 'poison-heart',
@@ -361,6 +391,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'manipulation',
     maturing: true,
     it: 'Aizzi la Bestia di un vampiro.',
+    en: 'You stir up a vampire’s Beast.',
   },
   {
     id: 'tainted',
@@ -371,6 +402,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'manipulation',
     maturing: true,
     it: 'Fai provare vergogna a qualcuno.',
+    en: 'You make someone feel ashamed.',
   },
   {
     id: 'estrange',
@@ -381,6 +413,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'manipulation',
     maturing: true,
     it: 'Indebolisci i legami tra persone.',
+    en: 'You weaken the bonds between people.',
   },
   {
     id: 'fool-the-hearts-eye',
@@ -391,6 +424,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'manipulation',
     maturing: true,
     it: 'Diventi un amico fidato.',
+    en: 'You become a trusted friend.',
   },
   {
     id: 'apathy',
@@ -401,6 +435,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'manipulation',
     maturing: true,
     it: 'Spegni le emozioni di qualcuno.',
+    en: 'You switch off someone’s emotions.',
   },
   {
     id: 'cloud-memory',
@@ -411,6 +446,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'intelligence',
     maturing: true,
     it: 'Cancelli ricordi recenti.',
+    en: 'You erase recent memories.',
   },
   {
     id: 'command',
@@ -421,6 +457,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'manipulation',
     maturing: true,
     it: 'Costringi il bersaglio a un compito.',
+    en: 'You force the target into a task.',
   },
   {
     id: 'stifle-will',
@@ -431,6 +468,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'intelligence',
     maturing: true,
     it: 'Soffochi le riserve mentali di qualcuno.',
+    en: 'You smother someone’s mental reserves.',
   },
   {
     id: 'submerged-directive',
@@ -441,6 +479,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'manipulation',
     maturing: true,
     it: 'Leghi un comando a un innesco.',
+    en: 'You tie a command to a trigger.',
   },
   {
     id: 'suppress-mind',
@@ -451,6 +490,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'intelligence',
     maturing: false,
     it: 'Rendi qualcuno privo di volontà.',
+    en: 'You leave someone without a will.',
   },
   {
     id: 'deliver-command',
@@ -461,6 +501,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'manipulation',
     maturing: true,
     it: 'Il bersaglio trasmette un tuo comando a un altro.',
+    en: 'The target passes your command on to another.',
   },
   {
     id: 'sap-will',
@@ -471,6 +512,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'intelligence',
     maturing: true,
     it: 'Togli a qualcuno ogni motivazione.',
+    en: 'You drain someone of all motivation.',
   },
   {
     id: 'fortify',
@@ -481,6 +523,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'stamina',
     maturing: true,
     it: 'Indurisci la pelle contro i danni.',
+    en: 'You harden your skin against damage.',
   },
   {
     id: 'hardened-skin',
@@ -492,6 +535,7 @@ export const POWERS: readonly Power[] = [
     maturing: false,
     rollable: false,
     it: 'Riduci i danni subiti.',
+    en: 'You reduce the damage you take.',
   },
   {
     id: 'unswayable-mind',
@@ -503,6 +547,7 @@ export const POWERS: readonly Power[] = [
     maturing: false,
     rollable: false,
     it: 'Resisti a fascino e coercizione.',
+    en: 'You resist charm and coercion.',
   },
   {
     id: 'restore-limb',
@@ -514,6 +559,7 @@ export const POWERS: readonly Power[] = [
     maturing: true,
     rollable: false,
     it: 'Ripristini arti danneggiati o persi.',
+    en: 'You restore damaged or lost limbs.',
   },
   {
     id: 'shared-resilience',
@@ -525,6 +571,7 @@ export const POWERS: readonly Power[] = [
     maturing: false,
     rollable: false,
     it: 'Doni a un altro la tua resistenza.',
+    en: 'You lend your resilience to another.',
   },
   {
     id: 'unmoving',
@@ -536,6 +583,7 @@ export const POWERS: readonly Power[] = [
     maturing: false,
     rollable: false,
     it: 'Nessuno riesce a spostarti.',
+    en: 'No one can move you.',
   },
   {
     id: 'purification',
@@ -546,6 +594,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'resolve',
     maturing: true,
     it: 'Liberi la mente da poteri minori.',
+    en: 'You clear the mind of lesser powers.',
   },
   {
     id: 'retributive-hide',
@@ -557,6 +606,7 @@ export const POWERS: readonly Power[] = [
     maturing: true,
     rollable: false,
     it: 'Rimandi indietro i danni subiti.',
+    en: 'You send the damage you take back.',
   },
   {
     id: 'conceal',
@@ -567,6 +617,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'intelligence',
     maturing: true,
     it: 'Nascondi oggetti.',
+    en: 'You hide objects.',
   },
   {
     id: 'silence-of-death',
@@ -578,6 +629,7 @@ export const POWERS: readonly Power[] = [
     maturing: true,
     rollable: false,
     it: 'Annulli i rumori che fai.',
+    en: 'You silence the noise you make.',
   },
   {
     id: 'unseen-passage',
@@ -589,6 +641,7 @@ export const POWERS: readonly Power[] = [
     maturing: true,
     rollable: false,
     it: 'Ti rendi invisibile agli altri.',
+    en: 'You become invisible to others.',
   },
   {
     id: 'double-talk',
@@ -599,6 +652,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'intelligence',
     maturing: false,
     it: 'Nascondi messaggi in frasi normali.',
+    en: 'You hide messages in ordinary sentences.',
   },
   {
     id: 'fools-gold',
@@ -609,6 +663,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'intelligence',
     maturing: true,
     it: 'Un oggetto sembra un altro.',
+    en: 'One object looks like another.',
   },
   {
     id: 'mind-tricks',
@@ -619,6 +674,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'intelligence',
     maturing: false,
     it: 'Fai avere allucinazioni a qualcuno.',
+    en: 'You make someone hallucinate.',
   },
   {
     id: 'horrid-reality',
@@ -629,6 +685,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'manipulation',
     maturing: false,
     it: 'Qualcuno vede un orrore.',
+    en: 'Someone sees a horror.',
   },
   {
     id: 'mask-of-a-thousand-faces',
@@ -639,6 +696,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'manipulation',
     maturing: true,
     it: 'Ti confondi nella folla.',
+    en: 'You blend into the crowd.',
   },
   {
     id: 'cloud-of-darkness',
@@ -650,6 +708,7 @@ export const POWERS: readonly Power[] = [
     maturing: true,
     rollable: false,
     it: 'Crei un’oscurità che nasconde.',
+    en: 'You create a darkness that hides.',
   },
   {
     id: 'shadow-play',
@@ -661,6 +720,7 @@ export const POWERS: readonly Power[] = [
     maturing: true,
     rollable: false,
     it: 'Plasmi le ombre in immagini.',
+    en: 'You shape shadows into images.',
   },
   {
     id: 'shadow-tools',
@@ -672,6 +732,7 @@ export const POWERS: readonly Power[] = [
     maturing: true,
     rollable: false,
     it: 'Crei oggetti solidi d’ombra.',
+    en: 'You create solid tools of shadow.',
   },
   {
     id: 'draining-darkness',
@@ -682,6 +743,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'manipulation',
     maturing: false,
     it: 'Le ombre prosciugano la volontà del bersaglio.',
+    en: 'The shadows drain the target’s will.',
   },
   {
     id: 'grasping-shadows',
@@ -692,6 +754,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'intelligence',
     maturing: true,
     it: 'Le ombre afferrano chi le proietta.',
+    en: 'The shadows seize whoever casts them.',
   },
   {
     id: 'shadow-mask',
@@ -702,6 +765,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'intelligence',
     maturing: true,
     it: 'Ti nascondi nelle ombre.',
+    en: 'You hide in the shadows.',
   },
   {
     id: 'night-terrors',
@@ -712,6 +776,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'manipulation',
     maturing: false,
     it: 'Le ombre mostrano al bersaglio le sue paure.',
+    en: 'The shadows show the target their fears.',
   },
   {
     id: 'shadow-step',
@@ -722,6 +787,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'dexterity',
     maturing: true,
     it: 'Entri in un’ombra ed esci da un’altra.',
+    en: 'You step into one shadow and out of another.',
   },
   {
     id: 'bull-rush',
@@ -733,6 +799,7 @@ export const POWERS: readonly Power[] = [
     maturing: true,
     rollable: false,
     it: 'Carichi e abbatti qualcuno.',
+    en: 'You charge and knock someone down.',
   },
   {
     id: 'imprint',
@@ -744,6 +811,7 @@ export const POWERS: readonly Power[] = [
     maturing: true,
     rollable: false,
     it: 'Ti aggrappi a qualunque superficie.',
+    en: 'You cling to any surface.',
   },
   {
     id: 'soaring-leap',
@@ -754,6 +822,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'strength',
     maturing: true,
     it: 'Salti distanze enormi.',
+    en: 'You leap huge distances.',
   },
   {
     id: 'bone-breaker',
@@ -765,6 +834,7 @@ export const POWERS: readonly Power[] = [
     maturing: true,
     rollable: false,
     it: 'Spezzi le ossa a qualcuno.',
+    en: 'You break someone’s bones.',
   },
   {
     id: 'earthshock',
@@ -775,6 +845,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'strength',
     maturing: true,
     it: 'Il tuo pugno si propaga nel terreno.',
+    en: 'Your punch spreads through the ground.',
   },
   {
     id: 'powerful-strike',
@@ -786,6 +857,7 @@ export const POWERS: readonly Power[] = [
     maturing: false,
     rollable: false,
     it: 'Potenzi il prossimo attacco.',
+    en: 'You power up your next attack.',
   },
   {
     id: 'strike-true',
@@ -797,6 +869,7 @@ export const POWERS: readonly Power[] = [
     maturing: false,
     rollable: false,
     it: 'Non puoi mancare il colpo.',
+    en: 'You cannot miss the blow.',
   },
   {
     id: 'war-cry',
@@ -807,6 +880,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'charisma',
     maturing: false,
     it: 'Il tuo urlo terrorizza.',
+    en: 'Your scream terrifies.',
   },
   {
     id: 'awe',
@@ -817,6 +891,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'charisma',
     maturing: false,
     it: 'Incanti, ispiri o intimorisci chi ti sta vicino.',
+    en: 'You charm, inspire or cow those near you.',
   },
   {
     id: 'dread-gaze',
@@ -827,6 +902,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'charisma',
     maturing: true,
     it: 'Il tuo sguardo turba un bersaglio.',
+    en: 'Your gaze unsettles a target.',
   },
   {
     id: 'impassion',
@@ -837,6 +913,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'manipulation',
     maturing: true,
     it: 'Manipoli le emozioni di qualcuno.',
+    en: 'You play on someone’s emotions.',
   },
   {
     id: 'captivating-gaze',
@@ -847,6 +924,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'charisma',
     maturing: true,
     it: 'Immobilizzi qualcuno con lo sguardo.',
+    en: 'You freeze someone with your gaze.',
   },
   {
     id: 'compose-yourself',
@@ -858,6 +936,7 @@ export const POWERS: readonly Power[] = [
     maturing: true,
     rollable: false,
     it: 'Il tuo tocco infonde coraggio.',
+    en: 'Your touch gives courage.',
   },
   {
     id: 'redirect-desire',
@@ -868,6 +947,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'manipulation',
     maturing: true,
     it: 'Fai desiderare qualcosa a qualcuno.',
+    en: 'You make someone want something.',
   },
   {
     id: 'friends-to-enemies',
@@ -878,6 +958,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'manipulation',
     maturing: true,
     it: 'Cambi i legami tra altre persone.',
+    en: 'You change the bonds between other people.',
   },
   {
     id: 'transcendent-aura',
@@ -888,6 +969,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'charisma',
     maturing: false,
     it: 'Gli altri si avvicinano solo col tuo permesso.',
+    en: 'Others come close only with your permission.',
   },
   {
     id: 'decay',
@@ -898,6 +980,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'strength',
     maturing: true,
     it: 'Fai invecchiare il bersaglio.',
+    en: 'You make the target age.',
   },
   {
     id: 'eyes-of-the-deep',
@@ -908,6 +991,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'intelligence',
     maturing: false,
     it: 'Vedi eventi passati nell’acqua.',
+    en: 'You see past events in water.',
   },
   {
     id: 'hidden-roads',
@@ -918,6 +1002,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'manipulation',
     maturing: true,
     it: 'Le strade ti nascondono agli inseguitori.',
+    en: 'The roads hide you from pursuers.',
   },
   {
     id: 'endurance-of-stone',
@@ -929,6 +1014,7 @@ export const POWERS: readonly Power[] = [
     maturing: false,
     rollable: false,
     it: 'La terra ti protegge dai danni.',
+    en: 'The earth protects you from damage.',
   },
   {
     id: 'gathering-wind',
@@ -939,6 +1025,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'intelligence',
     maturing: false,
     it: 'Il vento chiama i tuoi alleati.',
+    en: 'The wind calls your allies.',
   },
   {
     id: 'gaze-of-misfortune',
@@ -949,6 +1036,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'intelligence',
     maturing: true,
     it: 'Maledici le azioni future del bersaglio.',
+    en: 'You curse the target’s future actions.',
   },
   {
     id: 'curse-of-life',
@@ -959,6 +1047,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'intelligence',
     maturing: false,
     it: 'Il bersaglio è distratto dai fastidi della vita.',
+    en: 'The target is distracted by life’s annoyances.',
   },
   {
     id: 'miasma',
@@ -969,6 +1058,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'intelligence',
     maturing: true,
     it: 'Evochi gas di palude che disorientano.',
+    en: 'You call up swamp gas that disorients.',
   },
   {
     id: 'body-sculpting',
@@ -979,6 +1069,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'dexterity',
     maturing: true,
     it: 'Modifichi il tuo corpo.',
+    en: 'You reshape your body.',
   },
   {
     id: 'detachable-parts',
@@ -990,6 +1081,7 @@ export const POWERS: readonly Power[] = [
     maturing: true,
     rollable: false,
     it: 'Stacchi organi di senso.',
+    en: 'You detach sense organs.',
   },
   {
     id: 'weight-of-a-feather',
@@ -1001,6 +1093,7 @@ export const POWERS: readonly Power[] = [
     maturing: true,
     rollable: false,
     it: 'Riduci massa e densità.',
+    en: 'You reduce your mass and density.',
   },
   {
     id: 'body-blade',
@@ -1012,6 +1105,7 @@ export const POWERS: readonly Power[] = [
     maturing: true,
     rollable: false,
     it: 'Trasformi una parte del corpo in arma.',
+    en: 'You turn a body part into a weapon.',
   },
   {
     id: 'bone-shield',
@@ -1022,6 +1116,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'dexterity',
     maturing: false,
     it: 'Sposti le ossa per proteggerti.',
+    en: 'You shift your bones to protect yourself.',
   },
   {
     id: 'flesh-disguise',
@@ -1032,6 +1127,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'manipulation',
     maturing: true,
     it: 'Trasformi il tuo volto.',
+    en: 'You reshape your face.',
   },
   {
     id: 'multilimb',
@@ -1042,6 +1138,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'dexterity',
     maturing: true,
     it: 'Crei un arto in più.',
+    en: 'You grow an extra limb.',
   },
   {
     id: 'twist-flesh',
@@ -1052,6 +1149,7 @@ export const POWERS: readonly Power[] = [
     attribute: 'dexterity',
     maturing: true,
     it: 'Storpi l’arto del bersaglio.',
+    en: 'You twist the target’s limb.',
   },
 ];
 
