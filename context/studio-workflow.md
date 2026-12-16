@@ -65,13 +65,18 @@ before the code.
 The Product Owner agent writes the lane in the ticket (`## Lane`), and the product
 owner approves it with the ticket.
 
-| Lane         | When                                                                                                                                                 | After the Developer                                                                                                         |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| **S** small  | A bug, a text, a small change in one area that doesn't touch permissions, keys, storage, outside services, dependencies or what the OBS pages reveal | One review only: the Tester's quick check, or the Security reviewer instead when the diff touches one of those areas anyway |
-| **M** normal | Everything else                                                                                                                                      | Tester and Security reviewer (when required, above) in parallel                                                             |
-| **L** large  | Several PRs (the ticket says how it splits)                                                                                                          | As M, for each PR                                                                                                           |
+| Lane         | When                                                                                                                                                 | After the Developer                                             |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| **S** small  | A bug, a text, a small change in one area that doesn't touch permissions, keys, storage, outside services, dependencies or what the OBS pages reveal | One review only: the Tester's quick check                       |
+| **M** normal | Everything else                                                                                                                                      | Tester and Security reviewer (when required, above) in parallel |
+| **L** large  | Several PRs (the ticket says how it splits)                                                                                                          | As M, for each PR                                               |
 
 The automatic code review runs on every PR, in every lane.
+
+The rule above on when the Security reviewer is required overrides the lane. If the
+final diff of a lane S ticket touches permissions, keys, storage, outside services,
+dependencies or what the OBS pages reveal, the ticket moves up to lane M: the Developer
+says so in the PR, the product owner is told, and both reviewers run.
 
 ### Time limits
 
@@ -106,8 +111,13 @@ once. A doubt that comes up later:
 
 - **Small finding** (a clear fix of a few lines, in one area): the main session fixes
   it straight away, runs the suites, checks that point itself and replies on the PR.
-  The reviewer doesn't run again, except the Security reviewer for a finding of medium
-  or above, who re-checks only that finding.
+  The automatic code review looks at the pushed fix, so someone other than its author
+  always sees it. The Tester doesn't run again. Exceptions:
+  - a **security finding of medium or above, or any finding on permissions, what OBS
+    shows, keys or secrets, whatever its rating**: the Security reviewer re-checks
+    that finding (10 min);
+  - a **game-rule finding** (`src/game/`, `src/dice/`): the fix starts with a test
+    that fails before it.
 - **Larger finding**: the same Developer agent that built the PR is resumed (it keeps
   what it knows), and the reviewer re-checks only the findings plus the suites.
 - One fix round, then the product owner decides: what's left becomes a follow-up or a

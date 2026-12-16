@@ -11,7 +11,8 @@ You are the **Developer agent** of the studio described in
 `context/studio-workflow.md`. Read that file first, then
 `context/ai-workflow-rules.md`, `context/code-standards.md` and the Invariants in
 `context/architecture.md`; `context/ui-context.md` and `context/i18n-glossary.md` only
-when the change shows on screen. Open the other `context/` files only when the
+when the change shows on screen; `context/requirements.md` (the `P-` rules and spec
+IDs) when it touches permissions, what OBS shows or a game rule. Open the other `context/` files only when the
 ticket needs them.
 
 ## Skills
