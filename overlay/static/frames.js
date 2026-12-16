@@ -1322,6 +1322,35 @@
         svg,
       );
       bar.style.stroke = 'var(--tone)';
+      // The result's colour on the whole box (product owner, PR #133): a tint that grows
+      // towards the result and a glow inside the edge, both clipped to the box's own shape so
+      // cut and notched corners stay cut. Under the lines and ornaments; the colour is the
+      // CSS --tone, so a new result needs no new drawing.
+      const narrow = !!box.closest('.roll-slot.narrow');
+      const tint = svgEl(
+        'linearGradient',
+        { id: `${id}t`, x1: 0, y1: 0, x2: narrow ? 0 : 1, y2: narrow ? 1 : 0 },
+        defs,
+      );
+      for (const [offset, opacity] of [
+        [narrow ? 0.4 : 0.3, 0],
+        [1, 0.3],
+      ]) {
+        const st = svgEl('stop', { offset, 'stop-opacity': opacity }, tint);
+        st.style.stopColor = 'var(--tone)';
+      }
+      const clip = svgEl('clipPath', { id: `${id}c` }, defs);
+      svgEl('path', { d: rectPath(0, 0, W, H, R, look.corners) }, clip);
+      const glow = svgEl('g', { class: 'tone-glow', 'clip-path': `url(#${id}c)` });
+      svgEl('path', { d: rectPath(0, 0, W, H, R, look.corners), fill: `url(#${id}t)` }, glow);
+      const edge = svgEl(
+        'path',
+        { d: outer, fill: 'none', 'stroke-width': r2(1.4 * cq), opacity: 0.55 },
+        glow,
+      );
+      edge.style.stroke = 'var(--tone)';
+      edge.style.filter = `blur(${r2(0.5 * cq)}px)`;
+      svg.insertBefore(glow, lines);
     }
     box.prepend(svg);
     // The texture and ornaments can change the box's size (a strip's height, the words' room):
@@ -1338,7 +1367,7 @@
    * only then scaled, since dressFrame measures the page: so no value is ever clipped that the
    * scene would show. A sample character, no webcam, no movement.
    */
-  const SCENE_CSS = '/overlay/static/overlay.css?v=66';
+  const SCENE_CSS = '/overlay/static/overlay.css?v=67';
   /** The Grid slot (the webcam) and the room around it for the bands, lines and ornaments. */
   const SLOT = { w: 640, h: 360, top: 60, side: 36, bottom: 84 };
   const PICTURE = { x: 0, y: 0, w: SLOT.w + 2 * SLOT.side, h: SLOT.h + SLOT.top + SLOT.bottom };

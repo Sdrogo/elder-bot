@@ -788,6 +788,11 @@ body {
     inset 0 0 0 0.1cqw color-mix(in srgb, var(--tone) 85%, transparent),
     inset 0 0 1.6cqw color-mix(in srgb, var(--tone) 60%, transparent);
 }
+/* A themed box draws the tint and glow in its own SVG, in the shape of its corners
+   (frames.js dressBox). */
+.roll.themed-box::after {
+  content: none;
+}
 /* The word keeps its contrast over the tint, glass bands included. */
 .roll:is(.win, .crit, .fail, .beast):not(.doc) .outcome {
   text-shadow:
