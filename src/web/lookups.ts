@@ -97,4 +97,17 @@ export class LookupCache<V> {
     if (age >= this.opts.ttlMs) this.read(key).catch(() => undefined);
     return Promise.resolve(entry.value);
   }
+
+  /**
+   * For display that cannot wait (the OBS stream's view, built every second): the last known
+   * value at once, or undefined; a key never read, or older than `ttlMs`, is read in the
+   * background for the next call. Past `maxStaleMs` it gives undefined, as `shown` would not
+   * show it. Never use it to decide anything (Invariant 1).
+   */
+  peek(key: string): V | undefined {
+    const entry = this.entries.get(key);
+    const age = entry ? this.opts.now() - entry.at : Infinity;
+    if (age >= this.opts.ttlMs) this.read(key).catch(() => undefined);
+    return entry && age < this.opts.maxStaleMs ? entry.value : undefined;
+  }
 }

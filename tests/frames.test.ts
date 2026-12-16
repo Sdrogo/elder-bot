@@ -1,10 +1,13 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import Database from 'better-sqlite3';
 import { newCharacter } from '../src/game/character.js';
 import {
   cleanFrameName,
   FRAME_PRESETS,
+  FRAME_THEMES,
+  FrameLooks,
   MAX_FRAME_THEMES,
   parseFrameLook,
   parseFrameRef,
@@ -18,10 +21,19 @@ let store: Store;
 let server: Server;
 let base: string;
 
-const fakeDiscord: typeof fetch = async (input) => {
+/** The OAuth code names who logs in: `ok` is the Storyteller 111, `p` the player 222. */
+const fakeDiscord: typeof fetch = async (input, init) => {
   const url = String(input);
-  if (url.endsWith('/oauth2/token')) return Response.json({ access_token: 'at' });
-  if (url.endsWith('/users/@me')) return Response.json({ id: '111', username: 'andrea' });
+  if (url.endsWith('/oauth2/token')) {
+    const code = new URLSearchParams(String(init?.body)).get('code');
+    return Response.json({ access_token: code === 'p' ? 'at-p' : 'at' });
+  }
+  if (url.endsWith('/users/@me')) {
+    const player = new Headers(init?.headers).get('authorization') === 'Bearer at-p';
+    return Response.json(
+      player ? { id: '222', username: 'bea' } : { id: '111', username: 'andrea' },
+    );
+  }
   return new Response('', { status: 404 });
 };
 
@@ -65,12 +77,12 @@ function chronicle(storytellerId = '111') {
   return ch;
 }
 
-/** Logs in as user 111 and returns a sender for panel changes. */
-async function panel() {
+/** Logs in (as user 111, or 222 with code `p`) and returns a sender for panel changes. */
+async function panel(code = 'ok') {
   const start = await fetch(`${base}/login`, { redirect: 'manual' });
   const stateCookie = start.headers.get('set-cookie')!.split(';')[0]!;
   const state = new URL(start.headers.get('location')!).searchParams.get('state')!;
-  const back = await fetch(`${base}/callback?code=ok&state=${state}`, {
+  const back = await fetch(`${base}/callback?code=${code}&state=${state}`, {
     redirect: 'manual',
     headers: { cookie: stateCookie },
   });
@@ -79,14 +91,19 @@ async function panel() {
   const me = (await (await fetch(`${base}/api/me`, { headers: { cookie: session } })).json()) as {
     csrf: string;
   };
-  const send = (method: string, path: string, body?: unknown) =>
+  const send = (
+    method: string,
+    path: string,
+    body?: unknown,
+    { csrf = me.csrf, origin = PUBLIC }: { csrf?: string; origin?: string } = {},
+  ) =>
     fetch(base + path, {
       method,
       headers: {
         cookie: session,
         'content-type': 'application/json',
-        'x-csrf-token': me.csrf,
-        origin: PUBLIC,
+        'x-csrf-token': csrf,
+        origin,
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
@@ -146,6 +163,202 @@ describe('frame looks', () => {
     expect(store.frames.onAir('111')).toBe(`saved:${a.id}`);
     expect(store.frames.remove('111', a.id)).toBe(true);
     expect(store.frames.onAir('111')).toBe('passe');
+  });
+});
+
+/** The fields of #126 and the values they draw today's look with (AC11). */
+const NEW_DEFAULTS = {
+  nameFont: 'fell',
+  nameSize: 3,
+  plate: 'clan',
+  longName: 'cut',
+  ornament: 'theme',
+  ornamentSize: 3,
+  texture: 'none',
+};
+
+describe('frame themes of #126', () => {
+  it('are 18 ready ones, in the picker order: today, clan, sects, moods', () => {
+    expect(FRAME_THEMES).toEqual([
+      'passe',
+      'elysium',
+      'reliq',
+      'filo',
+      'neon',
+      'vitae',
+      'gotico',
+      'corte',
+      'bestiale',
+      'occulto',
+      'camarilla',
+      'anarch',
+      'sabbat',
+      'barocco',
+      'industriale',
+      'pergamena',
+      'vetrata',
+      'noir',
+    ]);
+    for (const t of FRAME_THEMES) expect(FRAME_PRESETS[t].theme).toBe(t);
+  });
+
+  it('keep today’s six as they were, with the new fields at their defaults (AC2, AC11)', () => {
+    // Today's presets, written out as they were before #126.
+    const before = {
+      corners: 'round',
+      radius: 4,
+      band: 'solid',
+      name: 'left',
+      symbol: 'plate',
+      symbolColor: 'clan',
+      portrait: 'round',
+      portraitSize: 3,
+      colorFrom: 'clan',
+      colors: ['#c0262d'],
+      accent: 'solid',
+      line: 2,
+      glow: 0,
+      motion: 'none',
+      speed: 3,
+      reactions: true,
+    };
+    expect(FRAME_PRESETS.passe).toEqual({ ...before, ...NEW_DEFAULTS, theme: 'passe' });
+    expect(FRAME_PRESETS.reliq).toEqual({
+      ...before,
+      ...NEW_DEFAULTS,
+      theme: 'reliq',
+      corners: 'chamfer',
+      radius: 6,
+      name: 'center',
+      symbol: 'shield',
+      portrait: 'octagon',
+      colorFrom: 'custom',
+      colors: ['#b8c0c8', '#5a626c'],
+      accent: 'gradient',
+      line: 3,
+    });
+    for (const t of ['elysium', 'filo', 'neon', 'vitae'] as const) {
+      expect(FRAME_PRESETS[t]).toMatchObject(NEW_DEFAULTS);
+    }
+  });
+
+  it('give the new themes the choices of the design (HANDOFF.md, the 18-theme table)', () => {
+    expect(FRAME_PRESETS.gotico).toMatchObject({
+      corners: 'notch',
+      radius: 5,
+      name: 'center',
+      symbol: 'plate',
+      symbolColor: 'white',
+      portrait: 'octagon',
+      colors: ['#cdd6f2', '#4a3f7a'],
+      nameFont: 'pirata',
+      nameSize: 4,
+      longName: 'fit',
+      texture: 'stone',
+      ornament: 'theme',
+    });
+    expect(FRAME_PRESETS.occulto).toMatchObject({
+      band: 'glass',
+      glow: 2,
+      motion: 'breathe',
+      speed: 2,
+      nameFont: 'cormorant',
+    });
+    expect(FRAME_PRESETS.anarch).toMatchObject({ plate: 'player', accent: 'solid', line: 3 });
+    expect(FRAME_PRESETS.barocco).toMatchObject({ ornamentSize: 4, texture: 'damask' });
+    expect(FRAME_PRESETS.vetrata).toMatchObject({ ornamentSize: 4, band: 'glass', line: 3 });
+    expect(FRAME_PRESETS.noir).toMatchObject({ symbol: 'none', line: 1, nameSize: 5 });
+    expect(FRAME_PRESETS.pergamena).toMatchObject({ texture: 'parchment', radius: 4 });
+    // Long names shrink on all twelve new themes (decision 6); today's six cut them.
+    const fresh = FRAME_THEMES.slice(6);
+    expect(fresh).toHaveLength(12);
+    for (const t of fresh) expect(FRAME_PRESETS[t].longName).toBe('fit');
+    for (const t of FRAME_THEMES.slice(0, 6)) expect(FRAME_PRESETS[t].longName).toBe('cut');
+  });
+
+  it('take the new fields from the input and keep them through a save', () => {
+    const look = parseFrameLook({
+      theme: 'passe',
+      nameFont: 'cinzel',
+      nameSize: 5,
+      plate: 'player',
+      longName: 'wrap',
+      ornament: 'acanthus',
+      ornamentSize: 1,
+      texture: 'leather',
+    })!;
+    expect(look).toEqual({
+      ...FRAME_PRESETS.passe,
+      nameFont: 'cinzel',
+      nameSize: 5,
+      plate: 'player',
+      longName: 'wrap',
+      ornament: 'acanthus',
+      ornamentSize: 1,
+      texture: 'leather',
+    });
+    const saved = store.frames.save('111', { name: 'Mio', look });
+    if (typeof saved !== 'object') throw new Error('setup');
+    expect(store.frames.lookOf('111', `saved:${saved.id}`)).toEqual(look);
+  });
+
+  // AC12: one refusal per new field, a value outside its list (or a wrong type).
+  it.each([
+    ['nameFont', 'comic-sans'],
+    ['nameFont', 3],
+    ['nameSize', 0],
+    ['nameSize', 6],
+    ['nameSize', 2.5],
+    ['nameSize', '3'],
+    ['plate', 'sect'],
+    ['plate', ''],
+    ['longName', 'scroll'],
+    ['ornament', 'skulls'],
+    ['ornament', null],
+    ['ornamentSize', 0],
+    ['ornamentSize', 6],
+    ['texture', 'velvet'],
+    ['texture', true],
+  ])('refuse %s = %j (AC12)', (field, value) => {
+    expect(parseFrameLook({ theme: 'gotico', [field]: value })).toBeUndefined();
+  });
+
+  it('open a theme saved before #126 with the look it had (AC11)', () => {
+    // A row as the code before #126 wrote it: only the old fields.
+    const old = {
+      theme: 'elysium',
+      corners: 'notch',
+      radius: 5,
+      band: 'solid',
+      name: 'center',
+      symbol: 'medal',
+      symbolColor: 'gold',
+      portrait: 'round',
+      portraitSize: 4,
+      colorFrom: 'custom',
+      colors: ['#112233', '#445566'],
+      accent: 'gradient',
+      line: 2,
+      glow: 1,
+      motion: 'rotate',
+      speed: 3,
+      reactions: false,
+    };
+    const db = new Database(':memory:');
+    db.exec(`CREATE TABLE frame_themes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL, name TEXT NOT NULL, look TEXT NOT NULL,
+      position INTEGER NOT NULL DEFAULT 0,
+      UNIQUE (user_id, name))`);
+    db.prepare('INSERT INTO frame_themes (user_id, name, look, position) VALUES (?, ?, ?, 1)').run(
+      '111',
+      'Vecchio',
+      JSON.stringify(old),
+    );
+    const frames = new FrameLooks(db);
+    const [theme] = frames.saved('111');
+    expect(theme!.look).toEqual({ ...old, ...NEW_DEFAULTS });
+    db.close();
   });
 });
 
@@ -211,5 +424,143 @@ describe('frame themes on the panel', () => {
     expect(store.frames.onAir('111')).toMatch(/^saved:/);
     expect((await deck('tema=Nessuno')).status).toBe(404);
     expect((await deck('')).status).toBe(400);
+  });
+
+  it('pick the new ready themes from the Stream Deck by the same addresses (AC13)', async () => {
+    const key = store.overlayKeys.create('111');
+    const deck = (query: string) =>
+      fetch(`${base}/api/overlay/frames?${query}`, {
+        method: 'POST',
+        headers: { 'x-elder-token': key },
+      });
+    // By the name the panel shows, any case, or by the id.
+    for (const [name, id] of [
+      ['Gotico', 'gotico'],
+      ['corte', 'corte'],
+      ['BESTIALE', 'bestiale'],
+      ['Occulto', 'occulto'],
+      ['Camarilla', 'camarilla'],
+      ['Anarch', 'anarch'],
+      ['Sabbat', 'sabbat'],
+      ['Barocco', 'barocco'],
+      ['Industriale', 'industriale'],
+      ['Pergamena', 'pergamena'],
+      ['Vetrata', 'vetrata'],
+      ['Noir', 'noir'],
+      ['noir', 'noir'],
+    ] as const) {
+      expect((await deck(`tema=${encodeURIComponent(name)}`)).status).toBe(200);
+      expect(store.frames.onAir('111')).toBe(id);
+    }
+    // «Next theme» goes through the 18 in the picker's order, then back to the first.
+    store.frames.use('111', 'vitae');
+    expect((await deck('step=1')).status).toBe(200);
+    expect(store.frames.onAir('111')).toBe('gotico');
+    store.frames.use('111', 'noir');
+    expect((await deck('step=1')).status).toBe(200);
+    expect(store.frames.onAir('111')).toBe('passe');
+    // The new themes go through the same key check: none, or with an Origin, is refused (P-07).
+    const none = await fetch(`${base}/api/overlay/frames?tema=Gotico`, { method: 'POST' });
+    expect(none.status).toBe(401);
+    const withOrigin = await fetch(`${base}/api/overlay/frames?tema=Gotico`, {
+      method: 'POST',
+      headers: { 'x-elder-token': key, origin: PUBLIC },
+    });
+    expect(withOrigin.status).toBe(403);
+    expect(store.frames.onAir('111')).toBe('passe');
+  });
+
+  // P-02: only the Chronicle's Storyteller saves frames, as before #126; the new fields change
+  // nothing about who may.
+  it('refuse a player, a change without CSRF or from another site, and another’s theme', async () => {
+    chronicle();
+    const look = { ...FRAME_PRESETS.gotico, ornament: 'ankh', texture: 'metal' };
+    const player = await panel('p');
+    for (const [path, body] of [
+      ['/api/stage/frame-themes', { name: 'Mio', look }],
+      ['/api/stage/frame', { theme: 'gotico' }],
+    ] as const) {
+      expect((await player.send('POST', path, body)).status).toBe(403);
+    }
+    expect(store.frames.saved('222')).toEqual([]);
+    const st = await panel();
+    const noCsrf = await st.send(
+      'POST',
+      '/api/stage/frame-themes',
+      { name: 'Mio', look },
+      {
+        csrf: 'wrong',
+      },
+    );
+    expect(noCsrf.status).toBe(403);
+    const elsewhere = await st.send(
+      'POST',
+      '/api/stage/frame',
+      { theme: 'gotico' },
+      { origin: 'https://evil.example' },
+    );
+    expect(elsewhere.status).toBe(403);
+    expect(store.frames.saved('111')).toEqual([]);
+    expect(store.frames.onAir('111')).toBe('passe');
+    // A saved theme of another Storyteller cannot be changed, used or given to a character.
+    const theirs = store.frames.save('333', { name: 'Loro', look: FRAME_PRESETS.noir });
+    if (typeof theirs !== 'object') throw new Error('setup');
+    const edit = await st.send('POST', '/api/stage/frame-themes', {
+      id: theirs.id,
+      name: 'Rubato',
+      look,
+    });
+    expect(edit.status).toBe(404);
+    expect(store.frames.saved('333')[0]!.look).toEqual(FRAME_PRESETS.noir);
+    expect(
+      (await st.send('POST', '/api/stage/frame', { theme: `saved:${theirs.id}` })).status,
+    ).toBe(404);
+    // The same body with the new fields goes through for the Storyteller.
+    const okRes = await st.send('POST', '/api/stage/frame-themes', {
+      name: 'Mio',
+      look,
+      use: true,
+    });
+    expect(okRes.status).toBe(200);
+    expect(overlayView(store, '111').stage.frame).toMatchObject({
+      ornament: 'ankh',
+      texture: 'metal',
+    });
+  });
+});
+
+describe('player names on the scene (#126 AC5, AC6, P-09)', () => {
+  const names: Record<string, string> = { '222': 'Bea', '111': 'Andrea il Narratore' };
+  const lookup = (_guild: string, user: string) => names[user];
+
+  it('are sent only for a frame whose look shows the player', () => {
+    const ch = chronicle();
+    const a = character('222', 'Lucrezia');
+    const b = character('333', 'Marco');
+    store.campaign.join(ch.id, a.id);
+    store.campaign.join(ch.id, b.id);
+    // The table's theme shows the clan: no player's name reaches the scene.
+    let view = overlayView(store, '111', { names: lookup });
+    expect(view.characters.map((c) => c.player)).toEqual([null, null]);
+    expect(view.chronicle!.storyteller).toBeNull();
+    expect(JSON.stringify(view)).not.toContain('Bea');
+    // A theme with «Nome e giocatore» on the table: the names Discord gave, the Storyteller's
+    // own on their frame (decision 7); an unknown player gets none (AC6).
+    store.frames.use('111', 'anarch');
+    view = overlayView(store, '111', { names: lookup });
+    expect(view.characters.map((c) => c.player)).toEqual(['Bea', null]);
+    expect(view.chronicle!.storyteller).toBe('Andrea il Narratore');
+    // A character's own theme decides for their frame alone.
+    store.frames.use('111', 'passe');
+    store.frames.setCharacter(b.id, { theme: 'noir' });
+    names['333'] = 'Marco P.';
+    view = overlayView(store, '111', { names: lookup });
+    expect(view.characters.map((c) => c.player)).toEqual([null, 'Marco P.']);
+    expect(view.chronicle!.storyteller).toBeNull();
+    // Without a lookup (the overlay program's own API) no name is ever sent.
+    store.frames.use('111', 'anarch');
+    view = overlayView(store, '111');
+    expect(view.characters.map((c) => c.player)).toEqual([null, null]);
+    expect(view.chronicle!.storyteller).toBeNull();
   });
 });
