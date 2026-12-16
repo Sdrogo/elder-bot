@@ -42,8 +42,9 @@ Claude Code to "use the tester agent on PR #M".
              Tester               Security reviewer          Claude code review
        qa:passed / qa:failed   security:passed / ...      (automatic, on the PR)
                 └─────────────────────────┴──────────────────────────┘
-                        failed or changes requested ──► Developer fixes,
-                        removes the label, the check runs again
+                        failed or changes requested ──► fixed by the main
+                        session (small) or the Developer (larger), see
+                        "Fixing findings"; only the findings are checked again
                                                           │
                        all green ──► product owner merges into main
                        (Closes #<n> closes the issue) ──► deploys on the VPS
@@ -65,17 +66,17 @@ before the code.
 The Product Owner agent writes the lane in the ticket (`## Lane`), and the product
 owner approves it with the ticket.
 
-| Lane         | When                                                                                                                                                 | After the Developer                                             |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| **S** small  | A bug, a text, a small change in one area that doesn't touch permissions, keys, storage, outside services, dependencies or what the OBS pages reveal | One review only: the Tester's quick check                       |
-| **M** normal | Everything else                                                                                                                                      | Tester and Security reviewer (when required, above) in parallel |
-| **L** large  | Several PRs (the ticket says how it splits)                                                                                                          | As M, for each PR                                               |
+| Lane         | When                                                                                                                         | After the Developer                                             |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| **S** small  | A bug, a text, a small change in one area that touches none of the areas for which the Security reviewer is required (above) | One review only: the Tester's quick check                       |
+| **M** normal | Everything else                                                                                                              | Tester and Security reviewer (when required, above) in parallel |
+| **L** large  | Several PRs (the ticket says how it splits)                                                                                  | As M, for each PR                                               |
 
 The automatic code review runs on every PR, in every lane.
 
 The rule above on when the Security reviewer is required overrides the lane. If the
-final diff of a lane S ticket touches permissions, keys, storage, outside services,
-dependencies or what the OBS pages reveal, the ticket moves up to lane M: the Developer
+final diff of a lane S ticket touches any of the areas that rule lists (the panel's
+routes and `.github/` included), the ticket moves up to lane M: the Developer
 says so in the PR, the product owner is told, and both reviewers run.
 
 ### Time limits
@@ -118,6 +119,12 @@ once. A doubt that comes up later:
     that finding (10 min);
   - a **game-rule finding** (`src/game/`, `src/dice/`): the fix starts with a test
     that fails before it.
+
+  Labels: the main session removes `qa:failed` in its reply, which lists what it
+  checked, and doesn't set `qa:passed` (no one marks their own fix as passed). The
+  product owner merges on that reply. `security:changes-requested` is removed only by
+  the Security reviewer's re-check.
+
 - **Larger finding**: the same Developer agent that built the PR is resumed (it keeps
   what it knows), and the reviewer re-checks only the findings plus the suites.
 - One fix round, then the product owner decides: what's left becomes a follow-up or a
