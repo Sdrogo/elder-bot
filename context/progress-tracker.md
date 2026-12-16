@@ -56,7 +56,9 @@ Tickets in flight are the open issues with a `status:` label.
   ready themes, the new look fields with additive defaults, the spacing rule G on every theme,
   ornaments on all four corners, textures, name font/size/plate/long names, the label fit, the
   players' names on the scene only with «Nome e giocatore» (long names measured in fractional px,
-  so a shrunk name never ends in «…» above 70%). Left: PR 2, the new Cornici tab;
+  so a shrunk name never ends in «…» above 70%; a rail too narrow for its values even with
+  the icons alone shrinks the values to 65% at most; Palco with 5 players fits whole, Barocco
+  with 6 and most themes with 7-8 players do not, an open question in the PR). Left: PR 2, the new Cornici tab;
   PR 3, the roll box, Document and music box in the theme (AC18), FR-O3 and the final docs (AC17).
 
 ## Next

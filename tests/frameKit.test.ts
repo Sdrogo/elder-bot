@@ -11,10 +11,15 @@ import { FRAME_ORNAMENTS, FRAME_PRESETS, type FrameLook } from '../src/state/fra
 
 type Line = { k: number; r: number; sw: number; kind: string; seam?: boolean };
 type Spec = [string, Record<string, string | number>];
+/** A rail as the kit reads it: its labels' and its own `text` and `box`, in fractional px. */
 interface FitUi {
   setSize(px: number): void;
   setForm(form: number): void;
   setMax(shown: boolean): void;
+  setValues(k: number): void;
+  labels: { text: number; box: number }[];
+  rail: { text: number; box: number };
+  /** The rail as the DOM's whole-px scrollWidth and clientWidth read it (+0.5 px slack). */
   ok(): boolean;
 }
 /** A plate text as the kit reads it: `text` and `box` in fractional px; the DOM's whole px too. */
@@ -80,7 +85,8 @@ interface Kit {
     ui: FitUi,
     max: number,
     min: number,
-  ): { size: number; form: number | 'fail'; noMax: boolean };
+  ): { size: number; form: number | 'fail'; noMax: boolean; values: number };
+  VALUE_FIT_MIN: number;
   fitName(ui: NameUi, mode: string): { scale: number; wrap: boolean };
 }
 const K = (globalThis as unknown as { ELDER: { framekit: Kit } }).ELDER.framekit;
@@ -254,12 +260,29 @@ describe('the textures', () => {
 });
 
 describe('the tracker labels (HANDOFF «The label rule»)', () => {
-  /** A fake rail: labels fit when size × width of the form ≤ room; values when room allows. */
-  function rail(room: number, { values = 0, width = [10, 9, 7, 2] } = {}) {
+  /**
+   * A fake rail, in px: a label's text is size × the width of its form, its box `room`; the
+   * rail's text is the values × their scale + 1 for «/max» + `rest` (gaps, borders), its box
+   * `room` too.
+   */
+  function rail(room: number, { values = 0, width = [10, 9, 7, 2], rest = 0 } = {}) {
     let size = 0;
     let form = 0;
     let max = true;
+    let k = 1;
     const log: string[] = [];
+    const label = {
+      get text() {
+        return size * width[form]!;
+      },
+      box: room,
+    };
+    const line = {
+      get text() {
+        return values * k + (max ? 1 : 0) + rest;
+      },
+      box: room,
+    };
     const ui: FitUi = {
       setSize: (px) => (size = px),
       setForm: (f) => (form = f),
@@ -267,23 +290,30 @@ describe('the tracker labels (HANDOFF «The label rule»)', () => {
         max = shown;
         log.push(shown ? 'max' : 'nomax');
       },
-      ok: () => values + (max ? 1 : 0) <= room && size * width[form]! <= room,
+      setValues: (v) => (k = v),
+      labels: [label, label],
+      rail: line,
+      ok: () =>
+        Math.round(label.text) <= Math.round(label.box) + 0.5 &&
+        Math.round(line.text) <= Math.round(line.box) + 0.5,
     };
-    return { ui, log, size: () => size };
+    return { ui, log, size: () => size, k: () => k, end: () => line.text - line.box };
   }
 
   it('keeps today’s size when everything fits', () => {
     const r = rail(100);
-    expect(K.fitLabels(r.ui, 0.72, 0.5)).toEqual({ size: 0.72, form: 0, noMax: false });
+    expect(K.fitLabels(r.ui, 0.72, 0.5)).toEqual({ size: 0.72, form: 0, noMax: false, values: 1 });
   });
 
   it('shrinks the whole labels to the largest size that fits, never under the minimum', () => {
     const r = rail(6);
     const out = K.fitLabels(r.ui, 0.72, 0.5);
     expect(out.form).toBe(0);
-    expect(out.size).toBeGreaterThan(0.599);
-    expect(out.size).toBeLessThanOrEqual(0.6);
+    // 10 × size ≤ 6 and the layout's 1/64 px: size ≤ 0.6016.
+    expect(out.size).toBeGreaterThan(0.6);
+    expect(out.size).toBeLessThanOrEqual(0.6016);
     expect(r.size()).toBe(out.size);
+    expect(out.values).toBe(1);
   });
 
   it('takes a short form only below the minimum, then the icons alone', () => {
@@ -293,12 +323,80 @@ describe('the tracker labels (HANDOFF «The label rule»)', () => {
     expect(K.fitLabels(rail(1.1).ui, 0.72, 0.5).form).toBe(3);
   });
 
-  it('drops «/max» only when the values do not fit, and says when nothing fits', () => {
+  it('drops «/max» only when the values do not fit', () => {
     expect(K.fitLabels(rail(10, { values: 9 }).ui, 0.72, 0.5).noMax).toBe(false);
     const tight = rail(10, { values: 9.6, width: [1, 1, 1, 1] });
-    expect(K.fitLabels(tight.ui, 0.72, 0.5)).toEqual({ size: 0.72, form: 0, noMax: true });
+    expect(K.fitLabels(tight.ui, 0.72, 0.5)).toEqual({
+      size: 0.72,
+      form: 0,
+      noMax: true,
+      values: 1,
+    });
     expect(tight.log).toEqual(['max', 'nomax']);
-    expect(K.fitLabels(rail(0.5, { width: [10, 9, 7, 2] }).ui, 0.72, 0.5).form).toBe('fail');
+  });
+
+  it('reads a label a fraction of a pixel too wide as not fitting', () => {
+    // «Health» at 14 px is 140.3 px in a 140 px box: whole px read it as fitting.
+    const r = rail(140.0, { width: [10.02, 10.02, 7, 2] });
+    const out = K.fitLabels(r.ui, 14, 9.6);
+    expect(out.form).toBe(0);
+    expect(out.size).toBeLessThan(14);
+    expect(out.size * 10.02).toBeLessThanOrEqual(140 + 1 / 64);
+  });
+
+  it('shrinks the values with the icons when the icons alone and no «/max» do not fit', () => {
+    // Palco, 5 players: 380 px of values and 20 px of gaps in a 361.5 px rail.
+    const r = rail(361.5, { values: 380, rest: 20 });
+    const out = K.fitLabels(r.ui, 13.8, 9.6);
+    expect(out.form).toBe(3);
+    expect(out.noMax).toBe(true);
+    // 380 k + 20 ≤ 361.5 + 1/64: k ≤ 0.89873, the largest the halving finds.
+    expect(out.values).toBeLessThanOrEqual(0.89873);
+    expect(out.values).toBeGreaterThan(0.898);
+    expect(r.k()).toBe(out.values);
+    expect(out.size).toBeCloseTo(9.6 * out.values, 6);
+    expect(r.size()).toBe(out.size);
+    expect(r.end()).toBeLessThanOrEqual(1 / 64);
+  });
+
+  it('shrinks the values for a last cell a fraction of a pixel past the rail', () => {
+    // 0.4 px past the end: whole px (scrollWidth 361, clientWidth 361) read it as fitting.
+    const r = rail(361, { values: 340.4, rest: 21 });
+    const out = K.fitLabels(r.ui, 13.8, 9.6);
+    expect(out.form).toBe(3);
+    expect(out.values).toBeLessThan(1);
+    expect(out.values).toBeGreaterThan(0.998);
+    expect(r.end()).toBeLessThanOrEqual(1 / 64);
+  });
+
+  it('takes a last cell flush with the end, a layout unit past it, as fitting', () => {
+    // space-between puts the last cell on the rail's end; the layout's 1/64 px reads 0.011 past.
+    const r = rail(293, { values: 0, rest: 293.011 });
+    expect(K.fitLabels(r.ui, 13.8, 9.6)).toEqual({ size: 13.8, form: 0, noMax: true, values: 1 });
+    // 0.02 px past is more than the layout's rounding: the values shrink.
+    expect(K.fitLabels(rail(293, { values: 100, rest: 193.02 }).ui, 13.8, 9.6).values).toBeLessThan(
+      1,
+    );
+  });
+
+  it('keeps the values at their size wherever dropping «/max» is enough', () => {
+    const r = rail(361, { values: 340, rest: 21 });
+    expect(K.fitLabels(r.ui, 13.8, 9.6)).toMatchObject({
+      form: 0,
+      size: 13.8,
+      noMax: true,
+      values: 1,
+    });
+    expect(r.k()).toBe(1);
+  });
+
+  it('says when even the smallest values do not fit, at that floor, never hidden', () => {
+    expect(K.VALUE_FIT_MIN).toBe(0.65);
+    const r = rail(200, { values: 380, rest: 20 });
+    const out = K.fitLabels(r.ui, 13.8, 9.6);
+    expect(out).toMatchObject({ form: 'fail', noMax: true, values: 0.65 });
+    expect(out.size).toBeCloseTo(9.6 * 0.65, 6);
+    expect(K.fitLabels(rail(0.5).ui, 0.72, 0.5).form).toBe('fail');
   });
 
   it('has the short forms of the design, English on stream', () => {

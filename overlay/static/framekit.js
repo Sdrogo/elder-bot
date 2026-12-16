@@ -822,37 +822,76 @@
   };
 
   /**
+   * The smallest the values (and the icons with them) shrink to on a rail too narrow for them
+   * at their own size, × their size: 2 cqw → 1.3 cqw, × 0.8 on the compact slots where it
+   * happens (Palco's row): 20 px at 1080p and 27 px at 1440p, about the size of a Hunger number
+   * today; the icons at LABEL_MIN × this, 6.2 px at 1080p.
+   */
+  const VALUE_FIT_MIN = 0.65;
+  /**
+   * The browser lays out in 1/64 px: the last cell that `space-between` puts flush with the
+   * rail's end can read up to that much past it (0.011 px measured under the compact rail's
+   * 0.8 zoom at 1440p). Only the rail's fit allows it; a name gets no slack.
+   */
+  const LAYOUT_UNIT = 1 / 64;
+  /** A text shows whole: no wider than its box, in fractional px; none in a 0 px box does. */
+  const whole = (n) => n.text <= n.box;
+  const fits = (n) => n.text <= n.box + LAYOUT_UNIT;
+
+  /**
    * Fits one rail's four labels: «/max» goes only when the values do not fit even with the
    * labels at their smallest (the icon alone at `min`); then, form by form from the whole label,
    * the largest size up to `max` at which every label shows whole, found by halving (14 tries),
-   * never under `min`. `ui`: {setSize(px), setForm(level), setMax(shown), ok()}. Gives {size,
-   * form (0 whole … 3 icons, or 'fail'), noMax}. A rail where even the icons do not fit is a
-   * frame drawn too narrow: 'fail', never hidden.
+   * never under `min`. When even the icons alone at `min` and no «/max» do not fit (the
+   * product owner's decision on #130), the values and the icons shrink together, by halving, to
+   * the largest scale that fits, down to VALUE_FIT_MIN. `ui`: {setSize(px), setForm(level),
+   * setMax(shown), setValues(k), labels, rail}, where each label and the rail have `text` (the
+   * texts' width; the rail's: up to its last cell's end) and `box` (the inner width), in
+   * fractional px read afresh each time (scrollWidth counted the rail's padding as room and
+   * let the last value run up to 3.6 px past its inner end). Gives {size, form (0 whole … 3 icons, or 'fail'), noMax, values}. A rail that does
+   * not fit even at the floor is a frame drawn too narrow: 'fail' at the floor, never hidden.
    */
   function fitLabels(ui, max, min) {
+    const ok = () => ui.labels.every(fits) && fits(ui.rail);
+    ui.setValues(1);
     ui.setMax(true);
     ui.setForm(3);
     ui.setSize(min);
-    const noMax = !ui.ok();
+    const noMax = !ok();
     if (noMax) ui.setMax(false);
     for (let form = 0; form < 4; form++) {
       ui.setForm(form);
       ui.setSize(max);
-      if (ui.ok()) return { size: max, form, noMax };
+      if (ok()) return { size: max, form, noMax, values: 1 };
       ui.setSize(min);
-      if (!ui.ok()) continue;
+      if (!ok()) continue;
       let lo = min;
       let hi = max;
       for (let i = 0; i < 14; i++) {
         const mid = (lo + hi) / 2;
         ui.setSize(mid);
-        if (ui.ok()) lo = mid;
+        if (ok()) lo = mid;
         else hi = mid;
       }
       ui.setSize(lo);
-      return { size: lo, form, noMax };
+      return { size: lo, form, noMax, values: 1 };
     }
-    return { size: min, form: 'fail', noMax };
+    const scale = (k) => {
+      ui.setValues(k);
+      ui.setSize(min * k);
+      return ok();
+    };
+    if (!scale(VALUE_FIT_MIN))
+      return { size: min * VALUE_FIT_MIN, form: 'fail', noMax, values: VALUE_FIT_MIN };
+    let lo = VALUE_FIT_MIN;
+    let hi = 1;
+    for (let i = 0; i < 14; i++) {
+      const mid = (lo + hi) / 2;
+      if (scale(mid)) lo = mid;
+      else hi = mid;
+    }
+    scale(lo);
+    return { size: min * lo, form: 3, noMax, values: lo };
   }
 
   /** The smallest a long name shrinks with `fit`, of its size (HANDOFF «long name»). */
@@ -862,9 +901,6 @@
    * size to 0.01 px, so a name shrunk to the box's exact width can end a fraction past it.
    */
   const NAME_FIT_SPARE = 0.5;
-  /** A text shows whole: no wider than its box, in fractional px; none in a 0 px box does. */
-  const whole = (n) => n.text <= n.box;
-
   /**
    * A long name (HANDOFF `longName`). `ui`: {name, subs, setScale(k), setWrap()}, where name and
    * subs (the clan, the player's name) have `text` (the text's width), `box` (its box's inner
@@ -910,6 +946,7 @@
     THEME_ORNAMENT,
     ORN_REACH,
     LABEL_FORMS,
+    VALUE_FIT_MIN,
     outerRadius,
     camRadius,
     ornamentOf,

@@ -259,8 +259,14 @@ The stream look, gothic and legible on video. Variables:
     stay out of the text boxes; a textured band gives its texts a soft dark shadow.
   - **Tracker labels** share one size per rail, the largest up to 0.72 cqw at which all show
     whole; never under 0.5 cqw (9.6 px at 1080p): below it the short forms «Vitae», «Will» and
-    «Hum.», then the icon alone. Never a clipped label. The values keep their size; «/max» goes
-    only when the four values do not fit.
+    «Hum.», then the icon alone. Never a clipped label. «/max» goes only when the four values do
+    not fit. The values keep their size wherever the icons alone fit; on a rail too narrow even
+    for those, the values («/max» gone), the Hunger number and the icons shrink together to the
+    largest size that fits, down to 65% (values 1.3 cqw × the compact rail's 0.8: 20 px at
+    1080p), the product owner's decision on PR #130. Palco with 5 players never needs it, even
+    with two-digit values and portrait 5; with 6 players it does. The fit is measured in
+    fractional px against the rail's inner box, so the last value never runs into its padding.
+    A rail that does not fit even at 65% is marked `data-form="fail"` (Barocco with 6 players).
   - **Names**: one of the seven OBS fonts, five sizes; long names first lose the clan (or the
     player's name), then shrink to 70% («Rimpicciolisci», the new themes' default), go on two
     lines («Va a capo») or end with an ellipsis («Taglia», today's six). «Nome e giocatore» shows

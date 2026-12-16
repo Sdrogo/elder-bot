@@ -124,9 +124,25 @@
   const px = (n) => `${r2(n)}px`;
 
   /**
-   * A plate text as framekit.js fitName reads it: its text's width (a Range, which counts the
-   * text under the ellipsis too) and its box's inner width, in fractional px, never the DOM's
-   * whole-px scrollWidth and clientWidth.
+   * A node's inner box, left and right, in fractional px on screen: its box less its padding
+   * and border, which getComputedStyle gives before a zoom (the compact rail's 0.8) or a
+   * transform, so they are scaled as the box is.
+   */
+  function innerBox(node) {
+    const cs = getComputedStyle(node);
+    const r = node.getBoundingClientRect();
+    const edge = (side) =>
+      (parseFloat(cs[`padding${side}`]) || 0) + (parseFloat(cs[`border${side}Width`]) || 0);
+    const edges = edge('Left') + edge('Right');
+    const css = (parseFloat(cs.width) || 0) + (cs.boxSizing === 'border-box' ? 0 : edges);
+    const k = css > 0 ? r.width / css : 1;
+    return { left: r.left + edge('Left') * k, right: r.right - edge('Right') * k, width: r.width };
+  }
+
+  /**
+   * A plate text or a tracker label as framekit.js reads it: its text's width (a Range, which
+   * counts the text under the ellipsis too) and its box's inner width, in fractional px, never
+   * the DOM's whole-px scrollWidth and clientWidth.
    */
   function measured(node) {
     const range = document.createRange();
@@ -136,10 +152,8 @@
         return range.getBoundingClientRect().width;
       },
       get box() {
-        const cs = getComputedStyle(node);
-        const edges = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'];
-        const w = node.getBoundingClientRect().width;
-        return w && Math.max(0, w - edges.reduce((t, k) => t + (parseFloat(cs[k]) || 0), 0));
+        const b = innerBox(node);
+        return b.width && Math.max(0, b.right - b.left);
       },
       get hidden() {
         return node.hidden;
@@ -170,9 +184,38 @@
   }
 
   /**
+   * A rail as framekit.js fitLabels reads it: from its content's start to its last cell's end
+   * (the cell's box or its text, whichever ends later), against its inner width, in fractional
+   * px: a cell run into the rail's padding does not widen its scrollWidth.
+   */
+  function railMeasured(rail) {
+    const range = document.createRange();
+    return {
+      get text() {
+        const { left } = innerBox(rail);
+        let end = left;
+        for (const cell of rail.querySelectorAll('.nb')) {
+          range.selectNodeContents(cell);
+          end = Math.max(
+            end,
+            cell.getBoundingClientRect().right,
+            range.getBoundingClientRect().right,
+          );
+        }
+        return end - left;
+      },
+      get box() {
+        const { left, right } = innerBox(rail);
+        return Math.max(0, right - left);
+      },
+    };
+  }
+
+  /**
    * The tracker labels of one rail at the largest size that shows them whole (HANDOFF «The label
    * rule»): «/max» only when the values do not fit, then short forms below the minimum, never a
-   * clipped label. Measured once per draw; the frame draws again when the fonts come in.
+   * clipped label; on a rail too narrow even for the icons alone, the values shrink with them
+   * (`--vk`). Measured once per draw; the frame draws again when the fonts come in.
    */
   function fitRail(rail, cq, z) {
     if (!rail || !rail.classList.contains('num')) return;
@@ -180,11 +223,6 @@
     if (!labels.length) return;
     const texts = labels.map((n) => n.querySelector('.nlx'));
     const maxes = [...rail.querySelectorAll('.nv small')];
-    const ok = () =>
-      labels.every((n) => {
-        const t = n.querySelector('.nlt');
-        return !t || t.scrollWidth <= t.clientWidth + 0.5;
-      }) && rail.scrollWidth <= rail.clientWidth + 0.5;
     const result = K.fitLabels(
       {
         setSize: (size) => labels.forEach((n) => (n.style.fontSize = px(size / z))),
@@ -193,7 +231,13 @@
             if (x) x.textContent = (K.LABEL_FORMS[x.dataset.kind] || [])[form] ?? '';
           }),
         setMax: (shown) => maxes.forEach((m) => (m.style.display = shown ? '' : 'none')),
-        ok,
+        setValues: (k) =>
+          k === 1 ? rail.style.removeProperty('--vk') : rail.style.setProperty('--vk', String(k)),
+        labels: labels
+          .map((n) => n.querySelector('.nlt'))
+          .filter(Boolean)
+          .map(measured),
+        rail: railMeasured(rail),
       },
       K.LABEL_MAX * cq * z,
       K.LABEL_MIN * cq,
@@ -201,6 +245,7 @@
     rail.dataset.label = (result.size / cq).toFixed(3);
     rail.dataset.form = String(result.form);
     rail.dataset.nomax = result.noMax ? '1' : '0';
+    rail.dataset.values = result.values.toFixed(3);
   }
 
   /**
