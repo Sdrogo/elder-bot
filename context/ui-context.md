@@ -169,9 +169,19 @@ reference look is `design/119-pannello-telefono/components.html`.
   `/overlay/scena` in an iframe with the no-webcam key (`elr_`, never `elv_`), made once while the
   view is open and never moved, so it never reloads; Cornici posts the theme being changed to it
   (`elder-frame-look`), In onda posts none (the look on air). A tap on a layout card (`.lay`) or a
-  theme (`.frames-item`) only **chooses** it: a 2 px `--blood` outline and `aria-pressed`; «Metti
+  theme (`.frames-card`) only **chooses** it: a 2 px `--blood` outline and `aria-pressed`; «Metti
   in onda» (the view's one primary) under it changes OBS, and the one on air has `.tag.live`. The
-  Stream Deck changes the scene at once, as before. Choices inside a card are a `.seg` with
+  Stream Deck changes the scene at once, as before. **Cornici** (#126): the themes sit in
+  groups that open and close (`details.tgroup`: Attuali, Clan, Sette, Atmosfere, Tuoi temi), with
+  chips on top that open a group and scroll to it; a closed group shows its count, colour swatches
+  and names on one line. Above 760 px every group starts open; on a phone the group on air and the
+  chosen one. Cards are 2 columns up to 760 px and 3 above, each with the real frame small
+  (`ELDER.frames.thumbnail`: a 640 px Grid slot drawn in a shadow root with `overlay.css`, then
+  scaled, so no value is clipped); the chosen card's actions span the row under it. The editor's
+  groups (Forma, Nome, Ornamenti e trama, Simbolo e ritratto, Colore, Movimento e reazioni) are
+  `details` with a hint line; fonts, ornaments and textures are tiles in a `role=radiogroup`
+  (ornament and texture tiles draw the real top-left corner, `ELDER.frames.cornerTile`); sizes are
+  a `.seg` of five; numbers are `.stepper`s with 40 px buttons. Choices inside a card are a `.seg` with
   `role=radiogroup` (one Tab stop, arrows choose). A setting that saves at once shows `.save-status`
   beside its card's title: «Salvo…», «Salvato» with a tick for `UI.SAVED_MS`, «Non salvato.
   Riprova.» in `--blood-text`, and the control goes back to the value before. Numbers are a

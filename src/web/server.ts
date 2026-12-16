@@ -1629,20 +1629,37 @@ export function createPanelHandler(deps: PanelDeps) {
   }
 
   /** What the panel's Frames tab needs. */
-  function framesPanel(userId: string) {
+  /** The Chronicle on air among those the user runs (P-02), if any. */
+  function liveRunBy(userId: string) {
     const { campaign } = store;
-    const runs = campaign.chroniclesRunBy(userId);
-    const live = runs.find((c) => campaign.liveChronicle(c.guildId, c.storytellerId)?.id === c.id);
+    return campaign
+      .chroniclesRunBy(userId)
+      .find((c) => campaign.liveChronicle(c.guildId, c.storytellerId)?.id === c.id);
+  }
+
+  /**
+   * The Cornici tab's data. `nameOf` gives the Discord names /api/me already read, so that the
+   * preview of a draft with «Nome e giocatore» shows them (#126 PR 2): the players of the
+   * Chronicle on air that this user runs, and the user's own name for the Storyteller's frame.
+   * They stay in the panel; the scene gets them only for a look on air (P-09, Invariant 3).
+   */
+  function framesPanel(userId: string, nameOf: (guildId: string, userId: string) => string | null) {
+    const { campaign } = store;
+    const live = liveRunBy(userId);
     return {
       themes: FRAME_THEMES,
       presets: FRAME_PRESETS,
       saved: store.frames.saved(userId),
       onAir: store.frames.onAir(userId),
+      storyteller: live ? nameOf(live.guildId, userId) : null,
       characters: live
-        ? campaign.members(live.id).map((c) => ({
+        ? overlayCharacters(campaign.members(live.id)).map(({ id: scene, c }) => ({
             id: c.id,
+            // The character's id on the scene, for the preview's names.
+            scene,
             name: c.name,
             clan: c.clan,
+            player: nameOf(c.guildId, c.ownerId),
             ...store.frames.character(c.id),
           }))
         : [],
@@ -3579,6 +3596,14 @@ export function createPanelHandler(deps: PanelDeps) {
           ),
         ),
       ];
+      // The Cornici preview also shows the Storyteller's own name, on the Chronicle on air's
+      // server, for their frame and their own characters (#126 PR 2). Only with Discord: without
+      // it nameOn answers with the id, which is not a name to show.
+      const liveRun = liveRunBy(me.userId);
+      if (liveRun && deps.memberName) {
+        const mine = `${liveRun.guildId}:${me.userId}`;
+        if (!players.includes(mine)) players.push(mine);
+      }
       const [channelLists, playerNames, discordGuilds] = await Promise.all([
         Promise.all(playedOn.map((g) => inTime(channelsFor(g, me.userId, 'shown')))),
         Promise.all(
@@ -3656,7 +3681,9 @@ export function createPanelHandler(deps: PanelDeps) {
               grid: GRID,
               // The frames around the webcams: ready themes, own ones, the one on the table and
               // each character's own, for the characters of the Chronicle on air.
-              frames: framesPanel(me.userId),
+              frames: framesPanel(me.userId, (guildId, userId) =>
+                deps.memberName ? (names.get(`${guildId}:${userId}`) ?? null) : null,
+              ),
               resolutions: Object.keys(RESOLUTIONS),
               backgroundTypes: BACKGROUND_TYPES,
             }

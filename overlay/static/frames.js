@@ -1,4 +1,4 @@
-/* global window, document, getComputedStyle */
+/* global window, document, getComputedStyle, ResizeObserver */
 // The frames around the webcams, drawn from the theme chosen on the panel: one SVG per frame
 // with the band, its texture, the lines and the corner ornaments, the webcam and portrait cut
 // to the same shape, the clan symbol and the portrait dressed to match and placed by the
@@ -1158,21 +1158,165 @@
     box.prepend(svg);
   }
 
-  /** A look's frame drawn small for the panel's theme cards: the band, lines and a grey webcam. */
-  function thumbnail(look, clanHue) {
-    const box = el('div', 'frame-thumb');
-    const virt = el('div', 'virt thumb-virt');
-    const frame = el('div', 'frame');
-    frame.style.setProperty('--clan', clanHue);
+  /*
+   * The panel's pictures of a look (#126): the real frame, drawn by dressFrame with the scene's
+   * own overlay.css in a shadow root (so neither page's styles reach the other), as a 640 px
+   * Grid slot of the 1080p scene, then scaled down to its box. It is drawn at its real size and
+   * only then scaled, since dressFrame measures the page: so no value is ever clipped that the
+   * scene would show. A sample character, no webcam, no movement.
+   */
+  const SCENE_CSS = '/overlay/static/overlay.css?v=64';
+  /** The Grid slot (the webcam) and the room around it for the bands, lines and ornaments. */
+  const SLOT = { w: 640, h: 360, top: 60, side: 36, bottom: 84 };
+  const PICTURE = { x: 0, y: 0, w: SLOT.w + 2 * SLOT.side, h: SLOT.h + SLOT.top + SLOT.bottom };
+  /** The top-left corner of the frame: the tiles of the ornaments and the textures. */
+  const CORNER = { x: 8, y: 12, w: 200, h: 110 };
+
+  /** The sample's frame, as frame.js builds a character's (renderCharacter and numbers). */
+  function sampleFrame(sample) {
+    const frame = el('div', 'frame has-face');
+    frame.style.setProperty('--clan', sample.clanHue);
+    const sym = el('i', 'sym');
+    sym.hidden = true;
     const plate = el('div', 'plate');
-    plate.append(el('i', 'sym'), el('span', 'nm', 'Nome'));
-    frame.append(el('i', 'pp'), plate, el('div', 'face'));
-    frame.classList.add('has-face');
-    virt.append(frame);
-    box.append(virt);
-    box.redraw = () => dressFrame(frame, look, { clanHue, sect: 'camarilla', own: null });
-    return box;
+    plate.append(sym, el('span', 'nm', sample.name), el('span', 'cl', sample.clan));
+    if (sample.player) plate.append(el('span', 'pl', sample.player));
+    const icon = window.ELDER.trackerIcon || (() => '');
+    const cell = (kind, label, current, max, note) => {
+      const value = el('span', 'nv', String(current));
+      if (max !== null) value.append(el('small', '', `/${max}`));
+      const words = el('span', 'nlx', label);
+      words.dataset.kind = kind;
+      const lt = el('span', 'nlt');
+      lt.append(icon(kind), words);
+      const label2 = el('span', 'nl');
+      label2.append(lt);
+      const box = el('div', `nb ${kind}`);
+      box.append(label2, value, note || el('span', 'nx', ''));
+      return box;
+    };
+    const hunger = el('span', 'nx hunger');
+    hunger.append(el('b', 'hn', String(sample.hunger)));
+    const rail = el('div', 'rail num');
+    rail.append(
+      cell('health', 'Health', sample.health[0], sample.health[1]),
+      cell('willpower', 'Willpower', sample.willpower[0], sample.willpower[1]),
+      cell('vitae', 'Vitae · Hunger', sample.vitae[0], sample.vitae[1], hunger),
+      cell('humanity', 'Humanity', sample.humanity, null),
+    );
+    frame.append(el('i', 'pp'), plate, rail, el('div', 'face'));
+    return frame;
   }
 
-  window.ELDER.frames = { dressFrame, dressBox, rectPath, thumbnail, accentColors };
+  /**
+   * A picture of a look: `area` is the part of the slot's picture to show (PICTURE, or CORNER
+   * for a tile). `draw(look)` draws it again; it waits for the scene's CSS, the fonts and a box
+   * in view (a closed group draws when it opens).
+   */
+  function picture(sample, area) {
+    const host = el('div', 'frame-pic');
+    const shadow = host.attachShadow({ mode: 'open' });
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = SCENE_CSS;
+    const view = el('div');
+    Object.assign(view.style, {
+      position: 'relative',
+      overflow: 'hidden',
+      width: `${area.w}px`,
+      height: `${area.h}px`,
+      transformOrigin: '0 0',
+      pointerEvents: 'none',
+    });
+    const virt = el('div', 'virt');
+    virt.style.setProperty('--canvas', '1920px');
+    Object.assign(virt.style, { position: 'absolute', left: `${-area.x}px`, top: `${-area.y}px` });
+    const slot = el('div', 'slot');
+    Object.assign(slot.style, {
+      left: `${SLOT.side}px`,
+      top: `${SLOT.top}px`,
+      width: `${SLOT.w}px`,
+      height: `${SLOT.h}px`,
+    });
+    let frame = null;
+    virt.append(slot);
+    view.append(virt);
+    shadow.append(link, view);
+    let loaded = false;
+    let look = null;
+    let drawn = null;
+    const fit = () => {
+      const k = host.clientWidth / area.w;
+      if (!(k > 0)) return false;
+      view.style.transform = `scale(${r2(k * 10000) / 10000})`;
+      host.style.height = `${r2(area.h * k)}px`;
+      return true;
+    };
+    const paint = () => {
+      if (!loaded || !look || !host.isConnected || !host.clientWidth) return;
+      if (drawn !== look) {
+        // At its real size while dressFrame measures it, then scaled.
+        view.style.transform = 'none';
+        frame = sampleFrame(sample);
+        slot.replaceChildren(frame);
+        dressFrame(frame, look, { clanHue: sample.clanHue, sect: 'camarilla', own: null });
+        drawn = look;
+      }
+      fit();
+    };
+    link.addEventListener('load', () => {
+      const fonts = document.fonts ? document.fonts.ready : Promise.resolve();
+      fonts.then(() => {
+        loaded = true;
+        paint();
+      });
+    });
+    new ResizeObserver(paint).observe(host);
+    host.draw = (next) => {
+      look = next;
+      paint();
+    };
+    return host;
+  }
+
+  /** The sample in the panel's pictures (#126 PR 2, question 2): the same on every card. */
+  function sampleOf(look, words = {}) {
+    const brujah = (window.ELDER.CLANS && window.ELDER.CLANS.brujah) || {};
+    return {
+      name: words.name || 'Corvo',
+      clan: brujah.name || 'Brujah',
+      clanHue: brujah.hue || '#b8352c',
+      player: look && look.plate === 'player' ? words.player || '' : '',
+      health: [6, 7],
+      willpower: [4, 5],
+      vitae: [3, 4],
+      hunger: 2,
+      humanity: 7,
+    };
+  }
+
+  /** A look's frame drawn small for the panel's theme cards: the real Grid slot, scaled down. */
+  function thumbnail(look, words) {
+    const pic = picture(sampleOf(look, words), PICTURE);
+    pic.classList.add('frame-thumb');
+    pic.draw(look);
+    return pic;
+  }
+
+  /** The frame's top-left corner, for the tiles of the ornaments and the textures. */
+  function cornerTile(look, words) {
+    const pic = picture(sampleOf(look, words), CORNER);
+    pic.classList.add('frame-corner');
+    pic.draw(look);
+    return pic;
+  }
+
+  window.ELDER.frames = {
+    dressFrame,
+    dressBox,
+    rectPath,
+    thumbnail,
+    cornerTile,
+    accentColors,
+  };
 })();

@@ -939,6 +939,30 @@ function draw(state) {
 // changed, shown here in place of the one on the table until the preview closes.
 let previewLook = null;
 const tableLook = (state) => previewLook || (state.stage && state.stage.frame) || null;
+// With the look, the panel sends the players' Discord names (and the Storyteller's), by frame
+// ('pg:<id>', 'storyteller'), so a draft with «Nome e giocatore» shows them (#126 PR 2). Only
+// the preview listens for them; OBS's scene gets a name from the server, for a look on air.
+let previewNames = null;
+/** The preview's player line on a frame: added for a draft that shows the player, or removed. */
+function previewPlate(frame, look) {
+  const plate = frame.querySelector(':scope > .plate');
+  if (!plate) return;
+  const shown = plate.querySelector('.pl:not([data-preview])');
+  let mine = plate.querySelector('.pl[data-preview]');
+  // A name the server sent (a look on air that shows it) stays as it is.
+  const name =
+    previewNames && !shown && look && look.plate === 'player' ? previewNames[frame.reactKey] : '';
+  if (typeof name !== 'string' || !name) {
+    if (mine) mine.remove();
+    return;
+  }
+  if (!mine) {
+    mine = el('span', 'pl');
+    mine.dataset.preview = '';
+    plate.append(mine);
+  }
+  mine.textContent = name;
+}
 let lastState = null;
 const frameSizes = new ResizeObserver((entries) => {
   // A frame changed size (a layout sliding, the Browser Source resized): draw it again.
@@ -950,6 +974,7 @@ function dressOne(frame) {
   if (frame.classList.contains('frame')) {
     if (!frame.frameOf) return;
     const { look, who } = frame.frameOf(lastState);
+    previewPlate(frame, look);
     if (look) window.ELDER.frames.dressFrame(frame, look, who);
     // Drawn again (a new size): the lights going on are put back where they were.
     react(frame, lastState);
@@ -1082,6 +1107,7 @@ if (params.get('anteprima') === '1') {
     const data = event.data;
     if (!data || data.type !== 'elder-frame-look') return;
     previewLook = data.look || null;
+    previewNames = data.look && data.names && typeof data.names === 'object' ? data.names : null;
     if (lastState) {
       dressFrames(lastState);
       placeCams();

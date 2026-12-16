@@ -2,7 +2,9 @@
    The page is transparent; only the frame, plates and trackers are drawn.
    Sizes use cqw of .virt, which has a fixed width, so plates and numbers keep the same
    size at any Browser Source size; ?scala=1.2 makes them bigger, ?scala=0.8 smaller. */
-:root {
+/* :host too: the panel draws its pictures of a frame in a shadow root with this file (#126). */
+:root,
+:host {
   --fg: #ece6dc;
   --muted: #b3abbb;
   --plate: #120f15;
