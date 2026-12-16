@@ -1,11 +1,11 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-// The panel's Italian and English strings (panel/app.js → TEXT), read from the file as the
+// The panel's Italian and English strings (panel/text.js → TEXT), read from the file as the
 // browser does: the object literal is evaluated on its own.
 const dir = new URL('../panel/', import.meta.url);
-const app = readFileSync(new URL('app.js', dir), 'utf8');
-const literal = /^const TEXT = (\{[\s\S]*?\n\});$/m.exec(app)![1]!;
+const text = readFileSync(new URL('text.js', dir), 'utf8');
+const literal = /^const TEXT = (\{[\s\S]*?\n\});$/m.exec(text)![1]!;
 const TEXT = new Function(`return ${literal};`)() as Record<'it' | 'en', Record<string, string>>;
 const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
@@ -29,7 +29,7 @@ describe('panel strings', () => {
     }
   });
 
-  // #125: boot.js says «Carico…» before app.js arrives; it must say what app.js says.
+  // #125: boot.js says «Carico…» before text.js arrives; it must say what text.js says.
   it('gives the loader the same word in boot.js as in TEXT', () => {
     const boot = readFileSync(new URL('boot.js', dir), 'utf8');
     expect(boot).toContain(`it ? '${TEXT.it.loading}' : '${TEXT.en.loading}'`);

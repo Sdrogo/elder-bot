@@ -1,5 +1,5 @@
 /* global document, setTimeout, clearTimeout, window */
-// The one toast of the panel (issue #119, AC9), shared by the home page (app.js) and Ex Libris
+// The one toast of the panel (issue #119, AC9), shared by the home page (shared.js) and Ex Libris
 // (exlibris.js): fixed above the bottom nav on a phone. A success hides after ELDER_UI.TOAST_MS
 // and is replaced by the next one, never queued; an error stays, with «Riprova» when the action
 // can be sent again. A classic script: each page loads it before its own and finds it on

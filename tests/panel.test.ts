@@ -177,17 +177,17 @@ describe('web panel', () => {
   });
 
   it('serves only its own static files', async () => {
-    expect((await get('/app.js')).headers.get('content-type')).toContain('javascript');
+    expect((await get('/start.js')).headers.get('content-type')).toContain('javascript');
     expect((await get('/../package.json')).status).toBe(401);
     expect((await get('/%2e%2e/package.json')).status).toBe(401);
   });
 
   it('makes browsers check a panel file without a version again on every load', async () => {
-    const first = await get('/app.js');
+    const first = await get('/start.js');
     expect(first.status).toBe(200);
     expect(first.headers.get('cache-control')).toBe('no-cache');
     const etag = first.headers.get('etag')!;
-    const again = await fetch(base + '/app.js', { headers: { 'if-none-match': etag } });
+    const again = await fetch(base + '/start.js', { headers: { 'if-none-match': etag } });
     expect(again.status).toBe(304);
   });
 
@@ -197,7 +197,7 @@ describe('web panel', () => {
     const index = readFileSync(new URL('../panel/index.html', import.meta.url), 'utf8');
     const named = (file: string) =>
       new RegExp(`"${file.replace('.', '\\.')}\\?v=(\\d+)"`).exec(index)![1]!;
-    for (const file of ['/app.js', '/panel.css', '/ui.js']) {
+    for (const file of ['/start.js', '/panel.css', '/ui.js']) {
       const path = `${file}?v=${named(file)}`;
       const res = await get(path);
       expect(res.status, path).toBe(200);
@@ -217,19 +217,20 @@ describe('web panel', () => {
   // again on every load.
   it('does not keep a panel file under a version the pages do not name', async () => {
     const index = readFileSync(new URL('../panel/index.html', import.meta.url), 'utf8');
-    const app = Number(/"\/app\.js\?v=(\d+)"/.exec(index)![1]);
+    const start = Number(/"\/start\.js\?v=(\d+)"/.exec(index)![1]);
     const css = Number(/"\/panel\.css\?v=(\d+)"/.exec(index)![1]);
+    const ui = Number(/"\/ui\.js\?v=(\d+)"/.exec(index)![1]);
     for (const path of [
-      `/app.js?v=${app + 1}`,
-      `/app.js?v=${app - 1}`,
-      '/app.js?v=999',
-      '/app.js?v=abc',
-      '/app.js?v=',
+      `/start.js?v=${start + 1}`,
+      `/start.js?v=${start - 1}`,
+      '/start.js?v=999',
+      '/start.js?v=abc',
+      '/start.js?v=',
       `/panel.css?v=${css + 1}`,
       // The version of another file, or the right one with something more.
-      `/ui.js?v=${app}`,
-      `/app.js?v=${app}&x=1`,
-      `/app.js?v=${app}&v=${app}`,
+      `/start.js?v=${ui}`,
+      `/start.js?v=${start}&x=1`,
+      `/start.js?v=${start}&v=${start}`,
       '/roll.js?v=old',
     ]) {
       const res = await get(path);
@@ -237,7 +238,7 @@ describe('web panel', () => {
       expect(res.headers.get('cache-control'), path).toBe('no-cache');
     }
     // The answer is still the file as it is now.
-    expect(await (await get('/app.js?v=1')).text()).toBe(await (await get('/app.js')).text());
+    expect(await (await get('/start.js?v=999')).text()).toBe(await (await get('/start.js')).text());
   });
 
   it('checks again a module whose imports carry the running bot version', async () => {
@@ -285,6 +286,52 @@ describe('web panel', () => {
     }
     expect(versions.size).toBeGreaterThanOrEqual(10);
     for (const [file, seen] of versions) expect([...seen], file).toHaveLength(1);
+  });
+
+  // #125, AC10: the home's code split by area (AC8) is ten files in the fixed list, each with its
+  // type and the cache rule of AC7; the old app.js and any file not in the list are not found.
+  it('serves every file of the split panel code with its type and the cache rule', async () => {
+    const dir = new URL('../panel/', import.meta.url);
+    const named = new Map<string, string>();
+    for (const page of ['index.html', 'login.html']) {
+      const html = readFileSync(new URL(page, dir), 'utf8');
+      for (const [, file, v] of html.matchAll(/<script src="(\/[a-z]+\.js)\?v=(\d+)" defer>/g)) {
+        named.set(file!, v!);
+      }
+    }
+    const split = [
+      '/text.js',
+      '/shared.js',
+      '/personaggi.js',
+      '/narratore.js',
+      '/scena.js',
+      '/inonda.js',
+      '/impostazioni.js',
+      '/cornici.js',
+      '/start.js',
+      '/login.js',
+    ];
+    for (const file of split) {
+      const v = named.get(file);
+      expect(v, file).toMatch(/^\d+$/);
+      const kept = await get(`${file}?v=${v}`);
+      expect(kept.status, file).toBe(200);
+      expect(kept.headers.get('content-type'), file).toBe('text/javascript; charset=utf-8');
+      expect(kept.headers.get('x-content-type-options'), file).toBe('nosniff');
+      expect(kept.headers.get('cache-control'), file).toBe('public, max-age=31536000, immutable');
+      expect(await kept.text(), file).toBe(readFileSync(new URL(file.slice(1), dir), 'utf8'));
+      const plain = await get(file);
+      expect(plain.headers.get('cache-control'), file).toBe('no-cache');
+      expect(plain.headers.get('etag'), file).toBeTruthy();
+      expect((await get(`${file}?v=${Number(v) + 1}`)).headers.get('cache-control'), file).toBe(
+        'no-cache',
+      );
+    }
+    const cookie = await login();
+    for (const path of ['/app.js', '/app.js?v=79', '/home.js', '/text.js.map', '/panel/text.js']) {
+      expect((await get(path)).status, path).not.toBe(200);
+      expect((await get(path, cookie)).status, path).toBe(404);
+    }
   });
 });
 
