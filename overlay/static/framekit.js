@@ -857,27 +857,39 @@
 
   /** The smallest a long name shrinks with `fit`, of its size (HANDOFF «long name»). */
   const NAME_FIT_MIN = 0.7;
-  /** A text shows whole: one with text in a box squeezed to 0 px does not. */
-  const whole = (n) => n.scrollWidth <= n.clientWidth + 1;
+  /**
+   * The px a shrunk name leaves free in its box: the browser draws text to 1/64 px and the font
+   * size to 0.01 px, so a name shrunk to the box's exact width can end a fraction past it.
+   */
+  const NAME_FIT_SPARE = 0.5;
+  /** A text shows whole: no wider than its box, in fractional px; none in a 0 px box does. */
+  const whole = (n) => n.text <= n.box;
 
   /**
    * A long name (HANDOFF `longName`). `ui`: {name, subs, setScale(k), setWrap()}, where name and
-   * subs (the clan, the player's name) have scrollWidth, clientWidth and hidden, as the DOM's.
+   * subs (the clan, the player's name) have `text` (the text's width), `box` (its box's inner
+   * width), both in fractional px, read afresh each time, and hidden. Whole px (the DOM's
+   * scrollWidth and clientWidth) read a text up to 1 px too wide as fitting, under «…».
    * First every sub that does not show whole vanishes, even one flex squeezed to nothing, so it
-   * cannot take back the room the name gives up; then `fit` shrinks the name (to 70% at most),
-   * `wrap` puts it on two lines, `cut` leaves the ellipsis.
+   * cannot take back the room the name gives up; then `fit` shrinks the name (to 70% at most) to
+   * its box less NAME_FIT_SPARE, measuring again until it shows whole; `wrap` puts it on two
+   * lines; `cut` leaves the ellipsis.
    */
   function fitName(ui, mode) {
     for (const s of ui.subs) s.hidden = false;
     for (const s of ui.subs) if (!whole(s)) s.hidden = true;
-    if (!ui.name.clientWidth || whole(ui.name)) return { scale: 1, wrap: false };
+    if (!ui.name.box || whole(ui.name)) return { scale: 1, wrap: false };
     if (mode === 'wrap') {
       ui.setWrap();
       return { scale: 1, wrap: true };
     }
     if (mode !== 'fit') return { scale: 1, wrap: false };
-    const scale = Math.max(NAME_FIT_MIN, ui.name.clientWidth / ui.name.scrollWidth);
-    ui.setScale(scale);
+    let scale = 1;
+    for (let i = 0; i < 4 && scale > NAME_FIT_MIN && !whole(ui.name); i++) {
+      const room = Math.max(0, ui.name.box - NAME_FIT_SPARE);
+      scale = Math.max(NAME_FIT_MIN, (scale * room) / ui.name.text);
+      ui.setScale(scale);
+    }
     return { scale, wrap: false };
   }
 

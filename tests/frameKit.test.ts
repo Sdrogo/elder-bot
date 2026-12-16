@@ -17,7 +17,10 @@ interface FitUi {
   setMax(shown: boolean): void;
   ok(): boolean;
 }
+/** A plate text as the kit reads it: `text` and `box` in fractional px; the DOM's whole px too. */
 interface Box {
+  text: number;
+  box: number;
   scrollWidth: number;
   clientWidth: number;
   hidden: boolean;
@@ -310,12 +313,15 @@ describe('the long name (HANDOFF `longName`)', () => {
   /**
    * A fake plate laid out as the browser's flex row does: the name (flex-shrink 1) and the clan
    * or player's name (flex-shrink 20, min-width 0) share `room` px, `gap` between shown items;
-   * the overflow is taken in proportion to shrink × width, nothing goes under 0 px.
+   * the overflow is taken in proportion to shrink × width, nothing goes under 0 px. Widths are
+   * fractional, as the browser lays them out; scrollWidth and clientWidth are rounded to whole
+   * px, as the DOM's are. `draw` turns the name's width at its scale into the width drawn (the
+   * browser's rounding).
    */
-  function plate(room: number, nameW: number, subW: number[], gap = 8) {
+  function plate(room: number, nameW: number, subW: number[], draw = (w: number) => w, gap = 8) {
     let scale = 1;
     let wrap = false;
-    const name = { content: () => nameW * scale, shrink: 1, hidden: false, w: 0 };
+    const name = { content: () => draw(nameW * scale), shrink: 1, hidden: false, w: 0 };
     const subs = subW.map((c) => ({ content: () => c, shrink: 20, hidden: false, w: 0 }));
     const layout = () => {
       const items = [name, ...subs].filter((i) => !i.hidden);
@@ -333,14 +339,20 @@ describe('the long name (HANDOFF `longName`)', () => {
         over -= taken;
       }
     };
+    const text = (i: typeof name) => (layout(), i.hidden ? 0 : i.content());
+    const width = (i: typeof name) => (layout(), i.hidden ? 0 : i.w);
     const box = (i: typeof name): Box => ({
+      get text() {
+        return text(i);
+      },
+      get box() {
+        return width(i);
+      },
       get scrollWidth() {
-        layout();
-        return i.hidden ? 0 : Math.max(i.w, i.content());
+        return Math.round(Math.max(width(i), text(i)));
       },
       get clientWidth() {
-        layout();
-        return i.hidden ? 0 : i.w;
+        return Math.round(width(i));
       },
       get hidden() {
         return i.hidden;
@@ -368,11 +380,54 @@ describe('the long name (HANDOFF `longName`)', () => {
     // Room 250, name 300, clan 60: flex takes the clan to 0 px and the name to 250 px. With the
     // clan kept, shrinking the name to 250/300 let the clan back to «V…» and cut the name again.
     const p = plate(250, 300, [60]);
-    expect(p.ui.subs[0]!.clientWidth).toBe(0);
+    expect(p.ui.subs[0]!.box).toBe(0);
     const out = K.fitName(p.ui, 'fit');
     expect(p.subs[0]!.hidden).toBe(true);
-    expect(out.scale).toBeCloseTo(250 / 300, 3);
-    expect(p.ui.name.scrollWidth).toBeLessThanOrEqual(p.ui.name.clientWidth + 1);
+    expect(out.scale).toBeGreaterThan(0.82);
+    expect(out.scale).toBeLessThan(250 / 300);
+    expect(p.ui.name.text).toBeLessThanOrEqual(p.ui.name.box);
+  });
+
+  it('shrinks a name a fraction of a pixel too wide, which whole pixels read as fitting', () => {
+    // The Tester's Barocco frame: text 427.20 px in a 426.78 px box, both 427 in whole px.
+    const p = plate(426.78, 427.2, []);
+    expect(p.ui.name.scrollWidth).toBe(p.ui.name.clientWidth);
+    const out = K.fitName(p.ui, 'fit');
+    expect(out.scale).toBeLessThan(1);
+    expect(out.scale).toBeGreaterThan(0.99);
+    expect(p.ui.name.text).toBeLessThanOrEqual(p.ui.name.box);
+  });
+
+  it('leaves a margin, so the name drawn at its rounded width stays inside its box', () => {
+    // 300.3 px of room: shrunk to exactly 300.3 px, the browser's 1/64 px makes it 300.3125.
+    const p = plate(300.3, 400, [], (w) => Math.ceil(w * 64) / 64);
+    K.fitName(p.ui, 'fit');
+    expect(p.ui.name.text).toBeLessThanOrEqual(p.ui.name.box);
+    // Some room to spare, less than a pixel.
+    expect(p.ui.name.text).toBeLessThan(300.3 - 0.25);
+    expect(p.ui.name.text).toBeGreaterThan(300.3 - 1);
+  });
+
+  it('measures again when the shrunk name draws wider than its size says', () => {
+    // A font whose smaller sizes draw 2 px wider than in proportion: one shrink is not enough.
+    const p = plate(300, 400, [], (w) => (w < 400 ? w + 2 : w));
+    const out = K.fitName(p.ui, 'fit');
+    expect(p.ui.name.text).toBeLessThanOrEqual(p.ui.name.box);
+    expect(out.scale).toBeGreaterThan(0.7);
+  });
+
+  it('hides a clan squeezed a fraction of a pixel, which whole pixels read as whole', () => {
+    // Room 268 for a 200 px name, a 60.4 px clan and the gap: flex takes 0.34 px off the clan.
+    const p = plate(268, 200, [60.4]);
+    expect(p.ui.subs[0]!.scrollWidth).toBe(p.ui.subs[0]!.clientWidth);
+    expect(K.fitName(p.ui, 'fit')).toEqual({ scale: 1, wrap: false });
+    expect(p.subs[0]!.hidden).toBe(true);
+  });
+
+  it('keeps a name and a clan that fit to the last fraction of a pixel', () => {
+    const p = plate(268.4, 200, [60.4]);
+    expect(K.fitName(p.ui, 'fit')).toEqual({ scale: 1, wrap: false });
+    expect(p.subs[0]!.hidden).toBe(false);
   });
 
   it('hides a clan that no longer shows whole, and shrinks the name to 70% at most', () => {

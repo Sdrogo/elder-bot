@@ -123,6 +123,33 @@
   };
   const px = (n) => `${r2(n)}px`;
 
+  /**
+   * A plate text as framekit.js fitName reads it: its text's width (a Range, which counts the
+   * text under the ellipsis too) and its box's inner width, in fractional px, never the DOM's
+   * whole-px scrollWidth and clientWidth.
+   */
+  function measured(node) {
+    const range = document.createRange();
+    return {
+      get text() {
+        range.selectNodeContents(node);
+        return range.getBoundingClientRect().width;
+      },
+      get box() {
+        const cs = getComputedStyle(node);
+        const edges = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'];
+        const w = node.getBoundingClientRect().width;
+        return w && Math.max(0, w - edges.reduce((t, k) => t + (parseFloat(cs[k]) || 0), 0));
+      },
+      get hidden() {
+        return node.hidden;
+      },
+      set hidden(v) {
+        node.hidden = v;
+      },
+    };
+  }
+
   /** A long name (HANDOFF `longName`): the rule is framekit.js fitName, on the plate's texts. */
   function fitName(frame, look) {
     const plate = frame.querySelector(':scope > .plate');
@@ -133,8 +160,8 @@
     const size = parseFloat(getComputedStyle(nm).fontSize);
     K.fitName(
       {
-        name: nm,
-        subs: [...plate.querySelectorAll('.cl, .pl')],
+        name: measured(nm),
+        subs: [...plate.querySelectorAll('.cl, .pl')].map(measured),
         setScale: (k) => (nm.style.fontSize = px(size * k)),
         setWrap: () => nm.classList.add('wrap'),
       },
