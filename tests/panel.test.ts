@@ -191,16 +191,52 @@ describe('web panel', () => {
     expect(again.status).toBe(304);
   });
 
-  // #125, AC7: an address with ?v= names one version of the file, so browsers keep it for good;
-  // a new version is a new number, hence a new address.
-  it('lets browsers keep a versioned panel file for a year without asking again', async () => {
-    for (const path of ['/app.js?v=33', '/panel.css?v=76', '/roll.js?v=abc', '/ui.js?v=5']) {
+  // #125, AC7: the address a page names (?v=) is one version of the file, so browsers keep it for
+  // good; a new version is a new number, hence a new address.
+  it('lets browsers keep a panel file for a year at the version the pages name', async () => {
+    const index = readFileSync(new URL('../panel/index.html', import.meta.url), 'utf8');
+    const named = (file: string) =>
+      new RegExp(`"${file.replace('.', '\\.')}\\?v=(\\d+)"`).exec(index)![1]!;
+    for (const file of ['/app.js', '/panel.css', '/ui.js']) {
+      const path = `${file}?v=${named(file)}`;
       const res = await get(path);
       expect(res.status, path).toBe(200);
       expect(res.headers.get('cache-control'), path).toBe('public, max-age=31536000, immutable');
       expect(res.headers.get('set-cookie'), path).toBeNull();
     }
-    // The answer is the file as it is now, whatever number was asked.
+    // roll.js is named by its importers, at this start's version.
+    const scheda = await (await get('/scheda.js')).text();
+    const version = /'\.\/roll\.js\?v=([\w-]+)'/.exec(scheda)![1]!;
+    expect((await get(`/roll.js?v=${version}`)).headers.get('cache-control')).toBe(
+      'public, max-age=31536000, immutable',
+    );
+  });
+
+  // Anyone can ask a number the next deploy will name: kept for a year, Cloudflare would serve
+  // today's file under it after the deploy. Only the named number is kept; the rest is checked
+  // again on every load.
+  it('does not keep a panel file under a version the pages do not name', async () => {
+    const index = readFileSync(new URL('../panel/index.html', import.meta.url), 'utf8');
+    const app = Number(/"\/app\.js\?v=(\d+)"/.exec(index)![1]);
+    const css = Number(/"\/panel\.css\?v=(\d+)"/.exec(index)![1]);
+    for (const path of [
+      `/app.js?v=${app + 1}`,
+      `/app.js?v=${app - 1}`,
+      '/app.js?v=999',
+      '/app.js?v=abc',
+      '/app.js?v=',
+      `/panel.css?v=${css + 1}`,
+      // The version of another file, or the right one with something more.
+      `/ui.js?v=${app}`,
+      `/app.js?v=${app}&x=1`,
+      `/app.js?v=${app}&v=${app}`,
+      '/roll.js?v=old',
+    ]) {
+      const res = await get(path);
+      expect(res.status, path).toBe(200);
+      expect(res.headers.get('cache-control'), path).toBe('no-cache');
+    }
+    // The answer is still the file as it is now.
     expect(await (await get('/app.js?v=1')).text()).toBe(await (await get('/app.js')).text());
   });
 
@@ -2157,12 +2193,12 @@ describe('Discord lookups in /api/me', () => {
     expect(players((await timedMe(cookie)).body)).toEqual(PLAYERS.map((id) => `Giocatore ${id}`));
   });
 
-  // Invariant 1: a stale value may be shown, but what it would allow is checked with Discord again.
-  it('decides with a fresh read even when /api/me showed a stale one', async () => {
+  /** Logs in, lets /api/me fill the cache, and returns a sender of changes for 111. */
+  async function warmSession() {
     await start();
     const cookie = await loginSlow();
     const me = (await timedMe(cookie)).body;
-    const send = (method: string, path: string, body: unknown) =>
+    const send = (method: string, path: string, body?: unknown) =>
       fetch(slowBase + path, {
         method,
         headers: {
@@ -2171,27 +2207,38 @@ describe('Discord lookups in /api/me', () => {
           'x-csrf-token': me.csrf,
           origin: PUBLIC,
         },
-        body: JSON.stringify(body),
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       });
-    const roma = me.chronicles.find((c) => c.channelName === '#tavolo-g1')!.id;
-    // Before: the same channel can be chosen.
-    expect((await send('POST', `/api/chronicles/${roma}`, { channel: 'g1-ch' })).status).toBe(200);
-    // Later 111 leaves g3, the bot loses the right to post in g1's channel and 20002 leaves g1.
-    clock += 6 * 60_000;
-    onServer.delete('g3:111');
-    onServer.delete('g1:20002');
-    blocked.add('g1-ch');
-    // No /api/me in between: each decision below would get the stale value from a `shown` read.
+    return { me, send };
+  }
 
-    const chronicle = await send('POST', '/api/chronicles', {
+  /**
+   * Six minutes after /api/me, so the cache holds a stale value that a `shown` read would return
+   * at once. Each case below makes one decision and nothing else first, so no other fresh read
+   * refreshes the cache for it (Invariant 1).
+   */
+  const later = (change: () => void) => {
+    clock += 6 * 60_000;
+    change();
+  };
+  const leaveG3 = () => onServer.delete('g3:111');
+
+  it('creates a Chronicle only on a server Discord still shows, read fresh', async () => {
+    const { send } = await warmSession();
+    later(leaveG3);
+    const res = await send('POST', '/api/chronicles', {
       guild: 'g3',
       name: 'Firenze',
       sect: 'anarch',
     });
-    expect(chronicle.status).toBe(400);
+    expect(res.status).toBe(400);
     expect(store.campaign.chroniclesRunBy('111')).toHaveLength(2);
+  });
 
-    const character = await send('POST', '/api/characters', {
+  it('creates a tracker character only on a server Discord still shows, read fresh', async () => {
+    const { send } = await warmSession();
+    later(leaveG3);
+    const res = await send('POST', '/api/characters', {
       guild: 'g3',
       name: 'Nuovo',
       clan: 'brujah',
@@ -2200,11 +2247,39 @@ describe('Discord lookups in /api/me', () => {
       composure: 3,
       resolve: 2,
     });
-    expect(character.status).toBe(400);
+    expect(res.status).toBe(400);
     expect(store.campaign.charactersOwnedBy('111')).toHaveLength(0);
+  });
 
+  it('creates a character from a draft only on a server Discord still shows, read fresh', async () => {
+    const { send } = await warmSession();
+    const draft = store.drafts.create('111', brujah());
+    if (draft === 'limit') throw new Error('setup');
+    later(leaveG3);
+    const res = await send('POST', `/api/drafts/${draft.id}/create`, { guild: 'g3' });
+    expect(res.status).toBe(400);
+    expect(store.campaign.charactersOwnedBy('111')).toHaveLength(0);
+    expect(store.drafts.get(draft.id, '111')).toBeDefined();
+  });
+
+  it('lists the channels and people of a server only while Discord still shows it, read fresh', async () => {
+    const { send } = await warmSession();
+    later(leaveG3);
+    expect((await send('GET', '/api/guilds/g3/channels')).status).toBe(404);
+    expect((await send('GET', '/api/guilds/g3/people')).status).toBe(404);
+  });
+
+  it('binds a channel only where the bot may still post, read fresh', async () => {
+    const { me, send } = await warmSession();
+    const roma = me.chronicles.find((c) => c.channelName === '#tavolo-g1')!.id;
+    store.campaign.bindChannel(roma, 'other');
+    later(() => blocked.add('g1-ch'));
     expect((await send('POST', `/api/chronicles/${roma}`, { channel: 'g1-ch' })).status).toBe(400);
+    expect(store.campaign.getChronicle(roma)?.channelId).toBe('other');
+  });
 
+  it('hands a character over only to someone still on the server, read fresh', async () => {
+    const { send } = await warmSession();
     const mine = store.campaign.createCharacter({
       guildId: 'g1',
       ownerId: '111',
@@ -2213,9 +2288,9 @@ describe('Discord lookups in /api/me', () => {
       values: newCharacter({ tier: 'neonate', stamina: 3, composure: 3, resolve: 2 }),
     });
     if (typeof mine !== 'object') throw new Error('setup');
-    expect((await send('POST', `/api/characters/${mine.id}/give`, { to: '20002' })).status).toBe(
-      400,
-    );
+    later(() => onServer.delete('g1:20002'));
+    const res = await send('POST', `/api/characters/${mine.id}/give`, { to: '20002' });
+    expect(res.status).toBe(400);
     expect(store.campaign.getCharacter(mine.id)?.ownerId).toBe('111');
     // A player still on the server can receive it.
     expect((await send('POST', `/api/characters/${mine.id}/give`, { to: '20001' })).status).toBe(

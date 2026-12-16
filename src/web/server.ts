@@ -26,7 +26,7 @@ import {
   cleanTags,
 } from '../exlibris/shapes.js';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -236,6 +236,22 @@ const MODULE_IMPORT =
  * Gives every engine import a version, so that a browser or Cloudflare never pairs a new
  * panel script with an engine module kept from the previous deploy.
  */
+/**
+ * The version each panel page names for each panel file (`/app.js` -> `79`), read from the pages.
+ * Only that number is a version that exists: any other `?v=` would be today's file stored under
+ * an address a later deploy will name (#125, AC7).
+ */
+export async function pageVersions(dir: string): Promise<Map<string, string>> {
+  const versions = new Map<string, string>();
+  for (const page of (await readdir(dir)).filter((f) => f.endsWith('.html'))) {
+    const html = await readFile(join(dir, page), 'utf8');
+    for (const [, file, v] of html.matchAll(/(?:src|href)="(\/[a-z]+\.(?:js|css))\?v=(\d+)"/g)) {
+      versions.set(file!, v!);
+    }
+  }
+  return versions;
+}
+
 export function versionImports(code: string, version: string): string {
   return code.replace(MODULE_IMPORT, (_all, head: string, quote: string, spec: string) => {
     return `${head}${quote}${spec}?v=${version}${quote}`;
@@ -661,6 +677,18 @@ export function createPanelHandler(deps: PanelDeps) {
   const gameCache = new Map<string, Buffer>();
   /** New on every start, so each deploy loads the engine modules afresh. */
   const assetVersion = deps.assetVersion ?? Date.now().toString(36);
+  let panelVersions: Promise<Map<string, string>> | undefined;
+  /**
+   * Whether `?v=` names this start's version of a panel file: the number the pages name, or
+   * this start's version for a module another one imports (roll.js, history.js). One `v` and
+   * nothing else, so a file has one kept address per version.
+   */
+  async function namesThisVersion(url: URL, path: string): Promise<boolean> {
+    const v = url.searchParams.get('v');
+    if (v === null || [...url.searchParams.keys()].length !== 1) return false;
+    if (v === assetVersion) return true;
+    return (await (panelVersions ??= pageVersions(staticDir))).get(path) === v;
+  }
   const streams = new Map<
     ServerResponse,
     { userId: string; cams: boolean; last: string; stop: () => void }
@@ -3302,8 +3330,9 @@ export function createPanelHandler(deps: PanelDeps) {
 
     if (method === 'GET' && path === '/healthz') return send(res, 200, 'ok');
 
-    // A panel file asked with ?v= is kept for good (AC7): the pages name each file's version
-    // and a change raises it. Not a module that imports others (scheda.js, tira.js, wizard.js):
+    // A panel file asked at the version the pages name is kept for good (AC7): a change raises
+    // the number, hence a new address. Any other ?v= is checked again on every load, so nobody
+    // can store today's file under a number a later deploy will name. Not a module that imports others (scheda.js, tira.js, wizard.js):
     // its imports carry this start's version, so it is checked again on every load and always
     // asks for the engine of the running bot.
     if (method === 'GET' && Object.hasOwn(STATIC_FILES, path)) {
@@ -3311,7 +3340,7 @@ export function createPanelHandler(deps: PanelDeps) {
       const code = path.endsWith('.js') ? file.toString('utf8') : undefined;
       const versioned = code === undefined ? code : versionImports(code, assetVersion);
       const body = versioned === undefined ? file : Buffer.from(versioned);
-      const immutable = url.searchParams.has('v') && versioned === code;
+      const immutable = versioned === code && (await namesThisVersion(url, path));
       return sendFile(req, res, body, STATIC_FILES[path]!, {}, immutable);
     }
 

@@ -135,10 +135,14 @@ server, one after the other). Two ways to read:
 
 ## Static files and caching
 
-- Panel files (`STATIC_FILES` in `server.ts`) asked with `?v=` are sent with `Cache-Control:
-public, max-age=31536000, immutable` (browsers and Cloudflare keep them without asking); every
-  page names each file with the same `?v=N` (`tests/panel.test.ts`), and a change to a file raises
-  its number in every page. Without `?v=`, `no-cache` with an `ETag` (one 304).
+- Panel files (`STATIC_FILES` in `server.ts`) asked at the `?v=N` the pages name for them are
+  sent with `Cache-Control: public, max-age=31536000, immutable` (browsers and Cloudflare keep
+  them without asking); every page names each file with the same `?v=N` (`tests/panel.test.ts`),
+  and a change to a file raises its number in every page. The server reads these numbers from
+  `panel/*.html` once per start (`pageVersions`); a module imported by another (`roll.js`,
+  `history.js`) is kept at the start's version its importers name. Any other `?v=` (a future
+  number, a word, an extra parameter) and no `?v=` get `no-cache` with an `ETag` (one 304): kept
+  for a year, a number asked before a deploy would hold today's file under tomorrow's address.
 - Exceptions, `no-cache` with an `ETag`: a module whose imports the server versions per start
   (`scheda.js`, `tira.js`, `wizard.js`: its imports carry the running bot's version), and the
   `/overlay/static/*` files, which OBS shares. Engine modules (`/game/*.js`) are kept for good
