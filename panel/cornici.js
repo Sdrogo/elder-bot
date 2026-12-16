@@ -1,17 +1,14 @@
-/* global document, window, structuredClone */
-// Scena OBS, the tab Cornici: the frame themes, the theme editor with its live preview, and each
-// character's theme and colour. A classic script; see text.js.
+/* global document, window, structuredClone, setTimeout, clearTimeout */
+// Scena OBS, the tab Cornici: the frame themes in groups, the theme editor with its live preview,
+// and each character's theme and colour. A classic script; see text.js.
 
 // The tab "Cornici": the theme of the frames around the webcams, with a live preview of the
-// real scene. The theme picked and the changes made stay across the page's redraws.
+// real scene. The theme picked, the changes made and the groups open stay across the page's
+// redraws; they start from the width of the page (#126: above 760 px more is open).
 let framesSel = null;
 let framesDraft = null;
-let framesOpen = {
-  shape: true,
-  symbol: false,
-  color: true,
-  motion: false,
-};
+let framesOpen = null;
+let framesGroupsOpen = null;
 
 const FRAME_CHOICES = {
   corners: ['round', 'chamfer', 'notch', 'square'],
@@ -23,113 +20,121 @@ const FRAME_CHOICES = {
   colorFrom: ['clan', 'sect', 'custom', 'character'],
   accent: ['solid', 'gradient'],
   motion: ['none', 'rotate', 'comet', 'breathe', 'sparkle'],
+  // #126: the name, the ornaments and the texture (FrameLook in src/state/frames.ts).
+  nameFont: ['fell', 'cinzel', 'cormorant', 'playfair', 'pirata', 'barlow', 'oswald'],
+  plate: ['name', 'clan', 'player'],
+  longName: ['fit', 'wrap', 'cut'],
+  ornament: [
+    'none',
+    'theme',
+    'curl',
+    'studs',
+    'arch',
+    'laurel',
+    'claw',
+    'sigil',
+    'ankh',
+    'barbed',
+    'thorns',
+    'acanthus',
+    'bolts',
+    'flourish',
+    'lead',
+    'deco',
+  ],
+  texture: ['none', 'stone', 'leather', 'metal', 'parchment', 'damask', 'grain'],
 };
 
-const sameLook = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+/** The families of the name fonts, as their tiles show them. */
+const FRAME_FONT_NAMES = {
+  fell: 'IM Fell English SC',
+  cinzel: 'Cinzel',
+  cormorant: 'Cormorant SC',
+  playfair: 'Playfair Display SC',
+  pirata: 'Pirata One',
+  barlow: 'Barlow Condensed',
+  oswald: 'Oswald',
+};
 
-/** A theme drawn small: the band, the line in its colours, the portrait's shape. */
-function frameSketch(look) {
-  const F = window.ELDER?.frames;
-  const NS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 160 112');
-  svg.setAttribute('class', 'frame-sketch');
-  svg.setAttribute('aria-hidden', 'true');
-  if (!F) return svg;
-  const add = (tag, attrs) => {
-    const n = document.createElementNS(NS, tag);
-    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
-    svg.append(n);
-    return n;
+/** The ready themes' groups, in the picker's order (HANDOFF «The Cornici tab»). */
+const FRAME_GROUPS = [
+  ['attuali', ['passe', 'elysium', 'reliq', 'filo', 'neon', 'vitae']],
+  ['clan', ['gotico', 'corte', 'bestiale', 'occulto']],
+  ['sette', ['camarilla', 'anarch', 'sabbat']],
+  ['atmosfere', ['barocco', 'industriale', 'pergamena', 'vetrata', 'noir']],
+];
+
+/** The editor's groups, in order, and whether each starts open (question 5 of #126 PR 2). */
+const FRAME_EDIT_GROUPS = ['shape', 'name', 'orn', 'symbol', 'color', 'motion'];
+
+/** The most own themes a Storyteller saves (MAX_FRAME_THEMES in src/state/frames.ts). */
+const MAX_OWN_FRAMES = 10;
+
+const sameLook = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const framesWide = () => window.matchMedia('(min-width: 761px)').matches;
+
+/**
+ * The names the preview shows on a draft with «Nome e giocatore», by frame (frame.js
+ * previewPlate): the players of the Chronicle on air and the Storyteller's own (#126 PR 2).
+ */
+function framesPreviewNames(F) {
+  if (!F) return null;
+  const names = {};
+  for (const c of F.characters ?? []) if (c.player) names[`pg:${c.scene}`] = c.player;
+  if (F.storyteller) names.storyteller = F.storyteller;
+  return names;
+}
+
+/**
+ * A row of tiles to pick one of (fonts, ornaments, textures): role=radiogroup, one Tab stop,
+ * the arrows choose (HANDOFF «The Cornici tab»).
+ */
+function frameTiles(label, ids, render, value, onPick, className = '') {
+  const box = el('div', `frame-tiles ${className}`.trim());
+  box.setAttribute('role', 'radiogroup');
+  box.setAttribute('aria-label', label);
+  const tiles = ids.map((id) => {
+    const b = el('button', 'frame-tile');
+    b.type = 'button';
+    b.setAttribute('role', 'radio');
+    b.dataset.id = id;
+    b.dataset.focus = `${label}:${id}`;
+    render(b, id);
+    b.addEventListener('click', () => onPick(id));
+    return b;
+  });
+  const set = (v) => {
+    const any = tiles.some((b) => b.dataset.id === v);
+    tiles.forEach((b, i) => {
+      const on = b.dataset.id === v;
+      b.setAttribute('aria-checked', String(on));
+      b.tabIndex = on || (!any && i === 0) ? 0 : -1;
+    });
   };
-  const colors = F.accentColors(look, { clanHue: '#b3446c', sect: 'camarilla', own: null });
-  const id = `sk${Math.random().toString(36).slice(2, 8)}`;
-  const defs = add('defs', {});
-  const g = document.createElementNS(NS, 'linearGradient');
-  g.setAttribute('id', id);
-  g.setAttribute('x1', '0');
-  g.setAttribute('y1', '0');
-  g.setAttribute('x2', '1');
-  g.setAttribute('y2', '1');
-  (colors.length > 1 ? colors : [colors[0], colors[0]]).forEach((c, i, all) => {
-    const stop = document.createElementNS(NS, 'stop');
-    stop.setAttribute('offset', String(i / (all.length - 1)));
-    stop.setAttribute('stop-color', c);
-    g.append(stop);
+  box.addEventListener('keydown', (event) => {
+    const at = tiles.indexOf(document.activeElement);
+    if (at < 0) return;
+    const to = UI.tabMove(event.key, at, tiles.length);
+    if (to === null) return;
+    event.preventDefault();
+    tiles[to].focus();
+    tiles[to].click();
   });
-  defs.append(g);
-  const corners = look.corners;
-  const camKind = corners === 'chamfer' ? 'chamfer' : corners === 'square' ? 'square' : 'round';
-  const outerR = look.radius * (corners === 'chamfer' ? 1.6 : 1.1);
-  const camR = corners === 'notch' ? 0 : look.radius * (corners === 'chamfer' ? 1.2 : 0.4);
-  const cam = F.rectPath(10, 22, 140, 64, camR, camKind);
-  add('path', { d: cam, fill: '#3a3344' });
-  if (look.band !== 'none') {
-    add('path', {
-      d: `${F.rectPath(4, 4, 152, 104, outerR, corners)}${cam}`,
-      'fill-rule': 'evenodd',
-      fill: look.band === 'glass' ? 'rgba(14,10,22,.6)' : '#120e16',
-    });
-  }
-  add('path', {
-    d: F.rectPath(9, 21, 142, 66, camR + 1, camKind),
-    fill: 'none',
-    stroke: `url(#${id})`,
-    'stroke-width': 0.8 + look.line * 0.5,
-  });
-  if (look.band !== 'none' && look.theme !== 'filo' && look.theme !== 'passe') {
-    add('path', {
-      d: F.rectPath(4.5, 4.5, 151, 103, outerR, corners),
-      fill: 'none',
-      stroke: `url(#${id})`,
-      'stroke-width': 1,
-    });
-  }
-  const nameX = look.name === 'center' ? 80 : look.name === 'tag' ? 34 : 30;
-  if (look.name === 'tag')
-    add('rect', { x: 14, y: 15, width: 44, height: 12, rx: 6, fill: '#0c0a0f', stroke: colors[0] });
-  add('rect', {
-    x: nameX - 16,
-    y: 9 + (look.name === 'tag' ? 10 : 0),
-    width: 32,
-    height: 4,
-    rx: 2,
-    fill: '#ece6dc',
-    opacity: 0.85,
-  });
-  if (look.portrait !== 'none') {
-    const s = 10 + look.portraitSize * 3;
-    const x = 12;
-    const y = 104 - s;
-    const attrs = { fill: '#6a5a66', stroke: `url(#${id})`, 'stroke-width': 1.5 };
-    if (look.portrait === 'round')
-      add('circle', { cx: x + s / 2, cy: y + s / 2, r: s / 2, ...attrs });
-    else if (look.portrait === 'rounded')
-      add('rect', { x, y, width: s, height: s, rx: s * 0.22, ...attrs });
-    else add('path', { d: F.rectPath(x, y, s, s, s * 0.29, 'chamfer'), ...attrs });
-  }
-  for (let i = 0; i < 4; i++) {
-    add('rect', {
-      x: 52 + i * 24,
-      y: 96,
-      width: 16,
-      height: 6,
-      rx: 1,
-      fill: ['#e9dfcc', '#9fb4e6', '#c0262d', '#3fae4a'][i],
-      opacity: 0.8,
-    });
-  }
-  return svg;
+  box.append(...tiles);
+  set(value);
+  return { box, set, tiles };
 }
 
 /**
  * The tab «Cornici» (scena-cornici): the preview on top shows the theme chosen; a tap on a theme
  * only chooses it and posts its look to the preview, which never reloads. «Metti in onda» under
- * the chosen theme changes OBS. The side column changes the chosen theme, and each character's.
+ * the chosen theme's row changes OBS. The side column changes the chosen theme, and each
+ * character's.
  */
 function framesPane(pages) {
   const F = pages.frames;
   if (!F) return { main: [] };
+  const P = window.ELDER.frames;
   const lookOf = (ref) => {
     if (F.presets[ref]) return F.presets[ref];
     const id = Number(String(ref).slice('saved:'.length));
@@ -149,6 +154,8 @@ function framesPane(pages) {
       ? tr(`frames.theme.${ref}`)
       : (F.saved.find((t) => `saved:${t.id}` === ref)?.name ?? '');
   const dirty = () => !sameLook(framesDraft, lookOf(framesSel));
+  const wide = framesWide();
+  const words = { name: 'Corvo', player: tr('frames.samplePlayer') };
   const editorBox = sceneCard(`${tr('frames.edit')}: ${themeName(framesSel)}`, {
     className: 'frames-editor',
   });
@@ -165,35 +172,98 @@ function framesPane(pages) {
         : trf('frames.previewStill', { name: liveThemeName(pages) });
   };
 
-  // The themes: the six ready ones, then the Storyteller's own.
-  const refs = [...F.themes, ...F.saved.map((t) => `saved:${t.id}`)];
-  const cards = el('div', 'frames-cards');
+  // The themes: four groups of ready ones, then the Storyteller's own, each a <details>.
+  const mine = F.saved.map((t) => `saved:${t.id}`);
+  const groups = [
+    ...FRAME_GROUPS.map(([id, refs]) => [id, refs.filter((r) => F.presets[r])]),
+    ['tuoi', mine],
+  ];
+  const groupOf = (ref) => groups.find(([, list]) => list.includes(ref))?.[0];
+  if (!framesGroupsOpen) {
+    // Above 760 px every group starts open; on a phone the one on air and the chosen one.
+    framesGroupsOpen = Object.fromEntries(
+      groups.map(([id]) => [id, wide || id === groupOf(F.onAir) || id === groupOf(framesSel)]),
+    );
+  }
+  const swatchOf = (look) => {
+    const colors = P.accentColors(look, {
+      clanHue: window.ELDER.CLANS.brujah?.hue || '#b8352c',
+      sect: 'camarilla',
+      own: null,
+    });
+    const sw = el('i', 'sw');
+    sw.style.background =
+      colors.length > 1 ? `linear-gradient(135deg, ${colors.join(', ')})` : colors[0];
+    return sw;
+  };
   const chosenActions = el('div', 'frames-pick-actions');
-  for (const ref of refs) {
-    const chosen = ref === framesSel;
-    const item = el('div', `frames-item${chosen ? ' selected' : ''}`);
-    item.dataset.card = `theme:${ref}`;
-    const pick = button(
-      '',
-      () => {
+  let chosenPic = null;
+  const chips = el('nav', 'frames-chips');
+  chips.setAttribute('aria-label', tr('frames.groupsLabel'));
+  const groupBoxes = groups.map(([id, list]) => {
+    const d = el('details', 'tgroup');
+    d.id = `frames-group-${id}`;
+    d.open = !!framesGroupsOpen[id];
+    const summary = el('summary', 'tgroup-head');
+    const title = el('span', 'tg-title');
+    const onAirHere = list.includes(F.onAir);
+    const chosenHere = list.includes(framesSel);
+    const count =
+      id === 'tuoi'
+        ? trf('frames.ofTen', { n: list.length })
+        : trf(list.length === 1 ? 'frames.countOne' : 'frames.count', { n: list.length });
+    const extra = onAirHere ? tr('frames.oneOnAir') : chosenHere ? tr('frames.oneChosen') : '';
+    title.append(
+      el('strong', '', tr(`frames.group.${id}`)),
+      el('span', 'note', extra ? `${count} · ${extra}` : count),
+    );
+    const peek = el('span', 'tg-peek');
+    peek.setAttribute('aria-hidden', 'true');
+    peek.append(...list.map((ref) => swatchOf(lookOf(ref))));
+    const names = el('span', 'tg-names note', list.map(themeName).join(' · '));
+    summary.append(title, peek, names);
+    const body = el('div', 'tg-body');
+    if (id === 'clan' || id === 'sette') body.append(el('p', 'note', tr(`frames.groupNote.${id}`)));
+    if (id === 'tuoi' && !list.length) body.append(el('p', 'note', tr('frames.noMine')));
+    const grid = el('div', 'frames-cards');
+    for (const ref of list) {
+      const chosen = ref === framesSel;
+      const pick = el('button', `frames-card${chosen ? ' selected' : ''}`);
+      pick.type = 'button';
+      pick.dataset.card = `theme:${ref}`;
+      pick.dataset.focus = 'pick';
+      pick.setAttribute('aria-pressed', String(chosen));
+      if (F.presets[ref]) pick.title = tr(`frames.desc.${ref}`);
+      pick.addEventListener('click', () => {
         framesSel = ref;
         framesDraft = structuredClone(lookOf(ref));
         drawScene();
-      },
-      'frames-card',
-    );
-    pick.dataset.focus = 'pick';
-    pick.setAttribute('aria-pressed', String(chosen));
-    const text = el('span', 'frames-text');
-    text.append(el('strong', '', themeName(ref)));
-    if (F.presets[ref]) text.append(el('span', 'note', tr(`frames.desc.${ref}`)));
-    else text.append(el('span', 'note', tr('frames.mineDesc')));
-    pick.append(frameSketch(chosen ? framesDraft : lookOf(ref)), text);
-    if (ref === F.onAir) pick.append(el('span', 'tag live', tr('onair.live')));
-    item.append(pick);
-    if (chosen) item.append(chosenActions);
-    cards.append(item);
-  }
+      });
+      const pic = P.thumbnail(structuredClone(chosen ? framesDraft : lookOf(ref)), words);
+      if (chosen) chosenPic = pic;
+      const name = el('span', 'frames-text');
+      name.append(el('strong', '', themeName(ref)));
+      if (ref === F.onAir) name.append(el('span', 'tag live', tr('onair.live')));
+      pick.append(pic, name);
+      grid.append(pick);
+      // The actions span the grid's row under the chosen card (dense packing fills the rest of
+      // its row with the cards after it).
+      if (chosen) grid.append(chosenActions);
+    }
+    body.append(grid);
+    d.append(summary, body);
+    d.addEventListener('toggle', () => (framesGroupsOpen[id] = d.open));
+    const chip = button('', () => {
+      d.open = true;
+      d.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      summary.focus({ preventScroll: true });
+    });
+    chip.className = 'chip';
+    chip.append(tr(`frames.group.${id}`), el('span', 'n', String(list.length)));
+    if (chosenHere) chip.setAttribute('aria-current', 'true');
+    chips.append(chip);
+    return d;
+  });
   const drawChosenActions = () => {
     const items = [];
     const edit = button(tr('frames.edit'), () => {
@@ -238,6 +308,16 @@ function framesPane(pages) {
   const status = el('span', 'note frames-status');
   editorBox.querySelector('.scene-card-head').append(status);
   const controls = [];
+  // The tiles of the ornaments and textures draw the draft too: at most once per moment, since
+  // a colour picker sends a change for every step of the drag.
+  const tilePics = [];
+  let tileTimer = 0;
+  const drawTiles = () => {
+    clearTimeout(tileTimer);
+    tileTimer = setTimeout(() => {
+      for (const [pic, over] of tilePics) pic.draw({ ...structuredClone(framesDraft), ...over });
+    }, 120);
+  };
   const changed = () => {
     sendPreviewLook();
     status.textContent = dirty() ? tr('frames.changed') : '';
@@ -245,13 +325,18 @@ function framesPane(pages) {
     drawActions();
     drawChosenActions();
     showPreviewWords();
-    const sketch = cards.querySelector('.frames-item.selected .frame-sketch');
-    if (sketch) sketch.replaceWith(frameSketch(framesDraft));
+    if (chosenPic) chosenPic.draw(structuredClone(framesDraft));
+    drawTiles();
   };
-  const seg = (key) => {
+  const fieldOf = (key, control) => {
+    const wrap = el('div', 'field');
+    wrap.append(el('span', '', tr(`frames.${key}`)), control);
+    return wrap;
+  };
+  const seg = (key, ids = FRAME_CHOICES[key]) => {
     const choice = choiceSeg(
       tr(`frames.${key}`),
-      FRAME_CHOICES[key].map((id) => [id, tr(`frames.${key}.${id}`)]),
+      ids.map((id) => [id, tr(`frames.${key}.${id}`)]),
       framesDraft[key],
       (id) => {
         framesDraft[key] = id;
@@ -259,43 +344,190 @@ function framesPane(pages) {
       },
     );
     controls.push(() => choice.set(framesDraft[key]));
-    const wrap = el('div', 'field');
-    wrap.append(el('span', '', tr(`frames.${key}`)), choice.box);
-    return wrap;
+    return fieldOf(key, choice.box);
   };
-  const number = (key, min, max) => {
-    const input = el('input');
-    input.type = 'number';
-    input.min = String(min);
-    input.max = String(max);
-    input.inputMode = 'numeric';
-    input.addEventListener('input', () => {
-      const v = Math.round(Number(input.value));
-      if (Number.isFinite(v) && v >= min && v <= max) {
-        framesDraft[key] = v;
+  // Sizes 1-5: a .seg of five, each with «Grandezza N di 5» (HANDOFF).
+  const sizes = (key, face) => {
+    const choice = choiceSeg(
+      tr(`frames.${key}`),
+      [1, 2, 3, 4, 5].map((n) => [String(n), face(n)]),
+      String(framesDraft[key]),
+      (id) => {
+        framesDraft[key] = Number(id);
         changed();
-      }
+      },
+    );
+    choice.box.classList.add('frames-sizes');
+    choice.buttons.forEach((b, i) => {
+      b.setAttribute('aria-label', trf('frames.sizeOf', { n: i + 1 }));
     });
-    input.addEventListener('change', () => {
-      input.value = String(framesDraft[key]);
-    });
-    controls.push(() => {
-      if (document.activeElement !== input) input.value = String(framesDraft[key]);
-    });
-    return field(tr(`frames.${key}`), input);
+    controls.push(() => choice.set(String(framesDraft[key])));
+    return { field: fieldOf(key, choice.box), choice };
+  };
+  // − value + (the mockups' steppers, #126 PR 2): corner size, line, glow, portrait, speed.
+  const stepper = (key, min, max) => {
+    const s = sceneStepper(
+      tr(`frames.${key}`),
+      framesDraft[key],
+      { min, max, step: 1 },
+      String,
+      (v) => {
+        framesDraft[key] = v;
+        s.set(v);
+        changed();
+      },
+    );
+    s.box.classList.add('frames-stepper');
+    s.minus.setAttribute('aria-label', `${tr(`frames.${key}`)}: ${tr('frames.less')}`);
+    s.plus.setAttribute('aria-label', `${tr(`frames.${key}`)}: ${tr('frames.more')}`);
+    controls.push(() => s.set(framesDraft[key]));
+    const wrap = el('div', 'field-line');
+    wrap.append(el('span', '', tr(`frames.${key}`)), s.box);
+    return wrap;
   };
   const row = (...items) => {
     const r = el('div', 'frames-row');
     r.append(...items);
     return r;
   };
-  const group = (id, label, ...items) => {
-    const d = el('details', 'slots');
+  if (!framesOpen) {
+    framesOpen = Object.fromEntries(
+      FRAME_EDIT_GROUPS.map((id) => [
+        id,
+        id === 'shape' || (wide && (id === 'name' || id === 'orn')),
+      ]),
+    );
+  }
+  const group = (id, ...items) => {
+    const d = el('details', 'slots frames-group');
     d.open = framesOpen[id];
     d.addEventListener('toggle', () => (framesOpen[id] = d.open));
-    d.append(el('summary', '', tr(label)), ...items);
+    const summary = el('summary');
+    summary.append(
+      el('strong', '', tr(`frames.groupEdit.${id}`)),
+      el('span', 'note', tr(`frames.groupHint.${id}`)),
+    );
+    d.append(summary, ...items);
     return d;
   };
+
+  // The name: font tiles, size, position, plate and long names.
+  const fonts = frameTiles(
+    tr('frames.nameFont'),
+    FRAME_CHOICES.nameFont,
+    (b, id) => {
+      const sample = el('span', 'tile-font', 'Corvo');
+      sample.style.fontFamily = window.ELDER.framekit.NAME_FONTS[id];
+      b.append(sample, el('span', 'tile-name', FRAME_FONT_NAMES[id]));
+    },
+    framesDraft.nameFont,
+    (id) => {
+      framesDraft.nameFont = id;
+      changed();
+    },
+    'fonts',
+  );
+  controls.push(() => fonts.set(framesDraft.nameFont));
+  const nameSize = sizes('nameSize', () => 'A');
+  const syncSizeFont = () => {
+    const family = window.ELDER.framekit.NAME_FONTS[framesDraft.nameFont];
+    nameSize.choice.buttons.forEach((b, i) => {
+      b.style.fontFamily = family;
+      b.style.fontSize = `${12 + i * 2.5}px`;
+    });
+  };
+  controls.push(syncSizeFont);
+  // What the plate says: radio rows with a hint on a phone, a .seg and one note above 760 px.
+  let plateField;
+  if (wide) {
+    plateField = seg('plate');
+  } else {
+    const list = el('div', 'frames-radios');
+    list.setAttribute('role', 'radiogroup');
+    list.setAttribute('aria-label', tr('frames.plate'));
+    const inputs = FRAME_CHOICES.plate.map((id) => {
+      const label = el('label', 'radio-row');
+      const input = el('input');
+      input.type = 'radio';
+      input.name = 'frames-plate';
+      input.value = id;
+      input.addEventListener('change', () => {
+        framesDraft.plate = id;
+        changed();
+      });
+      const text = el('span');
+      text.append(
+        el('strong', '', tr(`frames.plate.${id}`)),
+        el('span', 'note', tr(`frames.plateHint.${id}`)),
+      );
+      label.append(input, text);
+      list.append(label);
+      return input;
+    });
+    controls.push(() => inputs.forEach((i) => (i.checked = i.value === framesDraft.plate)));
+    plateField = fieldOf('plate', list);
+  }
+  const plateNote = el('p', 'note warn', tr(wide ? 'frames.playerNoteWide' : 'frames.playerNote'));
+  controls.push(() => (plateNote.hidden = framesDraft.plate !== 'player'));
+  const longHint = el('p', 'note');
+  controls.push(() => (longHint.textContent = tr(`frames.longNameHint.${framesDraft.longName}`)));
+
+  // Ornaments and texture: tiles that draw the real top-left corner of the draft.
+  const ornLabel = (id) => {
+    if (id !== 'theme') return tr(`frames.ornament.${id}`);
+    const own = window.ELDER.framekit.ornamentOf(
+      { ...framesDraft, ornament: 'theme' },
+      { countOwn: true },
+    );
+    return own.kind === 'none' ? tr('frames.ornament.themeNone') : tr('frames.ornament.theme');
+  };
+  const ornaments = frameTiles(
+    tr('frames.ornament'),
+    FRAME_CHOICES.ornament,
+    (b, id) => {
+      const over = { ornament: id };
+      const pic = P.cornerTile({ ...structuredClone(framesDraft), ...over }, words);
+      tilePics.push([pic, over]);
+      const name = el('span', 'tile-name', ornLabel(id));
+      b.append(pic, name);
+      if (id === 'theme') controls.push(() => (name.textContent = ornLabel(id)));
+    },
+    framesDraft.ornament,
+    (id) => {
+      framesDraft.ornament = id;
+      changed();
+    },
+    'corners',
+  );
+  controls.push(() => ornaments.set(framesDraft.ornament));
+  const ornNote = el('p', 'note', tr('frames.ornamentNoBand'));
+  controls.push(() => (ornNote.hidden = framesDraft.band !== 'none'));
+  const textures = frameTiles(
+    tr('frames.texture'),
+    FRAME_CHOICES.texture,
+    (b, id) => {
+      // Texture tiles leave the symbol out, so the band shows (HANDOFF).
+      const over = { texture: id, symbol: 'none' };
+      const pic = P.cornerTile({ ...structuredClone(framesDraft), ...over }, words);
+      tilePics.push([pic, over]);
+      b.append(pic, el('span', 'tile-name', tr(`frames.texture.${id}`)));
+    },
+    framesDraft.texture,
+    (id) => {
+      framesDraft.texture = id;
+      changed();
+    },
+    'corners',
+  );
+  controls.push(() => textures.set(framesDraft.texture));
+  const textureField = fieldOf('texture', textures.box);
+  // With no band there is no texture: a note in its place; the value stays (AC8).
+  const textureNote = el('p', 'note', tr('frames.textureNoBand'));
+  controls.push(() => {
+    const none = framesDraft.band === 'none';
+    textureField.hidden = none;
+    textureNote.hidden = !none;
+  });
 
   // Colours: one to three, for a chosen colour; their own row of pickers.
   const colorRow = el('div', 'frames-colors');
@@ -347,7 +579,7 @@ function framesPane(pages) {
     colorsField.hidden = framesDraft.colorFrom !== 'custom';
   });
   // Movement and reactions: the speed only matters with a movement chosen.
-  const speedRow = row(number('speed', 1, 5));
+  const speedRow = row(stepper('speed', 1, 5));
   const motionNote = el('p', 'note', tr('frames.motionNote'));
   controls.push(() => {
     speedRow.hidden = framesDraft.motion === 'none';
@@ -369,33 +601,48 @@ function framesPane(pages) {
   });
 
   editorBox.append(
+    group('shape', seg('corners'), seg('band'), el('div', 'frames-steppers')),
     group(
-      'shape',
-      'frames.shape',
-      seg('corners'),
-      seg('band'),
+      'name',
+      fieldOf('nameFont', fonts.box),
+      nameSize.field,
       seg('name'),
-      row(number('radius', 0, 10), number('line', 1, 5), number('glow', 0, 3)),
+      plateField,
+      plateNote,
+      seg('longName'),
+      longHint,
+    ),
+    group(
+      'orn',
+      fieldOf('ornament', ornaments.box),
+      ornNote,
+      sizes('ornamentSize', (n) => String(n)).field,
+      textureField,
+      textureNote,
     ),
     group(
       'symbol',
-      'frames.symbolPortrait',
       seg('symbol'),
       seg('symbolColor'),
       seg('portrait'),
-      row(number('portraitSize', 1, 5)),
+      row(stepper('portraitSize', 1, 5)),
       el('p', 'note', tr('frames.portraitNote')),
     ),
-    group('color', 'frames.color', seg('colorFrom'), colorsField, characterNote, seg('accent')),
-    group('motion', 'frames.motionGroup', seg('motion'), speedRow, motionNote, reactionsCheck),
+    group('color', seg('colorFrom'), colorsField, characterNote, seg('accent')),
+    group('motion', seg('motion'), speedRow, motionNote, reactionsCheck),
   );
+  editorBox
+    .querySelector('.frames-steppers')
+    .append(stepper('radius', 0, 10), stepper('line', 1, 5), stepper('glow', 0, 3));
 
   // Save the own theme (and put it on air), save as a new theme, undo, delete.
-  const actions = el('div', 'actions frames-actions');
+  const actions = el('div', 'frames-actions');
   const drawActions = () => {
     const own = savedTheme();
     const changedNow = dirty();
+    const full = F.saved.length >= MAX_OWN_FRAMES;
     const items = [];
+    const buttons = [];
     if (changedNow && own) {
       const save = button(
         tr('frames.save'),
@@ -410,14 +657,14 @@ function framesPane(pages) {
           ),
         'primary',
       );
-      items.push(save);
+      buttons.push(save);
     }
     if (changedNow || !own) {
       const name = el('input');
       name.type = 'text';
       name.maxLength = 40;
       name.placeholder = tr('frames.newName');
-      name.setAttribute('aria-label', tr('frames.newName'));
+      name.disabled = full;
       const saveNew = button(
         tr('frames.saveNew'),
         () =>
@@ -439,19 +686,24 @@ function framesPane(pages) {
             await loadPanel();
             toast(trf('frames.done', { name: text }));
           }),
-        changedNow && !own ? 'primary' : '',
+        changedNow && !own && !full ? 'primary' : '',
       );
-      const saveBox = el('div', 'frames-save');
-      saveBox.append(name, saveNew);
-      items.push(saveBox);
+      // Ten own themes: no new one until one is deleted (question 4); «Salva» still works.
+      saveNew.disabled = full;
+      items.push(field(tr('frames.newName'), name));
+      buttons.push(saveNew);
     }
     if (changedNow) {
-      items.push(
-        button(tr('frames.undo'), () => {
-          framesDraft = structuredClone(lookOf(framesSel));
-          drawColors();
-          changed();
-        }),
+      buttons.push(
+        button(
+          tr('frames.undo'),
+          () => {
+            framesDraft = structuredClone(lookOf(framesSel));
+            drawColors();
+            changed();
+          },
+          'ghost',
+        ),
       );
     }
     if (own && !changedNow) {
@@ -481,7 +733,13 @@ function framesPane(pages) {
         'ghost',
       );
       remove.setAttribute('aria-haspopup', 'dialog');
-      items.push(remove);
+      buttons.push(remove);
+    }
+    const line = el('div', 'actions');
+    line.append(...buttons);
+    if (buttons.length) items.push(line);
+    if (changedNow || !own) {
+      items.push(el('p', 'note', tr(full ? 'frames.limitNote' : 'frames.saveNote')));
     }
     actions.replaceChildren(...items);
   };
@@ -495,12 +753,20 @@ function framesPane(pages) {
     const line = el('div', 'frames-person');
     const themeSelect = el('select');
     themeSelect.setAttribute('aria-label', `${c.name}: ${tr('frames.themes')}`);
-    const options = [['', tr('frames.tableTheme')], ...refs.map((r) => [r, themeName(r)])];
-    for (const [value, label] of options) {
+    const option = (value, label) => {
       const o = el('option', '', label);
       o.value = value;
       if ((c.theme ?? '') === value) o.selected = true;
-      themeSelect.append(o);
+      return o;
+    };
+    themeSelect.append(option('', tr('frames.tableTheme')));
+    // The themes in the picker's groups (question 7).
+    for (const [id, list] of groups) {
+      if (!list.length) continue;
+      const og = el('optgroup');
+      og.label = tr(`frames.group.${id}`);
+      og.append(...list.map((r) => option(r, themeName(r))));
+      themeSelect.append(og);
     }
     themeSelect.addEventListener('change', async () => {
       const theme = themeSelect.value || null;
@@ -555,7 +821,7 @@ function framesPane(pages) {
 
   changed();
   return {
-    main: [el('h3', 'frames-title', tr('frames.themes')), cards, deckLine],
+    main: [el('h3', 'frames-title', tr('frames.themes')), chips, ...groupBoxes, deckLine],
     side: [editorBox, charactersBox],
   };
 }

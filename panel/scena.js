@@ -153,7 +153,12 @@ function scenePreview(pages) {
 /** The look the preview shows: the theme being changed on Cornici, the one on air elsewhere. */
 function sendPreviewLook() {
   preview?.iframe.contentWindow?.postMessage(
-    { type: 'elder-frame-look', look: sceneTab === 'frames' ? framesDraft : null },
+    {
+      type: 'elder-frame-look',
+      look: sceneTab === 'frames' ? framesDraft : null,
+      // The players' names, for a draft with «Nome e giocatore» (#126): the preview only.
+      names: sceneTab === 'frames' ? framesPreviewNames(me?.overlay?.frames) : null,
+    },
     location.origin,
   );
 }

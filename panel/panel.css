@@ -1913,13 +1913,6 @@ button.avatar-button:hover .mini-avatar {
   margin: 8px 0 0;
 }
 
-.frame-sketch {
-  width: 100%;
-  aspect-ratio: 160 / 112;
-  border-radius: var(--r-sm);
-  background: var(--field);
-}
-
 .frames-editor details.slots {
   display: grid;
   gap: 8px;
@@ -1955,20 +1948,6 @@ button.avatar-button:hover .mini-avatar {
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--field);
-}
-
-.frames-actions {
-  flex-wrap: wrap;
-}
-
-.frames-save {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.frames-save input {
-  min-width: 12em;
 }
 
 .frames-people {
@@ -3054,14 +3033,12 @@ button.avatar-button:hover .mini-avatar {
   border-radius: var(--r-lg);
 }
 
-.lay.selected,
-.frames-item.selected {
+.lay.selected {
   border: 2px solid var(--blood);
   padding: calc(var(--s1) - 1px);
 }
 
-.lay-pick,
-.frames-card {
+.lay-pick {
   display: grid;
   grid-template-columns: 64px minmax(0, 1fr) auto;
   align-items: center;
@@ -3088,20 +3065,17 @@ button.avatar-button:hover .mini-avatar {
   border-radius: 0;
 }
 
-.lay-text,
-.frames-text {
+.lay-text {
   display: grid;
   gap: 2px;
   min-width: 0;
 }
 
-.lay-text strong,
-.frames-text strong {
+.lay-text strong {
   overflow-wrap: anywhere;
 }
 
-.lay-text .sub,
-.frames-text .note {
+.lay-text .sub {
   margin: 0;
   font-size: 13px;
   color: var(--quiet);
@@ -3160,22 +3134,291 @@ button.avatar-button:hover .mini-avatar {
   margin: 0;
 }
 
-/* Cornici: the themes as cards, the chosen one with «Metti in onda» under it. */
+/*
+ * Cornici (#126): the ready themes in groups that open and close, each theme a card with the real
+ * frame small; the chosen one's actions span the row under it. 2 columns up to 760 px, 3 above.
+ */
+.frames-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+}
+
+.frames-chips .chip[aria-current='true'] {
+  background: var(--raise);
+  border-color: var(--text);
+  font-weight: 600;
+}
+
+.frames-chips .chip .n {
+  color: var(--quiet);
+  font-size: 13px;
+}
+
+.tgroup {
+  border-top: 1px solid var(--line);
+}
+
+.tgroup-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px var(--s2);
+  min-height: var(--tap);
+  padding: var(--s2) 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.tgroup-head::-webkit-details-marker {
+  display: none;
+}
+
+.tgroup-head::after {
+  content: '';
+  grid-column: 2;
+  grid-row: 1;
+  width: 8px;
+  height: 8px;
+  margin: 0 6px;
+  border-right: 2px solid var(--quiet);
+  border-bottom: 2px solid var(--quiet);
+  transform: rotate(45deg);
+}
+
+.tgroup[open] > .tgroup-head::after {
+  transform: rotate(-135deg);
+}
+
+.tg-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--s2);
+  min-width: 0;
+}
+
+.tg-title .note {
+  margin: 0;
+  font-size: 13px;
+}
+
+/* Closed: a row of the themes' colours and their names on one line. */
+.tg-peek {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  gap: 3px;
+  margin-right: 24px;
+}
+
+.tg-peek .sw {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+}
+
+.tg-names {
+  grid-column: 1 / -1;
+  margin: 0;
+  overflow: hidden;
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tgroup[open] .tg-peek,
+.tgroup[open] .tg-names {
+  display: none;
+}
+
+.tg-body {
+  display: grid;
+  gap: var(--s2);
+  padding-bottom: var(--s3);
+}
+
+.tg-body > .note {
+  margin: 0;
+}
+
 .frames-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: row dense;
+  gap: var(--s2);
+}
+
+.frames-card {
+  display: grid;
+  gap: var(--s1);
+  align-content: start;
+  min-width: 0;
+  padding: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--card);
+  color: var(--text);
+  text-align: left;
+}
+
+.frames-card.selected {
+  border: 2px solid var(--blood);
+  padding: calc(var(--s1) - 1px);
+}
+
+.frames-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--s2);
+  min-width: 0;
+  padding: 0 var(--s1);
+}
+
+.frames-text strong {
+  overflow-wrap: anywhere;
+}
+
+.frames-pick-actions {
+  grid-column: 1 / -1;
+}
+
+.frames-pick-actions .actions {
+  margin: 0;
+}
+
+/* The real frame drawn small (frames.js picture): it sets its own height. */
+.frame-pic {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  background: var(--field);
+}
+
+/* The editor: groups with a title and a hint, tiles for fonts, ornaments and textures. */
+.frames-group > summary {
+  display: grid;
+  gap: 2px;
+  padding: var(--s2) 0;
+  cursor: pointer;
+}
+
+.frames-group > summary .note {
+  margin: 0;
+  font-size: 13px;
+}
+
+.frame-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: var(--s1);
+}
+
+.frame-tile {
+  display: grid;
+  gap: 2px;
+  align-content: center;
+  justify-items: center;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--field);
+  color: var(--quiet);
+  font-size: 13px;
+}
+
+.frame-tile[aria-checked='true'] {
+  border: 2px solid var(--blood);
+  padding: calc(var(--s1) - 1px);
+  background: var(--blood-soft);
+  color: var(--text);
+}
+
+.frame-tile .tile-font {
+  font-size: 22px;
+  line-height: 1.1;
+  color: var(--text);
+}
+
+.frame-tile .tile-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.frame-tiles.corners .frame-pic {
+  border-radius: var(--r-sm);
+}
+
+.frames-sizes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.frames-sizes button {
+  min-height: var(--tap);
+}
+
+.frames-steppers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--s2) var(--s3);
+}
+
+.frames-stepper output {
+  min-width: 2em;
+}
+
+.field-line {
+  display: grid;
+  gap: 4px;
+}
+
+.frames-stepper button {
+  width: var(--tap);
+  height: var(--tap);
+}
+
+.frames-radios {
+  display: grid;
+  gap: var(--s1);
+}
+
+.frames-radios .radio-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--s2);
+  min-height: var(--tap);
+  padding: var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.frames-radios .radio-row span {
+  display: grid;
+  gap: 2px;
+}
+
+.frames-radios .radio-row .note {
+  margin: 0;
+  font-size: 13px;
+}
+
+.frames-actions {
   display: grid;
   gap: var(--s2);
 }
 
-.frames-item {
-  display: grid;
-  padding: var(--s1);
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-}
-
-.frames-card .frame-sketch {
-  width: 64px;
+.frames-actions .actions,
+.frames-actions > .note {
+  margin: 0;
 }
 
 .frames-title {
@@ -3335,6 +3578,10 @@ button.wide {
 
   .lay-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .frames-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   /* Cornici and In onda: the preview stays in view while the list scrolls. */

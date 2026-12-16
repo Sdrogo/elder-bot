@@ -564,3 +564,102 @@ describe('player names on the scene (#126 AC5, AC6, P-09)', () => {
     expect(view.chronicle!.storyteller).toBeNull();
   });
 });
+
+// The Cornici tab's preview shows a draft with «Nome e giocatore» before it goes on air, so the
+// panel gets the names of the players of the Chronicle on air (#126 PR 2, question 1). Only the
+// Storyteller who runs it gets them (P-02); OBS still gets a name only for a look on air (P-09).
+describe('player names for the Cornici preview (#126, P-02, P-09)', () => {
+  let named: Server;
+  let namedBase: string;
+  const names: Record<string, string> = { '222': 'Bea', '111': 'Andrea il Narratore' };
+
+  beforeEach(async () => {
+    const handle = createPanelHandler({
+      store,
+      publicUrl: PUBLIC,
+      clientId: '42',
+      clientSecret: 'shh',
+      fetchFn: fakeDiscord,
+      guildsOf: async () => [{ id: 'g', name: 'Tavolo' }],
+      memberName: async (_guild, id) => names[id],
+    });
+    named = createServer((req, res) => void handle(req, res));
+    await new Promise<void>((resolve) => named.listen(0, '127.0.0.1', resolve));
+    namedBase = `http://127.0.0.1:${(named.address() as AddressInfo).port}`;
+  });
+
+  afterEach(async () => {
+    await new Promise((resolve) => named.close(resolve));
+  });
+
+  interface FramesMe {
+    overlay: {
+      frames: {
+        characters: { name: string; scene: string; player: string | null }[];
+        storyteller: string | null;
+      };
+    } | null;
+  }
+
+  async function meAs(code: string): Promise<{ body: FramesMe; text: string }> {
+    const start = await fetch(`${namedBase}/login`, { redirect: 'manual' });
+    const stateCookie = start.headers.get('set-cookie')!.split(';')[0]!;
+    const state = new URL(start.headers.get('location')!).searchParams.get('state')!;
+    const back = await fetch(`${namedBase}/callback?code=${code}&state=${state}`, {
+      redirect: 'manual',
+      headers: { cookie: stateCookie },
+    });
+    const cookie = back.headers.getSetCookie().find((c) => c.startsWith('elder_session='))!;
+    const res = await fetch(`${namedBase}/api/me`, { headers: { cookie: cookie.split(';')[0]! } });
+    const text = await res.text();
+    return { body: JSON.parse(text) as FramesMe, text };
+  }
+
+  it('give the Storyteller the names of the players on air, and their own', async () => {
+    const ch = chronicle();
+    for (const [owner, name] of [
+      ['222', 'Lucrezia'],
+      ['333', 'Marco'],
+      ['111', 'Ottavio'],
+    ] as const) {
+      store.campaign.join(ch.id, character(owner, name).id);
+    }
+    const { body } = await meAs('ok');
+    const frames = body.overlay!.frames;
+    // 333 is not known to Discord: no name, as on the scene (AC6).
+    expect(frames.characters.map((c) => [c.scene, c.player])).toEqual([
+      ['lucrezia', 'Bea'],
+      ['marco', null],
+      ['ottavio', 'Andrea il Narratore'],
+    ]);
+    // `scene` is the id the scene gives the character's frame ('pg:<id>' in frame.js).
+    const ids = overlayView(store, '111').characters.map((c) => c.id);
+    expect(frames.characters.map((c) => c.scene)).toEqual(ids);
+    expect(frames.storyteller).toBe('Andrea il Narratore');
+    // The scene itself is unchanged: the table's theme shows the clan, so no name reaches OBS.
+    const view = overlayView(store, '111', { names: (_g, id) => names[id] });
+    expect(view.characters.map((c) => c.player)).toEqual([null, null, null]);
+    expect(view.chronicle!.storyteller).toBeNull();
+  });
+
+  it('give a player, or a Storyteller of another Chronicle, none of them', async () => {
+    const ch = chronicle();
+    store.campaign.join(ch.id, character('222', 'Lucrezia').id);
+    // The player 222 runs no Chronicle: no Scena OBS, so no frames and no names.
+    const player = await meAs('p');
+    expect(player.body.overlay).toBeNull();
+    expect(player.text).not.toContain('Andrea il Narratore');
+    // 222 runs a Chronicle of their own, on air: they see their own table, not 111's players.
+    const theirs = store.campaign.createChronicle({
+      guildId: 'g',
+      storytellerId: '222',
+      name: 'Altra notte',
+      sect: 'camarilla',
+    });
+    if (typeof theirs !== 'object') throw new Error('setup');
+    store.campaign.setLive(theirs.id);
+    const other = await meAs('p');
+    expect(other.body.overlay!.frames.characters).toEqual([]);
+    expect(other.text).not.toContain('Andrea il Narratore');
+  });
+});
