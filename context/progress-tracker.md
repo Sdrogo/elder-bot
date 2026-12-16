@@ -52,6 +52,12 @@ Tickets in flight are the open issues with a `status:` label.
     visit of the home: the panel and `frame.html` name `common.js` at different versions;
   - after deploy, the product owner measures `GET /api/me` in production again (AC5).
 
+- #126 (frame themes and options), in 3 PRs. PR 1 (the frames on the OBS scene), in review: 18
+  ready themes, the new look fields with additive defaults, the spacing rule G on every theme,
+  ornaments on all four corners, textures, name font/size/plate/long names, the label fit, the
+  players' names on the scene only with «Nome e giocatore». Left: PR 2, the new Cornici tab;
+  PR 3, the roll box, Document and music box in the theme (AC18), FR-O3 and the final docs (AC17).
+
 ## Next
 
 Waiting for the product owner's first tickets.
