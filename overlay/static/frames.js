@@ -1,13 +1,16 @@
-/* global window, document */
+/* global window, document, getComputedStyle */
 // The frames around the webcams, drawn from the theme chosen on the panel: one SVG per frame
-// with the band, the lines and the theme's ornaments, the webcam and portrait cut to the same
-// shape, the clan symbol and the portrait dressed to match. Without a theme (the overlay
+// with the band, its texture, the lines and the corner ornaments, the webcam and portrait cut
+// to the same shape, the clan symbol and the portrait dressed to match and placed by the
+// spacing rule G (framekit.js). Without a theme (the overlay
 // program on the PC) the frames keep the plain look of overlay.css.
 'use strict';
 
 (() => {
   const NS = 'http://www.w3.org/2000/svg';
   const { el } = window.ELDER;
+  /** The measures and drawings (framekit.js, loaded before this file). */
+  const K = window.ELDER.framekit;
   let ids = 0;
 
   const svgEl = (tag, attrs = {}, parent) => {
@@ -82,31 +85,240 @@
     filo: ['#100c12', '#100c12'],
     neon: ['#0c0a16', '#06050c'],
     vitae: ['#3a0a10', '#14040a'],
+    gotico: ['#15141e', '#07070b'],
+    corte: ['#121a30', '#070a15'],
+    bestiale: ['#241a12', '#0e0a07'],
+    occulto: ['#140d22', '#06040c'],
+    camarilla: ['#191624', '#08070d'],
+    anarch: ['#1c1b1b', '#0b0b0b'],
+    sabbat: ['#140507', '#050102'],
+    barocco: ['#1d1510', '#0a0705'],
+    industriale: ['#22262a', '#0c0e10'],
+    pergamena: ['#e6d5ad', '#c8b082'],
+    vetrata: ['#121018', '#08070c'],
+    noir: ['#141414', '#050505'],
   };
 
-  /** One Elysium corner ornament, drawn for the top-left corner and mirrored for the others. */
+  /** One Elysium corner ornament on a box (dressBox), mirrored for the other corners. */
   function curl(g, x, y, sx, sy, s, paint, width) {
     const t = svgEl('g', { transform: `translate(${r2(x)} ${r2(y)}) scale(${sx} ${sy})` }, g);
-    const d =
-      `M0 ${s}V${s * 0.25}Q0 0 ${s * 0.25} 0H${s}` +
-      `M${s * 0.22} ${s * 1.15}C${s * 0.22} ${s * 0.5} ${s * 0.5} ${s * 0.22} ${s * 1.15} ${s * 0.22}` +
-      `M${s * 0.45} ${s * 0.75}C${s * 0.45} ${s * 0.55} ${s * 0.55} ${s * 0.45} ${s * 0.75} ${s * 0.45}`;
+    for (const [tag, attrs] of K.ornament('curl', s, paint, width)) svgEl(tag, attrs, t);
+  }
+
+  /** The inline styles dressFrame sets, cleared before each draw (a look may not set them). */
+  const PLACED = [
+    'left',
+    'right',
+    'top',
+    'bottom',
+    'height',
+    'gap',
+    'padding',
+    'gridTemplateColumns',
+  ];
+  const place = (node, styles) => {
+    if (!node) return;
+    for (const k of PLACED) node.style[k] = '';
+    Object.assign(node.style, styles);
+  };
+  const px = (n) => `${r2(n)}px`;
+
+  /**
+   * A long name (HANDOFF `longName`): first the clan or the player's name gives way, vanishing
+   * when it no longer fits whole; then `fit` shrinks the name to at most 70%, `wrap` puts it on
+   * two smaller lines, `cut` leaves the ellipsis.
+   */
+  function fitName(frame, look) {
+    const plate = frame.querySelector(':scope > .plate');
+    const nm = plate && plate.querySelector('.nm');
+    if (!nm) return;
+    nm.classList.remove('wrap');
+    nm.style.fontSize = '';
+    for (const sub of plate.querySelectorAll('.cl, .pl')) {
+      sub.hidden = false;
+      if (sub.clientWidth && sub.scrollWidth > sub.clientWidth + 1) sub.hidden = true;
+    }
+    if (nm.scrollWidth <= nm.clientWidth + 1) return;
+    if (look.longName === 'fit') {
+      const size = parseFloat(getComputedStyle(nm).fontSize);
+      const k = Math.max(0.7, nm.clientWidth / nm.scrollWidth);
+      nm.style.fontSize = px(size * k);
+    } else if (look.longName === 'wrap') nm.classList.add('wrap');
+  }
+
+  /**
+   * The tracker labels of one rail at the largest size that shows them whole (HANDOFF «The label
+   * rule»): «/max» only when the values do not fit, then short forms below the minimum, never a
+   * clipped label. Measured once per draw; the frame draws again when the fonts come in.
+   */
+  function fitRail(rail, cq, z) {
+    if (!rail || !rail.classList.contains('num')) return;
+    const labels = [...rail.querySelectorAll('.nl')];
+    if (!labels.length) return;
+    const texts = labels.map((n) => n.querySelector('.nlx'));
+    const maxes = [...rail.querySelectorAll('.nv small')];
+    const ok = () =>
+      labels.every((n) => {
+        const t = n.querySelector('.nlt');
+        return !t || t.scrollWidth <= t.clientWidth + 0.5;
+      }) && rail.scrollWidth <= rail.clientWidth + 0.5;
+    const result = K.fitLabels(
+      {
+        setSize: (size) => labels.forEach((n) => (n.style.fontSize = px(size / z))),
+        setForm: (form) =>
+          texts.forEach((x) => {
+            if (x) x.textContent = (K.LABEL_FORMS[x.dataset.kind] || [])[form] ?? '';
+          }),
+        setMax: (shown) => maxes.forEach((m) => (m.style.display = shown ? '' : 'none')),
+        ok,
+      },
+      K.LABEL_MAX * cq * z,
+      K.LABEL_MIN * cq,
+    );
+    rail.dataset.label = (result.size / cq).toFixed(3);
+    rail.dataset.form = String(result.form);
+    rail.dataset.nomax = result.noMax ? '1' : '0';
+  }
+
+  /**
+   * The texture over the band (HANDOFF «Textures»): one pattern, clipped to the band and kept
+   * out of the text boxes by a mask that fades at their ends. Only static shapes, no filter.
+   */
+  function dressTexture(svg, defs, look, colors, g) {
+    const { id, cq, W, H, band, compact, Li, holes } = g;
+    const tile = K.textureTile(look.texture, cq, colors, {
+      light: look.theme === 'pergamena',
+      compact,
+    });
+    if (!tile) return;
+    const pattern = svgEl(
+      'pattern',
+      { id: `${id}t`, patternUnits: 'userSpaceOnUse', width: r2(tile.w), height: r2(tile.h) },
+      defs,
+    );
+    if (tile.cloud) {
+      const cloud = svgEl('radialGradient', { id: `${id}pb` }, defs);
+      svgEl('stop', { offset: 0, 'stop-color': tile.cloud }, cloud);
+      svgEl('stop', { offset: 1, 'stop-color': 'rgba(0,0,0,0)' }, cloud);
+    }
+    for (const [tag, attrs] of tile.shapes) {
+      svgEl(tag, attrs.fill === 'cloud' ? { ...attrs, fill: `url(#${id}pb)` } : attrs, pattern);
+    }
+    const clip = svgEl('clipPath', { id: `${id}k` }, defs);
+    svgEl('path', { d: band, 'clip-rule': 'evenodd' }, clip);
+    const fade = svgEl('linearGradient', { id: `${id}h` }, defs);
+    [
+      [0, '#fff'],
+      [0.22, '#000'],
+      [0.78, '#000'],
+      [1, '#fff'],
+    ].forEach(([offset, c]) => svgEl('stop', { offset, 'stop-color': c }, fade));
+    const mask = svgEl(
+      'mask',
+      { id: `${id}m`, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: r2(W), height: r2(H) },
+      defs,
+    );
+    svgEl('rect', { width: r2(W), height: r2(H), fill: '#fff' }, mask);
+    for (const [x, y, w, h] of holes) {
+      svgEl(
+        'rect',
+        {
+          x: r2(x - 0.8 * cq),
+          y: r2(y),
+          width: r2(Math.max(0, w) + 1.6 * cq),
+          height: r2(h),
+          fill: `url(#${id}h)`,
+        },
+        mask,
+      );
+    }
+    const layer = svgEl(
+      'g',
+      {
+        class: 'band texture',
+        'clip-path': `url(#${id}k)`,
+        mask: `url(#${id}m)`,
+        opacity: look.band === 'glass' ? 0.6 : 1,
+      },
+      svg,
+    );
+    svgEl('path', { d: band, fill: `url(#${id}t)`, 'fill-rule': 'evenodd' }, layer);
+    if (tile.sheen) {
+      const sheen = svgEl('linearGradient', { id: `${id}sh`, x1: 0, y1: 0, x2: 1, y2: 1 }, defs);
+      [
+        [0.2, 0],
+        [0.45, 0.09],
+        [0.55, 0],
+      ].forEach(([offset, o]) =>
+        svgEl('stop', { offset, 'stop-color': '#fff', 'stop-opacity': o }, sheen),
+      );
+      svgEl('path', { d: band, fill: `url(#${id}sh)`, 'fill-rule': 'evenodd' }, layer);
+    }
+    if (tile.edge) {
+      // The aged edge of old vellum on a dark band stops at the frame's innermost line.
+      svgEl(
+        'path',
+        { d: band, fill: 'none', stroke: 'rgba(236,226,204,.10)', 'stroke-width': r2(2 * Li) },
+        layer,
+      );
+    }
+    if (tile.tint) svgEl('path', { d: band, fill: tile.tint, 'fill-rule': 'evenodd' }, layer);
+  }
+
+  /**
+   * The boxes the texture keeps out of, in the frame box's px: each text of the plate and each
+   * tracker cell, the band's full height (HANDOFF «No texture under text»).
+   */
+  function textHoles(frame, pp, cq, band) {
+    const at = pp.getBoundingClientRect();
+    const holes = [];
+    const add = (node, y, h) => {
+      if (!node || node.hidden || !node.getClientRects().length) return;
+      const r = node.getBoundingClientRect();
+      if (!r.width) return;
+      holes.push([r.left - at.left - 0.35 * cq, y, r.width + 0.7 * cq, h]);
+    };
+    for (const n of frame.querySelectorAll(
+      ':scope > .plate .nm, :scope > .plate .cl, :scope > .plate .pl, :scope > .plate > .sym, :scope > .plate .dropb',
+    )) {
+      add(n, 0, band.top);
+    }
+    for (const n of frame.querySelectorAll(':scope > .rail .nb, :scope > .rail .trk')) {
+      add(n, band.H - band.bottom, band.bottom);
+    }
+    return holes;
+  }
+
+  /** The leather's stitching: a dashed seam inside the outer edge and one round the webcam. */
+  function stitches(svg, g) {
+    const { W, H, cq, outerR, corners, ix, iy, w, h, camR, camKind, light } = g;
+    const k = 0.25 * cq;
+    const attrs = {
+      fill: 'none',
+      stroke: light ? 'rgba(60,30,10,.5)' : 'rgba(236,224,200,.42)',
+      'stroke-width': r2(0.06 * cq),
+      'stroke-dasharray': `${r2(0.32 * cq)} ${r2(0.22 * cq)}`,
+    };
     svgEl(
       'path',
-      { d, fill: 'none', stroke: paint, 'stroke-width': width, 'stroke-linecap': 'round' },
-      t,
-    );
-    for (const [cx, cy] of [
-      [s * 1.15, s * 0.22],
-      [s * 0.22, s * 1.15],
-    ]) {
-      svgEl('circle', { cx: r2(cx), cy: r2(cy), r: r2(s * 0.08), fill: paint }, t);
-    }
+      { d: rectPath(k, k, W - 2 * k, H - 2 * k, Math.max(0, outerR - k), corners), ...attrs },
+      svg,
+    ).classList.add('band');
+    svgEl(
+      'path',
+      {
+        d: rectPath(ix - k * 1.3, iy - k * 1.3, w + k * 2.6, h + k * 2.6, camR + k, camKind),
+        ...attrs,
+      },
+      svg,
+    ).classList.add('band');
   }
 
   /**
    * Dresses one frame (the .frame element, already on the page) with `look`. `who` says whose
-   * frame it is: clanHue, sect, own (the character's colour), storyteller.
+   * frame it is: clanHue, sect, own (the character's colour). The spacing rule G places the
+   * portrait, the medallion, the shield, the plate and the rail (framekit.js frameLayout); the
+   * ornaments sit on the four corners under them (HANDOFF «The ornament layer rule»).
    */
   function dressFrame(frame, look, who) {
     frame
@@ -120,17 +332,25 @@
     if (!pp || !w || !h) return;
     const virt = frame.closest('.virt');
     const cq = virt ? virt.getBoundingClientRect().width / 100 : 19.2;
+    const compact = !!frame.closest('.slot.compact');
+    const z = compact ? 0.8 : 1;
     frame.classList.add('themed');
     for (const k of [...frame.classList]) {
-      if (/^(th|name|band|sym|face)-/.test(k)) frame.classList.remove(k);
+      if (/^(th|name|band|sym|face|plate|long|font)-/.test(k) || k === 'tex' || k === 'boxed') {
+        frame.classList.remove(k);
+      }
     }
+    const texture = look.band !== 'none' && look.texture && look.texture !== 'none';
     frame.classList.add(
       `th-${look.theme}`,
       `name-${look.name}`,
       `band-${look.band}`,
       `sym-${look.symbol}`,
       `face-${look.portrait}`,
+      `plate-${look.plate || 'clan'}`,
+      `long-${look.longName || 'cut'}`,
     );
+    if (texture && look.theme !== 'pergamena') frame.classList.add('tex');
     const colors = accentColors(look, who);
     frame.style.setProperty('--a1', colors[0]);
     frame.style.setProperty(
@@ -138,7 +358,9 @@
       look.symbolColor === 'accent'
         ? colors[0]
         : look.symbolColor === 'white'
-          ? '#ece6dc'
+          ? look.theme === 'pergamena'
+            ? '#2b1d10'
+            : '#ece6dc'
           : look.symbolColor === 'gold'
             ? GOLD
             : 'var(--clan)',
@@ -147,20 +369,87 @@
       '--face',
       String([0.66, 0.83, 1, 1.17, 1.34][look.portraitSize - 1] ?? 1),
     );
+    frame.style.setProperty('--nf', K.NAME_FONTS[look.nameFont] || K.NAME_FONTS.fell);
+    frame.style.setProperty('--ns', String(K.NAME_SIZES[(look.nameSize || 3) - 1] ?? 1));
 
     // Where the band is, around the webcam (the .pp element keeps its place, hidden).
     const ox = pp.offsetLeft;
     const oy = pp.offsetTop;
     const W = pp.offsetWidth;
     const H = pp.offsetHeight;
+    const top = -oy;
+    const side = -ox;
+    const bottom = H - top - h;
     const line = look.line * 0.06 * cq;
-    const outerR = look.radius * (look.corners === 'chamfer' ? 0.2 : 0.14) * cq;
+    const outerR = K.outerRadius(look, cq);
     const camKind =
       look.corners === 'chamfer' ? 'chamfer' : look.corners === 'square' ? 'square' : 'round';
-    const camR =
-      look.corners === 'notch' ? 0 : look.radius * (look.corners === 'chamfer' ? 0.15 : 0.05) * cq;
+    const camR = K.camRadius(look, cq);
     // The webcam and the portrait behind it get the frame's shape; placeCams uses this.
     frame.camPath = (cw, ch) => rectPath(0, 0, cw, ch, (camR * cw) / w, camKind);
+
+    // The spacing rule G: every piece placed from the frame box's corner, in px.
+    const plate = frame.querySelector(':scope > .plate');
+    const rail = frame.querySelector(':scope > .rail');
+    const face = frame.querySelector(':scope > .face');
+    const lay = K.frameLayout(look, {
+      W,
+      H,
+      top,
+      side,
+      bottom,
+      cq,
+      compact,
+      face: face && look.portrait !== 'none' ? face.offsetWidth : 0,
+      st: frame.classList.contains('st'),
+    });
+    if (lay.boxed) frame.classList.add('boxed');
+    frame.style.setProperty('--sym', px(lay.sym));
+    frame.style.setProperty('--drop', px(lay.drop));
+    if (look.name === 'tag') place(plate, { left: px(lay.plate.tagLeft - side) });
+    else {
+      const p = lay.plate;
+      const styles = {
+        top: px(p.top - top),
+        height: px(p.h),
+        left: px(p.left - side),
+        right: px(p.right - side),
+      };
+      if (look.symbol === 'shield' && look.name === 'left') styles.gap = px(p.shieldGap);
+      const symW = look.symbol === 'plate' ? lay.sym : look.symbol === 'drop' ? lay.drop : 0;
+      if (look.name === 'center' && symW) {
+        const col = `minmax(${px(symW + 0.6 * cq)}, 1fr)`;
+        styles.gridTemplateColumns = `${col} minmax(0, auto) ${col}`;
+      }
+      place(plate, styles);
+    }
+    frame.style.setProperty('--shield-top', px(lay.plate.shieldTop));
+    if (face) {
+      place(
+        face,
+        lay.face
+          ? {
+              left: px(lay.face.b + lay.face.ring - side),
+              bottom: px(lay.face.b + lay.face.ring - bottom),
+            }
+          : {},
+      );
+    }
+    if (rail) {
+      const r = lay.rail;
+      const styles = { left: px((r.left - side) / z), right: px((r.right - side) / z) };
+      if (lay.boxed) styles.bottom = px((r.bottom - bottom) / z);
+      else {
+        styles.top = px((h + lay.L) / z);
+        styles.height = px(Math.max(0, r.h) / z);
+        styles.padding = `0 ${px(r.padX / z)}`;
+      }
+      place(rail, styles);
+    }
+
+    // The texts: the long name, then the labels, measured once now that all is placed.
+    fitName(frame, look);
+    fitRail(rail, cq, z);
 
     const id = `fr${(ids += 1)}`;
     const svg = svgEl('svg', {
@@ -183,8 +472,8 @@
       svgEl('stop', { offset: r2(i / (stops.length - 1)), 'stop-color': c }, grad),
     );
     const A = `url(#${id}a)`;
-    const ix = -ox;
-    const iy = -oy;
+    const ix = side;
+    const iy = top;
     const outer = rectPath(line / 2, line / 2, W - line, H - line, outerR, look.corners);
     const inner = rectPath(ix, iy, w, h, camR, camKind);
     const ring = rectPath(
@@ -195,30 +484,78 @@
       camR + line / 2,
       camKind,
     );
+    const t = look.theme;
 
-    // The band, with the webcam cut out of it.
+    // The band, with the webcam cut out of it, its texture and the leather's seams.
     if (look.band !== 'none') {
-      const [top, bottom] = BAND[look.theme] || BAND.passe;
+      const [b1, b2] = BAND[t] || BAND.passe;
       const fill = svgEl(
-        look.theme === 'vitae' ? 'radialGradient' : 'linearGradient',
-        look.theme === 'vitae'
+        t === 'vitae' ? 'radialGradient' : 'linearGradient',
+        t === 'vitae'
           ? { id: `${id}b`, cx: 0.5, cy: 0, r: 1.1 }
           : { id: `${id}b`, x1: 0, y1: 0, x2: 0, y2: 1 },
         defs,
       );
-      svgEl('stop', { offset: 0, 'stop-color': top }, fill);
-      svgEl('stop', { offset: 1, 'stop-color': bottom }, fill);
+      svgEl('stop', { offset: 0, 'stop-color': b1 }, fill);
+      svgEl('stop', { offset: 1, 'stop-color': b2 }, fill);
+      const bandPath = `${rectPath(0, 0, W, H, outerR, look.corners)}${inner}`;
       svgEl(
         'path',
         {
-          d: `${rectPath(0, 0, W, H, outerR, look.corners)}${inner}`,
+          d: bandPath,
           class: 'band',
           fill: `url(#${id}b)`,
           'fill-rule': 'evenodd',
-          opacity: look.band === 'glass' ? 0.6 : 0.92,
+          opacity: look.band === 'glass' ? (t === 'pergamena' ? 0.8 : 0.6) : 0.92,
         },
         svg,
       );
+      if (t === 'vetrata' && look.band === 'glass') {
+        // Glass tinted by the accent's colours.
+        const wash = svgEl('linearGradient', { id: `${id}g`, x1: 0, y1: 0, x2: 1, y2: 0 }, defs);
+        colors.forEach((c, i) =>
+          svgEl('stop', { offset: r2(i / Math.max(1, colors.length - 1)), 'stop-color': c }, wash),
+        );
+        svgEl(
+          'path',
+          {
+            d: bandPath,
+            class: 'band',
+            fill: `url(#${id}g)`,
+            'fill-rule': 'evenodd',
+            opacity: 0.16,
+          },
+          svg,
+        );
+      }
+      if (texture) {
+        dressTexture(svg, defs, look, colors, {
+          id,
+          cq,
+          W,
+          H,
+          band: bandPath,
+          compact,
+          Li: lay.Li,
+          holes: textHoles(frame, pp, cq, { top, bottom, H }),
+        });
+        if (look.texture === 'leather') {
+          stitches(svg, {
+            W,
+            H,
+            cq,
+            outerR,
+            corners: look.corners,
+            ix,
+            iy,
+            w,
+            h,
+            camR,
+            camKind,
+            light: t === 'pergamena',
+          });
+        }
+      }
     }
     const lines = svgEl('g', { class: 'lines' }, svg);
     if (look.glow > 0) {
@@ -226,9 +563,10 @@
     }
     const stroke = (d, width, extra = {}) =>
       svgEl('path', { d, fill: 'none', stroke: A, 'stroke-width': r2(width), ...extra }, lines);
+    const at = (k, rr = outerR - k) =>
+      rectPath(k, k, W - 2 * k, H - 2 * k, Math.max(0, rr), look.corners);
 
-    // The lines and ornaments of each theme.
-    const t = look.theme;
+    // The lines of each theme.
     if (look.band !== 'none' && t !== 'filo') {
       if (t === 'passe') {
         svgEl(
@@ -237,89 +575,73 @@
           svg,
         );
       } else if (t === 'elysium') {
-        const inset = 0.28 * cq;
-        stroke(
-          rectPath(
-            inset,
-            inset,
-            W - 2 * inset,
-            H - 2 * inset,
-            Math.max(0, outerR - inset),
-            look.corners,
-          ),
-          line * 0.8,
-        );
-        const in2 = 0.48 * cq;
-        stroke(
-          rectPath(in2, in2, W - 2 * in2, H - 2 * in2, Math.max(0, outerR - in2), look.corners),
-          line * 0.4,
-          { opacity: 0.7 },
-        );
-        const s = 0.95 * cq;
-        const c = 0.68 * cq;
-        curl(lines, c, c, 1, 1, s, A, line * 0.7);
-        curl(lines, W - c, c, -1, 1, s, A, line * 0.7);
-        curl(lines, c, H - c, 1, -1, s, A, line * 0.7);
-        curl(lines, W - c, H - c, -1, -1, s, A, line * 0.7);
-        if (look.name === 'center') {
-          // A crest under the name: two rules and a diamond.
-          const y = iy - 0.3 * cq;
-          const half = Math.min(7.8 * cq, W * 0.3);
-          const gap = 0.95 * cq;
-          const d = 0.32 * cq;
-          stroke(
-            `M${r2(W / 2 - half)} ${r2(y)}H${r2(W / 2 - gap)}M${r2(W / 2 + gap)} ${r2(y)}H${r2(W / 2 + half)}`,
-            line * 0.5,
-            { opacity: 0.6 },
-          );
-          svgEl(
-            'path',
-            {
-              d: `M${r2(W / 2)} ${r2(y - d)}L${r2(W / 2 + d)} ${r2(y)}L${r2(W / 2)} ${r2(y + d)}L${r2(W / 2 - d)} ${r2(y)}Z`,
-              fill: A,
-            },
-            lines,
-          );
-        }
+        stroke(at(0.28 * cq), line * 0.8);
+        stroke(at(0.48 * cq), line * 0.4, { opacity: 0.7 });
       } else if (t === 'reliq') {
         stroke(outer, line);
-        const inset = 0.36 * cq;
-        stroke(
-          rectPath(
-            inset,
-            inset,
-            W - 2 * inset,
-            H - 2 * inset,
-            Math.max(0, outerR - inset * 0.6),
-            look.corners,
-          ),
-          line * 0.35,
-          { opacity: 0.6 },
-        );
-        const k = look.corners === 'chamfer' ? outerR / 2 + 0.16 * cq : 0.5 * cq;
-        for (const [x, y] of [
-          [k, k],
-          [W - k, k],
-          [k, H - k],
-          [W - k, H - k],
-        ]) {
-          svgEl(
-            'circle',
-            {
-              cx: r2(x),
-              cy: r2(y),
-              r: r2(0.17 * cq),
-              fill: A,
-              stroke: '#000',
-              'stroke-width': r2(0.05 * cq),
-            },
-            lines,
-          );
-        }
+        stroke(at(0.36 * cq, outerR - 0.36 * cq * 0.6), line * 0.35, { opacity: 0.6 });
       } else if (t === 'neon') {
         stroke(outer, line * 0.5);
       } else if (t === 'vitae') {
         stroke(outer, line * 0.5, { opacity: 0.8 });
+      } else if (t === 'noir') {
+        stroke(at(0.2 * cq), line);
+        stroke(at(0.42 * cq), line * 0.6, { opacity: 0.7 });
+      } else if (t === 'vetrata') {
+        svgEl(
+          'path',
+          { d: outer, fill: 'none', stroke: '#141016', 'stroke-width': r2(line * 2.2) },
+          lines,
+        );
+        stroke(outer, line * 0.6);
+      } else if (t === 'anarch') {
+        stroke(outer, line * 0.8);
+      } else if (t === 'pergamena') {
+        stroke(at(0.22 * cq), line * 0.7);
+        stroke(at(0.4 * cq), line * 0.3, { opacity: 0.6 });
+      } else {
+        // The new themes: a line on the edge and a thin one inside it.
+        stroke(outer, line * 0.8);
+        stroke(at(0.34 * cq), line * 0.35, { opacity: 0.55 });
+      }
+    }
+    if (t === 'elysium' && look.band !== 'none' && look.name === 'center') {
+      // A crest under the name: two rules and a diamond.
+      const y = iy - 0.3 * cq;
+      const half = Math.min(7.8 * cq, W * 0.3);
+      const gap = 0.95 * cq;
+      const d = 0.32 * cq;
+      stroke(
+        `M${r2(W / 2 - half)} ${r2(y)}H${r2(W / 2 - gap)}M${r2(W / 2 + gap)} ${r2(y)}H${r2(W / 2 + half)}`,
+        line * 0.5,
+        { opacity: 0.6 },
+      );
+      svgEl(
+        'path',
+        {
+          d: `M${r2(W / 2)} ${r2(y - d)}L${r2(W / 2 + d)} ${r2(y)}L${r2(W / 2)} ${r2(y + d)}L${r2(W / 2 - d)} ${r2(y)}Z`,
+          fill: A,
+        },
+        lines,
+      );
+    }
+    // The ornament on all four corners of the frame box, with or without a band, under the
+    // portrait, the medallion and the shield (their layers are above this SVG).
+    const { kind } = K.ornamentOf(look);
+    if (kind && kind !== 'none') {
+      const s = K.ornUnit(look, W, cq, compact);
+      const body = K.ornament(kind, s, A, r2(Math.max(1, line * 0.7)), colors);
+      const inset = K.ornInset(kind, look, cq);
+      for (const c of K.ornamentCorners({ x: 0, y: 0, w: W, h: H }, inset)) {
+        const g = svgEl(
+          'g',
+          {
+            class: `orn orn-${c.corner}`,
+            transform: `translate(${r2(c.x)} ${r2(c.y)}) scale(${c.sx} ${c.sy})`,
+          },
+          lines,
+        );
+        for (const [tag, attrs] of body) svgEl(tag, attrs, g);
       }
     }
     stroke(ring, line);
@@ -359,19 +681,19 @@
     // Two layers: the band underneath, the lines and ornaments on top; the accent's movement
     // and the reactions go between them, so the frame, its symbols and the portrait stay in
     // front of every animation.
-    const top = svg.cloneNode(false);
-    top.setAttribute('class', 'chrome chrome-top');
-    top.style.left = svg.style.left;
-    top.style.top = svg.style.top;
+    const topLayer = svg.cloneNode(false);
+    topLayer.setAttribute('class', 'chrome chrome-top');
+    topLayer.style.left = svg.style.left;
+    topLayer.style.top = svg.style.top;
     for (const node of [...svg.childNodes]) {
-      if (node.nodeName !== 'defs' && !node.classList?.contains('band')) top.append(node);
+      if (node.nodeName !== 'defs' && !node.classList?.contains('band')) topLayer.append(node);
     }
     const fx = el('div', 'layer-fx');
     frame.prepend(svg);
-    svg.after(fx, top);
+    svg.after(fx, topLayer);
     dressMotion(frame, look, colors, { w, h, line, camR, camKind, cq }, fx);
-    dressSymbol(frame, look, ox, oy);
-    dressFace(frame, look, colors, cq, id);
+    dressSymbol(frame, look, lay, side, top);
+    dressFace(frame, look, colors, cq, id, lay);
   }
 
   /** How long one round of each movement lasts, by speed 1–5, in milliseconds. */
@@ -467,8 +789,11 @@
     layer.append(wrap);
   }
 
-  /** The clan (or sect) symbol: on the plate, in a medallion, a shield or a drop, or hidden. */
-  function dressSymbol(frame, look, ox, oy) {
+  /**
+   * The clan (or sect) symbol: on the plate, in a medallion, a shield or a drop, or hidden. The
+   * medallion sits G from the line on both sides of its corner (`lay`, frameLayout).
+   */
+  function dressSymbol(frame, look, lay, side, top) {
     const plate = frame.querySelector(':scope > .plate');
     if (!plate) return;
     // Back to the plain plate first: a redraw may change the place.
@@ -486,8 +811,8 @@
       const copy = sym.cloneNode();
       copy.hidden = sym.hidden;
       medal.append(copy);
-      medal.style.left = `calc(${ox}px - 0.9cqw)`;
-      medal.style.top = `calc(${oy}px - 0.9cqw)`;
+      medal.style.left = px(lay.medal.at - side);
+      medal.style.top = px(lay.medal.at - top);
       medal.hidden = sym.hidden;
       frame.append(medal);
     } else if (look.symbol === 'shield') {
@@ -503,7 +828,11 @@
     }
   }
 
-  /** The portrait's ring, in the frame's accent: round, octagon or rounded square. */
+  /**
+   * The portrait's ring, in the frame's accent: round, octagon or rounded square. Elysium's
+   * round portrait and Reliquiario's octagon keep their second ring, Elysium the diamond above;
+   * the diamond below and Vitae's drop are gone (#126: the whole drawing keeps G from the line).
+   */
   function dressFace(frame, look, colors, cq, id) {
     const face = frame.querySelector(':scope > .face');
     if (!face || look.portrait === 'none') return;
@@ -555,34 +884,19 @@
         );
       }
     } else if (look.portrait === 'rounded') {
-      svgEl(
-        'rect',
-        {
-          x: r2(-width / 2),
-          y: r2(-width / 2),
-          width: r2(w + width),
-          height: r2(h + width),
-          rx: r2(w * 0.22 + width / 2),
-          fill: 'none',
-          stroke: F,
-          'stroke-width': width,
-        },
-        grp,
-      );
+      const rect = {
+        x: r2(-width / 2),
+        y: r2(-width / 2),
+        width: r2(w + width),
+        height: r2(h + width),
+        rx: r2(w * 0.22 + width / 2),
+        fill: 'none',
+      };
+      svgEl('rect', { ...rect, stroke: F, 'stroke-width': width }, grp);
       if (look.theme === 'neon') {
         svgEl(
           'rect',
-          {
-            x: r2(-width / 2),
-            y: r2(-width / 2),
-            width: r2(w + width),
-            height: r2(h + width),
-            rx: r2(w * 0.22 + width / 2),
-            fill: 'none',
-            stroke: '#fff',
-            'stroke-width': r2(width / 3),
-            opacity: 0.8,
-          },
+          { ...rect, stroke: '#fff', 'stroke-width': r2(width / 3), opacity: 0.8 },
           svg,
         );
       }
@@ -614,25 +928,11 @@
           grp,
         );
         const d = 0.25 * cq;
-        for (const y of [-width * 2.4, h + width * 2.4]) {
-          svgEl(
-            'path',
-            {
-              d: `M${r2(w / 2)} ${r2(y - d)}L${r2(w / 2 + d)} ${r2(y)}L${r2(w / 2)} ${r2(y + d)}L${r2(w / 2 - d)} ${r2(y)}Z`,
-              fill: F,
-            },
-            grp,
-          );
-        }
-      }
-      if (look.theme === 'vitae') {
-        const x = w / 2;
-        const y = h + width / 2;
-        const s = 0.28 * cq;
+        const y = -width * 2.4;
         svgEl(
           'path',
           {
-            d: `M${r2(x - s)} ${r2(y)}C${r2(x - s)} ${r2(y + s * 1.6)} ${r2(x - s * 0.4)} ${r2(y + s * 2.4)} ${r2(x)} ${r2(y + s * 2.4)}C${r2(x + s * 0.4)} ${r2(y + s * 2.4)} ${r2(x + s)} ${r2(y + s * 1.6)} ${r2(x + s)} ${r2(y)}Z`,
+            d: `M${r2(w / 2)} ${r2(y - d)}L${r2(w / 2 + d)} ${r2(y)}L${r2(w / 2)} ${r2(y + d)}L${r2(w / 2 - d)} ${r2(y)}Z`,
             fill: F,
           },
           grp,

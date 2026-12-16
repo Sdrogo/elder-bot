@@ -1,0 +1,283 @@
+import { describe, expect, it } from 'vitest';
+// A classic browser script (no import or export): in Node it puts its helpers on globalThis.
+import '../overlay/static/framekit.js';
+import { FRAME_ORNAMENTS, FRAME_PRESETS, type FrameLook } from '../src/state/frames.js';
+
+/**
+ * The frames' measures and drawings (overlay/static/framekit.js, issue #126): the spacing rule G,
+ * the corner ornaments' places and drawings, the textures' tiles and the tracker labels' fit.
+ * Expected numbers are the hand-worked ones of design/126-cornici/HANDOFF.md.
+ */
+
+type Line = { k: number; r: number; sw: number; kind: string; seam?: boolean };
+type Spec = [string, Record<string, string | number>];
+interface FitUi {
+  setSize(px: number): void;
+  setForm(form: number): void;
+  setMax(shown: boolean): void;
+  ok(): boolean;
+}
+interface Kit {
+  GAP: number;
+  LABEL_MIN: number;
+  LABEL_FORMS: Record<string, string[]>;
+  THEME_ORNAMENT: Record<string, string>;
+  ornamentOf(look: FrameLook, opts?: { countOwn?: boolean }): { kind: string; reach: number };
+  ornUnit(look: FrameLook, W: number, cq: number, compact: boolean): number;
+  ornInset(kind: string, look: FrameLook, cq: number): number;
+  ornClear(look: FrameLook, W: number, cq: number, compact: boolean): number;
+  innerLine(look: FrameLook, cq: number, side?: number): Line;
+  cornerInset(il: Line, D: number, shape: string, cq: number): number;
+  ornamentCorners(
+    box: { x: number; y: number; w: number; h: number },
+    inset: number,
+  ): { corner: string; x: number; y: number; sx: number; sy: number }[];
+  frameLayout(
+    look: FrameLook,
+    g: {
+      W: number;
+      H: number;
+      top: number;
+      side: number;
+      bottom: number;
+      cq: number;
+      compact: boolean;
+      face: number;
+      st?: boolean;
+    },
+  ): {
+    Li: number;
+    G: number;
+    boxed: boolean;
+    plate: { top: number; h: number; left: number; right: number; tagLeft: number };
+    sym: number;
+    medal: { at: number; d: number };
+    face: { b: number; ring: number; d: number } | null;
+    rail: { left: number; right: number; top: number; h: number; bottom: number };
+  };
+  ornament(kind: string, s: number, paint: string, width: number, colors: string[]): Spec[];
+  textureTile(
+    kind: string,
+    cq: number,
+    colors: string[],
+    opts?: { light?: boolean; compact?: boolean },
+  ): { w: number; h: number; shapes: Spec[]; tint: string | null } | null;
+  fitLabels(
+    ui: FitUi,
+    max: number,
+    min: number,
+  ): { size: number; form: number | 'fail'; noMax: boolean };
+}
+const K = (globalThis as unknown as { ELDER: { framekit: Kit } }).ELDER.framekit;
+
+/** 1 cqw at 1080p. */
+const CQ = 1;
+const near = (v: number, want: number) => expect(v).toBeCloseTo(want, 2);
+
+describe('the spacing rule G (HANDOFF rules 1-3)', () => {
+  it('measures from the innermost line, the leather seam where it is innermost', () => {
+    // Gotico's lines: a thin inner line 0.34 cqw in, 0.35 × line wide (line 2 = 0.12 cqw).
+    const gotico = K.innerLine(FRAME_PRESETS.gotico, CQ);
+    near(gotico.k + gotico.sw / 2, 0.361);
+    // Passe-partout: its one hairline on the edge.
+    const passe = K.innerLine(FRAME_PRESETS.passe, CQ);
+    near(passe.k, 0.06);
+    // With leather on Passe-partout the seam (0.25 cqw in) is the innermost line you see.
+    expect(K.innerLine({ ...FRAME_PRESETS.passe, texture: 'leather' }, CQ).seam).toBe(true);
+    // Sabbat's own inner line is further in than the seam: it stays the reference.
+    expect(K.innerLine(FRAME_PRESETS.sabbat, CQ).seam).toBeUndefined();
+    // No band: G from the reference lands on the webcam line's centre (side − L/2).
+    const filo = K.innerLine(FRAME_PRESETS.filo, CQ, 0.55);
+    near(filo.k + K.GAP, 0.55 - 0.09);
+  });
+
+  it('keeps a corner piece G from the line on both sides, more only for big corners', () => {
+    const square = K.innerLine({ ...FRAME_PRESETS.gotico, corners: 'square', radius: 0 }, CQ);
+    near(K.cornerInset(square, 6, 'rounded', CQ), 0.861);
+    // Chamfer 10, a rounded portrait on Gotico's lines: 1.15 cqw from the edge (HANDOFF rule 3).
+    const cut = K.innerLine({ ...FRAME_PRESETS.gotico, corners: 'chamfer', radius: 10 }, CQ);
+    near(K.cornerInset(cut, 5.8 + 2 * 0.14, 'rounded', CQ), 1.146);
+    // Barocco's notch 7 and its left shield: 0.80 cqw from the line on both sides.
+    const barocco = K.innerLine(FRAME_PRESETS.barocco, CQ);
+    const b = K.cornerInset(barocco, 3.2, 'square', CQ);
+    near(b - (barocco.k + barocco.sw / 2), 0.8);
+    // Never under G from the line, whatever the shape.
+    for (const shape of ['round', 'octagon', 'rounded']) {
+      const inset = K.cornerInset(K.innerLine(FRAME_PRESETS.passe, CQ), 7, shape, CQ);
+      expect(inset).toBeGreaterThanOrEqual(0.095 + 0.5 - 1e-9);
+    }
+  });
+
+  const single = {
+    W: 33.33 - 0.6,
+    H: 23.4,
+    top: 2.3,
+    side: 0.55,
+    bottom: 3.7,
+    cq: CQ,
+    compact: false,
+  };
+
+  it('places the portrait, the rail and the plate from the same reference', () => {
+    const look = FRAME_PRESETS.passe;
+    const lay = K.frameLayout(look, { ...single, face: 5.8 });
+    // The portrait's whole drawing (ring included) G from the line, the same on both sides.
+    near(lay.face!.b - lay.Li, 0.5);
+    // The rail's first cell starts G after the ring (less the rail's own 0.2 cqw padding).
+    near(lay.rail.left + 0.2, lay.face!.b + lay.face!.d + 0.5);
+    // The plate fills the band from the line to the webcam line's outer edge.
+    near(lay.plate.top, lay.Li);
+    near(lay.plate.top + lay.plate.h, 2.3 - 0.12);
+    // The plate symbol is 1.25 cqw on every theme, less only in a thinner band.
+    near(lay.sym, 1.25);
+    // The Storyteller has no portrait: the rail starts G from the line.
+    const st = K.frameLayout(look, { ...single, face: 5.8, st: true });
+    expect(st.face).toBeNull();
+    near(st.rail.left + 0.2, st.Li + 0.5);
+  });
+
+  it('starts a centred plate after the medallion on both ends, and boxes Pergamena’s rail', () => {
+    const lay = K.frameLayout(FRAME_PRESETS.corte, { ...single, face: 5.8 });
+    near(lay.plate.left, lay.medal.at - 0.46 + lay.medal.d + 0.5);
+    near(lay.plate.right, lay.plate.left);
+    expect(K.frameLayout(FRAME_PRESETS.pergamena, { ...single, face: 5.8 }).boxed).toBe(true);
+    expect(K.frameLayout(FRAME_PRESETS.gotico, { ...single, face: 5.8 }).boxed).toBe(false);
+    // The rail's end keeps clear of the bottom-right ornament, the theme's own curls included.
+    const ely = K.frameLayout(FRAME_PRESETS.elysium, { ...single, face: 5.8 });
+    const clear = K.ornClear({ ...FRAME_PRESETS.elysium, ornament: 'curl' }, single.W, CQ, false);
+    near(ely.rail.right + 0.2, clear);
+  });
+});
+
+describe('the corner ornaments (HANDOFF «The ornament layer rule»)', () => {
+  it('take the theme’s own, or the one chosen', () => {
+    expect(K.ornamentOf(FRAME_PRESETS.gotico).kind).toBe('arch');
+    expect(K.ornamentOf(FRAME_PRESETS.passe).kind).toBe('none');
+    expect(K.ornamentOf({ ...FRAME_PRESETS.passe, ornament: 'acanthus' })).toEqual({
+      kind: 'acanthus',
+      reach: 2.9,
+    });
+    expect(K.ornamentOf({ ...FRAME_PRESETS.gotico, ornament: 'none' }).reach).toBe(0);
+    // Elysium's own curls never moved its name; at the rail's end they count.
+    expect(K.ornamentOf(FRAME_PRESETS.elysium).reach).toBe(0);
+    expect(K.ornamentOf(FRAME_PRESETS.elysium, { countOwn: true }).reach).toBe(1.25);
+    expect(K.ornamentOf({ ...FRAME_PRESETS.passe, ornament: 'curl' }).reach).toBe(1.25);
+  });
+
+  it('draw every choice of the list, and nothing for none or an unknown name', () => {
+    for (const kind of FRAME_ORNAMENTS.filter((k) => k !== 'theme' && k !== 'none')) {
+      const body = K.ornament(kind, 1, 'url(#a)', 1, ['#ff0000', '#00ff00']);
+      expect(body.length, kind).toBeGreaterThan(0);
+      for (const [tag] of body) expect(['path', 'circle', 'ellipse']).toContain(tag);
+    }
+    expect(K.ornament('none', 1, 'x', 1, [])).toEqual([]);
+    expect(K.ornament('skulls', 1, 'x', 1, [])).toEqual([]);
+    // The stained glass takes the accent's colours.
+    const lead = K.ornament('lead', 1, 'x', 1, ['#d9443a', '#e8b93a', '#3a7bd5']);
+    expect(lead.map(([, a]) => a.fill)).toContain('#3a7bd5');
+  });
+
+  it('sit on all four corners, mirrored, with or without a band', () => {
+    const corners = K.ornamentCorners({ x: 0, y: 0, w: 30, h: 20 }, 0.5);
+    expect(corners).toEqual([
+      { corner: 'tl', x: 0.5, y: 0.5, sx: 1, sy: 1 },
+      { corner: 'tr', x: 29.5, y: 0.5, sx: -1, sy: 1 },
+      { corner: 'bl', x: 0.5, y: 19.5, sx: 1, sy: -1 },
+      { corner: 'br', x: 29.5, y: 19.5, sx: -1, sy: -1 },
+    ]);
+    // Without a band: 0.2 cqw in from the box's outer corner (a round webcam corner adds 0.3 ×).
+    const filo = { ...FRAME_PRESETS.filo, ornament: 'laurel' as const };
+    near(K.ornInset('laurel', filo, CQ), 0.2 + 6 * 0.05 * 0.3);
+    // With a band: 0.36 cqw past a cut corner's 0.35 ×, studs 0.5.
+    near(K.ornInset('arch', FRAME_PRESETS.camarilla, CQ), 0.36);
+    near(K.ornInset('studs', FRAME_PRESETS.reliq, CQ), 6 * 0.2 * 0.35 + 0.5);
+  });
+
+  it('scale with their size, smaller on compact slots, never past the cap', () => {
+    const at = (ornamentSize: number, compact = false, W = 32) =>
+      K.ornUnit({ ...FRAME_PRESETS.gotico, ornamentSize }, W, CQ, compact);
+    expect([1, 2, 3, 4, 5].map((n) => at(n))).toEqual([0.6, 0.8, 1, 1.25, 1.3142857142857143]);
+    near(at(3, true), 0.75);
+    near(at(5, false, 16), 1);
+  });
+});
+
+describe('the textures', () => {
+  it('are one fixed tile per kind, the same at every draw', () => {
+    const a = K.textureTile('stone', CQ, ['#cdd6f2'])!;
+    expect(K.textureTile('stone', CQ, ['#cdd6f2'])).toEqual(a);
+    near(a.w, 3.2);
+    expect(a.shapes.length).toBe(29);
+    expect(K.textureTile('grain', CQ, ['#fff'])!.shapes).toHaveLength(110);
+    expect(K.textureTile('leather', CQ, ['#fff'])!.shapes).toHaveLength(40);
+    for (const kind of ['metal', 'parchment', 'damask']) {
+      expect(K.textureTile(kind, CQ, ['#fff'])!.shapes.length, kind).toBeGreaterThan(0);
+    }
+    expect(K.textureTile('none', CQ, ['#fff'])).toBeNull();
+    expect(K.textureTile('velvet', CQ, ['#fff'])).toBeNull();
+  });
+
+  it('follow the accent, and are tiles in cqw (1440p is the same picture larger)', () => {
+    expect(K.textureTile('stone', CQ, ['#ff0000'])!.tint).toBe('rgba(255,0,0,0.07)');
+    const damask = K.textureTile('damask', CQ, ['#ff0000'])!;
+    expect(damask.tint).toBeNull();
+    expect(damask.shapes[0]![1].fill).toBe('rgba(255,0,0,0.22)');
+    near(K.textureTile('metal', 25.6 / 19.2, ['#fff'])!.w, (8 * 25.6) / 19.2);
+  });
+});
+
+describe('the tracker labels (HANDOFF «The label rule»)', () => {
+  /** A fake rail: labels fit when size × width of the form ≤ room; values when room allows. */
+  function rail(room: number, { values = 0, width = [10, 9, 7, 2] } = {}) {
+    let size = 0;
+    let form = 0;
+    let max = true;
+    const log: string[] = [];
+    const ui: FitUi = {
+      setSize: (px) => (size = px),
+      setForm: (f) => (form = f),
+      setMax: (shown) => {
+        max = shown;
+        log.push(shown ? 'max' : 'nomax');
+      },
+      ok: () => values + (max ? 1 : 0) <= room && size * width[form]! <= room,
+    };
+    return { ui, log, size: () => size };
+  }
+
+  it('keeps today’s size when everything fits', () => {
+    const r = rail(100);
+    expect(K.fitLabels(r.ui, 0.72, 0.5)).toEqual({ size: 0.72, form: 0, noMax: false });
+  });
+
+  it('shrinks the whole labels to the largest size that fits, never under the minimum', () => {
+    const r = rail(6);
+    const out = K.fitLabels(r.ui, 0.72, 0.5);
+    expect(out.form).toBe(0);
+    expect(out.size).toBeGreaterThan(0.599);
+    expect(out.size).toBeLessThanOrEqual(0.6);
+    expect(r.size()).toBe(out.size);
+  });
+
+  it('takes a short form only below the minimum, then the icons alone', () => {
+    // Whole labels need 5 at the minimum; «Vitae» alone needs 4.5; the room is 4.6.
+    expect(K.fitLabels(rail(4.6).ui, 0.72, 0.5).form).toBe(1);
+    expect(K.fitLabels(rail(3.6).ui, 0.72, 0.5).form).toBe(2);
+    expect(K.fitLabels(rail(1.1).ui, 0.72, 0.5).form).toBe(3);
+  });
+
+  it('drops «/max» only when the values do not fit, and says when nothing fits', () => {
+    expect(K.fitLabels(rail(10, { values: 9 }).ui, 0.72, 0.5).noMax).toBe(false);
+    const tight = rail(10, { values: 9.6, width: [1, 1, 1, 1] });
+    expect(K.fitLabels(tight.ui, 0.72, 0.5)).toEqual({ size: 0.72, form: 0, noMax: true });
+    expect(tight.log).toEqual(['max', 'nomax']);
+    expect(K.fitLabels(rail(0.5, { width: [10, 9, 7, 2] }).ui, 0.72, 0.5).form).toBe('fail');
+  });
+
+  it('has the short forms of the design, English on stream', () => {
+    expect(K.LABEL_FORMS.vitae).toEqual(['Vitae · Hunger', 'Vitae', 'Vitae', '']);
+    expect(K.LABEL_FORMS.willpower![2]).toBe('Will');
+    expect(K.LABEL_FORMS.humanity![2]).toBe('Hum.');
+    expect(K.LABEL_FORMS.health).toEqual(['Health', 'Health', 'Health', '']);
+  });
+});
