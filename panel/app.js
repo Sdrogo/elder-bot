@@ -437,6 +437,8 @@ const TEXT = {
     retry: 'Riprova',
     close: 'Chiudi',
     loading: 'Carico…',
+    'load.failed': 'Il pannello non si è caricato.',
+    'load.server': 'Il bot ha risposto con un errore ({status}).',
     'error.offline': 'Il bot non risponde. Riprova tra poco.',
     of: '{n} su {max}',
     'track.done': '{track} di {name} a {value}',
@@ -1130,6 +1132,8 @@ const TEXT = {
     retry: 'Retry',
     close: 'Close',
     loading: 'Loading…',
+    'load.failed': 'The panel did not load.',
+    'load.server': 'The bot answered with an error ({status}).',
     'error.offline': 'The bot does not answer. Retry in a moment.',
     of: '{n} of {max}',
     'track.done': "{name}'s {track} at {value}",
@@ -6334,21 +6338,28 @@ function draftCard(draft) {
 const clanName = (id) =>
   me.options.clans.find((c) => c.id === id)?.name ?? (id === 'giovanni' ? 'Giovanni' : id);
 
-async function loadDrafts() {
-  const response = await fetch('/api/drafts', { credentials: 'same-origin' });
-  if (!response.ok) return;
+/** The early answer from boot.js the first time, a new request afterwards. */
+const ask = (name, path) =>
+  window.ELDER_BOOT?.take(name) ?? fetch(path, { credentials: 'same-origin' });
+
+async function loadDrafts(asked = ask('drafts', '/api/drafts')) {
+  const response = await asked.catch(() => undefined);
+  if (!response?.ok) return;
   const { drafts } = await response.json();
   document.getElementById('drafts').replaceChildren(...drafts.map(draftCard));
   document.getElementById('drafts-section').hidden = drafts.length === 0;
 }
 
 async function loadPanel() {
-  const response = await fetch('/api/me', { credentials: 'same-origin' });
+  // The drafts are asked at the same time, and drawn once the cards are.
+  const drafts = ask('drafts', '/api/drafts');
+  const response = await ask('me', '/api/me');
   if (response.status === 401) {
     location.href = '/';
     return;
   }
-  if (!response.ok) throw new Error(String(response.status));
+  if (!response.ok)
+    throw Object.assign(new Error(String(response.status)), { status: response.status });
   me = await response.json();
   // A Storyteller's cards of a Chronicle know whether it is on air, as the own cards do.
   for (const ch of me.chronicles) for (const c of ch.characters) c.chronicleLive = ch.live;
@@ -6381,7 +6392,64 @@ async function loadPanel() {
     findMark(focus)?.focus();
   }
   sheetNow?.refresh?.();
-  await loadDrafts();
+  await loadDrafts(drafts);
+}
+
+/**
+ * The home's first load (#125, AC1 and AC2): the loader in the open view until /api/me answers,
+ * so no empty state shows before the data; on a failure, what happened and «Riprova», which asks
+ * again without reloading the page.
+ */
+async function firstLoad({ retry = false } = {}) {
+  const main = document.querySelector('main');
+  const loader = document.getElementById('page-loader');
+  const failed = document.getElementById('page-failed');
+  main.dataset.state = 'loading';
+  main.setAttribute('aria-busy', 'true');
+  loader.hidden = false;
+  failed.hidden = true;
+  if (retry) loader.focus();
+  try {
+    await loadPanel();
+  } catch (error) {
+    main.dataset.state = 'failed';
+    main.removeAttribute('aria-busy');
+    loader.hidden = true;
+    const why =
+      error instanceof TypeError
+        ? tr('error.offline')
+        : error.status
+          ? trf('load.server', { status: error.status })
+          : '';
+    document.getElementById('page-failed-text').textContent = `${tr('load.failed')} ${why}`.trim();
+    failed.hidden = false;
+    if (retry) document.getElementById('page-retry').focus();
+    return;
+  }
+  delete main.dataset.state;
+  main.removeAttribute('aria-busy');
+  loader.hidden = true;
+  // After «Riprova» the focus goes to the view's title, not lost with the hidden loader.
+  if (retry) {
+    const title = document.querySelector('[data-view]:not([hidden]) h2');
+    title?.setAttribute('tabindex', '-1');
+    title?.focus();
+  }
+}
+
+/**
+ * The OBS fonts are only for the previews of Scena OBS (#125, AC6): asked from Google Fonts the
+ * first time that view opens, so they never hold up Personaggi or Narratore.
+ */
+const SCENE_FONTS =
+  'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500&family=IM+Fell+English+SC&family=Cinzel:wght@500&family=Cormorant+SC:wght@500&family=Playfair+Display+SC&family=Pirata+One&family=Oswald:wght@500&display=swap';
+function loadSceneFonts() {
+  if (document.getElementById('scene-fonts')) return;
+  const link = document.createElement('link');
+  link.id = 'scene-fonts';
+  link.rel = 'stylesheet';
+  link.href = SCENE_FONTS;
+  document.head.append(link);
 }
 
 /** The home's views, picked by the address (#personaggi, #narratore, #scena) and the nav bar. */
@@ -6394,6 +6462,7 @@ function showView() {
   }
   // The preview of Scena OBS lives only while its view is open: it holds a stream to the scene.
   if (view === 'scena') {
+    loadSceneFonts();
     if (me) drawScene();
   } else {
     dropPreview();
@@ -6471,7 +6540,6 @@ if (document.body.dataset.page === 'login') {
   }
 } else {
   setUpPanel();
-  loadPanel().catch(() => {
-    document.querySelector('main').prepend(el('p', 'error', tr('error')));
-  });
+  document.getElementById('page-retry').addEventListener('click', () => firstLoad({ retry: true }));
+  firstLoad();
 }

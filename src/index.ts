@@ -29,6 +29,7 @@ import { handleRollButton, handleRollModal, handleRollSelect } from './interacti
 import { Store } from './state/store.js';
 import { syncDiceEmojis } from './ui/diceEmojis.js';
 import { startPanel } from './web/server.js';
+import { DISCORD_CONCURRENCY, mapLimit } from './web/lookups.js';
 
 const config = loadConfig();
 const ctx: Context = {
@@ -95,16 +96,16 @@ const panel = config.panel
         clientId: config.clientId,
         clientSecret: config.panel.clientSecret,
         exlibrisApiUrl: config.exlibrisApiUrl,
-        // One REST call per server the bot is on; no privileged intent needed.
+        // One REST call per server the bot is on; no privileged intent needed. Each server is
+        // its own Discord route, so up to DISCORD_CONCURRENCY of them go at once (#125).
         guildsOf: async (userId) => {
-          const guilds = [];
-          for (const guild of client.guilds.cache.values()) {
-            const member = await guild.members
-              .fetch({ user: userId, cache: false })
-              .catch(() => undefined);
-            if (member) guilds.push({ id: guild.id, name: guild.name });
-          }
-          return guilds;
+          const all = [...client.guilds.cache.values()];
+          const found = await mapLimit(all, DISCORD_CONCURRENCY, (guild) =>
+            guild.members.fetch({ user: userId, cache: false }).catch(() => undefined),
+          );
+          return all
+            .filter((_guild, i) => found[i])
+            .map((guild) => ({ id: guild.id, name: guild.name }));
         },
         // Channels of the server with text chat. Those where the user or the bot cannot
         // read/write are listed too, with the reason, so nothing seems to be missing.

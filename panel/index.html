@@ -5,18 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>ElderBot</title>
-    <link rel="stylesheet" href="/panel.css?v=76" />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500&family=IM+Fell+English+SC&family=Cinzel:wght@500&family=Cormorant+SC:wght@500&family=Playfair+Display+SC&family=Pirata+One&family=Oswald:wght@500&display=swap"
-    />
+    <link rel="stylesheet" href="/panel.css?v=77" />
+    <script src="/boot.js?v=1" defer></script>
     <script src="/overlay/static/common.js?v=45" defer></script>
     <script src="/overlay/static/icons.js?v=40" defer></script>
     <script src="/overlay/static/frames.js?v=4" defer></script>
     <script src="/nav.js?v=7" defer></script>
     <script src="/ui.js?v=5" defer></script>
     <script src="/toast.js?v=1" defer></script>
-    <script src="/app.js?v=78" defer></script>
+    <script src="/app.js?v=79" defer></script>
   </head>
   <body data-page="panel">
     <header class="top">
@@ -24,7 +21,16 @@
       <span id="user"></span>
       <button id="logout" type="button" data-t="logout">Esci</button>
     </header>
-    <main>
+    <main data-state="loading" aria-busy="true">
+      <!-- Until /api/me answers (#125, AC1 and AC2): the loader, then an error with «Riprova». -->
+      <div class="page-loader" id="page-loader" role="status" tabindex="-1">
+        <span class="spinner" aria-hidden="true"></span>
+        <span data-t="loading">Carico…</span>
+      </div>
+      <div class="page-failed" id="page-failed" role="alert" hidden>
+        <p class="error" id="page-failed-text"></p>
+        <button class="primary" id="page-retry" type="button" data-t="retry">Riprova</button>
+      </div>
       <section data-view="personaggi">
         <div class="section-head">
           <h2 data-t="characters.title">I miei personaggi</h2>

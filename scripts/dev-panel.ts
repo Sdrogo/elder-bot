@@ -4,6 +4,7 @@
 //
 //   npm run dev:panel            -> http://127.0.0.1:8787
 //   DEV_PANEL_PORT=9000 npm run dev:panel
+//   DEV_DISCORD_DELAY_MS=300 npm run dev:panel   -> every fake Discord call takes 300 ms
 //
 // Log in at /dev-login?as=storyteller (the default) or /dev-login?as=player. The terminal
 // prints the OBS addresses with their view keys.
@@ -12,6 +13,7 @@ import { newCharacter } from '../src/game/character.js';
 import { Store } from '../src/state/store.js';
 import { brujah } from '../tests/fixtures/sheets.js';
 import { createPanelHandler } from '../src/web/server.js';
+import { DISCORD_CONCURRENCY, mapLimit } from '../src/web/lookups.js';
 
 const port = Number(process.env.DEV_PANEL_PORT ?? 8787);
 const base = `http://127.0.0.1:${port}`;
@@ -24,6 +26,15 @@ const PEOPLE = {
 type Who = keyof typeof PEOPLE;
 const GUILD = { id: '200000000000000001', name: 'Tavolo di prova' };
 const CHANNEL = { id: '300000000000000001', name: '#tavolo' };
+/** The servers the bot is on: the sample table and two the sample people are not on. */
+const BOT_GUILDS = [
+  GUILD,
+  { id: '200000000000000002', name: 'Altro server' },
+  { id: '200000000000000003', name: 'Terzo server' },
+];
+/** DEV_DISCORD_DELAY_MS: how long each fake Discord call takes (0 by default). */
+const DISCORD_DELAY_MS = Number(process.env.DEV_DISCORD_DELAY_MS ?? 0);
+const discordCall = () => new Promise((resolve) => setTimeout(resolve, DISCORD_DELAY_MS));
 
 /** A stand-in for Discord's OAuth: the code names who logs in. */
 const fakeDiscord: typeof fetch = async (input, init) => {
@@ -56,10 +67,19 @@ const handle = createPanelHandler({
   fetchFn: fakeDiscord,
   exlibrisFetch: offline,
   spotifyFetch: offline,
-  guildsOf: async () => [GUILD],
-  channelsOf: async () => [CHANNEL],
-  memberName: async (_guild, id) =>
-    Object.values(PEOPLE).find((p) => p.id === id)?.global_name ?? undefined,
+  // As src/index.ts does: one member lookup per server the bot is on, several at once.
+  guildsOf: async (userId) => {
+    const found = await mapLimit(BOT_GUILDS, DISCORD_CONCURRENCY, async (guild) => {
+      await discordCall();
+      return guild.id === GUILD.id && Object.values(PEOPLE).some((p) => p.id === userId);
+    });
+    return BOT_GUILDS.filter((_guild, i) => found[i]);
+  },
+  channelsOf: async () => (await discordCall(), [CHANNEL]),
+  memberName: async (_guild, id) => (
+    await discordCall(),
+    Object.values(PEOPLE).find((p) => p.id === id)?.global_name ?? undefined
+  ),
   canPost: async () => true,
   // Rolls from the panel are "posted" to the terminal instead of Discord.
   postRoll: async (channelId, message) => {

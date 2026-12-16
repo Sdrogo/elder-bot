@@ -123,6 +123,14 @@ reference look is `design/119-pannello-telefono/components.html`.
   the nav, and at the top of the screen while a bottom sheet is open; opening a new sheet closes an
   error left from an earlier action. The home and Ex Libris have no `#notice` any more; the
   sheet, Tira and the wizard keep theirs.
+- The **home's loader** (issue #125): from the first paint until `/api/me` answers, the open view
+  (Personaggi, Narratore or Scena OBS) is replaced by `.page-loader`, a 32 px ring (`--line` with a
+  `--blood` arc, `.spinner`) above «Carico…», centred, with `role=status` and `aria-busy` on
+  `main`; no empty state shows before the data. With `prefers-reduced-motion` the ring is hidden
+  and only the word stays. A failure shows `.page-failed`: «Il pannello non si è caricato.» and
+  what happened (the bot does not answer, or its error status) in `.error`, and «Riprova» (the
+  view's one primary), which asks again without reloading; after it the focus goes to the view's
+  title.
 - `details.more` is the ⋯ menu of the other pages (scheda, wizard, Ex Libris); the wizard's folded
   explanations are `details.explain`.
 - The **roll bar** (`panel/roll.js`, `roll.css`) on the sheet and on Tira: up to 760 px a peek

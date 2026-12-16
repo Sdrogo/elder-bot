@@ -26,7 +26,7 @@ import {
   cleanTags,
 } from '../exlibris/shapes.js';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -144,6 +144,7 @@ import { WILLPOWER_REROLL, failedDice } from '../game/roll.js';
 import { shownTest } from '../game/shownRoll.js';
 import type { DieRoller } from '../dice/roller.js';
 import type { RollMessage } from '../ui/format.js';
+import { DISCORD_CONCURRENCY, LookupCache, concurrencyLimit } from './lookups.js';
 
 // The web panel: "Log in with Discord", then each user sees their own characters and Chronicles.
 // It listens inside the container only; cloudflared is the one way in from the Internet.
@@ -221,6 +222,7 @@ const STATIC_FILES: Record<string, string> = {
   '/exlibris.js': 'text/javascript; charset=utf-8',
   '/tira.js': 'text/javascript; charset=utf-8',
   '/history.js': 'text/javascript; charset=utf-8',
+  '/boot.js': 'text/javascript; charset=utf-8',
 };
 
 /**
@@ -234,6 +236,22 @@ const MODULE_IMPORT =
  * Gives every engine import a version, so that a browser or Cloudflare never pairs a new
  * panel script with an engine module kept from the previous deploy.
  */
+/**
+ * The version each panel page names for each panel file (`/app.js` -> `79`), read from the pages.
+ * Only that number is a version that exists: any other `?v=` would be today's file stored under
+ * an address a later deploy will name (#125, AC7).
+ */
+export async function pageVersions(dir: string): Promise<Map<string, string>> {
+  const versions = new Map<string, string>();
+  for (const page of (await readdir(dir)).filter((f) => f.endsWith('.html'))) {
+    const html = await readFile(join(dir, page), 'utf8');
+    for (const [, file, v] of html.matchAll(/(?:src|href)="(\/[a-z]+\.(?:js|css))\?v=(\d+)"/g)) {
+      versions.set(file!, v!);
+    }
+  }
+  return versions;
+}
+
 export function versionImports(code: string, version: string): string {
   return code.replace(MODULE_IMPORT, (_all, head: string, quote: string, spec: string) => {
     return `${head}${quote}${spec}?v=${version}${quote}`;
@@ -303,6 +321,8 @@ export interface PanelDeps {
   ) => Promise<void>;
   /** The dice, replaceable in tests. */
   roller?: DieRoller;
+  /** The longest /api/me waits for Discord (DISCORD_WAIT_MS by default), replaceable in tests. */
+  discordWaitMs?: number;
 }
 
 export interface Guild {
@@ -312,8 +332,15 @@ export interface Guild {
   blocked?: 'user' | 'bot-view' | 'bot-send';
 }
 
-/** How long the list of a user's servers is kept before asking Discord again. */
+/**
+ * How long a Discord lookup (a user's servers, a server's channels, a member's name) counts as
+ * fresh: a decision reads it again after this, and /api/me refreshes it in the background.
+ */
 const GUILDS_TTL_MS = 5 * 60_000;
+/** Past this age a lookup is not shown either: /api/me waits for Discord again. */
+const STALE_MAX_MS = 24 * 60 * 60_000;
+/** The longest /api/me waits for Discord; then it answers without the missing names (#125). */
+const DISCORD_WAIT_MS = 1500;
 
 /** A fixed one-minute window per key. Old windows are dropped so the map stays small. */
 class RateLimiter {
@@ -650,6 +677,18 @@ export function createPanelHandler(deps: PanelDeps) {
   const gameCache = new Map<string, Buffer>();
   /** New on every start, so each deploy loads the engine modules afresh. */
   const assetVersion = deps.assetVersion ?? Date.now().toString(36);
+  let panelVersions: Promise<Map<string, string>> | undefined;
+  /**
+   * Whether `?v=` names this start's version of a panel file: the number the pages name, or
+   * this start's version for a module another one imports (roll.js, history.js). One `v` and
+   * nothing else, so a file has one kept address per version.
+   */
+  async function namesThisVersion(url: URL, path: string): Promise<boolean> {
+    const v = url.searchParams.get('v');
+    if (v === null || [...url.searchParams.keys()].length !== 1) return false;
+    if (v === assetVersion) return true;
+    return (await (panelVersions ??= pageVersions(staticDir))).get(path) === v;
+  }
   const streams = new Map<
     ServerResponse,
     { userId: string; cams: boolean; last: string; stop: () => void }
@@ -855,22 +894,44 @@ export function createPanelHandler(deps: PanelDeps) {
     }
     return json(res, 404, { error: 'not found' });
   }
-  const guildCache = new Map<string, { at: number; guilds: Guild[] }>();
   /** Open roll-history streams per user. */
   const historyStreams = new Map<string, number>();
 
-  /** Servers where the user may create a character: shared with the bot, or already used. */
-  async function guildsFor(userId: string): Promise<Guild[]> {
-    const cached = guildCache.get(userId);
-    if (cached && now() - cached.at < GUILDS_TTL_MS) return cached.guilds;
+  // Discord lookups (issue #125): at most DISCORD_CONCURRENCY at once, one read per key, and
+  // two ways to read them: `fresh` where the answer decides something, `shown` where it is only
+  // displayed (/api/me), which never waits for an entry it already has.
+  const discord = concurrencyLimit(DISCORD_CONCURRENCY);
+  const cacheOf = <V>(max: number, load: (key: string) => Promise<V>) =>
+    new LookupCache<V>({ ttlMs: GUILDS_TTL_MS, maxStaleMs: STALE_MAX_MS, max, now, load });
+  const guildCache = cacheOf(1000, (userId) => discord(() => deps.guildsOf!(userId)));
+  const channelCache = cacheOf(1000, (key) => {
+    const [guildId, userId] = key.split(':') as [string, string];
+    return discord(() => deps.channelsOf!(guildId, userId));
+  });
+  const nameCache = cacheOf(5000, (key) => {
+    const [guildId, userId] = key.split(':') as [string, string];
+    return discord(() => deps.memberName!(guildId, userId));
+  });
+  type Read = 'fresh' | 'shown';
+
+  /**
+   * Servers where the user may create a character: shared with the bot, or already used.
+   * Creating a character or a Chronicle reads them `fresh` (Invariant 1).
+   */
+  async function guildsFor(userId: string, how: Read = 'fresh'): Promise<Guild[]> {
     let guilds: Guild[] = [];
     if (deps.guildsOf) {
       try {
-        guilds = await deps.guildsOf(userId);
+        guilds = [...(await guildCache[how](userId))];
       } catch (error) {
         console.error('Server Discord non letti:', (error as Error).message);
       }
     }
+    return withKnownGuilds(userId, guilds);
+  }
+
+  /** Adds the servers where the user already has a character or a Chronicle. */
+  function withKnownGuilds(userId: string, guilds: Guild[]): Guild[] {
     const known = new Set(guilds.map((g) => g.id));
     const { campaign } = store;
     for (const c of [...campaign.charactersOwnedBy(userId), ...campaign.chroniclesRunBy(userId)]) {
@@ -879,63 +940,52 @@ export function createPanelHandler(deps: PanelDeps) {
         guilds.push({ id: c.guildId, name: c.guildId });
       }
     }
-    if (guildCache.size > 1000) guildCache.clear();
-    guildCache.set(userId, { at: now(), guilds });
     return guilds;
   }
 
-  const channelCache = new Map<string, { at: number; channels: Guild[] }>();
-
-  /** Channels where a user may play a Chronicle on that server; empty without the bot's help. */
-  async function channelsFor(guildId: string, userId: string): Promise<Guild[]> {
-    const key = `${guildId}:${userId}`;
-    const cached = channelCache.get(key);
-    if (cached && now() - cached.at < GUILDS_TTL_MS) return cached.channels;
-    let channels: Guild[] = [];
-    if (deps.channelsOf) {
-      try {
-        channels = await deps.channelsOf(guildId, userId);
-      } catch (error) {
-        console.error('Canali Discord non letti:', (error as Error).message);
-      }
+  /**
+   * Channels where a user may play a Chronicle on that server; empty without the bot's help.
+   * Choosing a Chronicle's channel reads them `fresh` (Invariant 1).
+   */
+  async function channelsFor(guildId: string, userId: string, how: Read = 'fresh') {
+    if (!deps.channelsOf) return [];
+    try {
+      return await channelCache[how](`${guildId}:${userId}`);
+    } catch (error) {
+      console.error('Canali Discord non letti:', (error as Error).message);
+      return [];
     }
-    if (channelCache.size > 1000) channelCache.clear();
-    channelCache.set(key, { at: now(), channels });
-    return channels;
   }
 
-  const nameCache = new Map<string, { at: number; name: string | undefined }>();
-
-  /** A user's name on a server; undefined when they are not a member. */
-  async function nameOn(guildId: string, userId: string): Promise<string | undefined> {
-    const key = `${guildId}:${userId}`;
-    const cached = nameCache.get(key);
-    if (cached && now() - cached.at < GUILDS_TTL_MS) return cached.name;
-    let name: string | undefined;
-    if (deps.memberName) {
-      try {
-        name = await deps.memberName(guildId, userId);
-      } catch (error) {
-        console.error('Membro Discord non letto:', (error as Error).message);
-        return undefined;
-      }
-    } else if (store.campaign.peopleOf(guildId).includes(userId)) {
+  /**
+   * A user's name on a server; undefined when they are not a member. A hand-over checks the
+   * recipient with a `fresh` read (Invariant 1).
+   */
+  async function nameOn(
+    guildId: string,
+    userId: string,
+    how: Read = 'fresh',
+  ): Promise<string | undefined> {
+    if (!deps.memberName) {
       // Without Discord (tests, local runs), only people the bot already knows count.
-      name = userId;
+      return store.campaign.peopleOf(guildId).includes(userId) ? userId : undefined;
     }
-    if (nameCache.size > 5000) nameCache.clear();
-    nameCache.set(key, { at: now(), name });
-    return name;
+    try {
+      return await nameCache[how](`${guildId}:${userId}`);
+    } catch (error) {
+      console.error('Membro Discord non letto:', (error as Error).message);
+      return undefined;
+    }
   }
 
   /** People the bot knows on a server, for handing over a character or a Chronicle. */
   async function peopleFor(guildId: string, userId: string): Promise<Guild[]> {
-    const ids = store.campaign.peopleOf(guildId).filter((id) => id !== userId);
-    const people: Guild[] = [];
-    for (const id of ids.slice(0, 50)) {
-      const name = await nameOn(guildId, id);
-      if (name !== undefined) people.push({ id, name });
-    }
+    const ids = store.campaign
+      .peopleOf(guildId)
+      .filter((id) => id !== userId)
+      .slice(0, 50);
+    const names = await Promise.all(ids.map((id) => nameOn(guildId, id)));
+    const people = ids.flatMap((id, i) => (names[i] === undefined ? [] : [{ id, name: names[i] }]));
     return people.sort((a, b) => a.name.localeCompare(b.name));
   }
 
@@ -975,9 +1025,11 @@ export function createPanelHandler(deps: PanelDeps) {
     });
 
   /**
-   * Sends a script, stylesheet or image that browsers must check again on every load.
-   * Cloudflare stretches a short max-age to hours in the browser, which kept an old
-   * panel script running after an update; no-cache with an ETag costs one 304 instead.
+   * Sends a script, stylesheet or image. By default browsers must check it again on every load:
+   * Cloudflare stretches a short max-age to hours in the browser, which kept an old panel script
+   * running after an update; no-cache with an ETag costs one 304 instead. `immutable` is for an
+   * address that names its version (`?v=`): a new version is a new address, so browsers and
+   * Cloudflare keep it for a year without asking again (#125, AC7). The file holds no user data.
    */
   function sendFile(
     req: IncomingMessage,
@@ -985,9 +1037,14 @@ export function createPanelHandler(deps: PanelDeps) {
     body: Buffer,
     type: string,
     headers: Record<string, string> = {},
+    immutable = false,
   ) {
     const etag = `"${createHash('sha256').update(body).digest('base64url').slice(0, 22)}"`;
-    const cache = { ...headers, ETag: etag, 'Cache-Control': 'no-cache' };
+    const cache = {
+      ...headers,
+      ETag: etag,
+      'Cache-Control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
+    };
     if (req.headers['if-none-match'] === etag) {
       res.writeHead(304, { ...SECURITY_HEADERS, ...cache });
       res.end();
@@ -3273,16 +3330,27 @@ export function createPanelHandler(deps: PanelDeps) {
 
     if (method === 'GET' && path === '/healthz') return send(res, 200, 'ok');
 
+    // A panel file asked at the version the pages name is kept for good (AC7): a change raises
+    // the number, hence a new address. Any other ?v= is checked again on every load, so nobody
+    // can store today's file under a number a later deploy will name. Not a module that imports others (scheda.js, tira.js, wizard.js):
+    // its imports carry this start's version, so it is checked again on every load and always
+    // asks for the engine of the running bot.
     if (method === 'GET' && Object.hasOwn(STATIC_FILES, path)) {
-      let body = await readFile(join(staticDir, path.slice(1)));
-      if (path.endsWith('.js'))
-        body = Buffer.from(versionImports(body.toString('utf8'), assetVersion));
-      return sendFile(req, res, body, STATIC_FILES[path]!);
+      const file = await readFile(join(staticDir, path.slice(1)));
+      const code = path.endsWith('.js') ? file.toString('utf8') : undefined;
+      const versioned = code === undefined ? code : versionImports(code, assetVersion);
+      const body = versioned === undefined ? file : Buffer.from(versioned);
+      const immutable = versioned === code && (await namesThisVersion(url, path));
+      return sendFile(req, res, body, STATIC_FILES[path]!, {}, immutable);
     }
 
+    // An engine module is kept for good only at this start's version, the one its importers ask
+    // for: a page never mixes modules of two deploys.
     const gamePath = /^\/game\/([a-z0-9/]+)\.js$/.exec(path);
     if (method === 'GET' && gamePath && GAME_MODULES.has(gamePath[1]!)) {
-      return sendFile(req, res, await gameModule(gamePath[1]!), 'text/javascript; charset=utf-8');
+      const immutable = url.searchParams.get('v') === assetVersion;
+      const body = await gameModule(gamePath[1]!);
+      return sendFile(req, res, body, 'text/javascript; charset=utf-8', {}, immutable);
     }
 
     if (method === 'GET' && path === '/') {
@@ -3435,21 +3503,46 @@ export function createPanelHandler(deps: PanelDeps) {
           campaign.getImpairments(c.id),
         );
       const stage = store.stage.settings(me.userId);
+      // Everything asked of Discord here is only shown, so it is read `shown` (a known value at
+      // once), all at the same time, and for at most discordWaitMs: what is missing then stays
+      // out, as when Discord fails (#125, AC3 and AC4).
+      let timer: NodeJS.Timeout | undefined;
+      const timeUp = new Promise<undefined>((resolve) => {
+        timer = setTimeout(() => resolve(undefined), deps.discordWaitMs ?? DISCORD_WAIT_MS);
+      });
+      const inTime = <T>(lookup: Promise<T>) => Promise.race([lookup, timeUp]);
       // The names of the channels where the Chronicles are played.
-      const channelNames = new Map<string, string>();
-      for (const guildId of new Set(runs.filter((c) => c.channelId).map((c) => c.guildId))) {
-        for (const ch of await channelsFor(guildId, me.userId)) channelNames.set(ch.id, ch.name);
-      }
+      const playedOn = [...new Set(runs.filter((c) => c.channelId).map((c) => c.guildId))];
       // On a Chronicle's cards the Storyteller sees whose each character is: after a hand-over the
       // character leaves the old owner's list, and here it shows the new player's name.
-      const memberView = async (c: Character) => ({
+      const players = [
+        ...new Set(
+          runs.flatMap((c) =>
+            campaign
+              .members(c.id)
+              .filter((m) => m.ownerId !== me.userId)
+              .map((m) => `${m.guildId}:${m.ownerId}`),
+          ),
+        ),
+      ];
+      const [channelLists, playerNames, discordGuilds] = await Promise.all([
+        Promise.all(playedOn.map((g) => inTime(channelsFor(g, me.userId, 'shown')))),
+        Promise.all(
+          players.map((key) => {
+            const [guildId, userId] = key.split(':') as [string, string];
+            return inTime(nameOn(guildId, userId, 'shown'));
+          }),
+        ),
+        inTime(guildsFor(me.userId, 'shown')),
+      ]);
+      clearTimeout(timer);
+      const channelNames = new Map<string, string>();
+      for (const ch of channelLists.flatMap((list) => list ?? [])) channelNames.set(ch.id, ch.name);
+      const names = new Map(players.map((key, i) => [key, playerNames[i]]));
+      const memberView = (c: Character) => ({
         ...view(c),
-        player: c.ownerId === me.userId ? null : ((await nameOn(c.guildId, c.ownerId)) ?? null),
+        player: c.ownerId === me.userId ? null : (names.get(`${c.guildId}:${c.ownerId}`) ?? null),
       });
-      const chronicleCards = new Map<number, Awaited<ReturnType<typeof memberView>>[]>();
-      for (const c of runs) {
-        chronicleCards.set(c.id, await Promise.all(campaign.members(c.id).map(memberView)));
-      }
       // Whether a character's Chronicle is on air: the card in Personaggi says so (#119).
       const onAir = (c: Character) => {
         const ch = c.chronicleId === undefined ? undefined : chronicles.get(c.chronicleId);
@@ -3473,9 +3566,9 @@ export function createPanelHandler(deps: PanelDeps) {
           channelName: c.channelId ? (channelNames.get(c.channelId) ?? c.channelId) : null,
           locale: c.locale ?? '',
           live: campaign.liveChronicle(c.guildId, c.storytellerId)?.id === c.id,
-          characters: chronicleCards.get(c.id) ?? [],
+          characters: campaign.members(c.id).map(memberView),
         })),
-        guilds: await guildsFor(me.userId),
+        guilds: discordGuilds ?? withKnownGuilds(me.userId, []),
         overlayKey: store.overlayKeys.createdAt(me.userId) ?? null,
         // The OBS addresses, for Storytellers: the view key and the ids of the frames on air.
         overlay: runs.length

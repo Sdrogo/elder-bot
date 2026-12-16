@@ -1,6 +1,6 @@
 # Architecture Context
 
-Current as of 2026-12-15 (`main` after PR #117). Update it in the same change as
+Current as of 2026-12-16 (`main` after PR #124, plus issue #125 part 1). Update it in the same change as
 the code it describes (`context/ai-workflow-rules.md` → Keeping Docs in Sync).
 
 ## Stack
@@ -38,7 +38,8 @@ rules never import Discord, HTTP or SQLite.
 - `src/ui/` — Discord embeds, dice emojis and formatting.
 - `src/i18n/` — the bot's message catalogs (`en` is the typed source; `it`, `es`, `fr`,
   `de`) and locale resolution.
-- `src/web/` — the panel and OBS server (`server.ts`) and Discord OAuth (`discord.ts`).
+- `src/web/` — the panel and OBS server (`server.ts`), Discord OAuth (`discord.ts`) and the cache
+  of Discord lookups (`lookups.ts`, see Discord lookups below).
 - `src/exlibris/`, `src/spotify/` — clients for the two outside APIs.
 - `panel/` — the panel's pages, scripts and styles (Italian and English strings in
   `panel/app.js` → `TEXT`). `panel/ui.js` holds the pure helpers of the cards and the roll bar (tracker
@@ -47,6 +48,9 @@ rules never import Discord, HTTP or SQLite.
   every page and tested in Node by `tests/panelUi.test.ts`. `panel/toast.js` is the one toast,
   shared by the home and Ex Libris. Scena OBS polls `GET /api/stage/onair` every 2 s while it is
   open (layout, screen and the Ex Libris Document on air in the Storyteller's own live Chronicle).
+  `panel/boot.js`, loaded first by the home, asks `/api/me` and `/api/drafts` while `app.js` is
+  still downloading and gives the loader its word; `app.js` takes each early answer once
+  (`ELDER_BOOT.take`).
 - `overlay/` — the OBS pages (`static/`) and the Elder Overlay program (`src/`, its
   own `tsconfig`, tested in `overlay/tests/`).
 - `scripts/` — `build-dice.sh` (dice art) and `dev-panel.ts` (the panel on this
@@ -109,10 +113,47 @@ Rules:
 - **Elder Overlay on the PC**: listens on 127.0.0.1 only, checks `Host` (no DNS
   rebinding) and `Origin`, and a token from `overlay/data/token.txt`.
 
+## Discord lookups (issue #125)
+
+The panel asks Discord three things it cannot store: the servers a user shares with the bot
+(`guildsOf`, one member lookup per server the bot is on), a server's channels (`channelsOf`) and
+a member's name (`memberName`). `src/web/lookups.ts` keeps each kind in a bounded in-memory
+cache (1,000 or 5,000 entries, the oldest goes first) with one read in flight per key, and at
+most `DISCORD_CONCURRENCY` (8) reads at once; `guildsOf` in `src/index.ts` runs its per-server
+lookups with the same cap (discord.js queues requests of one route, e.g. member lookups on one
+server, one after the other). Two ways to read:
+
+- **`fresh`**, for a decision: creating a character or a Chronicle (`guildsFor`), choosing a
+  Chronicle's channel (`channelsFor`), checking a hand-over's recipient (`nameOn`), and the
+  `/api/guilds/:id/*` lists. A value read less than 5 minutes ago (`GUILDS_TTL_MS`), or a new
+  read that is awaited (Invariant 1).
+- **`shown`**, for display only: `/api/me`. The last known value at once (up to 24 hours old),
+  refreshed in the background when older than 5 minutes; only a key never read waits. `/api/me`
+  starts all its lookups together and waits for them at most `DISCORD_WAIT_MS` (1.5 s); what is
+  missing then is left out, as when Discord fails (player names `null`, channel ids for names,
+  only the servers of the user's own characters and Chronicles).
+
+## Static files and caching
+
+- Panel files (`STATIC_FILES` in `server.ts`) asked at the `?v=N` the pages name for them are
+  sent with `Cache-Control: public, max-age=31536000, immutable` (browsers and Cloudflare keep
+  them without asking); every page names each file with the same `?v=N` (`tests/panel.test.ts`),
+  and a change to a file raises its number in every page. The server reads these numbers from
+  `panel/*.html` once per start (`pageVersions`); a module imported by another (`roll.js`,
+  `history.js`) is kept at the start's version its importers name. Any other `?v=` (a future
+  number, a word, an extra parameter) and no `?v=` get `no-cache` with an `ETag` (one 304): kept
+  for a year, a number asked before a deploy would hold today's file under tomorrow's address.
+- Exceptions, `no-cache` with an `ETag`: a module whose imports the server versions per start
+  (`scheda.js`, `tira.js`, `wizard.js`: its imports carry the running bot's version), and the
+  `/overlay/static/*` files, which OBS shares. Engine modules (`/game/*.js`) are kept for good
+  only at the running start's version.
+- Pages and `/api/*` stay `no-store`; nothing with user data goes to a shared cache. Cloudflare
+  compresses; the server does not.
+
 ## Security headers
 
 - Panel pages: CSP `default-src 'none'`, scripts and connections `'self'`, styles
-  `'self'` + Google Fonts, `frame-src 'self'` (the scene preview), `frame-ancestors
+  `'self'` + Google Fonts (added by `app.js` only when Scena OBS opens, for its previews), `frame-src 'self'` (the scene preview), `frame-ancestors
 'none'`, `form-action 'self' https://discord.com`; `Referrer-Policy: no-referrer`,
   `nosniff`, `COOP same-origin`, `Permissions-Policy` with camera, microphone and
   geolocation off.
