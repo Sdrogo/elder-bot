@@ -163,8 +163,12 @@ describe('Ex Libris link on the panel', () => {
     const cookie = await login();
     const page = await fetch(base + '/exlibris', { headers: { cookie } });
     expect(page.status).toBe(200);
-    expect(await page.text()).toContain('/exlibris.js');
-    expect((await fetch(base + '/exlibris.js')).status).toBe(200);
+    const html = await page.text();
+    // The page's own script, the shared toast and helpers it needs (issue #119, AC9).
+    for (const file of ['/exlibris.js', '/toast.js', '/ui.js']) {
+      expect(html).toContain(file);
+      expect((await fetch(base + file)).status).toBe(200);
+    }
   });
 
   it('links the account after checking the key, and never returns the key', async () => {
@@ -405,6 +409,61 @@ describe('Ex Libris link on the panel', () => {
         onAir: Record<string, { name: string }>;
       };
       expect(list.onAir[chronicle.slug]!.name).toBe('Lucrezia Borgia');
+    });
+
+    it('tells Scena OBS which Document is on air, for its «Documento Ex Libris» block', async () => {
+      const { send, chronicle } = await onAir();
+      const onair = async () =>
+        ((await (await send('GET', '/api/stage/onair')).json()) as { document: unknown }).document;
+      const overlay = async () =>
+        (
+          (await (await send('GET', '/api/me')).json()) as {
+            overlay: { document: unknown } | null;
+          }
+        ).overlay?.document;
+      expect(await onair()).toBeNull();
+      expect(await overlay()).toBeNull();
+      await show(send, chronicle.slug);
+      const doc = {
+        name: 'Lucrezia Borgia',
+        subtitle: 'Principe di Roma',
+        chronicle: chronicle.slug,
+      };
+      expect(await onair()).toEqual(doc);
+      expect(await overlay()).toEqual(doc);
+      // A new roll takes it off: the poll of Scena OBS sees it go.
+      store.stage.recordRoll(chronicle.id, {
+        label: 'Test',
+        sides: [],
+        outcome: '',
+        tone: 'neutral',
+      });
+      expect(await onair()).toBeNull();
+    });
+
+    it('never tells someone else which Document another Storyteller has on air (P-02)', async () => {
+      const other = store.campaign.createChronicle({
+        guildId: 'g',
+        name: 'Altrove',
+        storytellerId: '222',
+        sect: 'anarch',
+      });
+      if (typeof other !== 'object') throw new Error('setup');
+      store.campaign.setLive(other.id);
+      store.stage.showDocument(other.id, {
+        name: 'Segreto',
+        subtitle: null,
+        visibility: 'master',
+        tags: [],
+        description: '',
+        playedBy: null,
+      });
+      const send = await asUser(false);
+      const body = (await (await send('GET', '/api/stage/onair')).json()) as { document: unknown };
+      expect(body.document).toBeNull();
+      const me = (await (await send('GET', '/api/me')).json()) as { overlay: unknown };
+      expect(me.overlay).toBeNull();
+      expect(JSON.stringify(body)).not.toContain('Segreto');
     });
 
     it('says "Played by" in the language of the Chronicle', async () => {

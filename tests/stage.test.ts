@@ -385,9 +385,9 @@ describe('saved layouts', () => {
     const l = store.stage.saveLayout('111', { name: 'A', items });
     if (typeof l !== 'object') throw new Error('setup');
     const onAir = async () => (await send('GET', '/api/stage/onair')).json();
-    expect(await onAir()).toEqual({ layout: 'grid', active: null, screen: null });
+    expect(await onAir()).toEqual({ layout: 'grid', active: null, screen: null, document: null });
     store.stage.useLayout('111', l.id);
-    expect(await onAir()).toEqual({ layout: 'grid', active: l.id, screen: null });
+    expect(await onAir()).toEqual({ layout: 'grid', active: l.id, screen: null, document: null });
   });
 
   it('put a Starting or Pause screen with a countdown over the scene', async () => {
