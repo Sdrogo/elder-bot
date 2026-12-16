@@ -222,6 +222,7 @@ const STATIC_FILES: Record<string, string> = {
   '/exlibris.js': 'text/javascript; charset=utf-8',
   '/tira.js': 'text/javascript; charset=utf-8',
   '/history.js': 'text/javascript; charset=utf-8',
+  '/boot.js': 'text/javascript; charset=utf-8',
 };
 
 /**
