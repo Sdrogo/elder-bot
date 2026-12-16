@@ -303,7 +303,7 @@
     if (code === 'extra-resources-left') {
       return [{ pick: 'plus' }, { part: 'resource-add', pick: 'first' }];
     }
-    if (code.endsWith('-left') || code === 'sire-dot-missing' || code === 'negative') {
+    if (code.endsWith('-left') || code === 'negative') {
       return [{ pick: 'plus' }];
     }
     if (code.endsWith('-over') || code.endsWith('-max')) return [{ pick: 'minus' }];

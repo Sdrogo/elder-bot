@@ -442,7 +442,6 @@ describe('creation wizard', () => {
     expect(aim('lifepath-resources-left', 'artist')).toEqual([{ part: 'resources', pick: 'plus' }]);
     expect(aim('attributes-left', 'physical')).toEqual([{ pick: 'plus' }]);
     expect(aim('disciplines-left')).toEqual([{ pick: 'plus' }]);
-    expect(aim('sire-dot-missing', 'potence')).toEqual([{ pick: 'plus' }]);
     expect(aim('extra-resources-left')).toEqual([
       { pick: 'plus' },
       { part: 'resource-add', pick: 'first' },

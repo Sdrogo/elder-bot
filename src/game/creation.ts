@@ -114,7 +114,10 @@ export interface SheetDraft {
   /** Skill dots outside the lifepaths (step 5). */
   extraSkills: Partial<Record<Skill, number>>;
   specialties: Partial<Record<Skill, string[]>>;
-  /** Total dots per Discipline, counting the sire's bonus dot. */
+  /**
+   * Total dots per Discipline, counting the sire's bonus dot: the sire's Discipline always has at
+   * least 1 (Player Packet p. 36, "you already gained 1 additional dot from your sire").
+   */
   disciplines: Partial<Record<Discipline, number>>;
   powers: string[];
   clanTraits: string[];
@@ -196,6 +199,62 @@ export function clanSet(d: SheetDraft): Discipline[] {
   return d.clan ? clanDisciplines(d.clan, d.clanChoice) : [];
 }
 
+/**
+ * The draft with the sire's dot in place (Player Packet pp. 26 and 36): the sire's Discipline,
+ * in or out of clan, starts at 1 dot. A draft saved with that dot already added keeps it: never
+ * a second free dot.
+ */
+export function withSireDot(d: SheetDraft): SheetDraft {
+  const disc = d.sireDiscipline;
+  if (!disc || dotsOf(d.disciplines, disc) >= 1) return d;
+  return { ...d, disciplines: { ...d.disciplines, [disc]: 1 } };
+}
+
+/** The powers of `disc` that fit on `dots` dots: the highest rank goes first until they fit. */
+function fitPowers(powers: readonly string[], disc: Discipline, dots: number): string[] {
+  let kept = [...powers];
+  const mine = () =>
+    kept.map((id) => POWERS_BY_ID.get(id)).filter((p) => p?.discipline === disc) as {
+      id: string;
+      rank: number;
+    }[];
+  while (
+    !ranksFit(
+      mine().map((p) => p.rank),
+      dots,
+    )
+  ) {
+    const top = mine().sort((a, b) => b.rank - a.rank)[0]!;
+    kept = kept.filter((id) => id !== top.id);
+  }
+  return kept;
+}
+
+/**
+ * The sire's Discipline changes to `next` (or goes, with `undefined`): its free dot moves with it.
+ * The old Discipline keeps the dots the player bought and drops the powers that no longer fit; the
+ * new one gets the dot on top of its bought dots, never past the starting limit.
+ */
+export function moveSireDot(d: SheetDraft, next: Discipline | undefined): SheetDraft {
+  const before = withSireDot(d);
+  const old = before.sireDiscipline;
+  if (old === next) return d;
+  const disciplines = { ...before.disciplines };
+  let powers = [...before.powers];
+  if (old) {
+    const left = dotsOf(disciplines, old) - 1;
+    if (left > 0) disciplines[old] = left;
+    else delete disciplines[old];
+    powers = fitPowers(powers, old, Math.max(0, left));
+  }
+  const out: SheetDraft = { ...before, disciplines, powers };
+  if (next) {
+    out.sireDiscipline = next;
+    disciplines[next] = Math.min(rules(d).startDiscipline, dotsOf(disciplines, next) + 1);
+  } else delete out.sireDiscipline;
+  return out;
+}
+
 /** Dots that cost points: the sire's bonus dot is free. */
 function boughtDots(d: SheetDraft, disc: Discipline): number {
   return Math.max(0, dotsOf(d.disciplines, disc) - (d.sireDiscipline === disc ? 1 : 0));
@@ -216,7 +275,7 @@ const powerRanks = (powers: readonly string[], disc: Discipline) =>
 
 const subject = (d: SheetDraft) => ({
   tier: d.tier,
-  dots: d.disciplines,
+  dots: withSireDot(d).disciplines,
   curse: d.clan ? CLAN_INFO[d.clan].curse : undefined,
 });
 
@@ -305,7 +364,8 @@ export interface Evaluation {
   complete: boolean;
 }
 
-export function evaluate(d: SheetDraft): Evaluation {
+export function evaluate(draft: SheetDraft): Evaluation {
+  const d = withSireDot(draft);
   const t = rules(d);
   const issues: Issue[] = [];
   const approvals: Approval[] = [];
@@ -547,14 +607,6 @@ export function evaluate(d: SheetDraft): Evaluation {
         limit: dots,
       });
     }
-  }
-  if (d.sireDiscipline && dotsOf(d.disciplines, d.sireDiscipline) < 1) {
-    add({
-      step: 'disciplines',
-      severity: 'todo',
-      code: 'sire-dot-missing',
-      target: d.sireDiscipline,
-    });
   }
   const disciplines = {
     spent: clanSpent + outSpent,
@@ -808,13 +860,16 @@ export interface DisciplineRoom {
   discipline: Discipline;
   inClan: boolean;
   dots: number;
+  /** Lowest value: 1 for the sire's Discipline, whose dot is already given. */
+  min: number;
   /** Highest value the next click may reach, given the start limit and points left. */
   max: number;
   hasPowers: boolean;
 }
 
 /** For each Discipline the player can touch: current dots and how far they can go. */
-export function disciplineRoom(d: SheetDraft): DisciplineRoom[] {
+export function disciplineRoom(draft: SheetDraft): DisciplineRoom[] {
+  const d = withSireDot(draft);
   const t = rules(d);
   const ev = evaluate(d);
   const inClan = new Set(clanSet(d));
@@ -830,19 +885,20 @@ export function disciplineRoom(d: SheetDraft): DisciplineRoom[] {
     const dots = dotsOf(d.disciplines, disc);
     const isIn = inClan.has(disc);
     const left = Math.max(0, isIn ? leftTotal : Math.min(leftTotal, leftOut));
-    const floor = d.sireDiscipline === disc ? 1 : 0;
     return {
       discipline: disc,
       inClan: isIn,
       dots,
-      max: Math.min(t.startDiscipline, Math.max(dots, floor) + left),
+      min: d.sireDiscipline === disc ? 1 : 0,
+      max: Math.min(t.startDiscipline, dots + left),
       hasPowers: POWERS.some((p) => p.discipline === disc),
     };
   });
 }
 
 /** Powers of one Discipline, locked by rank, by repeats and by the dots left to fill. */
-export function powerOptions(d: SheetDraft, disc: Discipline): Option[] {
+export function powerOptions(draft: SheetDraft, disc: Discipline): Option[] {
+  const d = withSireDot(draft);
   const dots = dotsOf(d.disciplines, disc);
   const chosen = d.powers.filter((id) => POWERS_BY_ID.get(id)?.discipline === disc);
   const ranks = powerRanks(chosen, disc);

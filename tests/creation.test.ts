@@ -16,6 +16,8 @@ import {
   evaluate,
   lifepathOptions,
   meritOptions,
+  moveSireDot,
+  withSireDot,
   powerOptions,
   ranksFit,
   resourceTotals,
@@ -413,5 +415,103 @@ describe('options', () => {
     expect(room.potence).toMatchObject({ inClan: true, dots: 0, max: 3 });
     expect(room.presence).toMatchObject({ dots: 1, max: 3 });
     expect(room.auspex).toBeUndefined();
+  });
+});
+
+// #144, Player Packet pp. 26 and 36: the sire's dot is already gained in Step 3, in or out of clan.
+describe('the sire’s Discipline', () => {
+  /** A neonate Brujah whose Cruel Sire gave Dominate, before the Disciplines step. */
+  const cruel = (): SheetDraft => ({
+    ...brujah(),
+    sire: 'cruel',
+    sireDiscipline: 'dominate',
+    disciplines: {},
+    powers: [],
+  });
+  const roomOf = (d: SheetDraft) =>
+    Object.fromEntries(disciplineRoom(d).map((r) => [r.discipline, r]));
+
+  it('starts with its dot out of clan: no + needed, its powers open, no clan dot spent', () => {
+    const d = cruel();
+    expect(codes(d)).not.toContain('sire-dot-missing');
+    expect(roomOf(d).dominate).toMatchObject({ inClan: false, dots: 1, min: 1 });
+    const ev = evaluate(d);
+    expect(ev.pools.disciplines).toEqual({ spent: 0, budget: 3 });
+    expect(ev.pools.outOfClan).toEqual({ spent: 0, budget: 0 });
+    expect(ev.issues).toContainEqual(
+      expect.objectContaining({ code: 'powers-missing', target: 'dominate', limit: 1 }),
+    );
+    const dominate = powerOptions(d, 'dominate').filter((o) => o.available);
+    expect(dominate.length).toBe(3);
+    // The player buys nothing out of clan as a neonate: the + stays off.
+    expect(roomOf(d).dominate!.max).toBe(1);
+  });
+
+  it('starts with its dot in clan too, on top of the clan dots', () => {
+    const d = { ...brujah(), disciplines: {}, powers: [] };
+    expect(roomOf(d).presence).toMatchObject({ inClan: true, dots: 1, min: 1, max: 3 });
+    expect(evaluate(d).pools.disciplines).toEqual({ spent: 0, budget: 3 });
+    expect(codes(d)).not.toContain('sire-dot-missing');
+  });
+
+  it('gives no second free dot to a draft saved with the sire’s dot already added', () => {
+    // The old shape: the player pressed + for the sire's dot, so it is stored.
+    const old = { ...cruel(), disciplines: { dominate: 1 }, powers: ['apathy'] };
+    for (const d of [old, parseDraft(JSON.parse(JSON.stringify(old)))!]) {
+      expect(d.disciplines.dominate).toBe(1);
+      expect(evaluate(d).pools.disciplines.spent).toBe(0);
+      expect(roomOf(d).dominate).toMatchObject({ dots: 1, max: 1 });
+    }
+    // The finished fixture (Presence 1 from the Caring Sire) stays legal and the same.
+    expect(codes(brujah(), 'error')).toEqual([]);
+    expect(withSireDot(brujah()).disciplines).toEqual(brujah().disciplines);
+  });
+
+  it('gives the dot to a draft saved without it', () => {
+    const saved = parseDraft(JSON.parse(JSON.stringify(cruel())))!;
+    expect(saved.disciplines.dominate).toBe(1);
+    expect(withSireDot(cruel()).disciplines).toEqual({ dominate: 1 });
+    // No sire Discipline yet: nothing is given.
+    expect(withSireDot({ ...cruel(), sireDiscipline: undefined }).disciplines).toEqual({});
+  });
+
+  it('moves the dot with the sire’s Discipline, keeping the dots the player bought', () => {
+    const d = { ...withSireDot(cruel()), powers: ['apathy'] };
+    // Dominate to Fortitude (Cruel Sire's list): Dominate had only the sire's dot and its power goes.
+    const fortitude = moveSireDot(d, 'fortitude');
+    expect(fortitude.sireDiscipline).toBe('fortitude');
+    expect(fortitude.disciplines).toEqual({ fortitude: 1 });
+    expect(fortitude.powers).toEqual([]);
+    // An in-clan Discipline with a bought dot: the sire's dot comes on top, the bought one stays.
+    const bought = { ...brujah(), sireDiscipline: 'potence' as const };
+    bought.disciplines = { potence: 2, celerity: 1 };
+    bought.powers = ['bull-rush', 'bone-breaker', 'rapid-reflexes'];
+    const celerity = moveSireDot(bought, 'celerity');
+    expect(celerity.disciplines).toEqual({ potence: 1, celerity: 2 });
+    // Potence lost its free dot: the rank-2 power no longer fits and goes, the rank-1 stays.
+    expect(celerity.powers).toEqual(['bull-rush', 'rapid-reflexes']);
+    expect(evaluate(celerity).pools.disciplines.spent).toBe(
+      evaluate(bought).pools.disciplines.spent,
+    );
+  });
+
+  it('never goes past the starting limit when the dot moves onto a full Discipline', () => {
+    const d = {
+      ...brujah(),
+      sireDiscipline: 'presence' as const,
+      disciplines: { potence: 3, presence: 1 },
+    };
+    const moved = moveSireDot(d, 'potence');
+    expect(moved.disciplines).toEqual({ potence: 3 });
+    expect(codes(moved)).not.toContain('discipline-max');
+  });
+
+  it('takes the dot away when the sire no longer grants a Discipline, and does nothing for the same one', () => {
+    const d = { ...withSireDot(cruel()), powers: ['apathy'] };
+    const none = moveSireDot(d, undefined);
+    expect(none.sireDiscipline).toBeUndefined();
+    expect(none.disciplines).toEqual({});
+    expect(none.powers).toEqual([]);
+    expect(moveSireDot(d, 'dominate')).toEqual(d);
   });
 });
