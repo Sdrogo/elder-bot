@@ -295,6 +295,10 @@ The stream look, gothic and legible on video. Variables:
     «Pubblico» badge moves left; a dressed music strip keeps 3.1 cqw of height. Pergamena's box
     stays dark (old vellum) with the paper's tones. A tall box of the last rolls has one strip
     and one set of ornaments around them all.
+  - **A roll's result** colours its whole box (product owner, PR #133): a glow inside the edge
+    and a tint that grows towards the result, under the words, on every theme and on the plain
+    box; the result word has a dark shadow. Success green, Critical gold, Bestial bright blood,
+    Failure a dull red (`--fail`).
 - Clan colours come from `CLANS` in `overlay/static/common.js`; clan and sect symbols
   from `symbols/` (not in git).
 - Motion: only `transform` and `opacity` animate; webcams never resize every frame

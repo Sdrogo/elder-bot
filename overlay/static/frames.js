@@ -1338,7 +1338,7 @@
    * only then scaled, since dressFrame measures the page: so no value is ever clipped that the
    * scene would show. A sample character, no webcam, no movement.
    */
-  const SCENE_CSS = '/overlay/static/overlay.css?v=65';
+  const SCENE_CSS = '/overlay/static/overlay.css?v=66';
   /** The Grid slot (the webcam) and the room around it for the bands, lines and ornaments. */
   const SLOT = { w: 640, h: 360, top: 60, side: 36, bottom: 84 };
   const PICTURE = { x: 0, y: 0, w: SLOT.w + 2 * SLOT.side, h: SLOT.h + SLOT.top + SLOT.bottom };
