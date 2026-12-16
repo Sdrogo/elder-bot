@@ -856,6 +856,14 @@ let again = false;
 /** Every change bumps it; a save remembers which one it sent, so a later change stays unsaved. */
 let version = 0;
 let sentVersion = 0;
+/**
+ * This page's id, sent with `version` on every save (#143): the server throws away a save of this
+ * page that arrives after a newer one. Another page (a reload, another device) always wins.
+ */
+const PAGE = Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)), (b) =>
+  b.toString(16).padStart(2, '0'),
+).join('');
+const saveBody = () => ({ data: d, save: { page: PAGE, n: version } });
 /** Steps the player has opened in this visit: a step counts as touched once seen. */
 const visited = new Set(['type']);
 let guildId;
@@ -945,7 +953,7 @@ async function save() {
   saveState = 'saving';
   renderSave();
   try {
-    const response = await api('POST', draftUrl(), { data: d }, { keepalive: true });
+    const response = await api('POST', draftUrl(), saveBody(), { keepalive: true });
     if (response.status === 409) {
       saveState = 'error';
       saveProblem = 'limit';
@@ -953,6 +961,8 @@ async function save() {
       saveState = 'error';
       saveProblem = 'error';
     } else {
+      // A `stale` answer (a newer save of this page got there first) carries the stored draft:
+      // the page keeps its own data, which is at least as new, and doesn't retry.
       const { draft } = await response.json();
       if (!draftId) {
         draftId = draft.id;
@@ -1006,7 +1016,7 @@ function saveOnLeave() {
     keepalive: true,
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf },
-    body: JSON.stringify({ data: d }),
+    body: JSON.stringify(saveBody()),
   }).catch(() => {});
 }
 

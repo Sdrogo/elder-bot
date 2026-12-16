@@ -92,7 +92,7 @@ import {
 import { advanceNote } from '../game/xp.js';
 import { awardAmount, parseAward, parseSessionAwards, totals } from '../game/xp.js';
 import { parseDraft } from '../game/draft.js';
-import type { Draft } from '../state/drafts.js';
+import { isSaveMark, type Draft } from '../state/drafts.js';
 import { SESSION_DAYS, type WebSession } from '../state/sessions.js';
 import {
   BACKGROUND_TYPES,
@@ -1172,15 +1172,21 @@ export function createPanelHandler(deps: PanelDeps) {
     const body = parseObject(bytes.toString('utf8'));
     const data = body ? parseDraft(body.data) : undefined;
     if (!data) return json(res, 400, { error: 'invalid body' });
+    // Which save this is (#143): absent from a page older than the numbers, then kept as today.
+    const mark = body!.save;
+    if (mark !== undefined && !isSaveMark(mark)) return json(res, 400, { error: 'invalid body' });
     if (id === undefined) {
-      const created = store.drafts.create(me.userId, data);
+      const created = store.drafts.create(me.userId, data, mark);
       if (created === 'limit') return json(res, 409, { error: 'limit' });
       return json(res, 200, { draft: draftView(created) });
     }
-    const updated = store.drafts.update(id, me.userId, data);
-    return updated
-      ? json(res, 200, { draft: draftView(updated) })
-      : json(res, 404, { error: 'not found' });
+    const updated = store.drafts.update(id, me.userId, data, mark);
+    if (!updated) return json(res, 404, { error: 'not found' });
+    // An older save of this page that arrived late: OK, so the page doesn't retry it.
+    return json(res, 200, {
+      draft: draftView(updated.draft),
+      ...(updated.stale ? { stale: true } : {}),
+    });
   }
 
   /**

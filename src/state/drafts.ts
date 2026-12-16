@@ -12,6 +12,28 @@ export interface Draft {
   updatedAt: number;
 }
 
+/**
+ * Which save this is (#143): `page` is a random id made when the wizard opens, `n` grows with
+ * every change on that page. Only a page's own older save can be told apart and thrown away.
+ */
+export interface SaveMark {
+  page: string;
+  n: number;
+}
+
+/** The page id the wizard makes, and the counter, as the panel accepts them. */
+export const isSaveMark = (v: unknown): v is SaveMark => {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return false;
+  const { page, n } = v as Record<string, unknown>;
+  return (
+    typeof page === 'string' &&
+    /^[A-Za-z0-9_-]{8,40}$/.test(page) &&
+    typeof n === 'number' &&
+    Number.isSafeInteger(n) &&
+    n >= 0
+  );
+};
+
 interface Row {
   id: number;
   owner_id: string;
@@ -46,6 +68,18 @@ export class Drafts {
         updated_at INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS character_drafts_owner ON character_drafts (owner_id);
     `);
+    // Added with the save numbers (#143): older drafts have none and take any save.
+    const columns = db.prepare('PRAGMA table_info(character_drafts)').all() as { name: string }[];
+    // Each column on its own (security review of #146): a start that stopped between the two
+    // still adds the missing one next time.
+    for (const [name, type] of [
+      ['save_page', 'TEXT'],
+      ['save_n', 'INTEGER'],
+    ] as const) {
+      if (!columns.some((c) => c.name === name)) {
+        db.exec(`ALTER TABLE character_drafts ADD COLUMN ${name} ${type}`);
+      }
+    }
   }
 
   /** The user's drafts, the last changed first. */
@@ -66,7 +100,7 @@ export class Drafts {
     return row && toDraft(row);
   }
 
-  create(ownerId: string, data: SheetDraft): Draft | 'limit' {
+  create(ownerId: string, data: SheetDraft, mark?: SaveMark): Draft | 'limit' {
     return this.db.transaction(() => {
       const { n } = this.db
         .prepare('SELECT COUNT(*) AS n FROM character_drafts WHERE owner_id = ?')
@@ -75,19 +109,39 @@ export class Drafts {
       const at = this.now();
       const { lastInsertRowid } = this.db
         .prepare(
-          `INSERT INTO character_drafts (owner_id, data, created_at, updated_at)
-           VALUES (?, ?, ?, ?)`,
+          `INSERT INTO character_drafts (owner_id, data, created_at, updated_at, save_page, save_n)
+           VALUES (?, ?, ?, ?, ?, ?)`,
         )
-        .run(ownerId, JSON.stringify(data), at, at);
+        .run(ownerId, JSON.stringify(data), at, at, mark?.page ?? null, mark?.n ?? null);
       return this.get(Number(lastInsertRowid), ownerId)!;
     })();
   }
 
-  update(id: number, ownerId: string, data: SheetDraft): Draft | undefined {
+  /**
+   * Saves one of the user's drafts; someone else's is not found. A save from the same page as the
+   * stored one with a number no higher is older (it arrived late): nothing is written and the
+   * stored draft comes back as `stale`. A save from another page, or without a mark, always wins
+   * (the latest save, as before #143); one without a mark forgets the stored page.
+   */
+  update(
+    id: number,
+    ownerId: string,
+    data: SheetDraft,
+    mark?: SaveMark,
+  ): { draft: Draft; stale: boolean } | undefined {
+    const page = mark?.page ?? null;
+    const n = mark?.n ?? null;
+    // The owner is in the WHERE first, so the number never tells anything about another's draft.
     const { changes } = this.db
-      .prepare('UPDATE character_drafts SET data = ?, updated_at = ? WHERE id = ? AND owner_id = ?')
-      .run(JSON.stringify(data), this.now(), id, ownerId);
-    return changes ? this.get(id, ownerId) : undefined;
+      .prepare(
+        `UPDATE character_drafts SET data = ?, updated_at = ?, save_page = ?, save_n = ?
+         WHERE id = ? AND owner_id = ?
+           AND (? IS NULL OR save_page IS NULL OR save_n IS NULL
+                OR save_page <> ? OR save_n < ?)`,
+      )
+      .run(JSON.stringify(data), this.now(), page, n, id, ownerId, page, page, n);
+    const draft = this.get(id, ownerId);
+    return draft && { draft, stale: changes === 0 };
   }
 
   delete(id: number, ownerId: string): boolean {

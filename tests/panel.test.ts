@@ -1299,6 +1299,190 @@ describe('character creation wizard', () => {
     expect(store.drafts.get(mine.id, '111')?.data.name).toBe('Dopo');
   });
 
+  describe('an older save arriving late (#143)', () => {
+    const PAGE_A = 'pageAAAAAAAAAAAA';
+    const PAGE_B = 'pageBBBBBBBBBBBB';
+    const named = (name: string) => ({ ...emptyDraft('neonate'), name });
+    type Answer = { draft: { id: number; data: SheetDraft }; stale?: boolean };
+
+    it('ignores a save from the same page with a number no higher than the stored one', async () => {
+      const send = await asUser();
+      const created = await send('POST', '/api/drafts', {
+        data: named('Uno'),
+        save: { page: PAGE_A, n: 1 },
+      });
+      const { draft } = (await created.json()) as Answer;
+      // Creating the draft stored its first number already.
+      const again = await send('POST', `/api/drafts/${draft.id}`, {
+        data: named('Ripetuta'),
+        save: { page: PAGE_A, n: 1 },
+      });
+      expect(((await again.json()) as Answer).stale).toBe(true);
+      // Save 3 (newer) reaches the server first, save 2 (older) after it.
+      const newer = await send('POST', `/api/drafts/${draft.id}`, {
+        data: named('Tre'),
+        save: { page: PAGE_A, n: 3 },
+      });
+      expect(newer.status).toBe(200);
+      expect(((await newer.json()) as Answer).stale).toBeUndefined();
+      const older = await send('POST', `/api/drafts/${draft.id}`, {
+        data: named('Due'),
+        save: { page: PAGE_A, n: 2 },
+      });
+      // OK, so the page doesn't retry it, with the stored draft and stale.
+      expect(older.status).toBe(200);
+      const answer = (await older.json()) as Answer;
+      expect(answer.stale).toBe(true);
+      expect(answer.draft.data.name).toBe('Tre');
+      // The same number again is no newer either.
+      const same = await send('POST', `/api/drafts/${draft.id}`, {
+        data: named('Altro'),
+        save: { page: PAGE_A, n: 3 },
+      });
+      expect(((await same.json()) as Answer).stale).toBe(true);
+      expect(store.drafts.get(draft.id, '111')?.data.name).toBe('Tre');
+      // A higher number from the same page goes through.
+      await send('POST', `/api/drafts/${draft.id}`, {
+        data: named('Quattro'),
+        save: { page: PAGE_A, n: 4 },
+      });
+      expect(store.drafts.get(draft.id, '111')?.data.name).toBe('Quattro');
+    });
+
+    it('keeps the latest save from another page, whatever its number', async () => {
+      const send = await asUser();
+      const created = await send('POST', '/api/drafts', {
+        data: named('Telefono'),
+        save: { page: PAGE_A, n: 50 },
+      });
+      const { draft } = (await created.json()) as Answer;
+      // The PC opened the draft later: its counter starts again from a low number.
+      const pc = await send('POST', `/api/drafts/${draft.id}`, {
+        data: named('PC'),
+        save: { page: PAGE_B, n: 1 },
+      });
+      expect(((await pc.json()) as Answer).stale).toBeUndefined();
+      expect(store.drafts.get(draft.id, '111')?.data.name).toBe('PC');
+      // Back on the phone: its next save wins, as today, even if lower than its old number.
+      await send('POST', `/api/drafts/${draft.id}`, {
+        data: named('Telefono 2'),
+        save: { page: PAGE_A, n: 2 },
+      });
+      expect(store.drafts.get(draft.id, '111')?.data.name).toBe('Telefono 2');
+      // And then the PC's own older save, arriving late, is ignored.
+      await send('POST', `/api/drafts/${draft.id}`, {
+        data: named('PC 3'),
+        save: { page: PAGE_B, n: 3 },
+      });
+      const late = await send('POST', `/api/drafts/${draft.id}`, {
+        data: named('PC 2'),
+        save: { page: PAGE_B, n: 2 },
+      });
+      expect(((await late.json()) as Answer).stale).toBe(true);
+      expect(store.drafts.get(draft.id, '111')?.data.name).toBe('PC 3');
+    });
+
+    it('takes a save without a number as today, and forgets the page after it', async () => {
+      const send = await asUser();
+      const created = await send('POST', '/api/drafts', {
+        data: named('Uno'),
+        save: { page: PAGE_A, n: 9 },
+      });
+      const { draft } = (await created.json()) as Answer;
+      // A tab left open across the deploy sends no number: kept, as today.
+      const old = await send('POST', `/api/drafts/${draft.id}`, { data: named('Vecchia pagina') });
+      expect(old.status).toBe(200);
+      expect(((await old.json()) as Answer).stale).toBeUndefined();
+      expect(store.drafts.get(draft.id, '111')?.data.name).toBe('Vecchia pagina');
+      // Then the stored page is gone: page A's low number is no longer compared with 9.
+      await send('POST', `/api/drafts/${draft.id}`, {
+        data: named('Di nuovo A'),
+        save: { page: PAGE_A, n: 1 },
+      });
+      expect(store.drafts.get(draft.id, '111')?.data.name).toBe('Di nuovo A');
+      // A draft made without a number (the sheet's «Modifica») takes any numbered save.
+      const plain = await send('POST', '/api/drafts', { data: named('Senza') });
+      const plainId = ((await plain.json()) as Answer).draft.id;
+      await send('POST', `/api/drafts/${plainId}`, {
+        data: named('Con numero'),
+        save: { page: PAGE_A, n: 0 },
+      });
+      expect(store.drafts.get(plainId, '111')?.data.name).toBe('Con numero');
+    });
+
+    it('refuses a bad page or number with a 400 and writes nothing', async () => {
+      const send = await asUser();
+      const created = await send('POST', '/api/drafts', {
+        data: named('Uno'),
+        save: { page: PAGE_A, n: 1 },
+      });
+      const { draft } = (await created.json()) as Answer;
+      const bad: unknown[] = [
+        null,
+        'pageAAAAAAAA',
+        { page: PAGE_A },
+        { n: 2 },
+        { page: 'short', n: 2 },
+        { page: 'x'.repeat(41), n: 2 },
+        { page: 'page AAAAAAAAAA', n: 2 },
+        { page: 'pageAAAA<script>', n: 2 },
+        { page: 12345678, n: 2 },
+        { page: PAGE_A, n: -1 },
+        { page: PAGE_A, n: 2.5 },
+        { page: PAGE_A, n: '2' },
+        { page: PAGE_A, n: 2 ** 53 },
+        { page: PAGE_A, n: Number.MAX_VALUE },
+      ];
+      for (const save of bad) {
+        const res = await send('POST', `/api/drafts/${draft.id}`, { data: named('Male'), save });
+        expect(res.status, JSON.stringify(save)).toBe(400);
+        const fresh = await send('POST', '/api/drafts', { data: named('Nuova'), save });
+        expect(fresh.status, JSON.stringify(save)).toBe(400);
+      }
+      expect(store.drafts.get(draft.id, '111')?.data.name).toBe('Uno');
+      expect(store.drafts.ownedBy('111')).toHaveLength(1);
+      // The limits themselves are fine: 8 and 40 characters, 0 and 2^53-1.
+      for (const save of [
+        { page: 'abcd_-89', n: 0 },
+        { page: 'y'.repeat(40), n: Number.MAX_SAFE_INTEGER },
+      ]) {
+        const res = await send('POST', `/api/drafts/${draft.id}`, { data: named('Bene'), save });
+        expect(res.status).toBe(200);
+      }
+    });
+
+    it('still refuses another user draft, and no number helps', async () => {
+      const theirs = store.drafts.create('222', named('Loro'));
+      if (theirs === 'limit') throw new Error('setup');
+      const send = await asUser();
+      for (const save of [undefined, { page: PAGE_A, n: 0 }, { page: PAGE_A, n: 2 ** 53 - 1 }]) {
+        const res = await send('POST', `/api/drafts/${theirs.id}`, { data: named('Mia'), save });
+        expect(res.status).toBe(404);
+        expect(await res.json()).toEqual({ error: 'not found' });
+      }
+      // Same with a number lower than theirs: still "not found", nothing about it in the answer.
+      store.drafts.update(theirs.id, '222', named('Loro 2'), { page: PAGE_A, n: 10 });
+      const res = await send('POST', `/api/drafts/${theirs.id}`, {
+        data: named('Mia'),
+        save: { page: PAGE_A, n: 1 },
+      });
+      expect(res.status).toBe(404);
+      expect(await res.json()).toEqual({ error: 'not found' });
+      expect(store.drafts.get(theirs.id, '222')?.data.name).toBe('Loro 2');
+      // And a wrong CSRF token is refused before any number is looked at.
+      const mine = store.drafts.create('111', named('Mia'));
+      if (mine === 'limit') throw new Error('setup');
+      const forged = await send(
+        'POST',
+        `/api/drafts/${mine.id}`,
+        { data: named('Falsa'), save: { page: PAGE_A, n: 1 } },
+        'wrong',
+      );
+      expect(forged.status).toBe(403);
+      expect(store.drafts.get(mine.id, '111')?.data.name).toBe('Mia');
+    });
+  });
+
   it('keeps other people drafts out of reach and caps how many one user keeps', async () => {
     const other = store.drafts.create('222', emptyDraft('elder'));
     if (other === 'limit') throw new Error('setup');
