@@ -269,6 +269,47 @@
     return save === 'dirty' || save === 'error';
   }
 
+  /** Issues fixed by choosing one card or one chip of a part of the step. */
+  const PICKS = {
+    'powers-missing': { part: 'powers', pick: 'card' },
+    'powers-left': { part: 'powers', pick: 'card' },
+    'clan-traits-left': { part: 'choices', pick: 'card' },
+    'merits-left': { part: 'choices', pick: 'card' },
+    'clan-missing': { part: 'choices', pick: 'card' },
+    'sire-missing': { part: 'choices', pick: 'card' },
+    'sire-discipline-missing': { part: 'sire-discipline', pick: 'chip' },
+    'clan-choice-missing': { part: 'clan-choice', pick: 'chip' },
+    'priority-missing': { part: 'priority', pick: 'chip' },
+    'lifepaths-missing': { part: 'lifepath-list', pick: 'first' },
+    'flaws-missing': { part: 'flaws', pick: 'first' },
+    'name-missing': { part: 'name', pick: 'first' },
+    'broodmate-missing': { part: 'broodmate', pick: 'first' },
+  };
+
+  /**
+   * Where «Vai» on an issue puts the focus (issue #119, crea-passi): the tries in order, each a
+   * part of the step (`data-part`, inside the issue's target when it has one) and the control to
+   * take there: "card" or "chip" not chosen yet, the "plus" or "minus" of a stepper, the "first"
+   * control, or the first "empty" text box. Something missing is reached by the control that adds
+   * it, never by a − or by the «Nascondi» switch; an empty list means the step's heading.
+   */
+  function issueAim({ code }) {
+    if (PICKS[code]) return [PICKS[code]];
+    if (code === 'resource-detail-missing' || code === 'custom-lifepath-incomplete') {
+      return [{ pick: 'empty' }];
+    }
+    if (code === 'lifepath-skills-left') return [{ part: 'skills', pick: 'plus' }];
+    if (code === 'lifepath-resources-left') return [{ part: 'resources', pick: 'plus' }];
+    if (code === 'extra-resources-left') {
+      return [{ pick: 'plus' }, { part: 'resource-add', pick: 'first' }];
+    }
+    if (code.endsWith('-left') || code === 'sire-dot-missing' || code === 'negative') {
+      return [{ pick: 'plus' }];
+    }
+    if (code.endsWith('-over') || code.endsWith('-max')) return [{ pick: 'minus' }];
+    return [];
+  }
+
   globalThis.ELDER_UI = {
     hungerLevel,
     rollHint,
@@ -292,5 +333,6 @@
     wizardTouched,
     wizardTally,
     leaveSave,
+    issueAim,
   };
 })();

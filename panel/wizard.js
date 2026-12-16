@@ -169,7 +169,7 @@ const TEXT = {
     'tier.ancilla': 'Vampiro affermato, con secoli o decenni alle spalle.',
     'tier.elder': 'Antico e potente, molto vicino agli Antidiluviani.',
     'tier.sum': (t) =>
-      `${t.lifepaths} lifepath · Attributi ${t.attributes.join('/')} · Discipline ${t.clanDisciplineDots}+1${t.extraDisciplineDots ? ` (+${t.extraDisciplineDots} fuori clan)` : ''} · ${t.powers} poteri · ${t.merits} Merit · ${t.clanTraits} tratti di clan`,
+      `${t.lifepaths} lifepath · Attributi ${t.attributes.join('/')} · Discipline ${t.clanDisciplineDots}+1${t.extraDisciplineDots ? ` (+${t.extraDisciplineDots} fuori clan)` : ''} · ${t.powers} ${t.powers === 1 ? 'potere' : 'poteri'} · ${t.merits} Merit · ${t.clanTraits} ${t.clanTraits === 1 ? 'tratto' : 'tratti'} di clan`,
     'clan.title': 'Scegli il clan',
     'clan.note':
       'Si possono scegliere solo i clan completi nel playtest: gli altri sono ancora in sviluppo.',
@@ -452,7 +452,7 @@ const TEXT = {
     'tier.ancilla': 'An established vampire, with decades or centuries behind them.',
     'tier.elder': 'Ancient and powerful, close to the Antediluvians.',
     'tier.sum': (t) =>
-      `${t.lifepaths} lifepaths · Attributes ${t.attributes.join('/')} · Disciplines ${t.clanDisciplineDots}+1${t.extraDisciplineDots ? ` (+${t.extraDisciplineDots} out of clan)` : ''} · ${t.powers} powers · ${t.merits} Merits · ${t.clanTraits} clan traits`,
+      `${t.lifepaths} ${t.lifepaths === 1 ? 'lifepath' : 'lifepaths'} · Attributes ${t.attributes.join('/')} · Disciplines ${t.clanDisciplineDots}+1${t.extraDisciplineDots ? ` (+${t.extraDisciplineDots} out of clan)` : ''} · ${t.powers} ${t.powers === 1 ? 'power' : 'powers'} · ${t.merits} ${t.merits === 1 ? 'Merit' : 'Merits'} · ${t.clanTraits} ${t.clanTraits === 1 ? 'clan trait' : 'clan traits'}`,
     'clan.title': 'Choose a clan',
     'clan.note':
       'Only clans complete in the playtest can be chosen: the others are in development.',
@@ -1093,31 +1093,63 @@ function go(next) {
 /** The tab an issue belongs to. */
 const tabOf = (issue) => STEPS.find((s) => issuesOf(s, [issue]).length) ?? step;
 
-/**
- * «Vai» on something to fix: the step opens, scrolls to the control and gives it the focus, with
- * a warning edge for a moment (crea-passi).
- */
-function goToIssue(issue) {
-  go(tabOf(issue));
-  const box = document.getElementById('step');
+const CONTROLS = 'input:not([type="hidden"]), select, textarea, button';
+const usable = (n) => n && !n.disabled && !n.hidden && !n.closest('[hidden]');
+
+/** The control to take in one part of the step, for one try of UI.issueAim. */
+function controlIn(area, pick) {
+  const all = (q) => [...area.querySelectorAll(q)].filter(usable);
+  switch (pick) {
+    case 'card':
+      return all('button.choice[aria-pressed="false"]')[0];
+    case 'chip':
+      return all('.chip[aria-pressed="false"]')[0] ?? all('.chip')[0];
+    case 'plus': {
+      const plus = all('.stepper > button:last-child');
+      // A row still at 0 first: that is where points are usually missing.
+      return (
+        plus.find((b) => b.parentElement.querySelector('output')?.textContent === '0') ?? plus[0]
+      );
+    }
+    case 'minus':
+      return all('.stepper > button:first-child')[0];
+    case 'empty':
+      return all('input:not([type="checkbox"]), textarea').find((n) => !n.value);
+    default:
+      return area.matches(CONTROLS) ? (usable(area) ? area : undefined) : all(CONTROLS)[0];
+  }
+}
+
+/** The control «Vai» gives the focus to, inside the issue's target when the step shows it. */
+function issueControl(issue, box) {
   const scope =
     (issue.target &&
       [...box.querySelectorAll('[data-target]')].find((n) => n.dataset.target === issue.target)) ||
     box;
-  const part = /resource/.test(issue.code)
-    ? scope.querySelector('[data-part="resources"]')
-    : /skill/.test(issue.code)
-      ? scope.querySelector('[data-part="skills"]')
-      : null;
-  const area = part ?? scope;
-  const control = /detail|name/.test(issue.code)
-    ? [...area.querySelectorAll('input')].find((n) => !n.value && !n.hidden)
-    : ([...area.querySelectorAll('.stepper')]
-        .map((s) => s.querySelector('button:last-child'))
-        .find((b) => !b.disabled && b.parentElement.querySelector('output').textContent === '0') ??
-      area.querySelector('.stepper button:last-child:not(:disabled)') ??
-      area.querySelector('input, select, button:not(:disabled)'));
-  if (!control || control === box) return;
+  for (const { part, pick } of UI.issueAim(issue)) {
+    const areas = part ? [...scope.querySelectorAll(`[data-part="${part}"]`)] : [scope];
+    for (const area of areas) {
+      const control = controlIn(area, pick);
+      if (control) return control;
+    }
+  }
+  // Nothing to press: the item the issue is about, or the step's heading that go() focused.
+  if (scope === box) return null;
+  scope.tabIndex = -1;
+  return scope;
+}
+
+/**
+ * «Vai» on something to fix: the step opens, scrolls to the control that fixes it and gives it
+ * the focus, with a warning edge for a moment (crea-passi). Something missing lands on what adds
+ * it, never on a − or a switch (UI.issueAim).
+ */
+function goToIssue(issue) {
+  go(tabOf(issue));
+  const control = issueControl(issue, document.getElementById('step'));
+  if (!control) return;
+  const folded = control.closest('details');
+  if (folded) folded.open = true;
   control.scrollIntoView({ block: 'center' });
   control.focus({ preventScroll: true });
   control.classList.add('flash');
@@ -1130,6 +1162,9 @@ const stepsWithWork = () => STEPS.filter((s) => workIn(s).length).length;
 function saveNode() {
   const box = el('span', 'save', tr(`save.${saveState}`));
   box.dataset.state = saveState;
+  // Read out when it changes (renderSave changes its words in place); a failure also has the
+  // strip's alert.
+  box.setAttribute('role', 'status');
   return box;
 }
 
@@ -1680,6 +1715,7 @@ const VIEWS = {
     const box = el('div');
     box.append(stepHead(tr('clan.title'), tr('clan.note'), { lockable: true }));
     const grid = el('div', 'choices');
+    grid.dataset.part = 'choices';
     for (const o of clanOptions()) {
       const info = CLAN_INFO[o.id];
       const discs = info.disciplines.map((x) => DISCIPLINE_NAMES[x]);
@@ -1708,6 +1744,7 @@ const VIEWS = {
     const info = d.clan && CLAN_INFO[d.clan];
     if (info?.choice) {
       const row = el('div', 'chips');
+      row.dataset.part = 'clan-choice';
       for (const disc of info.choice) {
         const chip = button(
           DISCIPLINE_NAMES[disc],
@@ -1730,6 +1767,7 @@ const VIEWS = {
     const box = el('div');
     box.append(stepHead(tr('sire.title'), tr('sire.note')));
     const grid = el('div', 'choices');
+    grid.dataset.part = 'choices';
     for (const o of sireOptions()) {
       const sire = SIRES_BY_ID.get(o.id);
       grid.append(
@@ -1756,6 +1794,7 @@ const VIEWS = {
     box.append(grid);
     if (d.sire) {
       const row = el('div', 'chips');
+      row.dataset.part = 'sire-discipline';
       for (const o of sireDisciplineOptions(d)) {
         const chip = button(
           DISCIPLINE_NAMES[o.id],
@@ -1773,6 +1812,7 @@ const VIEWS = {
     if (d.sire === 'brood-child') {
       const mate = el('input');
       mate.maxLength = 80;
+      mate.dataset.part = 'broodmate';
       mate.value = d.broodmate ?? '';
       mate.addEventListener('input', () =>
         update((x) => {
@@ -1825,6 +1865,7 @@ const VIEWS = {
     const options = new Map(lifepathOptions(d).map((o) => [o.id, o]));
     // Once every lifepath is chosen, the list folds away: it is only there to look again.
     const list = el('details', 'lifepath-list');
+    list.dataset.part = 'lifepath-list';
     list.open = !full;
     const summary = el('summary');
     summary.append(
@@ -1909,6 +1950,7 @@ const VIEWS = {
       head.append(el('h3', '', tr(`cat.${cat}`)), countNode(p));
       col.append(head);
       const ranks = el('div', 'chips');
+      ranks.dataset.part = 'priority';
       t.attributes.forEach((dots, rank) => {
         const chip = button(
           `${tr('attr.rank')[rank]} (${dots})`,
@@ -2018,6 +2060,7 @@ const VIEWS = {
       if (!room.hasPowers) card.append(el('p', 'quiet', tr('disc.noPowers')));
       else if (room.dots > 0) {
         const grid = el('div', 'choices powers');
+        grid.dataset.part = 'powers';
         for (const o of powerOptions(d, disc)) {
           const p = POWERS_BY_ID.get(o.id);
           grid.append(
@@ -2053,6 +2096,7 @@ const VIEWS = {
       );
     }
     const grid = el('div', 'choices');
+    grid.dataset.part = 'choices';
     for (const o of clanTraitOptions(d)) {
       const trait = CLAN_TRAITS_BY_ID.get(o.id);
       grid.append(
@@ -2075,6 +2119,7 @@ const VIEWS = {
     const t = TIER_RULES[d.tier];
     box.append(stepHead(tr('merits.title', t.merits), tr('merits.note'), { lockable: true }));
     const grid = el('div', 'choices');
+    grid.dataset.part = 'choices';
     for (const o of meritOptions(d)) {
       const merit = MERITS_BY_ID.get(o.id);
       grid.append(
@@ -2256,6 +2301,7 @@ const VIEWS = {
     );
     add.disabled = !canAdd;
     const buttons = el('div', 'resource-buttons');
+    buttons.dataset.part = 'resource-add';
     buttons.append(add);
     if (!d.extraResources.some(isCoterieHaven)) {
       const coterie = button(
@@ -2278,6 +2324,7 @@ const VIEWS = {
     box.append(stepHead(tr('details.title'), tr('details.note', current.pools.flaws.budget)));
     const name = el('input');
     name.id = 'details-name';
+    name.dataset.part = 'name';
     name.maxLength = me.options.maxName;
     name.value = d.name ?? '';
     name.addEventListener('input', () =>
@@ -2344,6 +2391,7 @@ const VIEWS = {
       box.append(row);
     });
     const adders = el('div', 'resource-buttons');
+    adders.dataset.part = 'flaws';
     const pick = el('select');
     pick.setAttribute('aria-label', tr('details.pickExample'));
     pick.append(el('option', '', tr('details.pickExample')));

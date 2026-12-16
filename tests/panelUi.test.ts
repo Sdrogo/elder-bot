@@ -50,6 +50,7 @@ interface Ui {
     lifepaths: { chosen: number; wanted: number },
   ): { key: string; spent: number; budget: number; state: string }[];
   leaveSave(state: { save: string; saving: boolean; queued: boolean }): boolean;
+  issueAim(issue: { code: string; target?: string }): { part?: string; pick: string }[];
 }
 
 let ui: Ui;
@@ -377,5 +378,47 @@ describe('creation wizard', () => {
     // A save on its way already carries the last change, unless another one came after it.
     expect(ui.leaveSave({ save: 'saving', saving: true, queued: false })).toBe(false);
     expect(ui.leaveSave({ save: 'saving', saving: true, queued: true })).toBe(true);
+  });
+
+  it('aims «Vai» at the control that adds what is missing, never at a − or a switch (crea-passi)', () => {
+    const aim = (code: string, target?: string) => ui.issueAim({ code, target });
+    // Powers left: a power card, not the Discipline's − or +.
+    expect(aim('powers-missing', 'potence')).toEqual([{ part: 'powers', pick: 'card' }]);
+    expect(aim('powers-left')).toEqual([{ part: 'powers', pick: 'card' }]);
+    // Cards to choose: the grid of choices, not the «Nascondi le opzioni» switch.
+    expect(aim('clan-traits-left')).toEqual([{ part: 'choices', pick: 'card' }]);
+    expect(aim('merits-left')).toEqual([{ part: 'choices', pick: 'card' }]);
+    expect(aim('clan-missing')).toEqual([{ part: 'choices', pick: 'card' }]);
+    expect(aim('sire-missing')).toEqual([{ part: 'choices', pick: 'card' }]);
+    // The Sire's Discipline: its chips, not a Sire card.
+    expect(aim('sire-discipline-missing')).toEqual([{ part: 'sire-discipline', pick: 'chip' }]);
+    expect(aim('clan-choice-missing')).toEqual([{ part: 'clan-choice', pick: 'chip' }]);
+    expect(aim('priority-missing')).toEqual([{ part: 'priority', pick: 'chip' }]);
+    // Lifepaths left: an «Aggiungi» in the list, not a Skill + of a chosen lifepath.
+    expect(aim('lifepaths-missing')).toEqual([{ part: 'lifepath-list', pick: 'first' }]);
+    // Flaws left: the example list, not the name field.
+    expect(aim('flaws-missing')).toEqual([{ part: 'flaws', pick: 'first' }]);
+    expect(aim('name-missing')).toEqual([{ part: 'name', pick: 'first' }]);
+    expect(aim('broodmate-missing')).toEqual([{ part: 'broodmate', pick: 'first' }]);
+    // Words to write: the first empty box.
+    expect(aim('resource-detail-missing', 'contact')).toEqual([{ pick: 'empty' }]);
+    expect(aim('custom-lifepath-incomplete', 'custom-1')).toEqual([{ pick: 'empty' }]);
+    // Points left: a +, inside the lifepath's own part when the points are a lifepath's.
+    expect(aim('lifepath-skills-left', 'artist')).toEqual([{ part: 'skills', pick: 'plus' }]);
+    expect(aim('lifepath-resources-left', 'artist')).toEqual([{ part: 'resources', pick: 'plus' }]);
+    expect(aim('attributes-left', 'physical')).toEqual([{ pick: 'plus' }]);
+    expect(aim('disciplines-left')).toEqual([{ pick: 'plus' }]);
+    expect(aim('sire-dot-missing', 'potence')).toEqual([{ pick: 'plus' }]);
+    expect(aim('extra-resources-left')).toEqual([
+      { pick: 'plus' },
+      { part: 'resource-add', pick: 'first' },
+    ]);
+    // Too many: the − is the fix. A negative value: the +.
+    expect(aim('disciplines-over')).toEqual([{ pick: 'minus' }]);
+    expect(aim('skill-max', 'athletics')).toEqual([{ pick: 'minus' }]);
+    expect(aim('negative', 'athletics')).toEqual([{ pick: 'plus' }]);
+    // Anything else: no control, the step's heading or the item itself.
+    expect(aim('lifepaths-too-many')).toEqual([]);
+    expect(aim('power-repeated', 'potence-1')).toEqual([]);
   });
 });

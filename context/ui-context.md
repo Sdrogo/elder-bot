@@ -144,7 +144,9 @@ reference look is `design/119-pannello-telefono/components.html`.
   the last step Avanti becomes the one primary, «Crea il personaggio», off with the reason and
   «Vedi cosa manca» while something is left, the consequence in one line when ready. − / + are the
   `.stepper`; a Resource of a lifepath is a column on a phone (name, detail, − +). The control
-  «Vai» reaches gets a `--warn` edge (`.flash`) for a moment. Short descriptions follow the browser
+  «Vai» reaches gets a `--warn` edge (`.flash`) for a moment; it is the control that adds what is
+  missing (a card, a chip, a +, «Aggiungi», an empty box: `UI.issueAim` and the step's
+  `data-part`), never a − or the «Nascondi» switch; points over the limit land on the −. Short descriptions follow the browser
   language (`en` beside `it` in `src/game/alpha2`); the long «Dettagli» are Italian only and say so
   in English.
 - **Dice**: square for a normal die, round with a 2 px `--blood` edge for Hunger, a filled skull

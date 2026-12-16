@@ -61,7 +61,8 @@ touched.
   sheet, sticky action bar, no panel nav on a phone; pills and a sticky summary above 760 px; save
   states with «Riprova ora», keepalive saves and a save on `pagehide` (AC11); the last step's one
   create action; Lifepath Resources fit at 375 px; English short descriptions (`en` in
-  `src/game/alpha2`) and singular/plural in the issue lines — `ui-context.md`.
+  `src/game/alpha2`) and singular/plural in the issue lines — `ui-context.md`. After QA: «Vai»
+  lands on the control that adds what is missing (`UI.issueAim`), the save state is a status.
 
 - 2026-12-15 — #119 step 3/5 — Scheda and Tira: the roll bar as a peek above the nav on a phone
   (result on top with the focus, options upward, neutral hint, Surge cost and Hunger in the pool,
