@@ -952,13 +952,12 @@ export function createPanelHandler(deps: PanelDeps) {
 
   /** People the bot knows on a server, for handing over a character or a Chronicle. */
   async function peopleFor(guildId: string, userId: string): Promise<Guild[]> {
-    const ids = store.campaign.peopleOf(guildId).filter((id) => id !== userId);
-    const names = await Promise.all(ids.slice(0, 50).map((id) => nameOn(guildId, id)));
-    const people: Guild[] = [];
-    ids.slice(0, 50).forEach((id, i) => {
-      const name = names[i];
-      if (name !== undefined) people.push({ id, name });
-    });
+    const ids = store.campaign
+      .peopleOf(guildId)
+      .filter((id) => id !== userId)
+      .slice(0, 50);
+    const names = await Promise.all(ids.map((id) => nameOn(guildId, id)));
+    const people = ids.flatMap((id, i) => (names[i] === undefined ? [] : [{ id, name: names[i] }]));
     return people.sort((a, b) => a.name.localeCompare(b.name));
   }
 

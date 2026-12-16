@@ -31,6 +31,8 @@ npm run dev:panel > <scratchpad>/dev-panel.log 2>&1 &
 
 Run it in the background (the Bash tool's `run_in_background`, or `&`) and
 note the process id. `DEV_PANEL_PORT=9000` picks another port (default 8787).
+`DEV_DISCORD_DELAY_MS=300` makes every fake Discord call take 300 ms (the bot is on three fake
+servers), to see the loader and time `/api/me`; above 1500 `/api/me` answers without the names.
 The log prints, within a few seconds:
 
 ```

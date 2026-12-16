@@ -41,7 +41,9 @@ Tickets in flight are the open issues with a `status:` label.
   - on the sheet: the «Tracciati» card with − / +, the shorter history entries, «= N dadi» with
     one trait picked (the server counts only a whole pool);
   - Scena OBS: the «Mostra la cornice del Narratore» switch of scena-impostazioni (no such setting
-    on the server), and the OBS fonts loaded only when Scena OBS opens.
+    on the server) (the OBS fonts loaded only when Scena OBS opens: done in #125).
+- #125 (faster first load, loader, `app.js` split): PR 1 of 2 (AC1–AC7) in review; PR 2 splits
+  `panel/app.js` (AC8–AC10) and closes the issue.
 
 ## Next
 
@@ -61,6 +63,12 @@ Waiting for the product owner's first tickets.
 
 Newest first. One line per merged ticket: date, issue, PR, what changed, context files
 touched.
+
+- 2026-12-16 — #125 part 1/2 — `/api/me` asks Discord at once (cap 8), shows cached names and
+  channels at once and refreshes them in the background, waits at most 1.5 s; decisions still read
+  Discord fresh; versioned panel files cached for a year; the home's loader and «Riprova»;
+  `boot.js` asks the data early; Google Fonts only on Scena OBS; `DEV_DISCORD_DELAY_MS` for
+  `dev:panel` — `architecture.md`, `ui-context.md`, `code-standards.md`.
 
 - 2026-12-16 — #119 step 5/5 — Scena OBS and Ex Libris: six tabs, 3 × 2 on a phone, with arrow
   keys (AC6, AC16); a tap chooses a layout, a frame theme or a Document and «Metti in onda» puts it

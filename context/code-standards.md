@@ -60,6 +60,9 @@ or an agent.
   a new string goes in both.
 - Fetches send `credentials: 'same-origin'` and `X-CSRF-Token` on changes.
 - Styles use the variables in `panel/panel.css` (`ui-context.md`), not new colours.
+- A panel file is loaded as `/<file>?v=N`, with the same `N` in every page that loads it
+  (`tests/panel.test.ts` checks it). Browsers keep a versioned file for a year: a change to a file
+  raises its `N` in every `panel/*.html` in the same commit, or users keep the old one.
 
 ## OBS pages (`overlay/static/`)
 
