@@ -70,9 +70,15 @@ export class Drafts {
     `);
     // Added with the save numbers (#143): older drafts have none and take any save.
     const columns = db.prepare('PRAGMA table_info(character_drafts)').all() as { name: string }[];
-    if (!columns.some((c) => c.name === 'save_page')) {
-      db.exec(`ALTER TABLE character_drafts ADD COLUMN save_page TEXT;
-        ALTER TABLE character_drafts ADD COLUMN save_n INTEGER;`);
+    // Each column on its own (security review of #146): a start that stopped between the two
+    // still adds the missing one next time.
+    for (const [name, type] of [
+      ['save_page', 'TEXT'],
+      ['save_n', 'INTEGER'],
+    ] as const) {
+      if (!columns.some((c) => c.name === name)) {
+        db.exec(`ALTER TABLE character_drafts ADD COLUMN ${name} ${type}`);
+      }
     }
   }
 

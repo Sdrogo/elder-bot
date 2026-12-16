@@ -37,4 +37,24 @@ describe('Drafts', () => {
     expect(drafts.update(1, '222', named('Altro'))).toBeUndefined();
     db.close();
   });
+
+  it('adds the missing save column after a start that stopped between the two (#146)', () => {
+    const db = new Database(':memory:');
+    db.exec(`CREATE TABLE character_drafts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        owner_id TEXT NOT NULL,
+        data TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        save_page TEXT);`);
+    const old = JSON.stringify({ ...emptyDraft('neonate'), name: 'Mezza' });
+    db.prepare('INSERT INTO character_drafts VALUES (1, ?, ?, 1, 1, NULL)').run('111', old);
+    const drafts = new Drafts(db, () => 5);
+    const named = (name: string) => ({ ...emptyDraft('neonate'), name });
+    expect(drafts.update(1, '111', named('Dopo'), { page: 'pageAAAAAAAA', n: 1 })?.stale).toBe(
+      false,
+    );
+    expect(drafts.get(1, '111')?.data.name).toBe('Dopo');
+    db.close();
+  });
 });
