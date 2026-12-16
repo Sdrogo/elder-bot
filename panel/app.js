@@ -644,11 +644,12 @@ const TEXT = {
     'key.createNote':
       'La vedi una volta sola, appena creata. Puoi sempre crearne una nuova o revocarla.',
     'key.field': 'Chiave',
-    'key.once': 'Copiala adesso: quando lasci la pagina non la vedrai più.',
+    'key.once': 'Copiala adesso: quando lasci Indirizzi non la vedrai più.',
     'key.paste':
       'Incollala nell’header X-Elder-Token di ogni tasto, come nell’«Esempio di tasto» qui sotto.',
     'key.since': 'Chiave attiva dal {date}.',
     'key.renew': 'Nuova chiave',
+    'key.done': 'Fatto, l’ho copiata',
     'key.revokeOpen': 'Revoca…',
     'key.renewNote':
       'Nuova chiave: la vecchia smette di funzionare e la incolli di nuovo nei tasti. Revoca: lo Stream Deck smette di funzionare finché non ne crei un’altra.',
@@ -1335,11 +1336,12 @@ const TEXT = {
     'key.createNote':
       'You see it only once, right after you make it. You can always make a new one or revoke it.',
     'key.field': 'Key',
-    'key.once': 'Copy it now: once you leave the page you won’t see it again.',
+    'key.once': 'Copy it now: once you leave Addresses you won’t see it again.',
     'key.paste':
       'Paste it in the X-Elder-Token header of every key, as in the «Example key» below.',
     'key.since': 'Key active since {date}.',
     'key.renew': 'New key',
+    'key.done': 'Done, I’ve copied it',
     'key.revokeOpen': 'Revoke…',
     'key.renewNote':
       'New key: the old one stops working and you paste the new one in the keys again. Revoke: the Stream Deck stops working until you make another.',
@@ -3813,6 +3815,8 @@ function sceneTabs() {
 }
 
 async function openSceneTab(id, focus = false) {
+  // The new Stream Deck key shows only until the person leaves Indirizzi (scena-chiave).
+  if (id !== 'links') newDeckKey = null;
   sceneTab = id;
   // The layout on air changed elsewhere (Stream Deck) while another tab was open.
   if (id === 'onair' && sceneStale) {
@@ -5392,6 +5396,12 @@ function linksPane(pages) {
       el('p', 'note warn', tr('key.once')),
       el('p', 'note', tr('key.paste')),
     );
+    const done = button(tr('key.done'), () => {
+      newDeckKey = null;
+      drawScene();
+      document.querySelector('.deck-key button')?.focus();
+    });
+    key.append(done);
     newDeckKey.copied = false;
   } else if (me.overlayKey) {
     const since = new Date(me.overlayKey).toLocaleDateString(lang, {
@@ -5408,7 +5418,10 @@ function linksPane(pages) {
           text: tr('key.revokeText'),
           action: tr('key.revokeAction'),
           opener: revoke,
-          onConfirm: () => change('DELETE', '/api/overlay-key', undefined, tr('key.revoked')),
+          onConfirm: () => {
+            newDeckKey = null;
+            return change('DELETE', '/api/overlay-key', undefined, tr('key.revoked'));
+          },
         }),
       'danger',
     );
@@ -6382,7 +6395,10 @@ function showView() {
   // The preview of Scena OBS lives only while its view is open: it holds a stream to the scene.
   if (view === 'scena') {
     if (me) drawScene();
-  } else dropPreview();
+  } else {
+    dropPreview();
+    newDeckKey = null;
+  }
   syncSceneStream();
 }
 
