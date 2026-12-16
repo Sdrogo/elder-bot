@@ -1,0 +1,1441 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cornici sul telefono: salvataggio · #126 Cornici</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=IM+Fell+English+SC&family=Cinzel:wght@500&family=Cormorant+SC:wght@500&family=Playfair+Display+SC&family=Pirata+One&family=Oswald:wght@500&display=swap" />
+<style id="base">
+      :root {
+        color-scheme: dark;
+        --bg: #121014;
+        --card: #1d191f;
+        --line: #3a3140;
+        --text: #ece6ee;
+        --quiet: #a99fae;
+        --blood: #b3122e;
+        --blood-soft: #b3122e33;
+        --discord: #5865f2;
+        /* Names for the colours the panel used by hand (design/119-pannello-telefono/HANDOFF.md). */
+        --blood-text: #ff8a9a; /* error text, danger labels, Hunger 1–2 */
+        --field: #0d0b0f; /* inside of inputs, steppers, the editor's canvas */
+        --raise: #2a2430; /* toasts, sheets, the selected segment, a die */
+        --ok: #3fae4a; /* success edge */
+        --ok-text: #7fd18b; /* success text */
+        --warn: #f0b86e; /* started not finished, unsaved, Impairment */
+        --warn-soft: #f0b86e1f;
+        --live: #3fae4a; /* on air, everywhere (AC14) */
+        /* The stream's tracker colours (overlay/static/overlay.css), so panel and OBS match. */
+        --health: #e9dfcc;
+        --will: #9fb4e6;
+        --vitae: #c0262d;
+        --human: #3fae4a;
+        --gold: #c9a45c; /* the Storyteller's frames and the camera guide, as on the scene */
+        --red: #e0454b; /* a character's frames, the face guide, the Health icon */
+        --music: #6c93e0; /* the music frame */
+        /* Dice, as on Discord (ui-context.md, section 1). */
+        --die-hit: #2f7d3a;
+        --die-crit: #43c45a;
+        --blood-deep: #4a1019; /* a Hunger die, the Blood Surge chip */
+        --blood-pale: #f3b7c0; /* text on --blood-deep */
+        /* Neutrals. */
+        --ink: #000; /* behind pictures and video, as in OBS */
+        --on-accent: #fff; /* text on --blood, --live and the dice */
+        --shadow: #000a; /* drop shadows and dialog backdrops */
+        --dim: #0003; /* a shade over a coloured surface */
+        /* Scales. */
+        --r-sm: 6px;
+        --r-md: 8px;
+        --r-lg: 10px;
+        --r-pill: 999px;
+        --s1: 4px;
+        --s2: 8px;
+        --s3: 12px;
+        --s4: 16px;
+        --s5: 24px;
+        --s6: 32px;
+        --tap: 40px; /* every touch target up to 760 px (AC1) */
+        --tap-step: 44px; /* − and + */
+        --nav-h: 64px; /* the bottom nav, up to 760 px */
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        -webkit-text-size-adjust: 100%;
+      }
+      h1,
+      h2,
+      h3 {
+        margin: 0;
+        line-height: 1.25;
+      }
+      h1 {
+        font-size: 20px;
+      }
+      h2 {
+        font-size: 17px;
+      }
+      h3 {
+        font-size: 15px;
+      }
+      p {
+        margin: 0;
+      }
+      a {
+        color: var(--text);
+        text-underline-offset: 3px;
+      }
+      .quiet {
+        color: var(--quiet);
+      }
+      .small {
+        font-size: 13px;
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+      :focus-visible {
+        outline: 2px solid var(--text);
+        outline-offset: 2px;
+        border-radius: var(--r-sm);
+      }
+      input,
+      select,
+      textarea,
+      button {
+        font: inherit;
+        color: inherit;
+        accent-color: var(--blood);
+      }
+
+      /* Buttons: one set for every page. */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--s2);
+        min-height: 36px;
+        padding: 6px 14px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: transparent;
+        color: var(--text);
+        text-decoration: none;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .btn:hover {
+        border-color: var(--quiet);
+      }
+      .btn.primary {
+        background: var(--blood);
+        border-color: var(--blood);
+        font-weight: 600;
+      }
+      .btn.danger {
+        border-color: var(--blood);
+        color: var(--blood-text);
+      }
+      .btn.ghost {
+        border-color: transparent;
+        color: var(--quiet);
+      }
+      .btn.small {
+        min-height: 30px;
+        padding: 3px 10px;
+        font-size: 13px;
+      }
+      .btn.icon {
+        width: 36px;
+        padding: 0;
+      }
+      .btn[aria-busy='true'] {
+        opacity: 0.65;
+        cursor: progress;
+      }
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+
+      /* Fields. */
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: var(--s1);
+        font-size: 13px;
+        color: var(--quiet);
+      }
+      .field input,
+      .field select,
+      .field textarea {
+        min-height: 36px;
+        padding: 6px 10px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+        background: var(--field);
+        color: var(--text);
+        font-size: 15px;
+      }
+      .field input:focus,
+      .field select:focus {
+        border-color: var(--quiet);
+        outline: none;
+      }
+      .field .hint {
+        color: var(--quiet);
+      }
+      .field.invalid input {
+        border-color: var(--blood-text);
+      }
+      .field .error {
+        color: var(--blood-text);
+      }
+
+      /* Stepper: − value +. */
+      .stepper {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s2);
+      }
+      .stepper button {
+        width: 32px;
+        height: 32px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--field);
+        font-size: 18px;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .stepper button:hover {
+        border-color: var(--quiet);
+      }
+      .stepper button[aria-busy='true'] {
+        opacity: 0.6;
+      }
+      .stepper output {
+        min-width: 3.2em;
+        text-align: center;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Tracker: label, pips in the stream's colour, value, steppers. */
+      .tracker {
+        --c: var(--text);
+        display: grid;
+        align-items: center;
+        gap: var(--s1) var(--s3);
+        grid-template-columns: auto 1fr auto auto;
+        grid-template-areas:
+          'label label value value'
+          'minus pips pips plus';
+      }
+      .tracker .t-label {
+        grid-area: label;
+        display: flex;
+        align-items: center;
+        gap: var(--s2);
+        font-size: 13px;
+        color: var(--quiet);
+      }
+      .tracker .t-label::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background: var(--c);
+      }
+      .tracker .t-value {
+        grid-area: value;
+        justify-self: end;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .tracker .t-value small {
+        color: var(--quiet);
+        font-weight: 400;
+      }
+      .tracker .pips {
+        grid-area: pips;
+        display: flex;
+        gap: 3px;
+        min-width: 0;
+      }
+      .tracker .pips i {
+        flex: 1 1 0;
+        max-width: 18px;
+        height: 10px;
+        border-radius: 2px;
+        border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+      }
+      .tracker .pips i.on {
+        background: var(--c);
+        border-color: var(--c);
+      }
+      .tracker .pips i.bane {
+        background: repeating-linear-gradient(
+          135deg,
+          var(--c) 0 3px,
+          transparent 3px 6px
+        );
+      }
+      .tracker .t-minus {
+        grid-area: minus;
+      }
+      .tracker .t-plus {
+        grid-area: plus;
+      }
+      .tracker button {
+        width: 36px;
+        height: 36px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--field);
+        font-size: 20px;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .tracker button[aria-busy='true'] {
+        opacity: 0.6;
+        cursor: progress;
+      }
+      .tracker.health {
+        --c: var(--health);
+      }
+      .tracker.will {
+        --c: var(--will);
+      }
+      .tracker.vitae {
+        --c: var(--vitae);
+      }
+      .tracker.human {
+        --c: var(--human);
+      }
+      /* Compact tile: the same control, for the Storyteller's table. */
+      .trackers.tiles {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--s2);
+      }
+      .trackers.tiles .tracker {
+        grid-template-columns: auto 1fr auto;
+        grid-template-areas:
+          'label label label'
+          'minus value plus'
+          'pips pips pips';
+        padding: var(--s2);
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--bg);
+        gap: var(--s1) var(--s2);
+      }
+      .trackers.tiles .tracker .t-value {
+        justify-self: center;
+        font-size: 17px;
+      }
+      .trackers.tiles .tracker .pips i {
+        height: 6px;
+      }
+      .trackers.rows {
+        display: grid;
+        gap: var(--s3);
+      }
+
+      /* Hunger: neutral at 0, rising with the dice. */
+      .hunger {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s1);
+        padding: 2px 8px;
+        border-radius: var(--r-pill);
+        border: 1px solid var(--line);
+        color: var(--quiet);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+      .hunger b {
+        font-weight: 700;
+      }
+      .hunger[data-level='low'] {
+        border-color: var(--blood);
+        color: var(--blood-text);
+      }
+      .hunger[data-level='high'] {
+        background: var(--blood);
+        border-color: var(--blood);
+        color: var(--on-accent);
+      }
+
+      /* Chips and toggle pills. */
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s1);
+        min-height: 30px;
+        padding: 3px 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-pill);
+        background: transparent;
+        font-size: 13px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .chip[aria-pressed='true'],
+      .chip.on {
+        background: var(--blood-soft);
+        border-color: var(--blood);
+      }
+      .chip input {
+        margin: 0;
+      }
+
+      /* Status labels. */
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 1px 8px;
+        border-radius: var(--r-pill);
+        border: 1px solid var(--line);
+        font-size: 12px;
+        color: var(--quiet);
+        white-space: nowrap;
+      }
+      .tag.live {
+        border-color: color-mix(in srgb, var(--live) 60%, transparent);
+        color: var(--ok-text);
+      }
+      .tag.live::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--live);
+      }
+      .tag.todo {
+        border-color: var(--warn);
+        color: var(--warn);
+      }
+
+      /* Segmented control and tabs. */
+      .seg {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        padding: 2px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--field);
+      }
+      .seg button {
+        min-height: 32px;
+        padding: 4px 12px;
+        border: 0;
+        border-radius: var(--r-sm);
+        background: transparent;
+        color: var(--quiet);
+        cursor: pointer;
+      }
+      .seg button[aria-checked='true'],
+      .seg button[aria-selected='true'] {
+        background: var(--raise);
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      /* Card. */
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--r-lg);
+        padding: var(--s4);
+      }
+
+      /* Notes. */
+      .note {
+        color: var(--quiet);
+        font-size: 13px;
+      }
+      .note.warn {
+        border-left: 3px solid var(--blood);
+        padding-left: var(--s2);
+        color: var(--text);
+      }
+
+      /* Toast: one place for confirmations and errors, above the bottom nav. */
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: calc(var(--s4) + env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        gap: var(--s3);
+        width: min(92vw, 420px);
+        padding: var(--s3) var(--s4);
+        border: 1px solid var(--line);
+        border-left: 4px solid var(--ok);
+        border-radius: var(--r-md);
+        background: var(--raise);
+        box-shadow: 0 8px 24px var(--shadow);
+      }
+      .toast.error {
+        border-left-color: var(--blood);
+      }
+      .toast .t-text {
+        flex: 1;
+      }
+      .toast .t-text b {
+        display: block;
+      }
+
+      /* Bottom sheet (phone) / popover (desktop): menus and confirmations. */
+      .scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        background: var(--shadow);
+      }
+      .sheet {
+        position: fixed;
+        z-index: 61;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: var(--s3) var(--s4) calc(var(--s4) + env(safe-area-inset-bottom));
+        background: var(--raise);
+        border-top: 1px solid var(--line);
+        border-radius: var(--r-lg) var(--r-lg) 0 0;
+      }
+      .sheet .grip {
+        width: 40px;
+        height: 4px;
+        margin: 0 auto var(--s3);
+        border-radius: var(--r-pill);
+        background: var(--line);
+      }
+      .sheet h2 {
+        margin-bottom: var(--s2);
+      }
+      .menu {
+        display: grid;
+      }
+      .menu button {
+        display: flex;
+        align-items: center;
+        min-height: var(--tap);
+        padding: 8px 4px;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        background: transparent;
+        text-align: left;
+        cursor: pointer;
+      }
+      .menu button:last-child {
+        border-bottom: 0;
+      }
+      .menu button.danger {
+        color: var(--blood-text);
+      }
+      .confirm .actions {
+        display: flex;
+        gap: var(--s2);
+        margin-top: var(--s4);
+      }
+      .confirm .actions .btn {
+        flex: 1;
+      }
+
+      /* Page frame: header, main, bottom nav on a phone. */
+      .top {
+        display: flex;
+        align-items: center;
+        gap: var(--s3);
+        padding: var(--s3) var(--s4);
+        border-bottom: 1px solid var(--line);
+      }
+      .top .user {
+        margin-left: auto;
+        color: var(--quiet);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+      }
+      .nav {
+        display: flex;
+        gap: var(--s1);
+      }
+      .nav a {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: var(--r-md);
+        color: var(--quiet);
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .nav a[aria-current='page'] {
+        background: var(--card);
+        color: var(--text);
+      }
+      .nav svg {
+        width: 18px;
+        height: 18px;
+      }
+      main {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: var(--s4);
+      }
+      .section-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s2) var(--s3);
+        margin: var(--s2) 0 var(--s4);
+      }
+      .section-head h2 {
+        margin-right: auto;
+      }
+
+      @media (max-width: 760px) {
+        body {
+          padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+        }
+        .top .nav {
+          position: fixed;
+          z-index: 30;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          justify-content: space-around;
+          height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+          padding: 6px 4px env(safe-area-inset-bottom);
+          background: var(--card);
+          border-top: 1px solid var(--line);
+        }
+        .top .nav a {
+          flex: 1;
+          flex-direction: column;
+          justify-content: center;
+          gap: 2px;
+          padding: 4px;
+          font-size: 12px;
+          min-height: var(--tap);
+        }
+        .top .nav a[aria-current='page'] {
+          background: transparent;
+          color: var(--text);
+        }
+        .top .nav a[aria-current='page'] svg {
+          color: var(--blood-text);
+        }
+        .toast {
+          bottom: calc(var(--nav-h) + var(--s3) + env(safe-area-inset-bottom));
+        }
+        .btn {
+          min-height: var(--tap);
+        }
+        .btn.small,
+        .chip,
+        .seg button {
+          min-height: var(--tap);
+        }
+        .btn.icon {
+          width: var(--tap);
+        }
+        .field input,
+        .field select {
+          min-height: var(--tap);
+          font-size: 16px; /* no zoom on iOS */
+        }
+        .tracker button,
+        .stepper button {
+          width: var(--tap-step);
+          height: var(--tap-step);
+        }
+        .section-head h2 {
+          flex-basis: 100%;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+          animation: none !important;
+        }
+      }
+
+</style>
+<style>
+      /* Shared by the Scena OBS and Ex Libris mockups: page-only rules, from the base tokens. */
+      .brand {
+        font-weight: 700;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      .ico {
+        width: 18px;
+        height: 18px;
+        flex: none;
+      }
+      .stack {
+        display: grid;
+        gap: var(--s4);
+      }
+      .stack-sm {
+        display: grid;
+        gap: var(--s3);
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s2);
+      }
+      .page-head {
+        display: grid;
+        gap: var(--s1);
+      }
+      .page-head p {
+        color: var(--quiet);
+        font-size: 13px;
+      }
+      .card > h2,
+      .card-head {
+        margin-bottom: var(--s3);
+      }
+      .card-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s2);
+      }
+      .card-head h2 {
+        margin-right: auto;
+      }
+      .card .note + .note {
+        margin-top: var(--s2);
+      }
+
+      /* Inline save status, next to the control that saves at once. */
+      .saved {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s1);
+        font-size: 13px;
+        color: var(--ok-text);
+        white-space: nowrap;
+      }
+      .saved .ico {
+        width: 16px;
+        height: 16px;
+      }
+      .saved.busy {
+        color: var(--quiet);
+      }
+      .saved.failed {
+        color: var(--blood-text);
+        white-space: normal;
+      }
+
+      /* Copy field: label, address in monospace, a button that says Copia / Copiato. */
+      .copy {
+        display: grid;
+        gap: var(--s1);
+        font-size: 13px;
+        color: var(--quiet);
+      }
+      .copy-row {
+        display: flex;
+        gap: var(--s2);
+      }
+      .copy-row .addr {
+        flex: 1 1 auto;
+        min-width: 0;
+        min-height: 36px;
+        padding: 6px 10px;
+        overflow-wrap: anywhere;
+        line-height: 1.45;
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+        background: var(--field);
+        color: var(--text);
+        font: 13px ui-monospace, Menlo, Consolas, monospace;
+      }
+      .copy-row .btn {
+        flex: none;
+        align-self: flex-start;
+        min-width: 96px;
+      }
+      .copy-row .btn.copied {
+        border-color: var(--ok);
+        color: var(--ok-text);
+      }
+
+      /* Row that opens a group. */
+      .opener {
+        display: flex;
+        align-items: center;
+        gap: var(--s2);
+        width: 100%;
+        min-height: var(--tap);
+        padding: var(--s2) 0;
+        border: 0;
+        border-top: 1px solid var(--line);
+        background: transparent;
+        text-align: left;
+        cursor: pointer;
+      }
+      .opener > span {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      .opener .quiet {
+        display: block;
+        font-size: 13px;
+      }
+      .opener[aria-expanded='true'] .chev {
+        transform: rotate(180deg);
+      }
+      .group-body {
+        display: grid;
+        gap: var(--s3);
+        padding: var(--s1) 0 var(--s4);
+      }
+
+      /* A setting with a checkbox, as tall as a touch target. */
+      .check {
+        display: flex;
+        align-items: center;
+        gap: var(--s3);
+        min-height: var(--tap);
+        cursor: pointer;
+      }
+      .check input {
+        width: 20px;
+        height: 20px;
+        margin: 0;
+        flex: none;
+      }
+      .check > span {
+        flex: 1 1 auto;
+      }
+
+      /* Selected (outline) and on air (green tag) never share a look. */
+      .is-selected {
+        border-color: var(--blood) !important;
+        box-shadow: 0 0 0 1px var(--blood);
+      }
+
+      /* Board: labelled phone frames, one per state. */
+      .board-head {
+        display: grid;
+        gap: var(--s2);
+        max-width: 1220px;
+        margin: 0 auto;
+        padding: var(--s5) var(--s4) 0;
+      }
+      .board-head p {
+        max-width: 72ch;
+      }
+      .board {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: center;
+        gap: var(--s6) var(--s5);
+        padding: var(--s5) 0 var(--s6);
+      }
+      .shot {
+        display: grid;
+        gap: var(--s2);
+        width: 375px;
+        margin: 0;
+      }
+      .shot figcaption {
+        padding: 0 var(--s3);
+      }
+      .shot figcaption p {
+        color: var(--quiet);
+        font-size: 13px;
+      }
+      .frame {
+        position: relative;
+        width: 375px;
+        overflow: hidden;
+        background: var(--bg);
+        border-radius: var(--r-lg);
+        box-shadow: 0 0 0 1px var(--line);
+      }
+      .frame.tall {
+        padding-bottom: var(--nav-h);
+      }
+      .frame.h700 {
+        height: 700px;
+      }
+      .frame.h560 {
+        height: 560px;
+      }
+      /* The phone rules of the base, scoped to a frame so they hold on any screen. */
+      .frame main {
+        padding: var(--s3);
+      }
+      .frame .top {
+        padding: var(--s2) var(--s3);
+      }
+      .frame .top .nav {
+        position: absolute;
+        z-index: 30;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        justify-content: space-around;
+        height: var(--nav-h);
+        padding: var(--s1);
+        background: var(--card);
+        border-top: 1px solid var(--line);
+      }
+      .frame .top .nav a {
+        flex: 1;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2px;
+        min-height: var(--tap);
+        padding: var(--s1);
+        font-size: 12px;
+      }
+      .frame .top .nav a[aria-current='page'] {
+        background: transparent;
+        color: var(--text);
+      }
+      .frame .top .nav a[aria-current='page'] svg {
+        color: var(--blood-text);
+      }
+      .frame .btn,
+      .frame .btn.small,
+      .frame .chip,
+      .frame .seg button,
+      .frame .field input,
+      .frame .field select,
+      .frame .copy-row .addr {
+        min-height: var(--tap);
+      }
+      .frame .btn.icon {
+        width: var(--tap);
+      }
+      .frame .field input,
+      .frame .field select {
+        font-size: 16px;
+      }
+      .frame .tracker button,
+      .frame .stepper button {
+        width: var(--tap-step);
+        height: var(--tap-step);
+      }
+      .frame .toast {
+        position: absolute;
+        left: var(--s3);
+        right: var(--s3);
+        width: auto;
+        transform: none;
+        bottom: calc(var(--nav-h) + var(--s3));
+      }
+      .frame .scrim,
+      .frame .sheet {
+        position: absolute;
+      }
+      .frame .sheet {
+        bottom: 0;
+        z-index: 61;
+      }
+      .frame .scrolled {
+        padding-top: var(--s3);
+      }
+
+      @media (max-width: 760px) {
+        main {
+          padding: var(--s3);
+        }
+        .top {
+          padding: var(--s2) var(--s3);
+        }
+        .board-head {
+          padding: var(--s4) var(--s3) 0;
+        }
+        .board {
+          padding-top: var(--s4);
+        }
+        .shot,
+        .frame {
+          border-radius: 0;
+        }
+        .copy-row .addr {
+          min-height: var(--tap);
+        }
+      }
+
+      /* Scena OBS. */
+      .tabs.seg {
+        display: grid;
+        grid-template-columns: repeat(6, auto);
+        justify-content: start;
+        width: max-content;
+        max-width: 100%;
+      }
+      .tabs.seg button {
+        padding: 4px 16px;
+      }
+      .stage {
+        position: relative;
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+        background: var(--field);
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+      }
+      .stage .fr {
+        position: absolute;
+        border: 1px solid var(--health);
+        outline: 1px solid color-mix(in srgb, var(--health) 40%, transparent);
+        outline-offset: 2px;
+        background: var(--bg);
+      }
+      .stage .fr b {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 1px var(--s1);
+        background: var(--card);
+        font-size: 10px;
+        font-weight: 600;
+        line-height: 1.4;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .stage .fr.st {
+        border-color: var(--health);
+        border-width: 2px;
+      }
+      .stage .rollbox {
+        position: absolute;
+        display: grid;
+        place-content: center;
+        border: 1px dashed var(--line);
+        border-radius: var(--r-sm);
+        color: var(--quiet);
+        font-size: 10px;
+      }
+      /* Theme looks, for the Cornici preview and the theme thumbnails. */
+      .reliq .fr,
+      .reliq .fr.st,
+      .tm.reliq {
+        border: 2px solid var(--vitae);
+        outline-color: color-mix(in srgb, var(--vitae) 45%, transparent);
+        clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%, 0 8px);
+      }
+      .reliq .fr b {
+        background: color-mix(in srgb, var(--vitae) 35%, var(--card));
+      }
+      .stage .screen {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        gap: var(--s1);
+        text-align: center;
+        background: color-mix(in srgb, var(--bg) 82%, transparent);
+      }
+      .stage .screen strong {
+        font-size: 15px;
+      }
+      .stage .screen .num {
+        font-size: 22px;
+        font-weight: 700;
+      }
+      .stage .screen small {
+        color: var(--quiet);
+        font-size: 10px;
+      }
+      .preview {
+        display: grid;
+        gap: var(--s2);
+      }
+      .preview-head {
+        display: flex;
+        align-items: center;
+        gap: var(--s2);
+      }
+      .preview-head h2 {
+        margin-right: auto;
+      }
+      .sticky {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        padding: var(--s2) 0;
+        background: var(--bg);
+        border-bottom: 1px solid var(--line);
+      }
+
+      /* Layout and theme lists: tap selects (outline); on air is the green tag. */
+      .picklist {
+        display: grid;
+        gap: var(--s2);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .pick {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--r-lg);
+      }
+      .pick > button {
+        display: flex;
+        align-items: center;
+        gap: var(--s3);
+        width: 100%;
+        min-height: 56px;
+        padding: var(--s2) var(--s3);
+        border: 0;
+        border-radius: var(--r-lg);
+        background: transparent;
+        text-align: left;
+        cursor: pointer;
+      }
+      .pick > button:hover {
+        background: var(--raise);
+      }
+      .pick .txt {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: grid;
+      }
+      .pick .txt .quiet {
+        font-size: 13px;
+      }
+      .pick-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s2);
+        padding: 0 var(--s3) var(--s3);
+      }
+      .pick-actions .btn.primary {
+        flex: 1 1 auto;
+      }
+      .pick-actions .note {
+        flex-basis: 100%;
+      }
+      .thumb {
+        position: relative;
+        flex: none;
+        width: 64px;
+        aspect-ratio: 16 / 9;
+        background: var(--field);
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+      }
+      .thumb i {
+        position: absolute;
+        background: var(--line);
+      }
+      .thumb i.st {
+        background: var(--quiet);
+      }
+      .tm {
+        flex: none;
+        width: 48px;
+        height: 36px;
+        background: var(--bg);
+      }
+      .tm.passe {
+        border: 4px solid color-mix(in srgb, var(--health) 75%, var(--bg));
+      }
+      .tm.elysium {
+        border: 3px double var(--health);
+      }
+      .tm.filo {
+        border: 1px solid var(--quiet);
+      }
+      .tm.neon {
+        border: 2px solid var(--will);
+        box-shadow: 0 0 8px var(--will);
+        border-radius: var(--r-sm);
+      }
+      .tm.vitae {
+        border: 1px solid var(--vitae);
+        border-bottom-width: 5px;
+      }
+      .tm.mine {
+        border: 2px solid var(--will);
+        border-radius: var(--r-md);
+        outline: 1px solid color-mix(in srgb, var(--will) 40%, transparent);
+        outline-offset: 2px;
+      }
+
+      .field-line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--s3);
+      }
+      .field-line > span:first-child {
+        color: var(--quiet);
+        font-size: 13px;
+      }
+      .stepper output.wide {
+        min-width: 4.4em;
+      }
+      .live-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s2);
+      }
+      .bg-thumb {
+        width: 160px;
+        aspect-ratio: 16 / 9;
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+        background:
+          radial-gradient(circle at 70% 30%, color-mix(in srgb, var(--vitae) 45%, transparent), transparent 60%),
+          linear-gradient(160deg, var(--raise), var(--bg));
+      }
+      .bg-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: var(--s3);
+      }
+      .bg-row .btns {
+        display: grid;
+        gap: var(--s2);
+      }
+
+      /* Desktop In onda: preview and layouts on the left, screens and transition on the right. */
+      .desk {
+        display: grid;
+        grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+        gap: var(--s5);
+        align-items: start;
+      }
+      .desk .picklist {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      @media (max-width: 760px) {
+        .tabs.seg {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          width: 100%;
+        }
+        .tabs.seg button {
+          padding: 4px var(--s1);
+        }
+        .desk {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .desk .picklist {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      .frame .tabs.seg {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: 100%;
+      }
+      .frame .tabs.seg button {
+        padding: 4px var(--s1);
+      }
+
+      .h700 .sticky {
+        padding-top: var(--s3);
+      }
+      .h700 .toast {
+        z-index: 40;
+      }
+
+          .addr-hint {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s2) var(--s3);
+      }
+      .addr-hint .note {
+        margin: 0;
+        flex: 1 1 200px;
+      }
+
+</style>
+<style>
+
+.mini,.corner{position:relative;display:block;overflow:hidden;flex:none}
+.mini-in{position:absolute;left:0;top:0;transform-origin:0 0}
+.stage.live{position:relative;aspect-ratio:auto;width:100%}
+.stage.live .mini-in{pointer-events:none}
+.jump{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.jump .chip{text-decoration:none;color:var(--quiet)}
+.jump .chip.here{background:var(--raise);color:var(--text);font-weight:600}
+.tgroup{display:grid;gap:var(--s2)}
+.tgroup-head{display:flex;align-items:baseline;gap:var(--s2)}
+.tgroup-head h3{margin:0;font-size:15px}
+.tgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2);margin:0;padding:0;list-style:none}
+.tcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);min-width:0}
+.tcard>button{display:grid;gap:var(--s1);width:100%;padding:var(--s2);border:0;border-radius:var(--r-lg);background:transparent;color:var(--text);text-align:left;cursor:pointer;min-height:var(--tap)}
+.tcard>button:hover{background:var(--raise)}
+.tcard .mini{border-radius:var(--r-sm);background:var(--field);margin:0 auto}
+.stage.live.resp{height:auto!important;aspect-ratio:16/9}
+@media (max-width:760px){.stage.live.resp .mini-in{transform:scale(.348)!important}}
+@media (max-width:520px){.stage.live.resp .mini-in{transform:scale(.1786)!important}}
+.tname{display:flex;align-items:center;gap:var(--s1);flex-wrap:wrap;min-height:22px}
+.tname b{font-weight:600;font-size:14px}
+.tcard-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:var(--s2);padding:var(--s1) 0 var(--s2)}
+.tcard-actions .btn.primary{flex:1 1 auto}
+.tcard-actions .note{flex-basis:100%;margin:0}
+.is-selected{outline:2px solid var(--blood);outline-offset:-1px}
+.editor{display:grid;gap:0}
+.editor .card-head{margin-bottom:var(--s2)}
+.grp{border-top:1px solid var(--line)}
+.grp>summary{display:flex;align-items:center;gap:var(--s2);min-height:48px;padding:var(--s2) 0;cursor:pointer;list-style:none;font-weight:600}
+.grp>summary::-webkit-details-marker{display:none}
+.grp>summary>span{flex:1 1 auto;display:grid}
+.grp>summary .quiet{font-weight:400}
+.grp[open]>summary .chev{transform:rotate(180deg)}
+.grp-body{display:grid;gap:var(--s4);padding:var(--s1) 0 var(--s4)}
+.field-block{display:grid;gap:var(--s1);min-width:0}
+.flabel{color:var(--quiet);font-size:13px}
+.field-block .seg{display:flex;width:100%}
+.field-block .seg button{flex:1 1 auto}
+.tiles{display:grid;gap:var(--s2);grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+.tile{display:grid;justify-items:center;align-content:center;gap:2px;min-height:var(--tap);padding:6px 4px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--field);color:var(--text);cursor:pointer;min-width:0}
+.tile small{font-size:12px;color:var(--quiet);text-align:center;line-height:1.25}
+.tile[aria-checked='true']{border-color:var(--blood);box-shadow:inset 0 0 0 1px var(--blood);background:var(--blood-soft)}
+.tile[aria-checked='true'] small{color:var(--text)}
+.tile .fs{font-size:24px;line-height:1.1;color:var(--text)}
+.tile .corner{border-radius:4px}
+.radios{display:grid;gap:var(--s1);border:0;margin:0;padding:0;min-width:0}
+.radios legend{padding:0;margin-bottom:var(--s1)}
+.radio{display:flex;gap:var(--s3);align-items:flex-start;min-height:var(--tap);padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--r-md);background:var(--field);cursor:pointer}
+.radio input{margin:3px 0 0;width:18px;height:18px;flex:none;accent-color:var(--blood)}
+.radio>span{display:grid}
+.radio:has(input:checked){border-color:var(--blood)}
+.steppers{display:grid;gap:var(--s2)}
+.save-box{display:grid;gap:var(--s2);padding-top:var(--s3);border-top:1px solid var(--line)}
+.save-box .actions{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.status-dirty{color:var(--warn);font-size:13px}
+.save-status{display:inline-flex;align-items:center;gap:var(--s1);font-size:13px;color:var(--ok-text)}
+.save-status.busy{color:var(--quiet)}
+.save-status.failed{color:var(--blood-text)}
+.save-status .ico{width:16px;height:16px}
+.frame .tile,.frame .radio{min-height:var(--tap)}
+.frame .grp>summary{min-height:var(--tap)}
+.preview .note{margin:0}
+/* Desktop page */
+.page{max-width:1100px;margin:0 auto;padding:var(--s4)}
+.desk2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:var(--s5);align-items:start}
+.desk2 .tgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.desk2 .editor{position:sticky;top:var(--s4)}
+@media (max-width:760px){.desk2{grid-template-columns:minmax(0,1fr)}.desk2 .tgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.desk2 .editor{position:static}
+ .tile,.radio,.grp>summary,.jump .chip{min-height:var(--tap)}}
+
+.ob{position:absolute;line-height:normal}
+.ob>*{position:absolute}
+.ob-cam{overflow:hidden;background:#000}
+.ob-cam>svg{display:block}
+.ob-chrome{left:0;top:0;overflow:visible;pointer-events:none}
+.ob-plate{display:flex;align-items:center;min-width:0;z-index:2}
+.ob-plate.pos-center{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:100%;align-items:center}
+.ob-plate.pos-center>.c1{justify-self:end;display:flex;align-items:center;min-width:0;max-width:100%;overflow:hidden}
+.ob-plate.pos-center>.c3{overflow:hidden;max-width:100%}
+.ob.tex .ob-nm,.ob.tex .ob-sub{text-shadow:0 0 .25em #000,0 0 .6em #000}
+.ob-plate.pos-center>.c2{display:flex;align-items:center;justify-content:center;min-width:0}
+.ob-plate.pos-center>.c3{justify-self:start;display:flex;align-items:center;min-width:0}
+.ob-plate.pos-tag{border-radius:99px;right:auto}
+.ob-nm{line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;letter-spacing:.01em}
+.ob-nm.wrap{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.02;overflow-wrap:anywhere}
+.ob-sub{font-family:'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.18em;text-transform:uppercase;white-space:nowrap;flex-shrink:20;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ob-sub.player{text-transform:none;letter-spacing:.04em;font-weight:500}
+.ob-sym{flex:none;display:block}
+.ob-badge{position:relative;flex:none;display:grid;place-items:center;clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%)}
+.ob-badge>i{position:absolute;background:linear-gradient(#24202a,#0c0a0e);clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%)}
+.ob-badge>svg{position:relative;margin-bottom:22%}
+.ob-drop{flex:none;border-radius:50% 0 50% 50%;rotate:-45deg;display:grid;place-items:center;background:radial-gradient(circle at 35% 35%,#e0303a,#6a0810)}
+.ob-drop>svg{rotate:45deg}
+.ob-medal{z-index:4;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 35%,#2a1f2e,#0c080e)}
+.ob-face{z-index:3;overflow:hidden;background:#120f15;box-shadow:0 0 12px rgba(0,0,0,.7)}
+.ob-face>svg{display:block}
+.ob-ring{z-index:4;overflow:visible}
+.ob-rail{z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-content:center;font-family:'Barlow Condensed','Arial Narrow',sans-serif;color:#ece6dc}
+.ob-rail.st{grid-template-columns:1fr}
+.ob.v2 .ob-rail:not(.st){grid-template-columns:repeat(4,minmax(0,auto));justify-content:space-between}
+.ob.v2 .nl{line-height:1}
+.ob.v2 .nv,.ob.v2 .nx{line-height:.8}
+.nb{display:grid;grid-template-columns:auto 1fr;grid-template-areas:'l l' 'v x';align-items:baseline;min-width:0}
+.nl{grid-area:l;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-transform:uppercase;opacity:.85;line-height:1.2}
+.nl .ico{width:1em;height:1em;fill:currentColor;vertical-align:-.14em;margin-right:.3em;font-size:1.25em}
+.nl .ico .shine{fill:rgba(255,255,255,.35)}
+.nl .ico .fold{fill:none;stroke:rgba(0,0,0,.55);stroke-width:1.3;stroke-linecap:round}
+.nv{grid-area:v;white-space:nowrap;font-weight:600;line-height:.95;font-variant-numeric:tabular-nums;text-shadow:0 0 .2em #000}
+.nv small{font-weight:500;color:#ece6dc;opacity:.6}
+.nx.hunger{grid-area:x;align-self:end;justify-self:start;margin-left:.2em}
+.nx.hunger .hn{font-weight:600;color:#ff6b70;font-variant-numeric:tabular-nums;text-shadow:0 0 .25em #000}
+.nx.hunger .hn.none{opacity:.4}
+.ob-masq{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+.ob-masq>span:first-child{letter-spacing:.12em;text-transform:uppercase;opacity:.85;text-shadow:0 0 .3em #000;white-space:nowrap}
+.ob-masq .bar{display:flex;min-width:0}
+.ob-masq .bar i{flex:1 1 0;min-width:0;max-width:var(--seg);height:var(--segh);background:rgba(255,255,255,.12)}
+.ob-masq .bar i.on{background:linear-gradient(90deg,#c9a45c,#c0262d)}
+.ob-masq b{font-weight:600;font-variant-numeric:tabular-nums}
+.ob-cam.off .ob-offnote{position:absolute;right:.6em;bottom:.6em;padding:.15em .6em;border:1px dashed #f0b86e;border-radius:4px;background:rgba(18,16,20,.85);color:#f0b86e;font:600 1em/1.3 system-ui,sans-serif;white-space:nowrap}
+
+
+</style>
+</head>
+<body>
+<header class="board-head"><h1>Cornici sul telefono: salvataggio</h1><p class="quiet">AC10, AC11. Come oggi: le modifiche sono una bozza nell’anteprima finché non si salva; lo stato del salvataggio sta accanto al titolo della scheda.</p></header>
+<div class="board"><figure class="shot"><figcaption><h2>Modificato</h2><p>Un tema pronto modificato si salva come tema nuovo; il nome è già proposto. Lo stato accanto al titolo.</p></figcaption><div class="frame tall"><header class="top"><span class="brand">ElderBot</span><nav class="nav" aria-label="Sezioni"><a href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>Personaggi</a><a href="/tira"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9.5 8-9.5 12-9.5-12z"/><path d="M12 2l-4 11 4 2.5 4-2.5z"/><path d="M2.5 10L8 13M21.5 10L16 13M12 15.5V22"/></svg>Tira</a><a href="/narratore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5c3-1 6-1 9 1v14c-3-2-6-2-9-1z"/><path d="M21 5c-3-1-6-1-9 1v14c3-2 6-2 9-1z"/></svg>Narratore</a><a href="/scena" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Scena OBS</a></nav><span class="user">Dev Narratore</span><button class="btn small" type="button">Esci</button></header><main class="stack"><div class="tabs seg" role="tablist" aria-label="Schede della Scena OBS"><button type="button" role="tab" id="tab-inonda" aria-selected="false" tabindex="-1">In onda</button><button type="button" role="tab" id="tab-editor" aria-selected="false" tabindex="-1">Editor</button><button type="button" role="tab" id="tab-cornici" aria-selected="true" tabindex="0">Cornici</button><button type="button" role="tab" id="tab-musica" aria-selected="false" tabindex="-1">Musica</button><button type="button" role="tab" id="tab-impostazioni" aria-selected="false" tabindex="-1">Impostazioni</button><button type="button" role="tab" id="tab-indirizzi" aria-selected="false" tabindex="-1">Indirizzi</button></div><section class="card editor" aria-labelledby="ed-h"><div class="card-head"><h2 id="ed-h">Personalizza: Gotico</h2><span class="status-dirty">Modificato: non ancora in onda</span></div>
+<details class="grp"><summary><span>Forma<span class="quiet small">Angoli, fascia, linea</span></span><svg class="chev ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="grp-body"></div></details>
+<details class="grp"><summary><span>Nome<span class="quiet small">Font, grandezza, targhetta</span></span><svg class="chev ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="grp-body"></div></details>
+<details class="grp"><summary><span>Ornamenti e trama<span class="quiet small">Angoli, trama della fascia</span></span><svg class="chev ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="grp-body"></div></details>
+<details class="grp"><summary><span>Simbolo e ritratto<span class="quiet small">Simbolo del clan, ritratto</span></span><svg class="chev ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="grp-body"></div></details>
+<details class="grp"><summary><span>Colore<span class="quiet small">Colore della linea, effetto</span></span><svg class="chev ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="grp-body"></div></details>
+<details class="grp"><summary><span>Movimento e reazioni<span class="quiet small">Movimento dell’accento, reazioni al gioco</span></span><svg class="chev ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="grp-body"></div></details>
+<div class="save-box"><label class="field">Nome del tema<input type="text" value="Notte gotica" maxlength="40" placeholder="Nome del tema"/></label><div class="actions"><button class="btn primary" type="button">Salva come nuovo tema</button><button class="btn ghost" type="button">Annulla modifiche</button></div><p class="note">Il tema nuovo va anche in onda. Puoi salvarne fino a 10.</p></div></section></main></div></figure><figure class="shot"><figcaption><h2>Salvo…</h2><p>Il pulsante resta dov’è, con «Salvo…»; un secondo tocco non fa nulla.</p></figcaption><div class="frame tall"><header class="top"><span class="brand">ElderBot</span><nav class="nav" aria-label="Sezioni"><a href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>Personaggi</a><a href="/tira"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9.5 8-9.5 12-9.5-12z"/><path d="M12 2l-4 11 4 2.5 4-2.5z"/><path d="M2.5 10L8 13M21.5 10L16 13M12 15.5V22"/></svg>Tira</a><a href="/narratore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5c3-1 6-1 9 1v14c-3-2-6-2-9-1z"/><path d="M21 5c-3-1-6-1-9 1v14c3-2 6-2 9-1z"/></svg>Narratore</a><a href="/scena" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Scena OBS</a></nav><span class="user">Dev Narratore</span><button class="btn small" type="button">Esci</button></header><main class="stack"><div class="tabs seg" role="tablist" aria-label="Schede della Scena OBS"><button type="button" role="tab" id="tab-inonda" aria-selected="false" tabindex="-1">In onda</button><button type="button" role="tab" id="tab-editor" aria-selected="false" tabindex="-1">Editor</button><button type="button" role="tab" id="tab-cornici" aria-selected="true" tabindex="0">Cornici</button><button type="button" role="tab" id="tab-musica" aria-selected="false" tabindex="-1">Musica</button><button type="button" role="tab" id="tab-impostazioni" aria-selected="false" tabindex="-1">Impostazioni</button><button type="button" role="tab" id="tab-indirizzi" aria-selected="false" tabindex="-1">Indirizzi</button></div><section class="card editor" aria-labelledby="ed-h"><div class="card-head"><h2 id="ed-h">Personalizza: Gotico</h2><span class="save-status busy">Salvo…</span></div>
+<details class="grp"><summary><span>Forma<span class="quiet small">Angoli, fascia, linea</span></span><svg class="chev ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="grp-body"></div></details>
+<details class="grp"><summary><span>Nome<span class="quiet small">Font, grandezza, targhetta</span></span><svg class="chev ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="grp-body"></div></details>
+<details class="grp"><summary><span>Ornamenti e trama<span class="quiet small">Angoli, trama della fascia</span></span><svg class="chev ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="grp-body"></div></details>
+<details class="grp"><summary><span>Simbolo e ritratto<span class="quiet small">Simbolo del clan, ritratto</span></span><svg class="chev ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="grp-body"></div></details>
+<details class="grp"><summary><span>Colore<span class="quiet small">Colore della linea, effetto</span></span><svg class="chev ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="grp-body"></div></details>
+<details class="grp"><summary><span>Movimento e reazioni<span class="quiet small">Movimento dell’accento, reazioni al gioco</span></span><svg class="chev ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="grp-body"></div></details>
+<div class="save-box"><label class="field">Nome del tema<input type="text" value="Notte gotica" maxlength="40" placeholder="Nome del tema"/></label><div class="actions"><button class="btn primary" type="button" aria-busy="true">Salvo…</button><button class="btn ghost" type="button">Annulla modifiche</button></div><p class="note">Il tema nuovo va anche in onda. Puoi salvarne fino a 10.</p></div></section></main></div></figure><figure class="shot"><figcaption><h2>Salvato e in onda</h2><p>Il tema nuovo compare in «Tuoi temi» con «In onda»; l’avviso sopra la barra sparisce da solo.</p></figcaption><div class="frame h560"><header class="top"><span class="brand">ElderBot</span><nav class="nav" aria-label="Sezioni"><a href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>Personaggi</a><a href="/tira"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9.5 8-9.5 12-9.5-12z"/><path d="M12 2l-4 11 4 2.5 4-2.5z"/><path d="M2.5 10L8 13M21.5 10L16 13M12 15.5V22"/></svg>Tira</a><a href="/narratore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5c3-1 6-1 9 1v14c-3-2-6-2-9-1z"/><path d="M21 5c-3-1-6-1-9 1v14c3-2 6-2 9-1z"/></svg>Narratore</a><a href="/scena" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Scena OBS</a></nav><span class="user">Dev Narratore</span><button class="btn small" type="button">Esci</button></header><main class="stack"><div class="tabs seg" role="tablist" aria-label="Schede della Scena OBS"><button type="button" role="tab" id="tab-inonda" aria-selected="false" tabindex="-1">In onda</button><button type="button" role="tab" id="tab-editor" aria-selected="false" tabindex="-1">Editor</button><button type="button" role="tab" id="tab-cornici" aria-selected="true" tabindex="0">Cornici</button><button type="button" role="tab" id="tab-musica" aria-selected="false" tabindex="-1">Musica</button><button type="button" role="tab" id="tab-impostazioni" aria-selected="false" tabindex="-1">Impostazioni</button><button type="button" role="tab" id="tab-indirizzi" aria-selected="false" tabindex="-1">Indirizzi</button></div><section class="card editor"><div class="card-head"><h2>Personalizza: Notte gotica</h2><span class="save-status"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>Salvato</span></div><details class="grp"><summary><span>Forma<span class="quiet small">Angoli, fascia, linea</span></span><svg class="chev ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="grp-body"></div></details><details class="grp"><summary><span>Nome<span class="quiet small">Font, grandezza, targhetta</span></span><svg class="chev ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="grp-body"></div></details><details class="grp"><summary><span>Ornamenti e trama<span class="quiet small">Angoli, trama della fascia</span></span><svg class="chev ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="grp-body"></div></details></section></main><div class="toast" role="status"><span class="t-text"><b>Notte gotica in onda</b><span class="quiet small">OBS mostra le nuove cornici.</span></span></div></div></figure><figure class="shot"><figcaption><h2>Non salvato</h2><p>Errore accanto al titolo e avviso con «Riprova»; le modifiche restano nell’anteprima.</p></figcaption><div class="frame h560"><header class="top"><span class="brand">ElderBot</span><nav class="nav" aria-label="Sezioni"><a href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>Personaggi</a><a href="/tira"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9.5 8-9.5 12-9.5-12z"/><path d="M12 2l-4 11 4 2.5 4-2.5z"/><path d="M2.5 10L8 13M21.5 10L16 13M12 15.5V22"/></svg>Tira</a><a href="/narratore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5c3-1 6-1 9 1v14c-3-2-6-2-9-1z"/><path d="M21 5c-3-1-6-1-9 1v14c3-2 6-2 9-1z"/></svg>Narratore</a><a href="/scena" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Scena OBS</a></nav><span class="user">Dev Narratore</span><button class="btn small" type="button">Esci</button></header><main class="stack"><div class="tabs seg" role="tablist" aria-label="Schede della Scena OBS"><button type="button" role="tab" id="tab-inonda" aria-selected="false" tabindex="-1">In onda</button><button type="button" role="tab" id="tab-editor" aria-selected="false" tabindex="-1">Editor</button><button type="button" role="tab" id="tab-cornici" aria-selected="true" tabindex="0">Cornici</button><button type="button" role="tab" id="tab-musica" aria-selected="false" tabindex="-1">Musica</button><button type="button" role="tab" id="tab-impostazioni" aria-selected="false" tabindex="-1">Impostazioni</button><button type="button" role="tab" id="tab-indirizzi" aria-selected="false" tabindex="-1">Indirizzi</button></div><section class="card editor" aria-labelledby="ed-h"><div class="card-head"><h2 id="ed-h">Personalizza: Gotico</h2><span class="save-status failed">Non salvato. Riprova.</span></div>
+<details class="grp"><summary><span>Forma<span class="quiet small">Angoli, fascia, linea</span></span><svg class="chev ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="grp-body"></div></details>
+<details class="grp"><summary><span>Nome<span class="quiet small">Font, grandezza, targhetta</span></span><svg class="chev ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="grp-body"></div></details>
+<details class="grp"><summary><span>Ornamenti e trama<span class="quiet small">Angoli, trama della fascia</span></span><svg class="chev ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="grp-body"></div></details>
+<details class="grp"><summary><span>Simbolo e ritratto<span class="quiet small">Simbolo del clan, ritratto</span></span><svg class="chev ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="grp-body"></div></details>
+<details class="grp"><summary><span>Colore<span class="quiet small">Colore della linea, effetto</span></span><svg class="chev ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="grp-body"></div></details>
+<details class="grp"><summary><span>Movimento e reazioni<span class="quiet small">Movimento dell’accento, reazioni al gioco</span></span><svg class="chev ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="grp-body"></div></details>
+<div class="save-box"><label class="field">Nome del tema<input type="text" value="Notte gotica" maxlength="40" placeholder="Nome del tema"/></label><div class="actions"><button class="btn primary" type="button">Salva come nuovo tema</button><button class="btn ghost" type="button">Annulla modifiche</button></div><p class="note">Il tema nuovo va anche in onda. Puoi salvarne fino a 10.</p></div></section></main><div class="toast error" role="alert"><span class="t-text"><b>Tema non salvato</b><span class="quiet small">Il pannello non risponde. Le modifiche sono ancora qui.</span></span><button class="btn small" type="button">Riprova</button></div></div></figure></div>
+</body>
+</html>

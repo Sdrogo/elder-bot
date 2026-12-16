@@ -1,0 +1,254 @@
+{
+ "elysium|1080": {
+  "tl": {
+   "visible": 1,
+   "piece": "medal"
+  },
+  "tr": {
+   "visible": 1,
+   "piece": null
+  },
+  "bl": {
+   "visible": 1,
+   "piece": "round"
+  },
+  "br": {
+   "visible": 1,
+   "piece": null
+  }
+ },
+ "industriale|1080": {
+  "tl": {
+   "visible": 1,
+   "piece": "shield"
+  },
+  "tr": {
+   "visible": 1,
+   "piece": null
+  },
+  "bl": {
+   "visible": 1,
+   "piece": "octagon"
+  },
+  "br": {
+   "visible": 1,
+   "piece": null
+  }
+ },
+ "sabbat|1080": {
+  "tl": {
+   "visible": 0.8331210191082803,
+   "piece": "medal"
+  },
+  "tr": {
+   "visible": 1,
+   "piece": null
+  },
+  "bl": {
+   "visible": 0.8844672657252889,
+   "piece": "octagon"
+  },
+  "br": {
+   "visible": 1,
+   "piece": null
+  }
+ },
+ "noir|1080": {
+  "tl": {
+   "visible": 0.8001998001998002,
+   "piece": "shield"
+  },
+  "tr": {
+   "visible": 1,
+   "piece": null
+  },
+  "bl": {
+   "visible": 0.9383697813121272,
+   "piece": "rounded"
+  },
+  "br": {
+   "visible": 1,
+   "piece": null
+  }
+ },
+ "filo-laurel-line|1080": {
+  "tl": {
+   "visible": 0,
+   "piece": "medal"
+  },
+  "tr": {
+   "visible": 1,
+   "piece": null
+  },
+  "bl": {
+   "visible": 0.20445736434108527,
+   "piece": "round"
+  },
+  "br": {
+   "visible": 1,
+   "piece": null
+  }
+ },
+ "filo-laurel|1080": {
+  "tl": {
+   "visible": 0.937015503875969,
+   "piece": "medal"
+  },
+  "tr": {
+   "visible": 1,
+   "piece": null
+  },
+  "bl": {
+   "visible": 0.9813907933398629,
+   "piece": "round"
+  },
+  "br": {
+   "visible": 1,
+   "piece": null
+  }
+ },
+ "camarilla-left|1080": {
+  "tl": {
+   "visible": 0.3344316309719934,
+   "piece": "shield"
+  },
+  "tr": {
+   "visible": 1,
+   "piece": null
+  },
+  "bl": {
+   "visible": 1,
+   "piece": "round"
+  },
+  "br": {
+   "visible": 1,
+   "piece": null
+  }
+ },
+ "elysium|compact": {
+  "tl": {
+   "visible": 1,
+   "piece": "medal"
+  },
+  "tr": {
+   "visible": 1,
+   "piece": null
+  },
+  "bl": {
+   "visible": 1,
+   "piece": "round"
+  },
+  "br": {
+   "visible": 1,
+   "piece": null
+  }
+ },
+ "industriale|compact": {
+  "tl": {
+   "visible": 1,
+   "piece": "shield"
+  },
+  "tr": {
+   "visible": 1,
+   "piece": null
+  },
+  "bl": {
+   "visible": 1,
+   "piece": "octagon"
+  },
+  "br": {
+   "visible": 1,
+   "piece": null
+  }
+ },
+ "sabbat|compact": {
+  "tl": {
+   "visible": 1,
+   "piece": "medal"
+  },
+  "tr": {
+   "visible": 1,
+   "piece": null
+  },
+  "bl": {
+   "visible": 0.9611111111111111,
+   "piece": "octagon"
+  },
+  "br": {
+   "visible": 1,
+   "piece": null
+  }
+ },
+ "noir|compact": {
+  "tl": {
+   "visible": 0.9183400267737617,
+   "piece": "shield"
+  },
+  "tr": {
+   "visible": 1,
+   "piece": null
+  },
+  "bl": {
+   "visible": 1,
+   "piece": "rounded"
+  },
+  "br": {
+   "visible": 1,
+   "piece": null
+  }
+ },
+ "filo-laurel-line|compact": {
+  "tl": {
+   "visible": 0,
+   "piece": "medal"
+  },
+  "tr": {
+   "visible": 1,
+   "piece": null
+  },
+  "bl": {
+   "visible": 0.42566510172143973,
+   "piece": "round"
+  },
+  "br": {
+   "visible": 1,
+   "piece": null
+  }
+ },
+ "filo-laurel|compact": {
+  "tl": {
+   "visible": 1,
+   "piece": "medal"
+  },
+  "tr": {
+   "visible": 1,
+   "piece": null
+  },
+  "bl": {
+   "visible": 1,
+   "piece": "round"
+  },
+  "br": {
+   "visible": 1,
+   "piece": null
+  }
+ },
+ "camarilla-left|compact": {
+  "tl": {
+   "visible": 0.5971943887775552,
+   "piece": "shield"
+  },
+  "tr": {
+   "visible": 1,
+   "piece": null
+  },
+  "bl": {
+   "visible": 1,
+   "piece": "round"
+  },
+  "br": {
+   "visible": 1,
+   "piece": null
+  }
+ }
+}
