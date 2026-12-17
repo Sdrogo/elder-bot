@@ -77,8 +77,6 @@ export const TEXT = {
     replaced: (now, before) => `${now} prende il posto di ${before}.`,
     openDiscord: 'Apri su Discord',
     written: 'Scritto nel canale del tavolo e sulla scena OBS.',
-    successes: (n) => `${n} ${n === 1 ? 'successo' : 'successi'}`,
-    against: (d) => `su Difficulty ${d}`,
     failed: 'Tiro non riuscito. Riprova tra poco.',
     notPosted: 'Il bot non riesce a scrivere nel canale del tavolo.',
     'discord.no-channel':
@@ -148,7 +146,6 @@ export const TEXT = {
     oppWith: 'Con',
     contestRoll: 'Tira il contest',
     mineFromBar: 'La tua pool è quella della barra (con Blood Surge e specializzazione).',
-    tie: 'Pareggio',
     closeOther: 'Chiudi',
   },
   en: {
@@ -225,8 +222,6 @@ export const TEXT = {
     replaced: (now, before) => `${now} replaces ${before}.`,
     openDiscord: 'Open in Discord',
     written: 'Written in the table channel and on the OBS scene.',
-    successes: (n) => `${n} ${n === 1 ? 'success' : 'successes'}`,
-    against: (d) => `against Difficulty ${d}`,
     failed: 'The roll failed. Try again in a moment.',
     notPosted: 'The bot cannot write in the table channel.',
     'discord.no-channel':
@@ -296,7 +291,6 @@ export const TEXT = {
     oppWith: 'With',
     contestRoll: 'Roll the contest',
     mineFromBar: 'Your pool is the bar’s (Blood Surge and specialization included).',
-    tie: 'Tie',
     closeOther: 'Close',
   },
 };

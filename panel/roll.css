@@ -74,27 +74,44 @@ body.with-roll-peek main {
   margin: 0;
 }
 
-.roll-result-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s3);
+/* The roll as the OBS box, the × that closes the result beside it. */
+.roll-result-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s2);
+  align-items: start;
 }
 
-.roll-outcome {
-  font-size: 20px;
+/*
+ * The plain OBS roll box (#154): rolldom.js obsBox draws frame.js's markup in a shadow root with
+ * overlay/static/overlay.css. Its sizes are in cqw, so the shadow's first box (part «scale») is a
+ * container 1600 px wide: 1cqw = 16 px, whatever the width of the bar. The slot inside (part
+ * «slot», the overlay's narrow custom slot: head, dice, result one under the other) is as wide as
+ * the box here (--obs-w, the host's 100cqw taken at the host), and the host clips the rest, so
+ * the box fills the width it has and never scrolls sideways (AC3).
+ */
+@property --obs-w {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
 }
 
-.tone-win > .roll-result-head .roll-outcome,
-.tone-critical > .roll-result-head .roll-outcome,
-.history-roll:is(.tone-win, .tone-critical) .roll-outcome strong {
-  color: var(--ok-text);
+.obs-roll {
+  display: block;
+  min-width: 0;
+  container-type: inline-size;
+  overflow: hidden;
 }
 
-.tone-fail > .roll-result-head .roll-outcome,
-.tone-bestial > .roll-result-head .roll-outcome,
-.history-roll:is(.tone-fail, .tone-bestial) .roll-outcome strong {
-  color: var(--blood-text);
+.obs-roll::part(scale) {
+  --obs-w: 100cqw;
+  container-type: inline-size;
+  width: 1600px;
+  color: var(--fg);
+}
+
+.obs-roll::part(slot) {
+  width: var(--obs-w);
 }
 
 .roll-result .quiet,
@@ -590,11 +607,6 @@ body.with-roll-peek main {
   font-weight: 600;
 }
 
-.roll-side {
-  display: grid;
-  gap: var(--s1);
-}
-
 /* ---- A trait as a tile: on the sheet (Attributes, Skills) and in the Tira picker. */
 .tiles {
   display: grid;
@@ -919,21 +931,8 @@ main.tira {
 }
 
 .history-roll {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-left: 4px solid var(--line);
-  border-radius: var(--r-md);
-  padding: 10px 12px;
-}
-
-.history-roll.tone-win,
-.history-roll.tone-critical {
-  border-left-color: var(--ok);
-}
-
-.history-roll.tone-fail,
-.history-roll.tone-bestial {
-  border-left-color: var(--blood);
+  display: grid;
+  gap: 4px;
 }
 
 .history-head {
@@ -941,34 +940,15 @@ main.tira {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 10px;
-  margin-bottom: 8px;
+  font-size: 13px;
 }
 
 .history-head time {
   font-variant-numeric: tabular-nums;
 }
 
-.history-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 12px;
-}
-
-.history-foot .roll-outcome {
-  margin: 8px 0 0;
-  font-size: 16px;
-}
-
-.history-roll .roll-side {
-  margin-bottom: 6px;
-}
-
-.history-roll .die {
-  width: 30px;
-  height: 30px;
-  font-size: 14px;
+.history-head a {
+  margin-left: auto;
 }
 
 .history-list + .button {
@@ -1013,7 +993,6 @@ main.tira {
 
 @keyframes history-fresh {
   from {
-    background: var(--raise);
     transform: translateY(-4px);
   }
 }

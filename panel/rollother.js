@@ -11,6 +11,7 @@ export function otherRolls({
   characterId,
   bonus,
   closeOther,
+  diceRow,
   difficulty,
   failure,
   field,
@@ -19,7 +20,6 @@ export function otherRolls({
   other,
   reason,
   refresh,
-  result,
   select,
   send,
   setOptions,
@@ -52,10 +52,11 @@ export function otherRolls({
       }
       steps.append(stepButton(text('wpPick'), '', pick));
     };
-    // Picking: the normal dice become buttons, up to 3, then confirm.
+    // Picking: the normal dice, as buttons under the box, up to 3, then confirm.
     const pick = () => {
       const chosen = new Set();
-      const dice = result.querySelector('.roll-dice');
+      const dice = diceRow(data.roll.sides[0]);
+      steps.before(dice);
       const faces = data.roll.sides[0].normal;
       [...dice.children].slice(0, faces.length).forEach((d, i) => {
         d.classList.add('pickable');

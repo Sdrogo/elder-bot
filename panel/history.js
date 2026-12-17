@@ -1,6 +1,8 @@
-/* global document, fetch, navigator, URLSearchParams, Option, EventSource */
+/* global fetch, navigator, URLSearchParams, Option, EventSource */
 // The user's own rolls, from the panel and from Discord, newest first, grouped by day; new
-// ones come in live. Every text goes in with textContent.
+// ones come in live, each as the OBS roll box (#154). Every text goes in with textContent.
+
+import { el, obsBox } from './rolldom.js';
 
 const TEXT = {
   it: {
@@ -17,10 +19,6 @@ const TEXT = {
     discord: 'Su Discord ↗',
     success: 'Riuscito',
     failure: 'Fallito',
-    successes: (n) => `${n} ${n === 1 ? 'successo' : 'successi'}`,
-    margin: (n) => `margine +${n}`,
-    missing: (n) => `mancano ${n}`,
-    tie: 'Pareggio',
   },
   en: {
     title: 'Roll history',
@@ -36,10 +34,6 @@ const TEXT = {
     discord: 'On Discord ↗',
     success: 'Success',
     failure: 'Failure',
-    successes: (n) => `${n} ${n === 1 ? 'success' : 'successes'}`,
-    margin: (n) => `margin +${n}`,
-    missing: (n) => `${n} short`,
-    tie: 'Tie',
   },
 };
 
@@ -48,54 +42,6 @@ const tr = (key, ...args) => {
   const v = TEXT[lang][key] ?? TEXT.en[key] ?? key;
   return typeof v === 'function' ? v(...args) : v;
 };
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = String(text);
-  return node;
-}
-
-function diceRow(side) {
-  const dice = el('div', 'roll-dice');
-  for (const face of side.normal) {
-    dice.append(el('span', face >= 6 ? (face === 10 ? 'die crit' : 'die hit') : 'die', face));
-  }
-  for (const face of side.hunger) {
-    const cls = face === 1 ? 'die hunger skull' : face >= 6 ? 'die hunger hit' : 'die hunger';
-    dice.append(el('span', cls, face));
-  }
-  return dice;
-}
-
-/** "Riuscito · 3 successi / 2 · margine +1", as under a roll on the bar. */
-function outcomeLine(roll) {
-  const line = el('p', 'roll-outcome');
-  const label =
-    roll.outcome === 'Success'
-      ? tr('success')
-      : roll.outcome === 'Failure'
-        ? tr('failure')
-        : roll.outcome;
-  if (roll.sides.length > 1) {
-    line.append(el('strong', '', label || tr('tie')));
-    return line;
-  }
-  const side = roll.sides[0];
-  const bits = [];
-  if (roll.difficulty) {
-    bits.push(`${tr('successes', side.successes)} / ${roll.difficulty}`);
-    const diff = side.successes - roll.difficulty;
-    bits.push(diff >= 0 ? tr('margin', diff) : tr('missing', -diff));
-  } else {
-    bits.push(tr('successes', side.successes));
-  }
-  line.append(
-    el('strong', '', label || bits.shift()),
-    el('span', 'quiet', bits.length ? ` · ${bits.join(' · ')}` : ''),
-  );
-  return line;
-}
 
 function dayOf(at) {
   const d = new Date(at);
@@ -107,42 +53,28 @@ function dayOf(at) {
   return d.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
+/** The word on the box: Success and Failure in the page's language, the game terms as they are. */
+function outcomeWord(roll) {
+  if (roll.outcome === 'Success') return tr('success');
+  if (roll.outcome === 'Failure') return tr('failure');
+  return roll.outcome;
+}
+
+/** One roll: when and where it was, its Discord message, and the roll as the OBS box (#154). */
 function entry(roll, fresh = false) {
-  const item = el('li', `history-roll tone-${roll.tone}${fresh ? ' fresh' : ''}`);
+  const item = el('li', `history-roll${fresh ? ' fresh' : ''}`);
   const head = el('div', 'history-head');
-  head.append(
-    el(
-      'time',
-      'quiet',
-      new Date(roll.at).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' }),
-    ),
-    el('strong', '', roll.label),
-  );
-  const where = [roll.sides.map((s) => s.who).join(' vs '), roll.chronicle].filter(Boolean);
-  head.append(el('span', 'quiet', where.join(' · ')));
-  item.append(head);
-  if (roll.sides.length > 1) {
-    for (const side of roll.sides) {
-      const box = el('div', 'roll-side');
-      box.append(
-        el('span', 'quiet', `${side.who} · ${tr('successes', side.successes)}`),
-        diceRow(side),
-      );
-      item.append(box);
-    }
-  } else if (roll.sides[0]) {
-    item.append(diceRow(roll.sides[0]));
-  }
-  const foot = el('div', 'history-foot');
-  foot.append(outcomeLine(roll));
+  const when = new Date(roll.at).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
+  head.append(el('time', 'quiet', when));
+  if (roll.chronicle) head.append(el('span', 'quiet', roll.chronicle));
   if (roll.link) {
     const a = el('a', '', tr('discord'));
     a.href = roll.link;
     a.target = '_blank';
     a.rel = 'noopener';
-    foot.append(a);
+    head.append(a);
   }
-  item.append(foot);
+  item.append(head, obsBox(roll, { outcome: outcomeWord(roll), fresh }));
   return item;
 }
 

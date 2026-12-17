@@ -99,6 +99,10 @@ Waiting for the product owner's first tickets.
 Newest first. One line per merged ticket: date, issue, PR, what changed, context files
 touched.
 
+- 2026-12-17 — #154 — roll summaries on the sheet and Tira (result, other tests, history) are the
+  plain OBS roll box: `obsBox()` with overlay.css in a shadow root, no frame theme, no new served
+  file; the OBS scene is unchanged — `ui-context.md`.
+
 - 2026-12-17 — #153 — the roll bar's other tests are three visible buttons (Contrapposto, Frenzy,
   Prolonged Task) under Opzioni and Lancia; no more «⋯» (save, empty and the history moved to the
   end of Opzioni) — `ui-context.md`, `i18n-glossary.md`.

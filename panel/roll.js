@@ -10,7 +10,7 @@
 // a card in the page's right column.
 
 import { TEXT } from './rolltext.js';
-import { el, icon, traitTile } from './rolldom.js';
+import { el, icon, obsBox, traitTile } from './rolldom.js';
 import { otherRolls } from './rollother.js';
 
 /** Pure helpers shared with the tests (panel/ui.js, loaded before this module). */
@@ -809,18 +809,16 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
     return dice;
   }
 
-  /** The outcome in its colour and the × that closes the result. */
-  function resultHead(roll) {
-    const head = el('div', 'roll-result-head');
-    const label =
-      roll.outcome === 'Success'
-        ? text('out.success')
-        : roll.outcome === 'Failure'
-          ? text('out.failure')
-          : roll.outcome ||
-            (roll.sides.length > 1
-              ? text('tie')
-              : text('successes', roll.sides[0]?.successes ?? 0));
+  /** The word on the box: Success and Failure in the page's language, the game terms as they are. */
+  function outcomeWord(roll) {
+    if (roll.outcome === 'Success') return text('out.success');
+    if (roll.outcome === 'Failure') return text('out.failure');
+    return roll.outcome;
+  }
+
+  /** The roll as the OBS roll box (#154), with the × that closes the result beside it. */
+  function resultTop(roll) {
+    const top = el('div', 'roll-result-top');
     const close = el('button', 'ghost icon');
     close.type = 'button';
     close.setAttribute('aria-label', text('close'));
@@ -831,22 +829,20 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
       drawButtons();
       optionsButton.focus();
     });
-    head.append(el('strong', 'roll-outcome', label), close);
-    return head;
+    const box = obsBox(roll, {
+      outcome: outcomeWord(roll),
+      dieLabel: (face, hunger) => (hunger ? text('hungerDie', face) : text('die', face)),
+      fresh: roll !== current?.roll,
+    });
+    top.append(box, close);
+    return top;
   }
 
-  /** "4 successi su Difficulty 3 · margine +1". */
-  function countLine(roll, side) {
-    const line = el('p', 'roll-count');
-    line.append(el('b', '', text('successes', side.successes)));
-    if (roll.difficulty) {
-      const diff = side.successes - roll.difficulty;
-      line.append(
-        el('span', '', ` ${text('against', roll.difficulty)} `),
-        el('span', 'quiet', diff >= 0 ? text('margin', diff) : text('missing', -diff)),
-      );
-    }
-    return line;
+  /** Under the box, what it doesn't say: the margin over the Difficulty, or what is missing. */
+  function marginLine(roll, side) {
+    if (!roll.difficulty || !roll.outcome || !side) return null;
+    const diff = side.successes - roll.difficulty;
+    return el('p', 'roll-count', diff >= 0 ? text('margin', diff) : text('missing', -diff));
   }
 
   /** Where the roll went: Discord with its link, or why it isn't there. */
@@ -901,10 +897,11 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
           return d;
         }
       : undefined;
-    result.append(resultHead(roll));
-    // Without an outcome (an open Difficulty) the head already says the successes.
-    if (roll.outcome) result.append(countLine(roll, side));
-    result.append(diceRow(side, pickable));
+    result.append(resultTop(roll));
+    const margin = marginLine(roll, side);
+    if (margin) result.append(margin);
+    // Picking the dice for Willpower: the normal dice as buttons under the box.
+    if (picking) result.append(diceRow(side, pickable));
     if (extra.rerolled?.length) {
       const list = extra.rerolled.map(([from, to]) => `${from} → ${to}`).join(', ');
       result.append(el('p', 'note', text('rerolled', list)));
@@ -1117,20 +1114,9 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
     picking = null;
     result.replaceChildren();
     result.className = `roll-result tone-${roll.tone}`;
-    result.append(resultHead(roll));
-    if (roll.sides.length > 1) {
-      for (const side of roll.sides) {
-        const box = el('div', 'roll-side');
-        box.append(
-          el('b', '', `${side.who} · ${text('successes', side.successes)}`),
-          diceRow(side),
-        );
-        result.append(box);
-      }
-    } else {
-      if (roll.outcome) result.append(countLine(roll, roll.sides[0]));
-      result.append(diceRow(roll.sides[0]));
-    }
+    result.append(resultTop(roll));
+    const margin = roll.sides.length === 1 ? marginLine(roll, roll.sides[0]) : null;
+    if (margin) result.append(margin);
     for (const n of notes.filter(Boolean)) result.append(el('p', 'roll-note', n));
     result.append(whereLine(discord, link));
     current = null;
@@ -1299,6 +1285,7 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
     characterId,
     bonus,
     closeOther,
+    diceRow,
     difficulty,
     failure,
     field,
@@ -1307,7 +1294,6 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
     other,
     reason,
     refresh,
-    result,
     select,
     send,
     setOptions,
