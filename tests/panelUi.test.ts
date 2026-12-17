@@ -62,6 +62,10 @@ interface Ui {
     b: { name: string; subtitle: string | null } | null,
   ): boolean;
   SAVED_MS: number;
+  FIRST_LOAD_MS: number;
+  firstFetch(asked: Promise<{ status: number }>, ms?: number): Promise<{ status: number }>;
+  refused(response: { status: number }): Error;
+  loadFailure(error: unknown): { kind: 'reach' | 'refused' | 'page'; status?: number };
   holdBusy(event: FakeClick): boolean;
   rollOptionsAfter(last: RollOptions | undefined, fresh: RollOptions | null): RollRefresh;
   rollButtonState(state: { busy: boolean; options: RollOptions | undefined; samePool: boolean }): {
@@ -738,5 +742,61 @@ describe('the tracker tile shared by Personaggi and the sheet', () => {
     expect(r.attrs['aria-label']).toBe('Path of Night 7, 1 Violation');
     expect(all(r).find((x) => x.className === 't-label')!.textContent).toBe('Path of Night');
     expect(buttons(r)[0]!.attrs['aria-label']).toBe('Lucrezia: Path of Night −1');
+  });
+});
+
+/**
+ * Issue #161: a page's first load tells «the bot can't be reached» (the request failed, no answer
+ * within 15 s, or 5xx) from «the bot said no» (another 4xx) and «the page broke» (anything thrown
+ * later, a TypeError of the page's own code included), so the four pages say the same (AC9).
+ */
+describe('first-load failures (#161)', () => {
+  /** What a first load throws, sorted, for a request that ends as `asked` and the page's own code. */
+  async function sorted(
+    asked: Promise<{ status: number }>,
+    page?: (r: { status: number }) => void,
+  ) {
+    try {
+      const response = await ui.firstFetch(asked, 20);
+      if (response.status >= 400) throw ui.refused(response);
+      page?.(response);
+      return { kind: 'loaded' };
+    } catch (error) {
+      return ui.loadFailure(error);
+    }
+  }
+
+  it('waits 15 seconds on a first load', () => {
+    expect(ui.FIRST_LOAD_MS).toBe(15000);
+  });
+
+  it("calls a failed request, a late answer and a 5xx «can't reach the bot»", async () => {
+    // fetch rejects with a TypeError when the network is down.
+    expect(await sorted(Promise.reject(new TypeError('Failed to fetch')))).toEqual({
+      kind: 'reach',
+    });
+    expect(await sorted(new Promise(() => undefined))).toEqual({ kind: 'reach' });
+    for (const status of [500, 502, 503, 504]) {
+      expect(await sorted(Promise.resolve({ status })), String(status)).toEqual({ kind: 'reach' });
+    }
+  });
+
+  it('calls another 4xx «the bot answered no», with its status', async () => {
+    expect(await sorted(Promise.resolve({ status: 429 }))).toEqual({
+      kind: 'refused',
+      status: 429,
+    });
+  });
+
+  it('calls an error after a good answer «the page broke», a TypeError too', async () => {
+    const broken = (r: { status: number }) => {
+      // As in #141: reading a field of something the answer did not have.
+      (r as unknown as { user: { name: string } }).user.name.trim();
+    };
+    expect(await sorted(Promise.resolve({ status: 200 }), broken)).toEqual({ kind: 'page' });
+    expect(ui.loadFailure(new TypeError('x'))).toEqual({ kind: 'page' });
+    expect(ui.loadFailure(new SyntaxError('Unexpected token <'))).toEqual({ kind: 'page' });
+    expect(ui.loadFailure(undefined)).toEqual({ kind: 'page' });
+    expect(await sorted(Promise.resolve({ status: 200 }))).toEqual({ kind: 'loaded' });
   });
 });

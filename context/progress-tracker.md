@@ -99,6 +99,11 @@ Waiting for the product owner's first tickets.
 Newest first. One line per merged ticket: date, issue, PR, what changed, context files
 touched.
 
+- 2026-12-17 — #161 — a page's first load (home, Scheda, Tira, Crea) tells «Il bot non risponde»
+  (request failed, 15 s without an answer, 5xx) from the bot's refusal (another 4xx) and from the
+  page's own error («Errore nella pagina…», logged to the console), each with «Riprova»; Tira no
+  longer sends a 503 to the login — `ui-context.md`.
+
 - 2026-12-17 — #164 — a Resource with every dot lost has no «0/0» row: it waits under «Resources
   perse» below the rows, with today's «Acquire Resources» line and buttons (#158), and comes back as
   a «1/1» row — `ui-context.md`, `i18n-glossary.md`, `docs/GUIDE.md`.

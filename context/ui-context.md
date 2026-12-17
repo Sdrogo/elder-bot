@@ -177,6 +177,14 @@ reference look is `design/119-pannello-telefono/components.html`.
   what happened (the bot does not answer, or its error status) in `.error`, and «Riprova» (the
   view's one primary), which asks again without reloading; after it the focus goes to the view's
   title.
+- **A first load that failed** (#161, `ELDER_UI.firstFetch` / `loadFailure` in `panel/ui.js`), the
+  same on the home, the Scheda, Tira and Crea: the request failed, nothing came in 15 s or a 5xx →
+  «Il bot non risponde. Riprova tra poco.»; another 4xx → «Il bot ha risposto con un errore
+  (429).» (401 goes to the login; the Scheda's 404 keeps «Scheda non trovata, o non puoi
+  vederla.»); anything else, the page's own errors included → «Errore nella pagina. Riprova; se
+  succede ancora, avvisa chi gestisce il bot.», and the error goes to the console. The Scheda,
+  Tira and Crea show it in their `#notice` box (`.notice.load-failed`, a flex row that wraps) with
+  a `.small` «Riprova» that reloads the page.
 - `details.more` is the ⋯ menu of the other pages (scheda, wizard, Ex Libris); the wizard's folded
   explanations are `details.explain`.
 - The **roll bar** (`panel/roll.js`, `roll.css`) on the sheet and on Tira: up to 760 px a peek

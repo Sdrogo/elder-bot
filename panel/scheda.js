@@ -51,6 +51,9 @@ const TEXT = {
     back: '← Pannello',
     logout: 'Esci',
     error: 'Scheda non trovata, o non puoi vederla.',
+    'load.reach': 'Il bot non risponde. Riprova tra poco.',
+    'load.refused': 'Il bot ha risposto con un errore ({status}).',
+    'load.page': 'Errore nella pagina. Riprova; se succede ancora, avvisa chi gestisce il bot.',
     sire: 'Sire',
     generation: (g) => `${g}ª generazione`,
     young: 'giovane',
@@ -172,6 +175,10 @@ const TEXT = {
     back: '← Panel',
     logout: 'Log out',
     error: 'Sheet not found, or you cannot see it.',
+    'load.reach': 'The bot does not answer. Retry in a moment.',
+    'load.refused': 'The bot answered with an error ({status}).',
+    'load.page':
+      'The page hit an error. Try again; if it keeps happening, tell whoever runs the bot.',
     sire: 'Sire',
     generation: (g) => `Generation ${g}`,
     young: 'young',
@@ -477,13 +484,21 @@ async function stepTrack(key, delta) {
   }
 }
 
-async function load() {
-  const response = await fetch(`/api/characters/${id}/sheet`, { credentials: 'same-origin' });
+/**
+ * Asks for the sheet and draws it. On the first load (`first`) the request has the 15-second
+ * limit and a failure is marked where it happened (#161, ELDER_UI.firstFetch).
+ */
+async function load({ first = false } = {}) {
+  const asked = fetch(`/api/characters/${id}/sheet`, { credentials: 'same-origin' });
+  const response = first ? await window.ELDER_UI.firstFetch(asked) : await asked;
   if (response.status === 401) {
     location.href = '/';
     return;
   }
-  if (!response.ok) throw new Error(String(response.status));
+  if (!response.ok) {
+    if (first) throw window.ELDER_UI.refused(response);
+    throw new Error(String(response.status));
+  }
   draw(await response.json());
 }
 
@@ -1284,21 +1299,30 @@ function draw(payload) {
 async function start() {
   document.documentElement.lang = lang;
   document.getElementById('back').textContent = tr('back');
-  const meResponse = await fetch('/api/me', { credentials: 'same-origin' });
+  const meResponse = await window.ELDER_UI.firstFetch(
+    fetch('/api/me', { credentials: 'same-origin' }),
+  );
   if (meResponse.status === 401) {
     location.href = '/';
     return;
   }
+  if (!meResponse.ok) throw window.ELDER_UI.refused(meResponse);
   me = await meResponse.json();
   document.getElementById('user').textContent = me.user.name;
   logoutButton(me.csrf, tr('logout'));
   id = Number(new URLSearchParams(location.search).get('id'));
   Object.assign(sheetLink, { id, csrf: me.csrf, draw });
-  await load();
+  await load({ first: true });
 }
 
-start().catch(() => {
-  const box = document.getElementById('notice');
-  box.textContent = tr('error');
-  box.hidden = false;
+// The bot can't be reached, said no (another person's sheet: not found, P-01) or the page broke
+// (#161): each says so, with «Riprova».
+start().catch((error) => {
+  window.ELDER_UI.showLoadFailure(document.getElementById('notice'), error, {
+    reach: tr('load.reach'),
+    refused: tr('load.refused'),
+    page: tr('load.page'),
+    notFound: tr('error'),
+    retry: tr('retry'),
+  });
 });

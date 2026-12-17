@@ -854,12 +854,13 @@ function markSeen() {
 export async function start() {
   document.documentElement.lang = lang;
   document.getElementById('back').textContent = tr('back');
-  const meResponse = await fetch('/api/me', { credentials: 'same-origin' });
+  // The first load's limit and its kinds of failure are the other pages' (#161).
+  const meResponse = await UI.firstFetch(fetch('/api/me', { credentials: 'same-origin' }));
   if (meResponse.status === 401) {
     location.href = '/';
     return;
   }
-  if (!meResponse.ok) throw new Error(String(meResponse.status));
+  if (!meResponse.ok) throw UI.refused(meResponse);
   me = await meResponse.json();
   document.getElementById('user').textContent = me.user.name;
   logoutButton(me.csrf, tr('logout'));
@@ -870,7 +871,9 @@ export async function start() {
   if (Number.isInteger(from) && from > 0) prefill(from);
   const wanted = Number(params.get('bozza'));
   if (Number.isInteger(wanted) && wanted > 0) {
-    const response = await fetch(`/api/drafts/${wanted}`, { credentials: 'same-origin' });
+    const response = await UI.firstFetch(
+      fetch(`/api/drafts/${wanted}`, { credentials: 'same-origin' }),
+    );
     if (response.ok) {
       const { draft } = await response.json();
       draftId = draft.id;

@@ -19,7 +19,10 @@ import { d } from './wizardstate.js';
 const TEXT = {
   it: {
     back: '← Pannello',
-    error: 'Qualcosa è andato storto. Ricarica la pagina.',
+    retry: 'Riprova',
+    'load.reach': 'Il bot non risponde. Riprova tra poco.',
+    'load.refused': 'Il bot ha risposto con un errore ({status}).',
+    'load.page': 'Errore nella pagina. Riprova; se succede ancora, avvisa chi gestisce il bot.',
     notFound: 'Bozza non trovata: ne parte una nuova.',
     limit: 'Hai già il numero massimo di bozze: eliminane una dal pannello.',
     'save.saved': 'Salvato',
@@ -317,7 +320,11 @@ const TEXT = {
   },
   en: {
     back: '← Panel',
-    error: 'Something went wrong. Reload the page.',
+    retry: 'Retry',
+    'load.reach': 'The bot does not answer. Retry in a moment.',
+    'load.refused': 'The bot answered with an error ({status}).',
+    'load.page':
+      'The page hit an error. Try again; if it keeps happening, tell whoever runs the bot.',
     notFound: 'Draft not found: starting a new one.',
     limit: 'You already have the maximum number of drafts: delete one from the panel.',
     'save.saved': 'Saved',

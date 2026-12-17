@@ -563,6 +563,15 @@ main[data-state] > [data-view] {
   padding: 8px 12px;
 }
 
+/* A page's first load failed (#161): what happened, then «Riprova» (it reloads the page). */
+.notice.load-failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
