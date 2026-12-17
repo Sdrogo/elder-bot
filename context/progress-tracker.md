@@ -34,8 +34,6 @@ Tickets in flight are the open issues with a `status:` label.
 
 - #119 (panel on a phone, one look): steps 1–4 merged; step 5 (Scena OBS and Ex Libris), the
   last, in review. When it merges #119 is done. Left for later tickets, across the five steps:
-  - a «Da approvare» strip in Narratore (the mockup's Approva / Rifiuta at once): the server gives
-    only a count per character today; `.small.ok` is ready for its Approva;
   - the wizard's long «Dettagli» explanations in English;
   - the wizard's «Concetto», «Ambizione» and «Cronaca» fields: #140 (no «Cronaca», FR-C5);
   - on the sheet: the «Tracciati» card with − / +, the shorter history entries, «= N dadi» with
@@ -72,6 +70,11 @@ Tickets in flight are the open issues with a `status:` label.
 - #140 (the character's details), in review: Concetto, Ambizione and the packet's Character
   Details (p. 56) at the wizard's last step, all optional, kept in the draft and sheet JSON, shown
   under the name on the sheet and changed from «Modifica scheda»; no «Cronaca» field, nothing on OBS.
+
+- #138 («Da approvare» in Narratore), in review: the Chronicle's waiting sheet choices and XP
+  requests in a card under its header, Approva / Rifiuta through the sheet's routes; a sheet choice
+  is answered once (409 `answered`). Also fixes the home not loading since #141 (Baneful and
+  Violations steppers).
 
 - #136 (`wizard.js` and `roll.js` split by area), in review: ES modules by area (`wizard*.js`,
   `roll*.js`, `logout.js`), moved as they were; the imported modules kept for good at the start's

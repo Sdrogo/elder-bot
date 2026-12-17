@@ -26,7 +26,10 @@ A table's **Storyteller** is the Storyteller of the Chronicle played in that cha
 Only the Storyteller can:
 
 - mark or clear the Masquerade Tracker and roll the threat test, with the buttons under `/elder masquerade` (anyone can look);
-- grant or refuse a Beast's Bargain.
+- grant or refuse a Beast's Bargain;
+- approve or refuse the sheet choices (a Brood Child, a Path, a custom Lifepath) and the XP spends that need their word (Humanity, a Discipline or a clan trait out of clan).
+
+On the panel, in **Narratore**, everything that waits for the Storyteller's answer in the Chronicle shown is in the **To approve** card under its header: for each item the character, what is asked (for XP: the trait, from and to, and the cost), whether it is a sheet choice or an XP spend, and the player who asked. **Approve** and **Refuse** answer it at once, as on the sheet (an approved XP spend is bought then); **Open the sheet** goes to the character's sheet. If the item was already answered on the sheet, or the player withdrew the request, the panel says so and shows the list again. Players see only how many of their items are waiting, on their character's card.
 
 ## Characters and Chronicles
 

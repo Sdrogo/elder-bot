@@ -2540,6 +2540,78 @@ details.all[open] > summary .what {
   margin: 0;
 }
 
+/* Narratore: «Da approvare» under the Chronicle's header, beside it on a wide screen (#138). */
+.chron-top {
+  display: grid;
+  gap: var(--s4);
+}
+
+.todo-card {
+  display: grid;
+  gap: var(--s3);
+  min-width: 0;
+}
+
+.todo-title {
+  margin: 0;
+  font-size: 17px;
+}
+
+.todo-title .count {
+  margin-left: var(--s2);
+  vertical-align: 2px;
+}
+
+.todo-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.todo-list li {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s3) 0;
+  border-top: 1px solid var(--line);
+}
+
+.todo-list li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.todo-list li:last-child {
+  padding-bottom: 0;
+}
+
+.todo-list p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.todo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.todo-actions a {
+  margin-left: auto;
+}
+
+@media not (max-width: 760px) {
+  .chron-top:has(> .todo-card) {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: start;
+  }
+
+  .chron-top:has(> .todo-card) > .chron {
+    max-width: none;
+  }
+}
+
 /* Narratore: a character at the table. */
 .pc-list {
   grid-template-columns: minmax(0, 1fr);

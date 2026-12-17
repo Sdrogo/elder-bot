@@ -828,7 +828,8 @@ async function answer(index, approved) {
     headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf },
     body: JSON.stringify({ index, approved }),
   });
-  if (response.ok) await load();
+  // 409: already answered, from Narratore's «Da approvare» or another tab; show it as it is.
+  if (response.ok || response.status === 409) await load();
 }
 
 /** Traits a picked power brings into the pool: its Discipline, and its Attribute if none is picked. */
