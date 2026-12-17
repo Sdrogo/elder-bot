@@ -62,7 +62,7 @@ rules never import Discord, HTTP or SQLite.
   - `personaggi.js` — the character cards and trackers (also in Narratore's table), the character
     form, the hand-over, the webcam link, the portrait and its cropper, the drafts.
   - `narratore.js` — the Impairment toggles, the Chronicle form, XP, Masquerade, the Chronicle's
-    header, actions and menu, the Storyteller's table.
+    header, actions and menu, its «Da approvare» card (#138), the Storyteller's table.
   - `scena.js` — Scena OBS's shared controls and save state, the tabs, the preview, the OBS fonts
     (added only when Scena OBS opens) and the poll of `GET /api/stage/onair` every 2 s while it is
     open (layout, screen and the Ex Libris Document on air in the Storyteller's live Chronicle).
@@ -167,6 +167,13 @@ Rules:
   the Storyteller's own) only for a frame whose look shows it (`plate: 'player'`), read from the
   lookup cache without waiting (`LookupCache.peek`): unknown, it is left out, and a name not read
   yet comes with a later tick. The Stream Deck's `/api/overlay` never carries them.
+- **What waits for the Storyteller** (#138): `/api/me` gives each Chronicle the user runs a
+  `waiting` list (its characters' pending sheet choices and XP requests, with the trait, from and
+  to and the cost from `requestSubject()` in `src/game/advancement.ts`); a player's own characters
+  carry only the count (`pending`). The answers stay on the sheet's routes, Storyteller only (403
+  for the owner, 404 for anyone who can't see the character): `…/approval {index, approved,
+code?}` answers a choice once (409 `answered` when already answered or when `code` no longer
+  matches), `…/answer {request, approved}` buys once (404 when answered or withdrawn).
 - **Stream Deck and Elder Overlay**: `/api/overlay*` with the `elk_` key in
   `X-Elder-Token` or `Authorization: Bearer`; any request with an `Origin` header is
   refused, so no web page can use it.

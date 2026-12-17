@@ -53,6 +53,10 @@ The panel speaks only Italian and English (FR-L2).
 | Actual Age (Player Packet p. 56)                           | Età reale           | Actual age       |
 | Nostalgic Decade (Player Packet p. 56)                     | Decennio nostalgico | Nostalgic decade |
 | Details (the character's free note, p. 56)                 | Dettagli            | Details          |
+| To approve (Narratore's card and the badge, #138)          | Da approvare        | To approve       |
+| Approve / Refuse (an item waiting for the Storyteller)     | Approva / Rifiuta   | Approve / Refuse |
+| Sheet choice (Brood Child, Path, custom Lifepath)          | Scelta della scheda | Sheet choice     |
+| XP spend (Humanity, out of clan)                           | Spesa di XP         | XP spend         |
 
 «Dettagli» names two things: the character's free note (#140) and, on a fold, the long Italian
 explanation of a trait. They never stand side by side: the note is under the name, the folds in

@@ -114,6 +114,15 @@ reference look is `design/119-pannello-telefono/components.html`.
   tile itself (`trackerRow`, `stepButton`), its pips and labels come from `panel/ui.js`
   (`tests/panelUi.test.ts`); each page keeps its own steps on their way and draws only its card
   again (the sheet: `redrawTrackers` in `scheda.js`).
+- **«Da approvare»** (#138, `narratore-telefono.html`): under the Chronicle's header in Narratore,
+  beside it above 760 px (`.chron-top`, 5fr / 6fr), and only when something waits: a `.card.todo-card`
+  with the title and its count as `.tag.todo`, then a `.todo-list` with one row per item: «**Bruno**:
+  what is asked» (the sheet's words; XP «Humanity da 6 a 7, per 20 XP»), a quiet line («Scelta della
+  scheda» or «Spesa di XP», «da» the player), and Approva, Rifiuta (`.small`) and «Apri la scheda»
+  (`.button.small.ghost`, on the right). The pressed button says «salvo…» and is `aria-busy`, the
+  other is off; success redraws the panel (count and badge go down) with a toast; an item answered
+  elsewhere says «Già risposto altrove» and the list refreshes; any other error keeps the row with
+  an error toast and «Riprova».
 - **A change on a card** draws only that card from the server's answer (`redrawCharacter` in
   `personaggi.js`), never the whole panel: the pressed control is `aria-busy` with "salvo…", keeps the
   focus, and an error rolls it back with an error toast and «Riprova». Open forms in a Chronicle's
