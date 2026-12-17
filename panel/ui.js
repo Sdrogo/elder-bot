@@ -1,6 +1,6 @@
 /* global structuredClone */
-// Pure helpers for the panel's cards and the roll bar (issue #119): no DOM, no fetch, so
-// tests/panelUi.test.ts runs them in Node. A classic script with no import or export: every page
+// Helpers for the panel's cards and the roll bar (issue #119): no fetch, and no DOM but the
+// tracker tile (#141), so tests/panelUi.test.ts runs them in Node. A classic script with no import or export: every page
 // loads it before its own script and finds it on window.ELDER_UI.
 
 (() => {
@@ -63,6 +63,73 @@
     else if (key === 'humanity') next.humanity.rank = clamp(c.humanity.rank + delta, 0, 10);
     else next[key].current = clamp(c[key].current + delta, 0, c[key].max);
     return next;
+  }
+
+  /** The trackers' names, the game's words in both languages, and their colour class (panel.css). */
+  const TRACK_NAME = {
+    health: 'Health',
+    willpower: 'Willpower',
+    vitae: 'Vitae',
+    humanity: 'Humanity',
+    baneful: 'Baneful',
+    violations: 'Violations',
+  };
+  const TRACK_CLASS = { health: 'health', willpower: 'will', vitae: 'vitae', humanity: 'human' };
+
+  // The one part of this file that draws: the tracker tile, shared by Personaggi, Narratore's
+  // table and the sheet (#141). It only uses `document` when it is called.
+  function node(tag, className, text) {
+    const n = globalThis.document.createElement(tag);
+    if (className) n.className = className;
+    if (text !== undefined) n.textContent = String(text);
+    return n;
+  }
+
+  /**
+   * − or + of a tracker. `pending` is the step of this tracker still on its way: its own button
+   * is busy (a second tap sends nothing, the focus stays) and the other one is off (AC8).
+   * `named` puts the character's name in the label («Bruno: Health −1»).
+   */
+  function stepButton(c, key, delta, { named = false, pending, label = TRACK_NAME[key], onStep }) {
+    const sign = delta < 0 ? '−' : '+';
+    const b = node('button', delta < 0 ? 't-minus' : 't-plus', sign);
+    b.type = 'button';
+    b.addEventListener('click', () => onStep(key, delta));
+    b.dataset.focus = `step:${key}:${delta}`;
+    b.setAttribute('aria-label', `${named ? `${c.name}: ` : ''}${label} ${sign}1`);
+    if (pending === delta) b.setAttribute('aria-busy', 'true');
+    else if (pending !== undefined) b.disabled = true;
+    return b;
+  }
+
+  /**
+   * Health, Willpower, Vitae or Humanity: label (with «salvo…» while a step is on its way),
+   * value, − pips +, the pips in the stream's colours. Without `c.editable`, no − and +.
+   * `words.saving` is the page's «salvo…»; `label` replaces the name (a Path for Humanity).
+   */
+  function trackerRow(c, key, { lang, words, named = false, pending, label, onStep }) {
+    const name = label ?? TRACK_NAME[key];
+    const row = node('div', `tracker ${TRACK_CLASS[key]}`);
+    row.setAttribute('role', 'group');
+    const spoken = trackerLabel(key, c, lang);
+    row.setAttribute('aria-label', label ? spoken.replace(TRACK_NAME[key], label) : spoken);
+    const head = node('span', 't-label', name);
+    if (pending !== undefined) head.append(node('span', 'saving', words.saving));
+    const value = node('span', 't-value');
+    if (key === 'humanity') value.textContent = String(c.humanity.rank);
+    else value.append(String(c[key].current), node('small', '', `/${c[key].max}`));
+    const pips = node('span', 'pips');
+    pips.setAttribute('aria-hidden', 'true');
+    pips.append(...pipStates(key, c).map((state) => node('i', state)));
+    row.append(head, value);
+    if (c.editable) {
+      const opts = { named, pending, label: name, onStep };
+      row.append(stepButton(c, key, -1, opts), pips, stepButton(c, key, 1, opts));
+    } else {
+      row.classList.add('readonly');
+      row.append(pips);
+    }
+    return row;
   }
 
   /**
@@ -397,6 +464,10 @@
     pipStates,
     trackerLabel,
     stepped,
+    TRACK_NAME,
+    TRACK_CLASS,
+    stepButton,
+    trackerRow,
     channelLabel,
     moveLimits,
     sessionXp,
