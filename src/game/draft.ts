@@ -16,10 +16,13 @@ import {
 import { DISCIPLINES, isDiscipline, POWERS_BY_ID } from './alpha2/disciplines.js';
 import { CREATION_TIERS, type CreationTier } from './alpha2/prereq.js';
 import {
+  CHARACTER_DETAILS,
+  cleanDetail,
   CUSTOM_LIFEPATH,
   isCustomLifepathId,
   lifepathOf,
   withSireDot,
+  type CharacterDetail,
   type CustomLifepath,
   type FlawPick,
   type LifepathPick,
@@ -126,6 +129,19 @@ function flaw(v: unknown): FlawPick | undefined {
   return out;
 }
 
+/**
+ * The first of the character's details (#140) longer than its limit once cleaned, for the server
+ * to refuse the save with: a draft is otherwise trimmed quietly, but these are the player's own
+ * words and are never cut. Undefined when they all fit, or when `v` is not a draft at all.
+ */
+export function detailsError(v: unknown): CharacterDetail | undefined {
+  if (!isObj(v)) return undefined;
+  return CHARACTER_DETAILS.find(
+    ({ key, max, multiline }) =>
+      typeof v[key] === 'string' && cleanDetail(v[key], !!multiline).length > max,
+  )?.key;
+}
+
 /** A clean draft, or undefined when the input is not even an object with a known tier. */
 export function parseDraft(v: unknown): SheetDraft | undefined {
   if (!isObj(v) || !CREATION_TIERS.includes(v.tier as CreationTier)) return undefined;
@@ -173,6 +189,10 @@ export function parseDraft(v: unknown): SheetDraft | undefined {
   if (typeof v.path === 'string' && PATHS.some((p) => p.id === v.path)) d.path = v.path;
   const name = text(v.name, DRAFT_LIMITS.name);
   if (name?.trim()) d.name = name;
+  for (const { key, max, multiline } of CHARACTER_DETAILS) {
+    const value = typeof v[key] === 'string' ? cleanDetail(v[key], !!multiline) : '';
+    if (value) d[key] = value.slice(0, max);
+  }
   if (Number.isInteger(v.characterId) && (v.characterId as number) > 0) {
     d.characterId = v.characterId as number;
     if (v.editing === true) d.editing = true;

@@ -158,7 +158,12 @@ reference look is `design/119-pannello-telefono/components.html`.
   `.stepper`; a Resource of a lifepath is a column on a phone (name, detail, − +). The control
   «Vai» reaches gets a `--warn` edge (`.flash`) for a moment; it is the control that adds what is
   missing (a card, a chip, a +, «Aggiungi», an empty box: `UI.issueAim` and the step's
-  `data-part`), never a − or the «Nascondi» switch; points over the limit land on the −. Short descriptions follow the browser
+  `data-part`), never a − or the «Nascondi» switch; points over the limit land on the −. The last step (crea-ultimo) asks Nome, then
+  Concetto and Ambizione as wide as the name, then the packet's Età apparente, Età reale and
+  Decennio nostalgico side by side above 760 px (one column below) with a hint line each, and the
+  «Dettagli» note across (#140); all optional, after one quiet line saying so. On the sheet the
+  filled-in ones stand under the name and the Chronicle as a `dl.about` (label in `--quiet`, the
+  note keeps its line breaks); empty ones are not drawn. Short descriptions follow the browser
   language (`en` beside `it` in `src/game/alpha2`); the long «Dettagli» are Italian only and say so
   in English.
 - **Scena OBS** (`scena-*.html`): six tabs in the order In onda, Editor, Cornici, Musica,

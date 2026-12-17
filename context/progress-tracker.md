@@ -37,7 +37,7 @@ Tickets in flight are the open issues with a `status:` label.
   - a «Da approvare» strip in Narratore (the mockup's Approva / Rifiuta at once): the server gives
     only a count per character today; `.small.ok` is ready for its Approva;
   - the wizard's long «Dettagli» explanations in English;
-  - the wizard's «Concetto», «Ambizione» and «Cronaca» fields (the draft doesn't keep them);
+  - the wizard's «Concetto», «Ambizione» and «Cronaca» fields: #140 (no «Cronaca», FR-C5);
   - on the sheet: the «Tracciati» card with − / +, the shorter history entries, «= N dadi» with
     one trait picked (the server counts only a whole pool);
   - Scena OBS: the «Mostra la cornice del Narratore» switch of scena-impostazioni (no such setting
@@ -68,6 +68,10 @@ Tickets in flight are the open issues with a `status:` label.
 
 - #143 (an older draft save arriving late overwrote a newer one), in review: each save carries
   `{ page, n }`; the server ignores a page's own save with a number no higher than the stored one.
+
+- #140 (the character's details), in review: Concetto, Ambizione and the packet's Character
+  Details (p. 56) at the wizard's last step, all optional, kept in the draft and sheet JSON, shown
+  under the name on the sheet and changed from «Modifica scheda»; no «Cronaca» field, nothing on OBS.
 
 - #136 (`wizard.js` and `roll.js` split by area), in review: ES modules by area (`wizard*.js`,
   `roll*.js`, `logout.js`), moved as they were; the imported modules kept for good at the start's

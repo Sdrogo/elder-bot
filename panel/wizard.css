@@ -403,6 +403,41 @@ details.explain p {
   color: var(--quiet);
 }
 
+/* The character's details under the name (#140): label and text on a line each, the note across. */
+.sheet-hero .about {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+
+.sheet-hero .about div {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sheet-hero .about dt {
+  color: var(--quiet);
+  flex: none;
+}
+
+.sheet-hero .about dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sheet-hero .about .about-concept,
+.sheet-hero .about .about-notes {
+  flex-basis: 100%;
+}
+
+.sheet-hero .about .about-notes dd {
+  white-space: pre-line;
+}
+
 .stats {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -664,7 +699,8 @@ details.fold > p {
     display: contents;
   }
 
-  .hero-top .who p {
+  .hero-top .who p,
+  .hero-top .who .about {
     grid-column: 1 / -1;
   }
 
@@ -1705,5 +1741,49 @@ ul.hints li.hint {
 @media not (max-width: 760px) {
   .wz-top .save-warn {
     display: none;
+  }
+}
+
+/* The character's details at the last step (#140): Concept and Ambition as wide as the name, the
+   packet's three short ones side by side on a wide screen, the note across. One column on a phone. */
+.step .about-note {
+  margin: 0;
+}
+
+.about-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 12px;
+  max-width: 640px;
+  align-items: start;
+}
+
+.step .about-grid .field {
+  max-width: none;
+  margin: 6px 0 10px;
+}
+
+.step .about-grid .about-concept,
+.step .about-grid .about-ambition {
+  grid-column: 1 / -1;
+  max-width: 420px;
+}
+
+.about-grid .about-notes {
+  grid-column: 1 / -1;
+}
+
+.about-grid .hint {
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .about-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .step .about-grid .about-concept,
+  .step .about-grid .about-ambition {
+    max-width: none;
   }
 }

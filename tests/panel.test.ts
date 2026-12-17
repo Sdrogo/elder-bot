@@ -1662,6 +1662,148 @@ describe('character creation wizard', () => {
     expect((await send('POST', `/api/drafts/${againId}/create`, {})).status).toBe(409);
   });
 
+  describe('the character details (#140)', () => {
+    const details = {
+      concept: 'Pugile di strada che non sa perdere',
+      ambition: 'Riprendersi la palestra del padre',
+      apparentAge: 'Sui trenta',
+      actualAge: '52 anni',
+      nostalgicDecade: 'Gli anni Novanta',
+      notes: 'Una cicatrice sul sopracciglio.\nFuma anche se non serve più.',
+    };
+    type SheetPayload = { sheet: { data: Record<string, unknown> } };
+
+    it('saves them with the draft, cleaned, and refuses text over the limit', async () => {
+      const send = await asUser();
+      const saved = await send('POST', '/api/drafts', {
+        data: { ...brujah(), ...details, concept: 'Pugile\u0000 di strada\u202e' },
+      });
+      expect(saved.status).toBe(200);
+      const { draft } = (await saved.json()) as { draft: { id: number; data: SheetDraft } };
+      expect(draft.data).toMatchObject({ ...details, concept: 'Pugile di strada' });
+      // Read back as the wizard does after a reload.
+      const read = (await (await send('GET', `/api/drafts/${draft.id}`)).json()) as {
+        draft: { data: SheetDraft };
+      };
+      expect(read.draft.data).toMatchObject({ ...details, concept: 'Pugile di strada' });
+
+      for (const [key, max] of [
+        ['concept', 80],
+        ['actualAge', 80],
+        ['notes', 500],
+      ] as const) {
+        const over = await send('POST', `/api/drafts/${draft.id}`, {
+          data: { ...draft.data, [key]: 'x'.repeat(max + 1) },
+        });
+        expect(over.status).toBe(400);
+        expect(await over.json()).toEqual({ error: 'invalid', field: key });
+        expect(
+          (store.drafts.get(draft.id, '111')!.data as unknown as Record<string, unknown>)[key],
+        ).not.toBe('x'.repeat(max + 1));
+        const fit = { ...draft.data, [key]: 'x'.repeat(max) };
+        expect((await send('POST', `/api/drafts/${draft.id}`, { data: fit })).status).toBe(200);
+      }
+      // A new draft over the limit is not made either.
+      const before = store.drafts.ownedBy('111').length;
+      const big = await send('POST', '/api/drafts', {
+        data: { ...brujah(), ambition: 'y'.repeat(81) },
+      });
+      expect(big.status).toBe(400);
+      expect(store.drafts.ownedBy('111')).toHaveLength(before);
+    });
+
+    it('puts them on the sheet made with «Crea», and an old sheet opens with them empty', async () => {
+      const send = await asUser();
+      const saved = await send('POST', '/api/drafts', { data: { ...brujah(), ...details } });
+      const id = ((await saved.json()) as { draft: { id: number } }).draft.id;
+      const made = await send('POST', `/api/drafts/${id}/create`, { guild: 'g' });
+      expect(made.status).toBe(200);
+      const { character } = (await made.json()) as { character: { id: number } };
+      const sheet = (await (
+        await send('GET', `/api/characters/${character.id}/sheet`)
+      ).json()) as SheetPayload;
+      expect(sheet.sheet.data).toMatchObject(details);
+
+      // The old shape: a sheet stored before #140, without any of the keys.
+      const old = store.campaign.createCharacter({
+        guildId: 'g',
+        ownerId: '111',
+        name: 'Antico',
+        clan: 'brujah',
+        values: newCharacter({ tier: 'neonate', stamina: 3, composure: 3, resolve: 2 }),
+        sheet: { data: JSON.parse(JSON.stringify({ ...brujah(), name: 'Antico' })), approvals: [] },
+      });
+      if (typeof old !== 'object') throw new Error('setup');
+      const oldSheet = (await (
+        await send('GET', `/api/characters/${old.id}/sheet`)
+      ).json()) as SheetPayload;
+      const opened = await send('POST', `/api/characters/${old.id}/edit`);
+      expect(opened.status).toBe(200);
+      const { draft } = (await opened.json()) as { draft: { data: Record<string, unknown> } };
+      for (const key of Object.keys(details)) {
+        expect(oldSheet.sheet.data).not.toHaveProperty(key);
+        expect(draft.data).not.toHaveProperty(key);
+      }
+    });
+
+    it('lets the owner and the Storyteller of its Chronicle change them from «Modifica», nobody else (P-01)', async () => {
+      const send = await asUser();
+      // Played by user 222: one in a Chronicle that 111 runs, one in a Chronicle run by 333.
+      const make = (name: string, storytellerId: string) => {
+        const c = store.campaign.createCharacter({
+          guildId: 'g',
+          ownerId: '222',
+          name,
+          clan: 'brujah',
+          values: newCharacter({ tier: 'neonate', stamina: 3, composure: 3, resolve: 2 }),
+          sheet: { data: { ...brujah(), name, ...details }, approvals: [] },
+        });
+        const ch = store.campaign.createChronicle({
+          guildId: 'g',
+          storytellerId,
+          name: `Cronaca di ${name}`,
+          sect: 'camarilla',
+        });
+        if (typeof c !== 'object' || typeof ch !== 'object') throw new Error('setup');
+        store.campaign.join(ch.id, c.id);
+        return c;
+      };
+      const told = make('Narrato', '111');
+      const other = make('Altrui', '333');
+
+      // The Storyteller: opens it, changes the Concept and empties the Ambition, saves.
+      const opened = await send('POST', `/api/characters/${told.id}/edit`);
+      expect(opened.status).toBe(200);
+      const { draft } = (await opened.json()) as { draft: { id: number; data: SheetDraft } };
+      expect(draft.data).toMatchObject(details);
+      const changed: Record<string, unknown> = { ...draft.data, concept: 'Ex pugile' };
+      delete changed.ambition;
+      expect((await send('POST', `/api/drafts/${draft.id}`, { data: changed })).status).toBe(200);
+      expect((await send('POST', `/api/drafts/${draft.id}/create`, {})).status).toBe(200);
+      const after = store.campaign.getSheet(told.id)!.data as Record<string, unknown>;
+      expect(after.concept).toBe('Ex pugile');
+      expect(after).not.toHaveProperty('ambition');
+      expect(after.notes).toBe(details.notes);
+
+      // Anyone else: the sheet can't be opened, nor changed by a draft made by hand. The same
+      // answer as for an id that doesn't exist, so ids can't be probed.
+      expect((await send('POST', `/api/characters/${other.id}/edit`)).status).toBe(404);
+      expect((await send('GET', `/api/characters/${other.id}/sheet`)).status).toBe(404);
+      const forged = await send('POST', '/api/drafts', {
+        data: {
+          ...brujah(),
+          name: 'Altrui',
+          concept: 'Rubato',
+          characterId: other.id,
+          editing: true,
+        },
+      });
+      const forgedId = ((await forged.json()) as { draft: { id: number } }).draft.id;
+      expect((await send('POST', `/api/drafts/${forgedId}/create`, {})).status).toBe(404);
+      expect(store.campaign.getSheet(other.id)!.data).toMatchObject(details);
+    });
+  });
+
   it('reopens a full sheet in the wizard and saves it as a whole, keeping trackers and approvals', async () => {
     const send = await asUser();
     const data = brujah();

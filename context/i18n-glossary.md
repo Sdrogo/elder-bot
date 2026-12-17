@@ -33,20 +33,30 @@ Deck) and user content.
 
 The panel speaks only Italian and English (FR-L2).
 
-| Term                                                       | Italiano          | English      |
-| ---------------------------------------------------------- | ----------------- | ------------ |
-| On air (a Chronicle)                                       | in onda           | on air       |
-| Frame (around a webcam)                                    | cornice           | frame        |
-| Roll box                                                   | riquadro dei tiri | roll box     |
-| End session                                                | Chiudi sessione   | End session  |
-| OBS scene                                                  | Scena OBS         | OBS scene    |
-| Put on air (a layout, a frame theme, a screen, a Document) | Metti in onda     | Put on air   |
-| Take off air                                               | Togli dall’onda   | Take off air |
-| Choose (select, not yet on air)                            | scegli            | choose       |
-| Room (Ex Libris)                                           | Stanza            | Room         |
-| Document (Ex Libris)                                       | Documento         | Document     |
-| Settings (Scena OBS tab, was «Scena»)                      | Impostazioni      | Settings     |
-| Addresses (Scena OBS tab)                                  | Indirizzi         | Addresses    |
+| Term                                                       | Italiano            | English          |
+| ---------------------------------------------------------- | ------------------- | ---------------- |
+| On air (a Chronicle)                                       | in onda             | on air           |
+| Frame (around a webcam)                                    | cornice             | frame            |
+| Roll box                                                   | riquadro dei tiri   | roll box         |
+| End session                                                | Chiudi sessione     | End session      |
+| OBS scene                                                  | Scena OBS           | OBS scene        |
+| Put on air (a layout, a frame theme, a screen, a Document) | Metti in onda       | Put on air       |
+| Take off air                                               | Togli dall’onda     | Take off air     |
+| Choose (select, not yet on air)                            | scegli              | choose           |
+| Room (Ex Libris)                                           | Stanza              | Room             |
+| Document (Ex Libris)                                       | Documento           | Document         |
+| Settings (Scena OBS tab, was «Scena»)                      | Impostazioni        | Settings         |
+| Addresses (Scena OBS tab)                                  | Indirizzi           | Addresses        |
+| Concept (the character's, #140)                            | Concetto            | Concept          |
+| Ambition (the character's, #140)                           | Ambizione           | Ambition         |
+| Apparent Age (Player Packet p. 56)                         | Età apparente       | Apparent age     |
+| Actual Age (Player Packet p. 56)                           | Età reale           | Actual age       |
+| Nostalgic Decade (Player Packet p. 56)                     | Decennio nostalgico | Nostalgic decade |
+| Details (the character's free note, p. 56)                 | Dettagli            | Details          |
+
+«Dettagli» names two things: the character's free note (#140) and, on a fold, the long Italian
+explanation of a trait. They never stand side by side: the note is under the name, the folds in
+the sheet's cards.
 
 «Metti in onda» is the one verb for putting anything on the OBS scene (issue #119): never «Metti
 in scena» or «Mostra in onda».
