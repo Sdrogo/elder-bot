@@ -91,7 +91,7 @@ import {
 } from '../game/advancement.js';
 import { advanceNote } from '../game/xp.js';
 import { awardAmount, parseAward, parseSessionAwards, totals } from '../game/xp.js';
-import { parseDraft } from '../game/draft.js';
+import { detailsError, parseDraft } from '../game/draft.js';
 import { isSaveMark, type Draft } from '../state/drafts.js';
 import { SESSION_DAYS, type WebSession } from '../state/sessions.js';
 import {
@@ -1190,6 +1190,9 @@ export function createPanelHandler(deps: PanelDeps) {
     const body = parseObject(bytes.toString('utf8'));
     const data = body ? parseDraft(body.data) : undefined;
     if (!data) return json(res, 400, { error: 'invalid body' });
+    // The character's details are the player's words: too long is refused, not cut (#140).
+    const tooLong = detailsError(body!.data);
+    if (tooLong) return json(res, 400, { error: 'invalid', field: tooLong });
     // Which save this is (#143): absent from a page older than the numbers, then kept as today.
     const mark = body!.save;
     if (mark !== undefined && !isSaveMark(mark)) return json(res, 400, { error: 'invalid body' });

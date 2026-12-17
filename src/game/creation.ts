@@ -128,10 +128,57 @@ export interface SheetDraft {
   extraResources: ResourcePick[];
   flaws: FlawPick[];
   name?: string;
+  /** The character's details (#140): optional texts with no mechanical effect, see CHARACTER_DETAILS. */
+  concept?: string;
+  ambition?: string;
+  apparentAge?: string;
+  actualAge?: string;
+  nostalgicDecade?: string;
+  /** The free note of the packet's "Details", the only one with line breaks. */
+  notes?: string;
   /** A tracker-only character this sheet completes, instead of making a new one. */
   characterId?: number;
   /** With `characterId`: this draft changes the character's existing sheet instead of completing it. */
   editing?: boolean;
+}
+
+/** One of the character's details, a key of SheetDraft (#140). */
+export type CharacterDetail =
+  'concept' | 'ambition' | 'apparentAge' | 'actualAge' | 'nostalgicDecade' | 'notes';
+
+/**
+ * The texts that describe the character at the last step, all optional and with no mechanical
+ * effect: the Player Packet's Character Details (p. 56, Step 9: Apparent Age, Actual Age,
+ * Nostalgic Decade and a free note) plus Concept and Ambition, which the product owner added
+ * (#140). Ambition here is only a description: no XP rule reads it. 80 characters a line, 500 for
+ * the note; the server refuses more (`detailsError` in draft.ts) and the wizard stops at the same.
+ */
+export const CHARACTER_DETAILS: readonly {
+  key: CharacterDetail;
+  max: number;
+  multiline?: true;
+}[] = [
+  { key: 'concept', max: 80 },
+  { key: 'ambition', max: 80 },
+  { key: 'apparentAge', max: 80 },
+  { key: 'actualAge', max: 80 },
+  { key: 'nostalgicDecade', max: 80 },
+  { key: 'notes', max: 500, multiline: true },
+];
+
+// C0 and C1 control characters but the line break, and the Unicode direction overrides and
+// isolates, which could turn the text around on screen.
+// eslint-disable-next-line no-control-regex
+const CONTROL = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g;
+
+/**
+ * A detail as it is kept: without control characters, trimmed. Tabs become a space; a one-line
+ * field turns line breaks into a space too, while the note keeps them (as `\n`). An empty result
+ * means "not written".
+ */
+export function cleanDetail(value: string, multiline: boolean): string {
+  const lines = value.replace(/\r\n?/g, '\n').replace(/\t/g, ' ');
+  return (multiline ? lines : lines.replace(/\n+/g, ' ')).replace(CONTROL, '').trim();
 }
 
 export function emptyDraft(tier: CreationTier): SheetDraft {

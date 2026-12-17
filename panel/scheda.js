@@ -4,6 +4,7 @@
 // their approval. Every text goes in with textContent: names come from users.
 
 import {
+  CHARACTER_DETAILS,
   coterieHavenDots,
   evaluate,
   isCoterieHaven,
@@ -66,6 +67,12 @@ const TEXT = {
     more: 'Dettagli',
     approvals: 'Approvazioni del Narratore',
     editSheet: 'Modifica scheda',
+    'about.concept': 'Concetto',
+    'about.ambition': 'Ambizione',
+    'about.apparentAge': 'Età apparente',
+    'about.actualAge': 'Età reale',
+    'about.nostalgicDecade': 'Decennio nostalgico',
+    'about.notes': 'Dettagli',
     portrait: 'Ritratto',
     xp: 'Esperienza (XP)',
     'spend.title': 'Spendi XP',
@@ -172,6 +179,12 @@ const TEXT = {
     more: 'Details',
     approvals: 'Storyteller approvals',
     editSheet: 'Edit sheet',
+    'about.concept': 'Concept',
+    'about.ambition': 'Ambition',
+    'about.apparentAge': 'Apparent age',
+    'about.actualAge': 'Actual age',
+    'about.nostalgicDecade': 'Nostalgic decade',
+    'about.notes': 'Details',
     portrait: 'Portrait',
     xp: 'Experience (XP)',
     'spend.title': 'Spend XP',
@@ -794,6 +807,16 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
   ];
   who.append(el('p', 'quiet', lineage.filter(Boolean).join(' · ')));
   if (character.chronicle) who.append(el('p', 'chronicle-name', character.chronicle));
+  // The character's details (#140), only the ones written: Concept and Ambition, then the
+  // packet's Character Details (p. 56). The note keeps its line breaks.
+  const about = el('dl', 'about');
+  for (const { key } of CHARACTER_DETAILS) {
+    if (!d[key]) continue;
+    const row = el('div', `about-${key}`);
+    row.append(el('dt', '', tr(`about.${key}`)), el('dd', '', d[key]));
+    about.append(row);
+  }
+  if (about.childElementCount) who.append(about);
   const editButton = el('button', 'button', tr('editSheet'));
   editButton.type = 'button';
   editButton.addEventListener('click', () => edit(editButton));

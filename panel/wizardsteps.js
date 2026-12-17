@@ -32,6 +32,7 @@ import {
 } from '/game/alpha2/tiers.js';
 import {
   attributeDots,
+  CHARACTER_DETAILS,
   clanOptions,
   clanTraitOptions,
   disciplineRoom,
@@ -781,6 +782,37 @@ export const VIEWS = {
       nameField.append(why);
     }
     box.append(nameField);
+
+    // Who the character is, in their own words (#140): all optional, no mechanical effect. Concept
+    // and Ambition under the name as in crea-ultimo; the packet's Character Details (p. 56) after.
+    box.append(el('p', 'quiet about-note', tr('details.optional')));
+    const about = el('div', 'about-grid');
+    for (const { key, max, multiline } of CHARACTER_DETAILS) {
+      const input = el(multiline ? 'textarea' : 'input');
+      input.id = `details-${key}`;
+      input.dataset.part = key;
+      input.maxLength = max;
+      if (multiline) input.rows = 3;
+      input.value = d[key] ?? '';
+      input.addEventListener('input', () =>
+        update((x) => {
+          if (input.value.trim()) x[key] = input.value;
+          else delete x[key];
+        }, false),
+      );
+      const wrap = field(tr(`details.${key}`), input);
+      wrap.classList.add(`about-${key}`);
+      // The packet's own fields come with its question in short; Concept and Ambition explain
+      // themselves.
+      if (key !== 'concept' && key !== 'ambition') {
+        const note = el('span', 'hint', tr(`details.${key}Hint`));
+        note.id = `details-${key}-hint`;
+        input.setAttribute('aria-describedby', note.id);
+        wrap.append(note);
+      }
+      about.append(wrap);
+    }
+    box.append(about);
 
     box.append(el('h3', '', 'Flaws'));
     box.append(el('p', 'quiet', tr('details.flawRule')));
