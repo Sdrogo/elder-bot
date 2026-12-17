@@ -166,10 +166,12 @@ export const CHARACTER_DETAILS: readonly {
   { key: 'notes', max: 500, multiline: true },
 ];
 
-// C0 and C1 control characters but the line break, and the Unicode direction overrides and
-// isolates, which could turn the text around on screen.
-// eslint-disable-next-line no-control-regex
-const CONTROL = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g;
+// C0 and C1 control characters but the line break; the Unicode direction marks, overrides and
+// isolates, which could turn the text around on screen; and the invisible zero-width
+// characters (security review of #148).
+const CONTROL =
+  // eslint-disable-next-line no-control-regex
+  /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u061c\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g;
 
 /**
  * A detail as it is kept: without control characters, trimmed. Tabs become a space; a one-line
@@ -177,7 +179,7 @@ const CONTROL = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2
  * means "not written".
  */
 export function cleanDetail(value: string, multiline: boolean): string {
-  const lines = value.replace(/\r\n?/g, '\n').replace(/\t/g, ' ');
+  const lines = value.replace(/\r\n?|[\u2028\u2029]/g, '\n').replace(/\t/g, ' ');
   return (multiline ? lines : lines.replace(/\n+/g, ' ')).replace(CONTROL, '').trim();
 }
 

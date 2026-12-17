@@ -49,6 +49,12 @@ describe('character details (#140)', () => {
     // Direction overrides would turn the text around on screen.
     expect(cleanDetail('abc\u202Edef\u2066', false)).toBe('abcdef');
     expect(cleanDetail('\u0085\u009f  ', false)).toBe('');
+    // Invisible characters and Unicode line separators (security review of #148): a field
+    // made only of them is empty, and a one-line field gets no hidden line break.
+    expect(cleanDetail('\u200b\u200c\u200d\ufeff', false)).toBe('');
+    expect(cleanDetail('a\u200eb\u200fc\u061cd', false)).toBe('abcd');
+    expect(cleanDetail('una\u2028riga\u2029sola', false)).toBe('una riga sola');
+    expect(cleanDetail('prima\u2028seconda', true)).toBe('prima\nseconda');
     const d = parseDraft({ ...brujah(), concept: '  Pugile\u0000  ', notes: 'a\u0008\nb' })!;
     expect(d.concept).toBe('Pugile');
     expect(d.notes).toBe('a\nb');
