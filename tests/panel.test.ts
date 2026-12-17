@@ -242,7 +242,8 @@ describe('web panel', () => {
   });
 
   it('checks again a module whose imports carry the running bot version', async () => {
-    const scheda = await get('/scheda.js?v=67');
+    const page = readFileSync(new URL('../panel/scheda.html', import.meta.url), 'utf8');
+    const scheda = await get(`/scheda.js?v=${/"\/scheda\.js\?v=(\d+)"/.exec(page)![1]}`);
     expect(scheda.headers.get('cache-control')).toBe('no-cache');
     const version = /\/game\/creation\.js\?v=([\w-]+)/.exec(await scheda.text())![1]!;
     // Its engine modules: kept for good at this start's version only.
@@ -330,6 +331,63 @@ describe('web panel', () => {
     const cookie = await login();
     for (const path of ['/app.js', '/app.js?v=79', '/home.js', '/text.js.map', '/panel/text.js']) {
       expect((await get(path)).status, path).not.toBe(200);
+      expect((await get(path, cookie)).status, path).toBe(404);
+    }
+  });
+
+  // #136, AC6: the ES modules split by area are asked by their importers at this start's version
+  // (versionImports), and kept for good only there, even when they import others: the address
+  // names this start, and their imports carry the same version. The entry a page names is checked
+  // again on every load, as before.
+  it('serves every module of the split wizard and roll bar with its type and the cache rule', async () => {
+    const dir = new URL('../panel/', import.meta.url);
+    const split = [
+      '/wizardtext.js',
+      '/wizarddom.js',
+      '/wizardstate.js',
+      '/wizardsteps.js',
+      '/logout.js',
+    ];
+    // Every module the pages reach from their entries, read through the server, and the version
+    // their importers name.
+    const reached = new Map<string, string>();
+    const walk = async (code: string) => {
+      for (const [, file, v] of code.matchAll(/from '\.\/([a-z]+\.js)\?v=([\w-]+)'/g)) {
+        if (reached.has(`/${file}`)) continue;
+        reached.set(`/${file}`, v!);
+        await walk(await (await get(`/${file}?v=${v}`)).text());
+      }
+    };
+    for (const entry of ['/wizard.js', '/scheda.js', '/tira.js']) {
+      const res = await get(entry);
+      expect(res.headers.get('cache-control'), entry).toBe('no-cache');
+      await walk(await res.text());
+    }
+    for (const file of split) {
+      const v = reached.get(file);
+      expect(v, `${file} is imported`).toBeTruthy();
+      const kept = await get(`${file}?v=${v}`);
+      expect(kept.status, file).toBe(200);
+      expect(kept.headers.get('content-type'), file).toBe('text/javascript; charset=utf-8');
+      expect(kept.headers.get('x-content-type-options'), file).toBe('nosniff');
+      expect(kept.headers.get('cache-control'), file).toBe('public, max-age=31536000, immutable');
+      expect(kept.headers.get('set-cookie'), file).toBeNull();
+      const code = readFileSync(new URL(file.slice(1), dir), 'utf8');
+      expect(await kept.text(), file).toBe(versionImports(code, v!));
+      for (const other of ['', '?v=1', `?v=${v}x`, `?v=${v}&x=1`]) {
+        const res = await get(`${file}${other}`);
+        expect(res.status, `${file}${other}`).toBe(200);
+        expect(res.headers.get('cache-control'), `${file}${other}`).toBe('no-cache');
+        expect(res.headers.get('etag'), `${file}${other}`).toBeTruthy();
+      }
+    }
+    // The entries a page names stay checked again at the page's number too.
+    const crea = readFileSync(new URL('crea.html', dir), 'utf8');
+    const named = /"\/wizard\.js\?v=(\d+)"/.exec(crea)![1]!;
+    expect((await get(`/wizard.js?v=${named}`)).headers.get('cache-control')).toBe('no-cache');
+    // A file not in the list is not found.
+    const cookie = await login();
+    for (const path of ['/wizardfoo.js', '/wizard/text.js', '/rollfoo.js', '/logout.js.map']) {
       expect((await get(path, cookie)).status, path).toBe(404);
     }
   });

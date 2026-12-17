@@ -1,4 +1,4 @@
-/* global document, fetch, URLSearchParams, localStorage, location, window, ResizeObserver */
+/* global document, fetch, URLSearchParams, localStorage, window, ResizeObserver */
 // The roll bar of the sheet and Tira pages (issue #119, design/119-pannello-telefono/scheda-*.html):
 // the owner picks traits (on the sheet, or in the picker on Tira), sets the Difficulty and the
 // rest under «Opzioni», and the server rolls exactly like /elder roll. The roll is shown here and
@@ -388,25 +388,6 @@ export function traitTile({ name, dots, max, note, onPick }) {
   if (note) tile.append(el('span', 'tile-note', note));
   tile.append(row);
   return tile;
-}
-
-/**
- * «Esci» in the top bar of the sheet and Tira pages, as on the panel: it ends the session (CSRF,
- * Invariant 4) and goes back to the login.
- */
-export function logoutButton(csrf, label) {
-  const b = document.getElementById('logout');
-  if (!b) return;
-  b.textContent = label;
-  b.addEventListener('click', async () => {
-    b.setAttribute('aria-busy', 'true');
-    await fetch('/logout', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'X-CSRF-Token': csrf },
-    });
-    location.href = '/';
-  });
 }
 
 /**

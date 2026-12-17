@@ -214,7 +214,9 @@ const STREAM_TICK_MS = 1000;
  * The panel's files, the only ones served from panel/ (any other path is not found). The home's
  * code is split by area into classic scripts that share one scope (#125, AC8): text.js (also on
  * the login page, with login.js), shared.js, personaggi.js, narratore.js, scena.js, inonda.js,
- * impostazioni.js, cornici.js, start.js.
+ * impostazioni.js, cornici.js, start.js. The creation wizard is ES modules split by area (#136):
+ * wizard.js (the entry crea.html names), wizardtext.js, wizarddom.js, wizardstate.js and
+ * wizardsteps.js; logout.js is «Esci» of the pages that are ES modules.
  */
 const STATIC_FILES: Record<string, string> = {
   '/text.js': 'text/javascript; charset=utf-8',
@@ -232,6 +234,11 @@ const STATIC_FILES: Record<string, string> = {
   '/toast.js': 'text/javascript; charset=utf-8',
   '/panel.css': 'text/css; charset=utf-8',
   '/wizard.js': 'text/javascript; charset=utf-8',
+  '/wizardtext.js': 'text/javascript; charset=utf-8',
+  '/wizarddom.js': 'text/javascript; charset=utf-8',
+  '/wizardstate.js': 'text/javascript; charset=utf-8',
+  '/wizardsteps.js': 'text/javascript; charset=utf-8',
+  '/logout.js': 'text/javascript; charset=utf-8',
   '/wizard.css': 'text/css; charset=utf-8',
   '/roll.css': 'text/css; charset=utf-8',
   '/scheda.js': 'text/javascript; charset=utf-8',
@@ -737,6 +744,13 @@ export function createPanelHandler(deps: PanelDeps) {
     if (v === assetVersion) return true;
     return (await (panelVersions ??= pageVersions(staticDir))).get(path) === v;
   }
+  /**
+   * Whether `?v=` is this start's version and nothing else: the address an importer names for a
+   * module (versionImports). A module that imports others is kept for good only there, since its
+   * imports carry the same version (#136): a new start is a new address.
+   */
+  const namesThisStart = (url: URL) =>
+    url.searchParams.get('v') === assetVersion && [...url.searchParams.keys()].length === 1;
   const streams = new Map<
     ServerResponse,
     { userId: string; cams: boolean; last: string; stop: () => void }
@@ -3409,15 +3423,17 @@ export function createPanelHandler(deps: PanelDeps) {
 
     // A panel file asked at the version the pages name is kept for good (AC7): a change raises
     // the number, hence a new address. Any other ?v= is checked again on every load, so nobody
-    // can store today's file under a number a later deploy will name. Not a module that imports
-    // others (scheda.js, tira.js, wizard.js): its imports carry this start's version, so it is
-    // checked again on every load and always asks for the engine of the running bot.
+    // can store today's file under a number a later deploy will name. A module that imports
+    // others (scheda.js, tira.js, wizard.js, the modules they import) is kept for good only at
+    // this start's version, where its importers ask for it (#136): at the page's number its
+    // imports would carry the running bot's version under an address the next start names too.
     if (method === 'GET' && Object.hasOwn(STATIC_FILES, path)) {
       const file = await readFile(join(staticDir, path.slice(1)));
       const code = path.endsWith('.js') ? file.toString('utf8') : undefined;
       const versioned = code === undefined ? code : versionImports(code, assetVersion);
       const body = versioned === undefined ? file : Buffer.from(versioned);
-      const immutable = versioned === code && (await namesThisVersion(url, path));
+      const immutable =
+        versioned === code ? await namesThisVersion(url, path) : namesThisStart(url);
       return sendFile(req, res, body, STATIC_FILES[path]!, {}, immutable);
     }
 

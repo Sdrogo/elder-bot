@@ -4,7 +4,8 @@
 // «Cronologia» (a bottom sheet on a phone, with the count of rolls not seen yet); above 760 px it
 // sits in the right column under the bar.
 
-import { createRollBar, logoutButton } from './roll.js';
+import { logoutButton } from './logout.js';
+import { createRollBar } from './roll.js';
 import { createHistory } from './history.js';
 
 const lang = navigator.language?.toLowerCase().startsWith('it') ? 'it' : 'en';

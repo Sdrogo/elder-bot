@@ -74,6 +74,23 @@ rules never import Discord, HTTP or SQLite.
   - `start.js` — the first load with its loader and «Riprova», `loadPanel`, the views
     (`showView`), the page's buttons; it starts the home.
   - `login.js` — the login page's start: its words and «Accesso non riuscito».
+- **The creation wizard and the roll bar by area** (#136): ES modules, since they import the engine
+  (`/game/*.js`). A page names one entry module; what it imports, the server versions per start
+  (`versionImports`), so each imported module is asked at this start's version and kept for good
+  there, and a second visit asks only the entry again. They import each other in a circle, so only
+  the entry acts when it loads (`tests/panelScripts.test.ts`, with what each page loads and the
+  1,500-line limit). A new module is named in lowercase letters only and goes in `STATIC_FILES`
+  and in the list of `tests/panel.test.ts`.
+  - `wizard.js` — the entry of `crea.html`: it starts the wizard.
+  - `wizardtext.js` — the wizard's `TEXT` in Italian and English, `tr()`, the names of the issues,
+    their targets and the reasons a choice is locked.
+  - `wizarddom.js` — the wizard's DOM helpers: `el`, buttons, steppers, choice cards, the switch
+    that hides what is locked, the step state icons.
+  - `wizardstate.js` — the draft and its saving (keepalive saves, `saveOnLeave`), the head, the
+    step pills and the phone's step list, the summary, the action bar, «Crea», the start.
+  - `wizardsteps.js` — the twelve steps (`VIEWS`, Tipo to Dettagli) and their helpers: priorities,
+    Discipline dots, custom lifepaths, specialties.
+  - `logout.js` — «Esci» of the pages that are ES modules (wizard, sheet, Tira).
 - `overlay/` — the OBS pages (`static/`) and the Elder Overlay program (`src/`, its
   own `tsconfig`, tested in `overlay/tests/`). `static/framekit.js` holds the frames' measures and
   drawings without the page (the spacing rule, the ornaments and textures as lists of elements,
@@ -177,7 +194,9 @@ server, one after the other). Two ways to read:
   number, a word, an extra parameter) and no `?v=` get `no-cache` with an `ETag` (one 304): kept
   for a year, a number asked before a deploy would hold today's file under tomorrow's address.
 - Exceptions, `no-cache` with an `ETag`: a module whose imports the server versions per start
-  (`scheda.js`, `tira.js`, `wizard.js`: its imports carry the running bot's version), and the
+  (`scheda.js`, `tira.js`, `wizard.js`: its imports carry the running bot's version), asked at the
+  number its page names; the modules they import are kept for good at this start's version, even
+  when they import others (#136): that address names the start, and so do their imports. And the
   `/overlay/static/*` files, which OBS shares. Engine modules (`/game/*.js`) are kept for good
   only at the running start's version.
 - Pages and `/api/*` stay `no-store`; nothing with user data goes to a shared cache. Cloudflare

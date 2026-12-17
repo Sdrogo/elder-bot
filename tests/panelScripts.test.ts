@@ -117,3 +117,72 @@ describe('the panel code split by area', () => {
     }
   });
 });
+
+// #136: the ES modules of the creation wizard and the roll bar, split by area. A page names one
+// entry module; the rest it reaches through imports, read here from the files.
+const ENTRIES: Record<string, string> = {
+  'crea.html': 'panel/wizard.js',
+  'scheda.html': 'panel/scheda.js',
+  'tira.html': 'panel/tira.js',
+};
+
+/** Every panel module a page loads: its entry and what that imports, transitively. */
+function modulesOf(page: string): string[] {
+  const entry = ENTRIES[page]!;
+  expect(read(`panel/${page}`)).toContain(`<script type="module" src="/${entry.slice(6)}?v=`);
+  const seen = new Set<string>();
+  const visit = (file: string) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    for (const [, name] of read(file).matchAll(/^import [^;]*? from '\.\/([a-z]+\.js)';/gm)) {
+      visit(`panel/${name}`);
+    }
+  };
+  visit(entry);
+  return [...seen];
+}
+
+const WIZARD = [
+  'panel/wizard.js',
+  'panel/wizardtext.js',
+  'panel/wizarddom.js',
+  'panel/wizardstate.js',
+  'panel/wizardsteps.js',
+];
+
+describe('the wizard and the roll bar split by area', () => {
+  // AC5: the creation page doesn't load the roll bar, the sheet and Tira don't load the wizard.
+  it('loads on each page only the modules it uses', () => {
+    expect(modulesOf('crea.html').sort()).toEqual([...WIZARD, 'panel/logout.js'].sort());
+    for (const page of ['scheda.html', 'tira.html']) {
+      const modules = modulesOf(page);
+      expect(modules, page).toEqual(expect.arrayContaining(['panel/roll.js', 'panel/logout.js']));
+      expect(
+        modules.filter((f) => f.startsWith('panel/wizard')),
+        page,
+      ).toEqual([]);
+    }
+  });
+
+  // The modules import each other in a circle (the steps use the state, the state draws the
+  // steps): a module that acted when it loads could meet a name not given yet. Only the entry acts.
+  it('acts at load only in the entry module', () => {
+    for (const file of [...WIZARD.slice(1), 'panel/logout.js']) {
+      for (const line of read(file).split('\n')) {
+        if (!line || /^[\s})\]]/.test(line)) continue;
+        expect(line, file).toMatch(
+          /^(\/\/|\/\*|import |export (async )?function[ *]|export (const|let) |(async )?function[ *]|const |let |`)/,
+        );
+      }
+    }
+  });
+
+  // AC1: a file small enough to review; the texts catalogue may grow past it.
+  it('keeps every module of the split under 1,500 lines', () => {
+    for (const file of [...WIZARD, 'panel/logout.js']) {
+      const lines = read(file).split('\n').length - 1;
+      expect(lines, file).toBeLessThanOrEqual(1500);
+      expect(lines, file).toBeGreaterThan(5);
+    }
+  });
+});
