@@ -46,8 +46,7 @@ Tickets in flight are the open issues with a `status:` label.
   splits `panel/app.js` into classic scripts by area (`text.js`, `shared.js`, `personaggi.js`,
   `narratore.js`, `scena.js`, `inonda.js`, `impostazioni.js`, `cornici.js`, `start.js`, and
   `login.js` for the login page), in review; #125 is done when it merges. Left for later tickets:
-  - splitting `panel/wizard.js` (about 2,900 lines) and `panel/roll.js` (about 2,000), out of
-    scope here;
+  - splitting `panel/wizard.js` (about 2,900 lines) and `panel/roll.js` (about 2,000): #136;
   - `/overlay/static/*` (`common.js`, `icons.js`, `frames.js`) still cost a 304 each on a second
     visit of the home: the panel and `frame.html` name `common.js` at different versions;
   - after deploy, the product owner measures `GET /api/me` in production again (AC5).
@@ -69,6 +68,10 @@ Tickets in flight are the open issues with a `status:` label.
 
 - #143 (an older draft save arriving late overwrote a newer one), in review: each save carries
   `{ page, n }`; the server ignores a page's own save with a number no higher than the stored one.
+
+- #136 (`wizard.js` and `roll.js` split by area), in review: ES modules by area (`wizard*.js`,
+  `roll*.js`, `logout.js`), moved as they were; the imported modules kept for good at the start's
+  version, so a second visit costs the same requests as before.
 
 ## Next
 

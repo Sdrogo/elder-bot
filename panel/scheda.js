@@ -33,7 +33,8 @@ import { DISCIPLINE_NAMES, DISCIPLINES, POWERS_BY_ID } from '/game/alpha2/discip
 import { TIER_RULES } from '/game/alpha2/tiers.js';
 import { XP_COSTS, advanceOptions, learnablePowers } from '/game/advancement.js';
 import { logoutButton } from './logout.js';
-import { addButton, createRollBar, traitTile } from './roll.js';
+import { addButton, traitTile } from './rolldom.js';
+import { createRollBar } from './roll.js';
 import { createHistory } from './history.js';
 
 const TEXT = {

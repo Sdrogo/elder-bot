@@ -347,6 +347,10 @@ describe('web panel', () => {
       '/wizardstate.js',
       '/wizardsteps.js',
       '/logout.js',
+      '/roll.js',
+      '/rolltext.js',
+      '/rolldom.js',
+      '/rollother.js',
     ];
     // Every module the pages reach from their entries, read through the server, and the version
     // their importers name.

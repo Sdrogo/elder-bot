@@ -216,7 +216,8 @@ const STREAM_TICK_MS = 1000;
  * the login page, with login.js), shared.js, personaggi.js, narratore.js, scena.js, inonda.js,
  * impostazioni.js, cornici.js, start.js. The creation wizard is ES modules split by area (#136):
  * wizard.js (the entry crea.html names), wizardtext.js, wizarddom.js, wizardstate.js and
- * wizardsteps.js; logout.js is «Esci» of the pages that are ES modules.
+ * wizardsteps.js; logout.js is «Esci» of the pages that are ES modules. The roll bar of the sheet
+ * and Tira likewise: roll.js, rolltext.js, rolldom.js and rollother.js.
  */
 const STATIC_FILES: Record<string, string> = {
   '/text.js': 'text/javascript; charset=utf-8',
@@ -243,6 +244,9 @@ const STATIC_FILES: Record<string, string> = {
   '/roll.css': 'text/css; charset=utf-8',
   '/scheda.js': 'text/javascript; charset=utf-8',
   '/roll.js': 'text/javascript; charset=utf-8',
+  '/rolltext.js': 'text/javascript; charset=utf-8',
+  '/rolldom.js': 'text/javascript; charset=utf-8',
+  '/rollother.js': 'text/javascript; charset=utf-8',
   '/exlibris.js': 'text/javascript; charset=utf-8',
   '/tira.js': 'text/javascript; charset=utf-8',
   '/history.js': 'text/javascript; charset=utf-8',

@@ -1,6 +1,6 @@
 # Architecture Context
 
-Current as of 2026-12-16 (`main` after PR #127, plus issue #125 part 2). Update it in the same change as
+Current as of 2026-12-17 (`main` after PR #146, plus issue #136). Update it in the same change as
 the code it describes (`context/ai-workflow-rules.md` → Keeping Docs in Sync).
 
 ## Stack
@@ -91,6 +91,13 @@ rules never import Discord, HTTP or SQLite.
   - `wizardsteps.js` — the twelve steps (`VIEWS`, Tipo to Dettagli) and their helpers: priorities,
     Discipline dots, custom lifepaths, specialties.
   - `logout.js` — «Esci» of the pages that are ES modules (wizard, sheet, Tira).
+  - `roll.js` — the roll bar of Scheda and Tira (`createRollBar`): the picked traits, the pool, the
+    options, the picker, the recent rolls, the result and its steps (Willpower, Try again, Beast's
+    Bargain).
+  - `rolltext.js` — the roll bar's `TEXT` in Italian and English.
+  - `rolldom.js` — the roll bar's `el` and line icons, and the sheet's trait tiles and their die.
+  - `rollother.js` — the other tests from ⋯: the contest, Frenzy, the prolonged roll and its
+    Willpower step, drawn in the parts `createRollBar` hands over.
 - `overlay/` — the OBS pages (`static/`) and the Elder Overlay program (`src/`, its
   own `tsconfig`, tested in `overlay/tests/`). `static/framekit.js` holds the frames' measures and
   drawings without the page (the spacing rule, the ornaments and textures as lists of elements,
