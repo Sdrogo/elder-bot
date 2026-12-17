@@ -1653,7 +1653,7 @@ export function createPanelHandler(deps: PanelDeps) {
         return json(res, 400, { error: 'invalid', field: 'request' });
       }
       if (action === 'withdraw') {
-        return store.resources.withdraw(c.id, body.request)
+        return store.resources.withdraw(c.id, now.chronicleId, body.request)
           ? json(res, 200, payload())
           : json(res, 409, { error: 'answered' });
       }
@@ -1677,7 +1677,9 @@ export function createPanelHandler(deps: PanelDeps) {
       return answer(store.resources.ask(c.id, now.chronicleId, body.resource, total, me.userId));
     }
     if (action === 'acquire') {
-      return answer(store.resources.acquire(c.id, now.chronicleId, body.resource, total));
+      return answer(
+        store.resources.acquire(c.id, now.chronicleId, body.resource, total, me.userId),
+      );
     }
     if (action === 'spend') return answer(store.resources.spend(c.id, body.resource, total));
     if (action === 'undo') return answer(store.resources.undo(c.id, body.resource, total));

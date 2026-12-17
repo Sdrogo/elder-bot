@@ -65,6 +65,7 @@ const TEXT = {
     'acq.lapsed': 'Richiesta scaduta: il Downtime è finito.',
     'acq.refused': 'Il Narratore ha rifiutato la richiesta.',
     'acq.needDowntime': 'Serve un Downtime aperto, con un’azione rimasta.',
+    'acq.allAsked': 'Le azioni rimaste sono già tutte chieste in altre richieste.',
     'acq.asked': (name) => `${name}: chiesto al Narratore`,
     'acq.withdrawn': (name) => `${name}: richiesta ritirata`,
     'acq.back': (name, n) => `${name} torna a ${n}`,
@@ -128,6 +129,7 @@ const TEXT = {
     'acq.lapsed': 'Request expired: the Downtime is over.',
     'acq.refused': 'The Storyteller refused the request.',
     'acq.needDowntime': 'It needs an open Downtime with an action left.',
+    'acq.allAsked': 'Every action left is already asked for in other requests.',
     'acq.asked': (name) => `${name}: asked the Storyteller`,
     'acq.withdrawn': (name) => `${name}: request withdrawn`,
     'acq.back': (name, n) => `${name} back to ${n}`,
@@ -446,7 +448,7 @@ function acquireLine(key, label, s) {
   const waitingAll = resourcesNow.requests.filter((r) => r.status === 'waiting').length;
   const payable = !!dt && dt.left > (staff ? 0 : waitingAll);
   if (waiting) notes.push(tr(staff ? 'acq.waitingSt' : 'acq.waiting'));
-  else if (!payable) notes.push(tr('acq.needDowntime'));
+  else if (!payable) notes.push(tr(dt && dt.left > 0 ? 'acq.allAsked' : 'acq.needDowntime'));
   words.textContent = notes.join(' ');
   const act = (text, aria, mark, off, onClick, className = 'small') => {
     const b = el('button', className, text);

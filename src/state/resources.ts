@@ -383,15 +383,19 @@ export class ResourceLedger {
     })();
   }
 
-  /** Withdraws a request still waiting in its open Downtime; false when there is none. */
-  withdraw(characterId: number, requestId: number): boolean {
+  /**
+   * Withdraws a request still waiting in the open Downtime of the character's Chronicle; false
+   * when there is none.
+   */
+  withdraw(characterId: number, chronicleId: number | undefined, requestId: number): boolean {
+    const open = chronicleId === undefined ? undefined : this.openDowntime(chronicleId);
+    if (!open) return false;
     const { changes } = this.db
       .prepare(
         `UPDATE resource_requests SET status = 'withdrawn', answered_at = ?
-         WHERE id = ? AND character_id = ? AND status = 'waiting'
-           AND downtime_id IN (SELECT id FROM chronicle_downtimes WHERE ended_at IS NULL)`,
+         WHERE id = ? AND character_id = ? AND downtime_id = ? AND status = 'waiting'`,
       )
-      .run(this.now(), requestId, characterId);
+      .run(this.now(), requestId, characterId, open.id);
     return changes > 0;
   }
 
@@ -452,6 +456,7 @@ export class ResourceLedger {
     chronicleId: number | undefined,
     resource: string,
     total: number,
+    userId: string,
   ): { used: number } | 'no-downtime' | 'no-actions' | 'none-lost' {
     return this.db.transaction(() => {
       const open = chronicleId === undefined ? undefined : this.openDowntime(chronicleId);
@@ -464,10 +469,10 @@ export class ResourceLedger {
       this.useAction(open.id, characterId);
       this.db
         .prepare(
-          `UPDATE resource_requests SET status = 'approved', answered_at = ?
+          `UPDATE resource_requests SET status = 'approved', answered_by = ?, answered_at = ?
            WHERE downtime_id = ? AND character_id = ? AND resource = ? AND status = 'waiting'`,
         )
-        .run(this.now(), open.id, characterId, resource);
+        .run(userId, this.now(), open.id, characterId, resource);
       return { used: used + 1 };
     })();
   }

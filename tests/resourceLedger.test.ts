@@ -212,8 +212,11 @@ describe('ResourceLedger: Acquire Resources requests (#158)', () => {
     expect(ledger.requestsOf(character.id, chronicle.id)).toMatchObject([{ status: 'refused' }]);
     const second = ledger.ask(character.id, chronicle.id, 'wealth:', 2, '222');
     if (typeof second !== 'object') throw new Error(String(second));
-    expect(ledger.withdraw(character.id, second.id)).toBe(true);
-    expect(ledger.withdraw(character.id, second.id)).toBe(false);
+    // Only in the open Downtime of the character's own Chronicle (security review, PR #159).
+    expect(ledger.withdraw(character.id, undefined, second.id)).toBe(false);
+    expect(ledger.withdraw(character.id, chronicle.id + 1, second.id)).toBe(false);
+    expect(ledger.withdraw(character.id, chronicle.id, second.id)).toBe(true);
+    expect(ledger.withdraw(character.id, chronicle.id, second.id)).toBe(false);
     const third = ledger.ask(character.id, chronicle.id, 'wealth:', 2, '222');
     if (typeof third !== 'object') throw new Error(String(third));
     expect(ledger.marksOf(character.id).get('wealth:')).toMatchObject({ lost: 1 });
@@ -226,7 +229,7 @@ describe('ResourceLedger: Acquire Resources requests (#158)', () => {
     expect(ledger.answer(character.id, chronicle.id, third.id, true, totals, '111')).toBe(
       'answered',
     );
-    expect(ledger.withdraw(character.id, third.id)).toBe(false);
+    expect(ledger.withdraw(character.id, chronicle.id, third.id)).toBe(false);
     // A new Downtime starts with no request shown.
     ledger.startDowntime(chronicle.id, 1);
     expect(ledger.requestsOf(character.id, chronicle.id)).toEqual([]);
@@ -245,20 +248,26 @@ describe('ResourceLedger: Acquire Resources requests (#158)', () => {
     const asked = ledger.ask(character.id, chronicle.id, 'wealth:', 2, '222');
     if (typeof asked !== 'object') throw new Error(String(asked));
     // The Storyteller gives Haven back straight away, and answers the waiting Wealth with it.
-    expect(ledger.acquire(character.id, chronicle.id, 'haven:squat', 2)).toEqual({ used: 1 });
-    expect(ledger.acquire(character.id, chronicle.id, 'wealth:', 2)).toEqual({ used: 2 });
+    expect(ledger.acquire(character.id, chronicle.id, 'haven:squat', 2, '111')).toEqual({
+      used: 1,
+    });
+    expect(ledger.acquire(character.id, chronicle.id, 'wealth:', 2, '111')).toEqual({ used: 2 });
     expect(ledger.requestsOf(character.id, chronicle.id)).toMatchObject([
       { resource: 'wealth:', status: 'approved' },
     ]);
+    // Who approved it is kept, as with an answer (security review, PR #159).
+    expect(
+      db.prepare('SELECT answered_by FROM resource_requests WHERE id = ?').get(asked.id),
+    ).toEqual({ answered_by: '111' });
     expect(ledger.marksOf(character.id).get('haven:squat')).toMatchObject({ lost: 0 });
     // No action left, or nothing lost: refused, nothing changed.
     ledger.lose(character.id, 'wealth:', 2, 'unspent');
-    expect(ledger.acquire(character.id, chronicle.id, 'wealth:', 2)).toBe('no-actions');
+    expect(ledger.acquire(character.id, chronicle.id, 'wealth:', 2, '111')).toBe('no-actions');
     expect(ledger.ask(character.id, chronicle.id, 'wealth:', 2, '222')).toBe('no-actions');
-    expect(ledger.acquire(character.id, chronicle.id, 'haven:squat', 2)).toBe('no-actions');
+    expect(ledger.acquire(character.id, chronicle.id, 'haven:squat', 2, '111')).toBe('no-actions');
     ledger.endDowntime(chronicle.id);
     ledger.startDowntime(chronicle.id, 1);
-    expect(ledger.acquire(character.id, chronicle.id, 'haven:squat', 2)).toBe('none-lost');
+    expect(ledger.acquire(character.id, chronicle.id, 'haven:squat', 2, '111')).toBe('none-lost');
     const again = ledger.ask(character.id, chronicle.id, 'wealth:', 2, '222');
     if (typeof again !== 'object') throw new Error(String(again));
     ledger.spend(character.id, 'wealth:', 2);
@@ -270,7 +279,7 @@ describe('ResourceLedger: Acquire Resources requests (#158)', () => {
       'no-actions',
     );
     expect(ledger.requestsOf(character.id, chronicle.id)).toMatchObject([{ status: 'waiting' }]);
-    expect(ledger.acquire(character.id, undefined, 'wealth:', 2)).toBe('no-downtime');
+    expect(ledger.acquire(character.id, undefined, 'wealth:', 2, '111')).toBe('no-downtime');
     db.close();
   });
 });
