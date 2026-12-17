@@ -713,6 +713,21 @@ describe('the tracker tile shared by Personaggi and the sheet', () => {
     expect(busy[0]!.disabled).toBeUndefined();
   });
 
+  it('draws − and + of Baneful and Violations, the small steppers of «Tutti i tracciati»', () => {
+    // After #141 these two threw (no `current` on them) and the whole home failed to load.
+    type Step = (
+      c: typeof lucrezia,
+      key: string,
+      delta: number,
+      opts: { onStep: () => void },
+    ) => FakeNode;
+    const step = (ui as unknown as { stepButton: Step }).stepButton;
+    for (const key of ['baneful', 'violations']) {
+      const b = [-1, 1].map((d) => step(lucrezia, key, d, { onStep: () => undefined }));
+      expect(b.map((x) => x.disabled === true)).toEqual([false, false]);
+    }
+  });
+
   it('draws no − and + for whoever may not change the character (AC4)', () => {
     const r = row({ ...lucrezia, editable: false }, 'health', base);
     expect(buttons(r)).toEqual([]);

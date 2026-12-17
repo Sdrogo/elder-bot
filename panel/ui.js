@@ -85,8 +85,12 @@
     return n;
   }
 
-  /** Whether a step would change nothing: − at 0, + at the top (Humanity: 0 to 10) (#141). */
+  /**
+   * Whether a step would change nothing: − at 0, + at the top (Humanity: 0 to 10) (#141). Only for
+   * the four main trackers: Baneful and Violations (the small steppers) stay on, as before #141.
+   */
   function atEnd(c, key, delta) {
+    if (!MAIN.includes(key)) return false;
     const value = key === 'humanity' ? c.humanity.rank : c[key].current;
     const top = key === 'humanity' ? 10 : c[key].max;
     return delta < 0 ? value <= 0 : value >= top;
