@@ -24,11 +24,11 @@ rules never import Discord, HTTP or SQLite.
 - `src/game/`, `src/dice/` — **the rules**, pure functions: dice and outcomes, pools,
   character values and limits, creation (`creation.ts`, `alpha2/*`), advancement and XP.
   Unit-tested without a database. The panel loads a fixed list of these modules
-  (`GAME_MODULES` in `src/web/server.ts`), so they must stay browser-safe: no Node
+  (`GAME_MODULES` in `src/web/server.ts`, `resources.ts` among them since #152), so they must stay browser-safe: no Node
   imports.
 - `src/state/` — **storage**: one class per area on the shared database (`Store` in
   `store.ts` wires `Campaign`, `WebSessions`, `OverlayKeys`, `ViewKeys`, `Stage`,
-  `FrameLooks`, `ExLibrisLinks`, `SpotifyLinks`, `Drafts`). Each class creates its
+  `FrameLooks`, `ExLibrisLinks`, `SpotifyLinks`, `Drafts`, `ResourceLedger`). Each class creates its
   tables and runs its own additive migrations in its constructor.
 - `src/auth/` — **who may do what on Discord** (`isStoryteller`, `runsChronicle`,
   `canEditCharacter`). The panel has its own checks next to each route in
@@ -91,6 +91,9 @@ rules never import Discord, HTTP or SQLite.
   - `wizardsteps.js` — the twelve steps (`VIEWS`, Tipo to Dettagli) and their helpers: priorities,
     Discipline dots, custom lifepaths, specialties.
   - `logout.js` — «Esci» of the pages that are ES modules (wizard, sheet, Tira).
+  - `sheetres.js` — the sheet's Resources (#152), imported by `scheda.js`: each Resource as a
+    tracker tile (spent dots struck), spend and its undo, Recover Resources in a Downtime, «Perdi…»
+    for the Storyteller, with their texts. It counts with `/game/resources.js`.
   - `roll.js` — the roll bar of Scheda and Tira (`createRollBar`): the picked traits, the pool, the
     options, the picker, the recent rolls, the result and its steps (Willpower, Try again, Beast's
     Bargain).
@@ -128,6 +131,13 @@ class:
 - `SpotifyLinks`: `spotify_links` (refresh token encrypted).
 - `Drafts`: `character_drafts` (with `save_page` and `save_n`, the last save's page id and
   number: a page's own older save arriving late is thrown away, #143).
+- `ResourceLedger` (#152, `src/state/resources.ts`): `character_resources` (per character and
+  Resource key, `resourceKey()` of `src/game/creation.ts`: `spent`, `lost`, and `spent_at` for the
+  undo), `chronicle_downtimes` (one open per Chronicle: `actions`, `started_at`, `ended_at`) and
+  `downtime_actions` (`used` per Downtime and character). Only the marks are stored: the dots stay
+  the sheet's, and a sheet with no row reads as nothing spent or lost. Three new tables, each made
+  on its own; no column of an older table changed. Every change runs in one transaction that reads
+  the marks again; the counts are `src/game/resources.ts` (Player Packet p. 53, p. 113).
 - A draft (`character_drafts.data`) and a full sheet (`character_sheets.data`) are the wizard's
   `SheetDraft` as JSON. Since #140 it may carry the character's details (`concept`, `ambition`,
   `apparentAge`, `actualAge`, `nostalgicDecade`, `notes`; `CHARACTER_DETAILS` in
@@ -174,6 +184,16 @@ Rules:
   for the owner, 404 for anyone who can't see the character): `…/approval {index, approved,
 code?}` answers a choice once (409 `answered` when already answered or when `code` no longer
   matches), `…/answer {request, approved}` buys once (404 when answered or withdrawn).
+- **Resources and Downtime** (#152): `POST /api/characters/:id/resources/spend|undo|recover`
+  for the owner and the Storyteller of its Chronicle, `…/resources/lose {resource, which}` for the
+  Storyteller only (403 for the owner); anyone who can't see the character gets 404 for all four.
+  The undo takes back only the last spend of that Resource, within 30 s (`SPEND_UNDO_MS`), once.
+  `recover {picks}` needs the Chronicle's open Downtime and an action left (409 `no-downtime`,
+  `no-actions`). `POST /api/chronicles/:id/downtime {actions?}` (1–10, 2 by default) and
+  `…/downtime-end` are the Storyteller's, like the Chronicle's other actions (404 for anyone else). Archiving the Chronicle ends its Downtime.
+  Each route reads the character and its sheet again after the body (as `…/approval`, #151). The
+  sheet's answer carries `resources {marks, downtime}`; `/api/me` gives each Chronicle the user
+  runs its open `downtime`. Nothing of it reaches `overlayView()` or the OBS stream (P-09).
 - **Stream Deck and Elder Overlay**: `/api/overlay*` with the `elk_` key in
   `X-Elder-Token` or `Authorization: Bearer`; any request with an `Origin` header is
   refused, so no web page can use it.

@@ -33,6 +33,7 @@ import {
 import { DISCIPLINE_NAMES, DISCIPLINES, POWERS_BY_ID } from '/game/alpha2/disciplines.js';
 import { TIER_RULES } from '/game/alpha2/tiers.js';
 import { XP_COSTS, advanceOptions, learnablePowers } from '/game/advancement.js';
+import { downtimeBox, resourceRow, setResources, sheetLink } from './sheetres.js';
 import { logoutButton } from './logout.js';
 import { addButton, traitTile } from './rolldom.js';
 import { createRollBar } from './roll.js';
@@ -870,7 +871,9 @@ function markPicked(node) {
   }
 }
 
-function draw({ character, sheet, canApprove, xp, coterie }) {
+function draw(payload) {
+  const { character, sheet, canApprove, xp, coterie } = payload;
+  setResources(payload);
   const d = sheet.data;
   const t = TIER_RULES[d.tier];
   if (character.owned && !bar) {
@@ -1147,12 +1150,16 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
     );
   }
   for (const r of d.extraResources) remember(r.kind, r.detail);
-  const res = el('div');
-  for (const [key, n] of resourceTotals(d)) {
+  const res = el('div', 'resources');
+  const ownResources = resourceTotals(d);
+  const downtime = downtimeBox(ownResources);
+  if (downtime) res.append(downtime);
+  for (const [key, n] of ownResources) {
     const [kind] = key.split(':');
     const subject = written.get(key);
     const name = RESOURCE_INFO[kind]?.name ?? kind;
-    res.append(row(subject ? `${name}: ${subject}` : name, dotsText(n, t.maxDots)));
+    const label = subject ? `${name}: ${subject}` : name;
+    res.append(resourceRow(key, label, n));
   }
   // The coterie haven is shared: the server sums what every sheet in the Chronicle puts in.
   const pooled = coterie ?? { total: coterieHavenDots(d), members: [] };
@@ -1273,6 +1280,7 @@ async function start() {
   document.getElementById('user').textContent = me.user.name;
   logoutButton(me.csrf, tr('logout'));
   id = Number(new URLSearchParams(location.search).get('id'));
+  Object.assign(sheetLink, { id, csrf: me.csrf, draw });
   await load();
 }
 

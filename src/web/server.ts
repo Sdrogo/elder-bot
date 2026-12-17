@@ -76,9 +76,15 @@ import {
   coterieHavenDots,
   evaluate,
   isCoterieHaven,
+  resourceTotals,
   trackerValues,
   type SheetDraft,
 } from '../game/creation.js';
+import {
+  DEFAULT_DOWNTIME_ACTIONS,
+  isDowntimeActions,
+  type RecoverPick,
+} from '../game/resources.js';
 import {
   blockers,
   canUndo,
@@ -96,6 +102,7 @@ import { advanceNote } from '../game/xp.js';
 import { awardAmount, parseAward, parseSessionAwards, totals } from '../game/xp.js';
 import { detailsError, parseDraft } from '../game/draft.js';
 import { isSaveMark, type Draft } from '../state/drafts.js';
+import type { Downtime } from '../state/resources.js';
 import { SESSION_DAYS, type WebSession } from '../state/sessions.js';
 import {
   BACKGROUND_TYPES,
@@ -186,6 +193,7 @@ const GAME_MODULES = new Set([
   'alpha2/disciplines',
   'alpha2/prereq',
   'alpha2/tiers',
+  'resources',
 ]);
 
 const OVERLAY_FILES: Record<string, string> = {
@@ -220,7 +228,8 @@ const STREAM_TICK_MS = 1000;
  * impostazioni.js, cornici.js, start.js. The creation wizard is ES modules split by area (#136):
  * wizard.js (the entry crea.html names), wizardtext.js, wizarddom.js, wizardstate.js and
  * wizardsteps.js; logout.js is «Esci» of the pages that are ES modules. The roll bar of the sheet
- * and Tira likewise: roll.js, rolltext.js, rolldom.js and rollother.js.
+ * and Tira likewise: roll.js, rolltext.js, rolldom.js and rollother.js. The sheet's Resources
+ * (#152) are sheetres.js, imported by scheda.js.
  */
 const STATIC_FILES: Record<string, string> = {
   '/text.js': 'text/javascript; charset=utf-8',
@@ -250,6 +259,7 @@ const STATIC_FILES: Record<string, string> = {
   '/rolltext.js': 'text/javascript; charset=utf-8',
   '/rolldom.js': 'text/javascript; charset=utf-8',
   '/rollother.js': 'text/javascript; charset=utf-8',
+  '/sheetres.js': 'text/javascript; charset=utf-8',
   '/exlibris.js': 'text/javascript; charset=utf-8',
   '/tira.js': 'text/javascript; charset=utf-8',
   '/history.js': 'text/javascript; charset=utf-8',
@@ -408,6 +418,11 @@ function sameSecret(a: string | undefined, b: string): boolean {
   const x = Buffer.from(a);
   const y = Buffer.from(b);
   return x.length === y.length && timingSafeEqual(x, y);
+}
+
+/** An open Downtime as the panel gets it (#152): its actions per character and when it began. */
+function downtimeView(d: Downtime | undefined): { actions: number; startedAt: number } | null {
+  return d ? { actions: d.actions, startedAt: d.startedAt } : null;
 }
 
 /**
@@ -1492,6 +1507,84 @@ export function createPanelHandler(deps: PanelDeps) {
   }
 
   /**
+   * Resource dots on a sheet (#152), each answering with the sheet (`sheetPayload`):
+   * POST …/resources/spend {resource} and …/resources/undo {resource}: the owner or the
+   * Storyteller of its Chronicle spends a dot, or takes the last spend back within a few seconds.
+   * …/resources/recover {picks: [{resource, dots}]}: one Recover Resources action in the
+   * Chronicle's open Downtime (Player Packet p. 113). …/resources/lose {resource, which}: the
+   * Storyteller only loses a dot for good, 'spent' or 'unspent' (403 for the owner, P-03). Who
+   * may not see the character got 404 in sheetApi already (P-01). `resource` is a key of the
+   * sheet's own Resources (resourceKey); the coterie haven is shared and not spent here.
+   */
+  async function resourcesApi(
+    req: IncomingMessage,
+    res: ServerResponse,
+    me: WebSession,
+    method: string,
+    c: Character,
+    isStoryteller: boolean,
+    action: string,
+    payload: () => unknown,
+  ) {
+    const { campaign } = store;
+    if (method !== 'POST' || !['spend', 'undo', 'recover', 'lose'].includes(action)) {
+      return json(res, 404, { error: 'not found' });
+    }
+    if (action === 'lose' && !isStoryteller) return json(res, 403, { error: 'storyteller only' });
+    const text = await readBody(req);
+    if (text === undefined) return json(res, 413, { error: 'body too large' });
+    if (!trustedChange(req, me)) return json(res, 403, { error: 'forbidden' });
+    if (!limiter.allow(`change:${me.userId}`, RATE_LIMIT)) {
+      return json(res, 429, { error: 'too many requests' });
+    }
+    const body = parseObject(text);
+    if (!body) return json(res, 400, { error: 'invalid body' });
+    // Read again after the body (as …/approval, #151): the character, its Chronicle and the sheet
+    // as they are now. No await from here to the write, and each write reads its marks again in
+    // one transaction, so two quick taps can't spend one dot or use one action twice.
+    const getChronicle = (n: number) => campaign.getChronicle(n);
+    const now = campaign.getCharacter(c.id);
+    const saved = campaign.getSheet(c.id);
+    if (!now || !saved || !canEditOnPanel(me.userId, now, getChronicle)) {
+      return json(res, 404, { error: 'not found' });
+    }
+    const chronicle = now.chronicleId === undefined ? undefined : getChronicle(now.chronicleId);
+    if (action === 'lose' && chronicle?.storytellerId !== me.userId) {
+      return json(res, 403, { error: 'storyteller only' });
+    }
+    const resourceDots = resourceTotals(
+      applyAdvances(saved.data as SheetDraft, campaign.advancesOf(c.id)),
+    );
+    const known = (v: unknown): v is string => typeof v === 'string' && resourceDots.has(v);
+    const answer = (result: object | string) =>
+      typeof result === 'string' ? json(res, 409, { error: result }) : json(res, 200, payload());
+
+    if (action === 'recover') {
+      const picks = Array.isArray(body.picks) ? (body.picks as unknown[]) : undefined;
+      if (!picks || !picks.length || picks.length > 4) {
+        return json(res, 400, { error: 'invalid body' });
+      }
+      const parsed: RecoverPick[] = [];
+      for (const p of picks) {
+        const pick = typeof p === 'object' && p !== null ? (p as Record<string, unknown>) : {};
+        if (!known(pick.resource) || !isInt(pick.dots, 1, 10)) {
+          return json(res, 400, { error: 'invalid body' });
+        }
+        parsed.push({ resource: pick.resource, dots: pick.dots });
+      }
+      return answer(store.resources.recover(c.id, now.chronicleId, parsed, resourceDots));
+    }
+    if (!known(body.resource)) return json(res, 400, { error: 'invalid', field: 'resource' });
+    const total = resourceDots.get(body.resource)!;
+    if (action === 'spend') return answer(store.resources.spend(c.id, body.resource, total));
+    if (action === 'undo') return answer(store.resources.undo(c.id, body.resource, total));
+    if (body.which !== 'spent' && body.which !== 'unspent') {
+      return json(res, 400, { error: 'invalid', field: 'which' });
+    }
+    return answer(store.resources.lose(c.id, body.resource, total, body.which));
+  }
+
+  /**
    * GET /api/characters/:id/sheet: the full sheet, for the owner and the Storyteller of its
    * Chronicle. POST …/approval {index, approved, code?}: the Storyteller's answer to one choice.
    * A choice is answered once: one already answered, or whose `code` no longer matches (the
@@ -1535,10 +1628,14 @@ export function createPanelHandler(deps: PanelDeps) {
         members: members.map((m) => ({ id: m.id, name: m.name, dots: m.dots })),
       };
     };
-    /** The sheet as it is now (creation + purchases), the XP log and the character. */
+    /**
+     * The sheet as it is now (creation + purchases), the XP log, the character, and its spent
+     * and lost Resource dots with its share of an open Downtime (#152).
+     */
     const sheetPayload = () => {
       const fresh = campaign.getCharacter(c.id) ?? c;
       const log = campaign.xpLog(c.id);
+      const saved = campaign.getSheet(c.id) ?? sheet;
       return {
         character: characterView(
           fresh,
@@ -1550,12 +1647,16 @@ export function createPanelHandler(deps: PanelDeps) {
           campaign.getImpairments(c.id),
         ),
         sheet: {
-          ...sheet,
-          data: applyAdvances(sheet.data as SheetDraft, campaign.advancesOf(c.id)),
+          ...saved,
+          data: applyAdvances(saved.data as SheetDraft, campaign.advancesOf(c.id)),
         },
         canApprove,
         coterie: coterieOf(),
         xp: { ...totals(log), log, requests: campaign.xpRequests(c.id) },
+        resources: {
+          marks: [...store.resources.marksOf(c.id)].map(([resource, m]) => ({ resource, ...m })),
+          downtime: store.resources.downtimeOf(c.id, fresh.chronicleId) ?? null,
+        },
       };
     };
     const chronicles = new Map<number, Chronicle>(chronicle ? [[chronicle.id, chronicle]] : []);
@@ -1585,6 +1686,10 @@ export function createPanelHandler(deps: PanelDeps) {
     }
     if (sub === 'sheet' && method === 'GET') {
       return json(res, 200, sheetPayload());
+    }
+    if (sub.startsWith('resources/')) {
+      const action = sub.slice('resources/'.length);
+      return resourcesApi(req, res, me, method, c, canApprove, action, sheetPayload);
     }
     if (['spend', 'request', 'answer', 'cancel', 'refund'].includes(sub)) {
       return xpApi(
@@ -2159,7 +2264,24 @@ export function createPanelHandler(deps: PanelDeps) {
       }
       case 'archive':
         campaign.archiveChronicle(chronicle.id);
+        // Its open Downtime ends with it: nobody could end it later (#152).
+        store.resources.endDowntime(chronicle.id);
         return ok();
+      case 'downtime': {
+        // POST …/downtime {actions?}: a Downtime for the Chronicle (#152); each character gets
+        // `actions` (2 by default, Player Packet p. 113) until the Storyteller ends it.
+        const actions = body.actions === undefined ? DEFAULT_DOWNTIME_ACTIONS : body.actions;
+        if (!isDowntimeActions(actions)) return json(res, 400, { error: 'invalid body' });
+        const started = store.resources.startDowntime(chronicle.id, actions);
+        if (started === 'open') return json(res, 409, { error: 'open' });
+        return json(res, 200, { ok: true, downtime: downtimeView(started) });
+      }
+      case 'downtime-end':
+        // The actions not used are lost (#152, the product owner's answer 1).
+        if (!store.resources.endDowntime(chronicle.id)) {
+          return json(res, 409, { error: 'no downtime' });
+        }
+        return json(res, 200, { ok: true, downtime: null });
       case 'xp': {
         // POST …/xp, the Storyteller's award, in one of three shapes:
         // - {awards: [{character, conditions}]}: each character its own session reasons;
@@ -3749,6 +3871,8 @@ export function createPanelHandler(deps: PanelDeps) {
           // «Da approvare» (#138): `runs` are the user's own Chronicles, so only their
           // Storyteller gets this list (P-02, P-03); a player gets the count alone.
           waiting: campaign.members(c.id).flatMap(waitingOf),
+          // The open Downtime (#152), for the Storyteller's header in Narratore.
+          downtime: downtimeView(store.resources.openDowntime(c.id)),
         })),
         guilds: discordGuilds ?? withKnownGuilds(me.userId, []),
         overlayKey: store.overlayKeys.createdAt(me.userId) ?? null,
@@ -4060,14 +4184,14 @@ export function createPanelHandler(deps: PanelDeps) {
     }
 
     const sheetPath =
-      /^\/api\/characters\/(\d{1,12})\/(sheet|approval|edit|spend|request|answer|cancel|refund)$/.exec(
+      /^\/api\/characters\/(\d{1,12})\/(sheet|approval|edit|spend|request|answer|cancel|refund|resources\/(?:spend|undo|recover|lose))$/.exec(
         path,
       );
     if (sheetPath) return sheetApi(req, res, me, method, Number(sheetPath[1]), sheetPath[2]!);
 
     const characterPath = /^\/api\/characters(?:\/(\d{1,12})(?:\/(track|cam|give))?)?$/.exec(path);
     const chroniclePath =
-      /^\/api\/chronicles(?:\/(\d{1,12})(?:\/(live|masquerade|move|remove|end|archive|transfer|xp|impair))?)?$/.exec(
+      /^\/api\/chronicles(?:\/(\d{1,12})(?:\/(live|masquerade|move|remove|end|archive|transfer|xp|impair|downtime|downtime-end))?)?$/.exec(
         path,
       );
     if (!(characterPath || chroniclePath) || !['POST', 'DELETE'].includes(method)) {
