@@ -176,7 +176,8 @@ Rules:
   pages, every `/api/` call, each stream (re)connect, the OBS pages that need a key and any
   path the server doesn't know. The files it knows by name and sends the same to everyone
   (`isSharedFile`: `/healthz`, the panel's `STATIC_FILES`, the engine's `/game/*.js` in
-  `GAME_MODULES`, the overlay's `/overlay/static/*` in `OVERLAY_FILES`, GET only) count instead
+  `GAME_MODULES`, the overlay's `/overlay/static/*` in `OVERLAY_FILES`, the sheet's known clan
+  and sect symbols `/symbols/*.png`, GET only) count instead
   against their own limit, `static:<ip>`, 1,200 a minute (#157, NFR-03): one page load asks for
   20 to 30 of them, and players on one Wi-Fi share an address.
 - **OBS pages**: `?v=` with a view key. `elv_` gives the whole scene with the VDO.Ninja
