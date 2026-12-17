@@ -85,10 +85,22 @@
     return n;
   }
 
-  /** Whether a step would change nothing: − at 0, + at the top (Humanity: 0 to 10) (#141). */
+  /**
+   * Whether a step would change nothing: − at 0, + at the top (#141). Humanity and Violations go
+   * from 0 to 10, Baneful up to Health's maximum; any other key is never off here.
+   */
   function atEnd(c, key, delta) {
-    const value = key === 'humanity' ? c.humanity.rank : c[key].current;
-    const top = key === 'humanity' ? 10 : c[key].max;
+    const range = {
+      humanity: () => [c.humanity.rank, 10],
+      violations: () => [c.humanity.violations, 10],
+      baneful: () => [c.health.baneful, c.health.max],
+      health: () => [c.health.current, c.health.max],
+      willpower: () => [c.willpower.current, c.willpower.max],
+      vitae: () => [c.vitae.current, c.vitae.max],
+    }[key];
+    if (!range) return false;
+    const [value, top] = range();
+    if (typeof value !== 'number' || typeof top !== 'number') return false;
     return delta < 0 ? value <= 0 : value >= top;
   }
 
