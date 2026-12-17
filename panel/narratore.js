@@ -879,7 +879,7 @@ async function answerWaiting(w, chronicleId, approved) {
       ? await send(
           'POST',
           `/api/characters/${w.character}/approval`,
-          { index: w.index, code: w.code, approved },
+          { index: w.index, code: w.code, target: w.target, approved },
           { answered: 'todo.gone', 'not found': 'todo.gone' },
         )
       : await send(

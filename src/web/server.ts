@@ -437,7 +437,15 @@ interface SheetApproval {
  * the Chronicles the user runs (P-02, P-03).
  */
 type WaitingItem =
-  | { kind: 'sheet'; character: number; index: number; code: string; name: string }
+  | {
+      kind: 'sheet';
+      character: number;
+      index: number;
+      code: string;
+      /** The choice as stored, sent back with the answer so a changed choice is refused. */
+      target: string;
+      name: string;
+    }
   | ({ kind: 'xp'; character: number; request: number; cost: number } & RequestSubject);
 
 /** What the panel shows of a character: the saved values plus everything worked out from them. */
@@ -1351,7 +1359,14 @@ export function createPanelHandler(deps: PanelDeps) {
       // A Path is stored by id; a Brood Child's mate and a custom Lifepath by what the player wrote.
       const name =
         a.code === 'path' ? (PATHS.find((p) => p.id === a.target)?.name ?? a.target) : a.target;
-      out.push({ kind: 'sheet', character: c.id, index, code: a.code, name: name ?? '' });
+      out.push({
+        kind: 'sheet',
+        character: c.id,
+        index,
+        code: a.code,
+        target: a.target ?? '',
+        name: name ?? '',
+      });
     });
     const requests = campaign.xpRequests(c.id);
     if (!requests.length) return out;
@@ -1590,7 +1605,9 @@ export function createPanelHandler(deps: PanelDeps) {
     if (!trustedChange(req, me)) return json(res, 403, { error: 'forbidden' });
     if (!canApprove) return json(res, 403, { error: 'storyteller only' });
     const body = parseObject(text);
-    const approvals = sheet.approvals as SheetApproval[];
+    // Read again after the body: another answer may have landed while this one was on its way
+    // (security review of #151). No await between this read and the write below.
+    const approvals = (campaign.getSheet(c.id)?.approvals ?? []) as SheetApproval[];
     if (
       !body ||
       !isInt(body.index, 0, approvals.length - 1) ||
@@ -1599,7 +1616,11 @@ export function createPanelHandler(deps: PanelDeps) {
       return json(res, 400, { error: 'invalid body' });
     }
     const asked = approvals[body.index]!;
-    if (asked.status !== 'pending' || (body.code !== undefined && body.code !== asked.code)) {
+    if (
+      asked.status !== 'pending' ||
+      (body.code !== undefined && body.code !== asked.code) ||
+      (body.target !== undefined && body.target !== (asked.target ?? ''))
+    ) {
       return json(res, 409, { error: 'answered' });
     }
     approvals[body.index] = {

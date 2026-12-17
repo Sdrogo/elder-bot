@@ -2801,8 +2801,22 @@ describe('the «Da approvare» list', () => {
     const ch = me.chronicles.find((x) => x.id === chronicle.id)!;
     const [humanity, auspex] = store.campaign.xpRequests(character.id);
     expect(ch.waiting).toEqual([
-      { kind: 'sheet', character: character.id, index: 0, code: 'brood-child', name: 'Ada' },
-      { kind: 'sheet', character: character.id, index: 2, code: 'path', name: 'Path of Honor' },
+      {
+        kind: 'sheet',
+        character: character.id,
+        index: 0,
+        code: 'brood-child',
+        target: 'Ada',
+        name: 'Ada',
+      },
+      {
+        kind: 'sheet',
+        character: character.id,
+        index: 2,
+        code: 'path',
+        target: 'honor',
+        name: 'Path of Honor',
+      },
       {
         kind: 'xp',
         character: character.id,
@@ -2921,6 +2935,14 @@ describe('the «Da approvare» list', () => {
       code: 'brood-child',
     });
     expect(stale.status).toBe(409);
+    // Same index and code, but the choice behind it changed (QA of #151): refused too.
+    const other = await send('POST', `${sheetOf}/approval`, {
+      index: 2,
+      approved: true,
+      code: 'path',
+      target: 'night',
+    });
+    expect(other.status).toBe(409);
     expect(store.campaign.getSheet(character.id)?.approvals).toEqual([
       { code: 'brood-child', target: 'Ada', status: 'approved' },
       { code: 'custom-lifepath', target: 'Gondoliere', status: 'approved' },
