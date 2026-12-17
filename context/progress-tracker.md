@@ -99,6 +99,10 @@ Waiting for the product owner's first tickets.
 Newest first. One line per merged ticket: date, issue, PR, what changed, context files
 touched.
 
+- 2026-12-17 — #164 — a Resource with every dot lost has no «0/0» row: it waits under «Resources
+  perse» below the rows, with today's «Acquire Resources» line and buttons (#158), and comes back as
+  a «1/1» row — `ui-context.md`, `i18n-glossary.md`, `docs/GUIDE.md`.
+
 - 2026-12-17 — #163 — the wizard's Disciplines step says, on the Sire's Discipline at the starting
   limit, that the free dot is one of those dots, not one more (`disciplineRoom().sireAtLimit`); the
   tag reads «pallino del Sire» — `i18n-glossary.md`.

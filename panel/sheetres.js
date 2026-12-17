@@ -53,6 +53,7 @@ const TEXT = {
     'lose.done': (name, n) => `${name} scende a ${n}`,
     'acq.lost': (n) =>
       `${n} ${n === 1 ? 'pallino perso' : 'pallini persi'}: torna con Acquire Resources.`,
+    'lost.title': 'Resources perse',
     'acq.ask': 'Chiedi al Narratore',
     'acq.askOf': (name) => `${name}: chiedi al Narratore un pallino perso (Acquire Resources)`,
     'acq.give': 'Restituisci (1 azione)',
@@ -117,6 +118,7 @@ const TEXT = {
     'lose.one': 'Lose the dot',
     'lose.done': (name, n) => `${name} goes down to ${n}`,
     'acq.lost': (n) => `${n} ${n === 1 ? 'dot' : 'dots'} lost: back through Acquire Resources.`,
+    'lost.title': 'Lost Resources',
     'acq.ask': 'Ask the Storyteller',
     'acq.askOf': (name) => `${name}: ask the Storyteller for a lost dot (Acquire Resources)`,
     'acq.give': 'Give back (1 action)',
@@ -572,6 +574,30 @@ export function resourceRow(key, label, total) {
     line.append(lose);
   }
   return line;
+}
+
+/** True when every dot of the Resource is lost for good: it has no row, only a line (#164). */
+export const isGone = (key, total) => resourceState(total, marksOf(key)).rating === 0;
+
+/**
+ * The Resources lost for good, under the rows (#164): no «0/0» row, one line each under «Resources
+ * perse», with its name and the same «Acquire Resources» line as under a row (#158), so the
+ * request, its state and the buttons keep their rules. `lost` lists `{ key, label, total }`;
+ * undefined when it is empty.
+ */
+export function lostResources(lost) {
+  if (!lost.length) return undefined;
+  const box = el('section', 'res-lost');
+  box.append(el('h5', 'res-lost-title', tr('lost.title')));
+  for (const { key, label, total } of lost) {
+    resourceLabels.set(key, label);
+    const line = el('div', 'res-lost-line');
+    const name = el('span', 'res-lost-name', label);
+    if (pendingResources.has(key)) name.append(el('span', 'saving', tr('saving')));
+    line.append(name, acquireLine(key, label, resourceState(total, marksOf(key))));
+    box.append(line);
+  }
+  return box;
 }
 
 /** The open Downtime on the sheet: the actions left and «Recupera Resources…» (AC4). */

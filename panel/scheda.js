@@ -33,7 +33,14 @@ import {
 import { DISCIPLINE_NAMES, DISCIPLINES, POWERS_BY_ID } from '/game/alpha2/disciplines.js';
 import { TIER_RULES } from '/game/alpha2/tiers.js';
 import { XP_COSTS, advanceOptions, learnablePowers, rankName } from '/game/advancement.js';
-import { downtimeBox, resourceRow, setResources, sheetLink } from './sheetres.js';
+import {
+  downtimeBox,
+  isGone,
+  lostResources,
+  resourceRow,
+  setResources,
+  sheetLink,
+} from './sheetres.js';
 import { logoutButton } from './logout.js';
 import { addButton, traitTile } from './rolldom.js';
 import { createRollBar } from './roll.js';
@@ -1155,13 +1162,18 @@ function draw(payload) {
   const ownResources = resourceTotals(d);
   const downtime = downtimeBox(ownResources);
   if (downtime) res.append(downtime);
+  // A Resource with every dot lost has no «0/0» row: it waits in «Resources perse» (#164).
+  const gone = [];
   for (const [key, n] of ownResources) {
     const [kind] = key.split(':');
     const subject = written.get(key);
     const name = RESOURCE_INFO[kind]?.name ?? kind;
     const label = subject ? `${name}: ${subject}` : name;
-    res.append(resourceRow(key, label, n));
+    if (isGone(key, n)) gone.push({ key, label, total: n });
+    else res.append(resourceRow(key, label, n));
   }
+  const lost = lostResources(gone);
+  if (lost) res.append(lost);
   // The coterie haven is shared: the server sums what every sheet in the Chronicle puts in.
   const pooled = coterie ?? { total: coterieHavenDots(d), members: [] };
   if (pooled.total) {

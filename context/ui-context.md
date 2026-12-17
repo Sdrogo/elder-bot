@@ -126,6 +126,11 @@ reference look is `design/119-pannello-telefono/components.html`.
   azioni rimaste su 2» and «Recupera Resources…». The recover dialog lists the spent Resources with
   a 0–2 stepper each; «Recupera (1 azione)» is on only for a pick the rule allows
   (`recoverProblem`). The coterie haven stays a read-only row (shared, not spent here).
+- **Resources perse** (#164, `lostResources` in `panel/sheetres.js`): a Resource with every dot
+  lost has no «0/0» row. Under the rows, a `.res-lost` list (a thin top border) titled «Resources
+  perse» / «Lost Resources» (13 px, quiet) has one `.res-lost-line` each: the Resource's name (gold,
+  wraps anywhere) and the same `.res-acquire` line as below. When a dot comes back the Resource
+  returns to the rows as «1/1».
 - **A lost dot back** (#158, `panel/sheetres.js`): under a Resource with a dot lost for good, a
   `.res-acquire` line (13 px, wraps on a phone): «1 pallino perso: torna con Acquire Resources.»
   plus the state, and its buttons on the right (`.res-acquire-actions`). The owner gets «Chiedi al
