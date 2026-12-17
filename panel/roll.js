@@ -1262,6 +1262,8 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
     /** Called with the server's choices after each change (the Tira page shows the Hunger). */
     onOptions: undefined,
     selected: () => [state.attribute, state.with].filter(Boolean),
+    /** Asks the server again: a tracker changed on the sheet (Hunger, Impairment, Surges). */
+    refresh: () => refresh(),
     /**
      * A trait picked on the sheet. The first Attribute is the pool's Attribute; anything else
      * (a Skill, Discipline, power, lifepath or a second Attribute) goes with it, replacing the

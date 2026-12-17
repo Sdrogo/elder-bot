@@ -386,18 +386,6 @@ details.explain p {
   background: var(--card);
 }
 
-.with-portrait .stats {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.with-portrait .stat {
-  padding: 5px 10px;
-}
-
-.with-portrait .stat dd:not(.stat-extra) {
-  font-size: 18px;
-}
-
 .sheet-hero .chronicle-name {
   font-size: 13px;
   color: var(--quiet);
@@ -438,33 +426,35 @@ details.explain p {
   white-space: pre-line;
 }
 
-.stats {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
+/* «Tracciati» (#141): the tiles of Personaggi (panel.css .tracker) on a card, two across when
+   there is room; Hunger is the read-only pill beside the heading. */
+.sheet-trackers {
   margin: 10px 0 0;
+  padding: 12px 14px;
 }
 
-.stat {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  padding: 6px 12px;
+.sheet-trackers .trackers-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
 }
 
-.stat dt {
-  font-size: 12px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--quiet);
-}
-
-.stat dd {
+.sheet-trackers .trackers-head h3 {
   margin: 0;
-  font-size: 20px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+}
+
+.sheet-trackers .trackers.rows.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+}
+
+/* − and + are 44 px on every width here (AC6), not only on a phone. */
+.sheet-trackers .tracker button {
+  width: var(--tap-step);
+  height: var(--tap-step);
+  min-height: var(--tap-step);
 }
 
 .impaired {
@@ -658,24 +648,10 @@ details.fold > p {
   }
 }
 
-.stat .stat-extra {
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--quiet);
-}
-
-/* Five boxes don't fit a phone in one row: three, then two. */
+/* A phone: one tracker a row. */
 @media (max-width: 520px) {
-  .stats {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-
-  .stat {
-    grid-column: span 2;
-  }
-
-  .stat:nth-child(n + 4) {
-    grid-column: span 3;
+  .sheet-trackers .trackers.rows.two {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   /* Phone: a small portrait beside the name, the trackers across the whole width below. */
@@ -713,13 +689,9 @@ details.fold > p {
     grid-column: 2;
   }
 
-  .with-portrait .stats,
+  .with-portrait .sheet-trackers,
   .with-portrait .impaired {
     grid-column: 1 / -1;
-  }
-
-  .with-portrait .stats {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 

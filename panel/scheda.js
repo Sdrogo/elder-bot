@@ -74,6 +74,16 @@ const TEXT = {
     'about.nostalgicDecade': 'Decennio nostalgico',
     'about.notes': 'Dettagli',
     portrait: 'Ritratto',
+    saving: 'salvo…',
+    retry: 'Riprova',
+    close: 'Chiudi',
+    'track.done': '{track} di {name} a {value}',
+    'track.failed': '{track} di {name}: modifica non riuscita',
+    'track.still': 'È ancora {value}.',
+    'track.refused': 'Non puoi cambiare questo personaggio.',
+    'track.error': 'Modifica non riuscita.',
+    'track.offline': 'Il bot non risponde. Riprova tra poco.',
+    of: '{n} su {max}',
     xp: 'Esperienza (XP)',
     'spend.title': 'Spendi XP',
     'spend.open': 'Spendi XP…',
@@ -186,6 +196,16 @@ const TEXT = {
     'about.nostalgicDecade': 'Nostalgic decade',
     'about.notes': 'Details',
     portrait: 'Portrait',
+    saving: 'saving…',
+    retry: 'Retry',
+    close: 'Close',
+    'track.done': "{name}'s {track} at {value}",
+    'track.failed': "{name}'s {track} did not change",
+    'track.still': 'It is still {value}.',
+    'track.refused': 'You may not change this character.',
+    'track.error': 'The change failed.',
+    'track.offline': 'The bot does not answer. Retry in a moment.',
+    of: '{n} of {max}',
     xp: 'Experience (XP)',
     'spend.title': 'Spend XP',
     'spend.open': 'Spend XP…',
@@ -335,6 +355,119 @@ let me;
 let id;
 /** The roll bar, for the owner only; it outlives every redraw of the sheet. */
 let bar;
+
+/** The character the «Tracciati» card draws, and the Path it follows in place of Humanity. */
+let trackersOf;
+let trackersPath;
+/** Steps sent and not answered yet, tracker → delta: drawn at once, no second send (AC3). */
+const pendingSteps = new Map();
+
+const trf = (key, vars) => window.ELDER_UI.fill(tr(key), vars);
+
+/** The character as drawn now: the saved values plus the steps still on their way. */
+function shownTrackers() {
+  let c = trackersOf;
+  for (const [key, delta] of pendingSteps) c = window.ELDER_UI.stepped(c, key, delta);
+  return c;
+}
+
+/**
+ * «Tracciati» (#141): Health, Willpower, Vitae and Humanity (or the Path) with − and + for whoever
+ * may change the character, the same tile as Personaggi (panel/ui.js); Hunger stays the read-only
+ * pill, since it follows Vitae (D-05).
+ */
+function trackersCard() {
+  const c = shownTrackers();
+  const box = el('section', 'card sheet-trackers');
+  const head = el('div', 'trackers-head');
+  const hunger = el('span', 'hunger');
+  hunger.dataset.level = window.ELDER_UI.hungerLevel(c.hunger);
+  hunger.append('Hunger ', el('b', '', `${c.hunger}/5`));
+  head.append(el('h3', '', tr('trackers')), hunger);
+  const rows = el('div', 'trackers rows two');
+  for (const key of window.ELDER_UI.MAIN) {
+    const row = window.ELDER_UI.trackerRow(c, key, {
+      lang,
+      words: { saving: tr('saving') },
+      named: true,
+      pending: pendingSteps.get(key),
+      label: key === 'humanity' ? trackersPath?.name : undefined,
+      onStep: stepTrack,
+    });
+    if (key === 'humanity' && trackersPath) row.title = trackersPath.it;
+    rows.append(row);
+  }
+  box.append(head, rows);
+  return box;
+}
+
+/** Draws the card again from `trackersOf`, the focus staying on the button it was on (AC3). */
+function redrawTrackers() {
+  const old = document.querySelector('.sheet-trackers');
+  if (!old) return;
+  const mark = old.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
+  const fresh = trackersCard();
+  old.replaceWith(fresh);
+  if (mark) fresh.querySelector(`[data-focus="${mark}"]`)?.focus();
+}
+
+/** «6 su 8», «7»: a tracker's value in words, for the toasts. */
+function valueWords(key, c) {
+  if (key === 'humanity') return String(c.humanity.rank);
+  return trf('of', { n: c[key].current, max: c[key].max });
+}
+
+/** POST …/track: `{ ok, character }`, or `{ ok: false, message }` in the page's words. */
+async function sendTrack(key, delta) {
+  try {
+    const response = await fetch(`/api/characters/${id}/track`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf },
+      body: JSON.stringify({ track: key, delta }),
+    });
+    if (response.status === 401) {
+      location.href = '/';
+      return { ok: false, gone: true };
+    }
+    const data = await response.json().catch(() => ({}));
+    if (response.ok && data.character) return { ok: true, character: data.character };
+    return { ok: false, message: tr(response.status === 403 ? 'track.refused' : 'track.error') };
+  } catch {
+    return { ok: false, message: tr('track.offline') };
+  }
+}
+
+/**
+ * One step of a tracker, as on Personaggi: drawn at once with «salvo…», sent, then the card is
+ * drawn again from the answer; on an error it goes back and says the real value, with «Riprova».
+ */
+async function stepTrack(key, delta) {
+  if (pendingSteps.has(key) || !trackersOf) return;
+  pendingSteps.set(key, delta);
+  redrawTrackers();
+  const result = await sendTrack(key, delta);
+  pendingSteps.delete(key);
+  if (result.ok) trackersOf = { ...trackersOf, ...result.character };
+  redrawTrackers();
+  // The roll bar shows Hunger, Impairment and the Surges Vitae allows: it asks again.
+  if (result.ok) bar?.refresh();
+  if (result.gone) return;
+  const c = trackersOf;
+  const label = (key === 'humanity' && trackersPath?.name) || window.ELDER_UI.TRACK_NAME[key];
+  const words = { track: label, name: c.name, value: valueWords(key, c) };
+  const toastWords = { retry: tr('retry'), close: tr('close') };
+  if (result.ok) {
+    window.ELDER_TOAST.show(trf('track.done', words), { words: toastWords });
+  } else {
+    window.ELDER_TOAST.show(trf('track.failed', words), {
+      error: true,
+      detail: `${result.message} ${trf('track.still', words)}`,
+      retry: () => stepTrack(key, delta),
+      words: toastWords,
+    });
+  }
+}
 
 async function load() {
   const response = await fetch(`/api/characters/${id}/sheet`, { credentials: 'same-origin' });
@@ -741,7 +874,7 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
   const t = TIER_RULES[d.tier];
   if (character.owned && !bar) {
     bar = createRollBar({ characterId: character.id, csrf: me.csrf, lang });
-    // A Blood Surge spends Vitae: the trackers on top must show it.
+    // A Blood Surge or a roll spends Vitae or Willpower: the «Tracciati» card must show it (AC5).
     bar.onRolled = () => load().catch(() => undefined);
     bar.onChange = () => {
       for (const node of document.querySelectorAll('[data-roll]')) markPicked(node);
@@ -821,41 +954,15 @@ function draw({ character, sheet, canApprove, xp, coterie }) {
   editButton.type = 'button';
   editButton.addEventListener('click', () => edit(editButton));
   const path = PATHS.find((p) => p.id === d.path);
-  const stats = el('dl', 'stats');
-  // A box per tracker; the small line under the number is the tracker's companion (always shown,
-  // so every box keeps the same height).
-  const stat = (label, value, extra, title) => {
-    const box = el('div', 'stat');
-    const dd = el('dd');
-    dd.append(value);
-    box.append(el('dt', '', label), dd);
-    box.append(el('dd', 'stat-extra', extra ?? '\u00a0'));
-    if (title) box.title = title;
-    stats.append(box);
-  };
-  stat(
-    'Health',
-    `${character.health.current}/${character.health.max}`,
-    `Baneful ${character.health.baneful}`,
-  );
-  stat('Willpower', `${character.willpower.current}/${character.willpower.max}`);
-  stat('Vitae', `${character.vitae.current}/${character.vitae.max}`);
-  // Hunger follows Vitae and is never typed (D-05): the read-only pill of every page (AC15).
-  const hungerPill = el('span', 'hunger', `${character.hunger}/5`);
-  hungerPill.dataset.level = window.ELDER_UI.hungerLevel(character.hunger);
-  stat('Hunger', hungerPill);
-  stat(
-    path ? path.name : 'Humanity',
-    String(character.humanity.rank),
-    `Violations ${character.humanity.violations}`,
-    path?.it,
-  );
-  // Name and Edit on top, the trackers under them; the overlay portrait, when there is one,
+  trackersOf = character;
+  trackersPath = path;
+  const trackers = trackersCard();
+  // Name and Edit on top, the «Tracciati» card under them; the overlay portrait, when there is one,
   // stands beside both (the tag in its URL changes with the image).
   const heroMain = el('div', 'hero-main');
   const heroTop = el('div', 'hero-top');
   heroTop.append(who, editButton);
-  heroMain.append(heroTop, stats);
+  heroMain.append(heroTop, trackers);
   if (character.portrait) {
     const src = `/api/characters/${character.id}/portrait?t=${character.portrait}`;
     const img = el('div', 'sheet-portrait');
