@@ -126,11 +126,21 @@ reference look is `design/119-pannello-telefono/components.html`.
   azioni rimaste su 2» and «Recupera Resources…». The recover dialog lists the spent Resources with
   a 0–2 stepper each; «Recupera (1 azione)» is on only for a pick the rule allows
   (`recoverProblem`). The coterie haven stays a read-only row (shared, not spent here).
+- **A lost dot back** (#158, `panel/sheetres.js`): under a Resource with a dot lost for good, a
+  `.res-acquire` line (13 px, wraps on a phone): «1 pallino perso: torna con Acquire Resources.»
+  plus the state, and its buttons on the right (`.res-acquire-actions`). The owner gets «Chiedi al
+  Narratore» (off outside a Downtime or with no action left for one more request, «Serve un
+  Downtime aperto, con un’azione rimasta.»), then «Chiesto al Narratore: in attesa» with «Ritira»;
+  a request that lapsed with the Downtime reads «Richiesta scaduta: il Downtime è finito.», a
+  refused one «Il Narratore ha rifiutato la richiesta.». The Storyteller gets «Restituisci (1
+  azione)», or «Il giocatore chiede un pallino (1 azione)» with «Approva» / «Rifiuta». The toast
+  says what happened («Wealth torna a 2»).
 - **Downtime in Narratore** (#152): «Downtime» among the Chronicle's actions opens a form in the
   header (`.downtime-form`: a 1–10 stepper starting at 2, «Inizia (2 azioni)», «Annulla»); while it
   is open the tags show a gold `.tag.downtime` «Downtime · 2 azioni» and the button is «Chiudi
   Downtime», confirmed by a sheet that says unused actions are lost.
-- **«Da approvare»** (#138, `narratore-telefono.html`): under the Chronicle's header in Narratore,
+- **«Da approvare»** (#138, `narratore-telefono.html`; since #158 also «Acquire Resources: Wealth da
+  1 a 2, 1 azione di Downtime», from «Acquire Resources, da Dev Giocatore»): under the Chronicle's header in Narratore,
   beside it above 760 px (`.chron-top`, 5fr / 6fr), and only when something waits: a `.card.todo-card`
   with the title and its count as `.tag.todo`, then a `.todo-list` with one row per item: «**Bruno**:
   what is asked» (the sheet's words; XP «Humanity da 6 a 7, per 20 XP»), a quiet line («Scelta della

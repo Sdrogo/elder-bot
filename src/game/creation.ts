@@ -23,6 +23,7 @@ import {
   ATTRIBUTE_CATEGORIES,
   ATTRIBUTES,
   ATTRIBUTES_BY_CATEGORY,
+  RESOURCE_INFO,
   SKILLS,
   type Attribute,
   type AttributeCategory,
@@ -856,6 +857,32 @@ export function resourceTotals(d: SheetDraft): Map<string, number> {
   }
   for (const r of d.extraResources) if (!isCoterieHaven(r)) put(r.kind, r.detail, r.dots);
   return totals;
+}
+
+/**
+ * The name of each of the character's own Resources, by `resourceKey`, as the sheet writes it:
+ * the type's name, and the subject as the player wrote it («Haven: Squat»), since the keys are in
+ * lower case. The sheet and the Storyteller's «Da approvare» (#158) say a Resource the same way.
+ */
+export function resourceLabels(d: SheetDraft): Map<string, string> {
+  const written = new Map<string, string>();
+  const remember = (kind: ResourceKind, subject: string | undefined) => {
+    if (subject?.trim()) written.set(resourceKey(kind, subject), subject.trim());
+  };
+  for (const pick of d.lifepaths) {
+    lifepathOf(pick)?.resources.forEach((r, i) =>
+      remember(r.kind, pick.resourceDetails?.[i] || r.detail),
+    );
+  }
+  for (const r of d.extraResources) remember(r.kind, r.detail);
+  const labels = new Map<string, string>();
+  for (const key of resourceTotals(d).keys()) {
+    const kind = key.slice(0, key.indexOf(':')) as ResourceKind;
+    const name = RESOURCE_INFO[kind]?.name ?? kind;
+    const subject = written.get(key);
+    labels.set(key, subject ? `${name}: ${subject}` : name);
+  }
+  return labels;
 }
 
 // ---------- Options for the wizard ----------
