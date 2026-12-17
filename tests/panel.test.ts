@@ -3298,6 +3298,17 @@ describe('limits per address (#157)', () => {
     expect((await from('/api/me', cookie)).status).toBe(200);
   });
 
+  // The product owner's choice after PR #159: the sheet's clan and sect symbols are shared files
+  // too, so ten Scheda and ten Tira reloads in a minute stay under the 120.
+  it('leaves the known clan and sect symbols out of the 120', async () => {
+    const statuses: number[] = [];
+    for (let i = 0; i < 140; i++) {
+      statuses.push((await from(['/symbols/brujah.png', '/symbols/camarilla.png'][i % 2]!)).status);
+    }
+    expect(statuses).not.toContain(429);
+    expect((await from('/api/me')).status).toBe(401);
+  });
+
   it('still limits the API at 120 a minute per address, and the window resets (AC3)', async () => {
     const statuses: number[] = [];
     for (let i = 0; i < 121; i++) statuses.push((await from('/api/me')).status);

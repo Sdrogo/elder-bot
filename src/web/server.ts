@@ -397,12 +397,16 @@ const DISCORD_WAIT_MS = 1500;
 /**
  * Whether a request asks for a file the server knows by name and sends the same to everyone,
  * with no login and no key: `/healthz`, a panel file (`STATIC_FILES`), an engine module
- * (`GAME_MODULES`) or an OBS page's file (`OVERLAY_FILES`). Only these leave the per-address
- * limit for `STATIC_LIMIT` (#157); a path that is not on these lists is not one of them.
+ * (`GAME_MODULES`), an OBS page's file (`OVERLAY_FILES`) or the sheet's clan or sect symbol
+ * (`/symbols/<SYMBOLS>.png`, the same for everyone; the route itself still asks for a login).
+ * Only these leave the per-address limit for `STATIC_LIMIT` (#157); a path that is not on these
+ * lists is not one of them.
  */
 function isSharedFile(method: string, path: string): boolean {
   if (method !== 'GET') return false;
   if (path === '/healthz' || Object.hasOwn(STATIC_FILES, path)) return true;
+  const symbol = /^\/symbols\/([a-z0-9-]+)\.png$/.exec(path);
+  if (symbol) return SYMBOLS.has(symbol[1]!);
   const game = /^\/game\/([a-z0-9/]+)\.js$/.exec(path);
   if (game) return GAME_MODULES.has(game[1]!);
   return (
