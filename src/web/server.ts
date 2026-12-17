@@ -87,8 +87,11 @@ import {
   applyAdvances,
   costOf,
   parseAdvance,
+  requestSubject,
   type Advance,
+  type RequestSubject,
 } from '../game/advancement.js';
+import { PATHS } from '../game/alpha2/background.js';
 import { advanceNote } from '../game/xp.js';
 import { awardAmount, parseAward, parseSessionAwards, totals } from '../game/xp.js';
 import { detailsError, parseDraft } from '../game/draft.js';
@@ -427,6 +430,15 @@ interface SheetApproval {
   target?: string;
   status: 'pending' | 'approved' | 'rejected';
 }
+
+/**
+ * One row of Narratore's «Da approvare» card (#138): a sheet choice (answered with
+ * …/approval {index, code}) or an XP request (answered with …/answer {request}). Sent only on
+ * the Chronicles the user runs (P-02, P-03).
+ */
+type WaitingItem =
+  | { kind: 'sheet'; character: number; index: number; code: string; name: string }
+  | ({ kind: 'xp'; character: number; request: number; cost: number } & RequestSubject);
 
 /** What the panel shows of a character: the saved values plus everything worked out from them. */
 export function characterView(
@@ -1325,6 +1337,38 @@ export function createPanelHandler(deps: PanelDeps) {
   }
 
   /**
+   * What waits for the Storyteller on a character, in the order of the sheet: its pending
+   * choices, then its XP requests. The same items `pendingOf` counts.
+   */
+  function waitingOf(c: Character): WaitingItem[] {
+    if (!c.hasSheet) return [];
+    const { campaign } = store;
+    const sheet = campaign.getSheet(c.id);
+    if (!sheet) return [];
+    const out: WaitingItem[] = [];
+    (sheet.approvals as SheetApproval[]).forEach((a, index) => {
+      if (a.status !== 'pending') return;
+      // A Path is stored by id; a Brood Child's mate and a custom Lifepath by what the player wrote.
+      const name =
+        a.code === 'path' ? (PATHS.find((p) => p.id === a.target)?.name ?? a.target) : a.target;
+      out.push({ kind: 'sheet', character: c.id, index, code: a.code, name: name ?? '' });
+    });
+    const requests = campaign.xpRequests(c.id);
+    if (!requests.length) return out;
+    const now = applyAdvances(sheet.data as SheetDraft, campaign.advancesOf(c.id));
+    for (const r of requests) {
+      out.push({
+        kind: 'xp',
+        character: c.id,
+        request: r.id,
+        cost: r.cost,
+        ...requestSubject(now, r.advance, c.values.humanity),
+      });
+    }
+    return out;
+  }
+
+  /**
    * XP on a sheet. POST …/spend {advance}: the owner buys something now. …/request {advance}:
    * the owner asks for what needs the Storyteller (Humanity, out-of-clan). …/cancel {request}:
    * the owner withdraws it. …/answer {request, approved}: the Storyteller's answer, which buys
@@ -1434,7 +1478,9 @@ export function createPanelHandler(deps: PanelDeps) {
 
   /**
    * GET /api/characters/:id/sheet: the full sheet, for the owner and the Storyteller of its
-   * Chronicle. POST …/approval {index, approved}: the Storyteller's answer to one choice.
+   * Chronicle. POST …/approval {index, approved, code?}: the Storyteller's answer to one choice.
+   * A choice is answered once: one already answered, or whose `code` no longer matches (the
+   * sheet was saved again), is refused with 409 'answered' (#138, AC6).
    */
   async function sheetApi(
     req: IncomingMessage,
@@ -1551,6 +1597,10 @@ export function createPanelHandler(deps: PanelDeps) {
       typeof body.approved !== 'boolean'
     ) {
       return json(res, 400, { error: 'invalid body' });
+    }
+    const asked = approvals[body.index]!;
+    if (asked.status !== 'pending' || (body.code !== undefined && body.code !== asked.code)) {
+      return json(res, 409, { error: 'answered' });
     }
     approvals[body.index] = {
       ...approvals[body.index]!,
@@ -3675,6 +3725,9 @@ export function createPanelHandler(deps: PanelDeps) {
           locale: c.locale ?? '',
           live: campaign.liveChronicle(c.guildId, c.storytellerId)?.id === c.id,
           characters: campaign.members(c.id).map(memberView),
+          // «Da approvare» (#138): `runs` are the user's own Chronicles, so only their
+          // Storyteller gets this list (P-02, P-03); a player gets the count alone.
+          waiting: campaign.members(c.id).flatMap(waitingOf),
         })),
         guilds: discordGuilds ?? withKnownGuilds(me.userId, []),
         overlayKey: store.overlayKeys.createdAt(me.userId) ?? null,

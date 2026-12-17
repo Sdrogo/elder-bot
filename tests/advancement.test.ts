@@ -9,6 +9,7 @@ import {
   costOf,
   learnablePowers,
   parseAdvance,
+  requestSubject,
 } from '../src/game/advancement.js';
 import { skillDots } from '../src/game/creation.js';
 import { brujah } from './fixtures/sheets.js';
@@ -101,5 +102,37 @@ describe('advancement', () => {
     const second = { kind: 'power', id: next[0]! } as const;
     expect(canUndo(d, [first, second], 1)).toBe(true);
     expect(canUndo(d, [first, second], 0)).toBe(false);
+  });
+});
+
+describe('requestSubject (#138)', () => {
+  const d = brujah();
+
+  it('says what a request raises, from and to, as the Storyteller reads it', () => {
+    expect(requestSubject(d, { kind: 'humanity' }, 6)).toEqual({
+      trait: 'Humanity',
+      from: 6,
+      to: 7,
+      outOfClan: false,
+    });
+    expect(requestSubject(d, { kind: 'discipline', id: 'auspex', power: 'analyze' }, 6)).toEqual({
+      trait: 'Auspex',
+      from: 0,
+      to: 1,
+      power: 'Analyze',
+      outOfClan: true,
+    });
+    // An in-clan Discipline already has dots.
+    expect(requestSubject(d, { kind: 'discipline', id: 'potence' }, 6)).toEqual({
+      trait: 'Potence',
+      from: 2,
+      to: 3,
+      outOfClan: false,
+    });
+    // A clan trait is bought once: no from and to.
+    expect(requestSubject(d, { kind: 'trait', id: 'addictive-kiss' }, 6)).toEqual({
+      trait: 'Addictive Kiss',
+      outOfClan: true,
+    });
   });
 });

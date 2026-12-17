@@ -4,8 +4,21 @@
 
 import { MERITS_BY_ID } from './alpha2/background.js';
 import { CLAN_TRAITS, CLAN_TRAITS_BY_ID } from './alpha2/clans.js';
-import { ATTRIBUTES, SKILLS, type Attribute, type Skill } from './alpha2/core.js';
-import { DISCIPLINES, POWERS, POWERS_BY_ID, type Discipline } from './alpha2/disciplines.js';
+import {
+  ATTRIBUTE_NAMES,
+  ATTRIBUTES,
+  SKILL_INFO,
+  SKILLS,
+  type Attribute,
+  type Skill,
+} from './alpha2/core.js';
+import {
+  DISCIPLINE_NAMES,
+  DISCIPLINES,
+  POWERS,
+  POWERS_BY_ID,
+  type Discipline,
+} from './alpha2/disciplines.js';
 import { unmet, type Reason } from './alpha2/prereq.js';
 import { TIER_RULES } from './alpha2/tiers.js';
 import { MERITS } from './alpha2/background.js';
@@ -226,6 +239,53 @@ export function applyAdvance(d: SheetDraft, a: Advance): SheetDraft {
 /** The sheet as it is now: the one from creation plus every purchase, in order. */
 export const applyAdvances = (d: SheetDraft, advances: readonly Advance[]): SheetDraft =>
   advances.reduce(applyAdvance, d);
+
+/** What an XP request asks for, as the Storyteller reads it before answering (#138). */
+export interface RequestSubject {
+  /** The trait's name: a game term, English in every language (D-04). */
+  trait: string;
+  /** The dots or rank now and after the purchase; absent for what is bought once. */
+  from?: number;
+  to?: number;
+  /** The power a new Discipline dot brings with it. */
+  power?: string;
+  /** Out of the clan: the reason a Discipline or a clan trait waits for the Storyteller. */
+  outOfClan: boolean;
+}
+
+/**
+ * The trait a request raises on sheet `d` (the sheet as it is now), from and to, like the
+ * sheet's own shop. `humanity` is the character's rank: Humanity lives on the trackers.
+ */
+export function requestSubject(d: SheetDraft, a: Advance, humanity: number): RequestSubject {
+  const outOfClan = needsStoryteller(d, a);
+  const step = (from: number) => ({ from, to: from + 1 });
+  switch (a.kind) {
+    case 'humanity':
+      return { trait: 'Humanity', ...step(humanity), outOfClan };
+    case 'discipline': {
+      const power = a.power === undefined ? undefined : POWERS_BY_ID.get(a.power)?.name;
+      return {
+        trait: DISCIPLINE_NAMES[a.id] ?? a.id,
+        ...step(dotsOf(d.disciplines, a.id)),
+        ...(power ? { power } : {}),
+        outOfClan,
+      };
+    }
+    case 'attribute':
+      return { trait: ATTRIBUTE_NAMES[a.id] ?? a.id, ...step(attributeDots(d, a.id)), outOfClan };
+    case 'skill':
+      return { trait: SKILL_INFO[a.id]?.name ?? a.id, ...step(skillDots(d, a.id)), outOfClan };
+    case 'specialty':
+      return { trait: `${SKILL_INFO[a.skill]?.name ?? a.skill}: ${a.name}`, outOfClan };
+    case 'merit':
+      return { trait: MERITS_BY_ID.get(a.id)?.name ?? a.id, outOfClan };
+    case 'trait':
+      return { trait: CLAN_TRAITS_BY_ID.get(a.id)?.name ?? a.id, outOfClan };
+    case 'power':
+      return { trait: POWERS_BY_ID.get(a.id)?.name ?? a.id, outOfClan };
+  }
+}
 
 /** Every non-specialty purchase on offer, with its cost and what is in the way. */
 export function advanceOptions(

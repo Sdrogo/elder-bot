@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { newCharacter } from '../src/game/character.js';
 import { emptyDraft, type SheetDraft } from '../src/game/creation.js';
 import { learnablePowers } from '../src/game/advancement.js';
+import { totals } from '../src/game/xp.js';
 import { MAX_DRAFTS } from '../src/state/drafts.js';
 import { brujah } from './fixtures/sheets.js';
 import { Store } from '../src/state/store.js';
@@ -2731,5 +2732,212 @@ describe('Discord lookups in /api/me', () => {
     expect((await send('POST', `/api/characters/${mine.id}/give`, { to: '20001' })).status).toBe(
       204,
     );
+  });
+});
+
+/**
+ * Issue #138: the «Da approvare» card in Narratore. /api/me gives each Chronicle the user runs
+ * the list of what waits for their answer (FR-C3), only for its own characters (P-01, P-02);
+ * only the Storyteller answers (P-03), through the sheet's own routes.
+ */
+describe('the «Da approvare» list', () => {
+  const values = newCharacter({ tier: 'neonate', stamina: 3, composure: 3, resolve: 2 });
+  const waiting = [
+    { code: 'brood-child', target: 'Ada', status: 'pending' },
+    { code: 'custom-lifepath', target: 'Gondoliere', status: 'approved' },
+    { code: 'path', target: 'honor', status: 'pending' },
+  ];
+  type Me = {
+    chronicles: { id: number; waiting?: Record<string, unknown>[] }[];
+    characters: Record<string, unknown>[];
+  };
+
+  /** A Chronicle run by `storytellerId` with a character of `ownerId` waiting for answers. */
+  function table(storytellerId: string, ownerId: string, name = 'Bruno') {
+    const chronicle = store.campaign.createChronicle({
+      guildId: 'g',
+      storytellerId,
+      name: `Notti di ${name}`,
+      sect: 'camarilla',
+    });
+    const c = store.campaign.createCharacter({
+      guildId: 'g',
+      ownerId,
+      name,
+      clan: 'brujah',
+      values,
+      sheet: { data: brujah(), approvals: structuredClone(waiting) },
+    });
+    if (typeof chronicle !== 'object' || typeof c !== 'object') throw new Error('setup');
+    store.campaign.join(chronicle.id, c.id);
+    store.campaign.addXp([[c.id, 60]], storytellerId, 'other', 'test');
+    store.campaign.requestXp(c.id, { kind: 'humanity' }, 20);
+    store.campaign.requestXp(c.id, { kind: 'discipline', id: 'auspex', power: 'analyze' }, 20);
+    return { chronicle, character: c };
+  }
+
+  const meOf = async () => {
+    const cookie = await login();
+    return (await (await get('/api/me', cookie)).json()) as Me;
+  };
+
+  it('gives the Storyteller every waiting item of the Chronicle, with what the row says', async () => {
+    const { chronicle, character } = table('111', '222');
+    // A character without a sheet has nothing to approve; one elsewhere is not listed.
+    const plain = store.campaign.createCharacter({
+      guildId: 'g',
+      ownerId: '333',
+      name: 'Lucrezia',
+      clan: 'toreador',
+      values,
+    });
+    if (typeof plain !== 'object') throw new Error('setup');
+    store.campaign.join(chronicle.id, plain.id);
+    table('444', '555', 'Altrove');
+    // Each Chronicle has its own card: Marta's items stay on hers.
+    const other = table('111', '666', 'Marta');
+
+    const me = await meOf();
+    const ch = me.chronicles.find((x) => x.id === chronicle.id)!;
+    const [humanity, auspex] = store.campaign.xpRequests(character.id);
+    expect(ch.waiting).toEqual([
+      { kind: 'sheet', character: character.id, index: 0, code: 'brood-child', name: 'Ada' },
+      { kind: 'sheet', character: character.id, index: 2, code: 'path', name: 'Path of Honor' },
+      {
+        kind: 'xp',
+        character: character.id,
+        request: humanity!.id,
+        trait: 'Humanity',
+        from: 6,
+        to: 7,
+        outOfClan: false,
+        cost: 20,
+      },
+      {
+        kind: 'xp',
+        character: character.id,
+        request: auspex!.id,
+        trait: 'Auspex',
+        from: 0,
+        to: 1,
+        power: 'Analyze',
+        outOfClan: true,
+        cost: 20,
+      },
+    ]);
+    const marta = me.chronicles.find((x) => x.id === other.chronicle.id)!;
+    expect(marta.waiting!.map((w) => w.character)).toEqual(Array(4).fill(other.character.id));
+    expect(me.chronicles).toHaveLength(2);
+  });
+
+  it('gives a player and another Storyteller no list', async () => {
+    // P-03: the player sees the badge on their own character, never the list.
+    table('222', '111');
+    // P-02: a Storyteller sees only their own Chronicle's list, here an empty one.
+    const own = store.campaign.createChronicle({
+      guildId: 'g',
+      storytellerId: '111',
+      name: 'Mia',
+      sect: 'anarch',
+    });
+    if (typeof own !== 'object') throw new Error('setup');
+    table('333', '444', 'Altrui');
+
+    const me = await meOf();
+    expect(me.chronicles.map((c) => [c.id, c.waiting])).toEqual([[own.id, []]]);
+    expect(me.characters).toHaveLength(1);
+    expect(me.characters[0]).toMatchObject({ name: 'Bruno', pending: 4 });
+    expect(me.characters[0]).not.toHaveProperty('waiting');
+  });
+
+  it('still refuses the answers to anyone but the Storyteller', async () => {
+    const send = await asUser();
+    // The player who asked may see the sheet but not answer (403, P-03).
+    const mine = table('222', '111');
+    const [request] = store.campaign.xpRequests(mine.character.id);
+    const sheetOf = `/api/characters/${mine.character.id}`;
+    expect((await send('POST', `${sheetOf}/approval`, { index: 0, approved: true })).status).toBe(
+      403,
+    );
+    expect(
+      (await send('POST', `${sheetOf}/answer`, { request: request!.id, approved: true })).status,
+    ).toBe(403);
+    // Another Storyteller's character is not found (#140, #141: ids can't be probed).
+    const theirs = table('333', '444', 'Altrui');
+    const [other] = store.campaign.xpRequests(theirs.character.id);
+    const theirsOf = `/api/characters/${theirs.character.id}`;
+    expect((await send('POST', `${theirsOf}/approval`, { index: 0, approved: true })).status).toBe(
+      404,
+    );
+    expect(
+      (await send('POST', `${theirsOf}/answer`, { request: other!.id, approved: true })).status,
+    ).toBe(404);
+    // Nothing moved.
+    for (const id of [mine.character.id, theirs.character.id]) {
+      expect(store.campaign.getSheet(id)?.approvals).toEqual(waiting);
+      expect(store.campaign.xpRequests(id)).toHaveLength(2);
+      expect(totals(store.campaign.xpLog(id)).balance).toBe(60);
+    }
+  });
+
+  it('answers each item once: a second answer is refused and buys nothing', async () => {
+    const send = await asUser();
+    const { character } = table('111', '222');
+    const [humanity] = store.campaign.xpRequests(character.id);
+    const sheetOf = `/api/characters/${character.id}`;
+    const approve = { request: humanity!.id, approved: true };
+    expect((await send('POST', `${sheetOf}/answer`, approve)).status).toBe(200);
+    // Answered again, from the card or another tab: not found, and the XP go out once.
+    const again = await send('POST', `${sheetOf}/answer`, approve);
+    expect(again.status).toBe(404);
+    expect(totals(store.campaign.xpLog(character.id)).balance).toBe(40);
+    expect(store.campaign.getCharacter(character.id)!.values.humanity).toBe(7);
+
+    // A sheet choice already answered keeps its first answer.
+    const first = await send('POST', `${sheetOf}/approval`, {
+      index: 0,
+      approved: true,
+      code: 'brood-child',
+    });
+    expect(first.status).toBe(200);
+    const second = await send('POST', `${sheetOf}/approval`, {
+      index: 0,
+      approved: false,
+      code: 'brood-child',
+    });
+    expect(second.status).toBe(409);
+    expect(((await second.json()) as { error: string }).error).toBe('answered');
+    // The list moved under the card (the sheet saved again): the index no longer matches.
+    const stale = await send('POST', `${sheetOf}/approval`, {
+      index: 2,
+      approved: true,
+      code: 'brood-child',
+    });
+    expect(stale.status).toBe(409);
+    expect(store.campaign.getSheet(character.id)?.approvals).toEqual([
+      { code: 'brood-child', target: 'Ada', status: 'approved' },
+      { code: 'custom-lifepath', target: 'Gondoliere', status: 'approved' },
+      { code: 'path', target: 'honor', status: 'pending' },
+    ]);
+    const me = (await (await send('GET', '/api/me')).json()) as Me;
+    expect(me.chronicles[0]!.waiting!.map((w) => w.code ?? w.trait)).toEqual(['path', 'Auspex']);
+  });
+
+  it('buys nothing for an XP request the player withdrew', async () => {
+    const send = await asUser();
+    // The Storyteller's own character: they ask, withdraw, and the card's answer comes late.
+    const { character } = table('111', '111');
+    const [humanity] = store.campaign.xpRequests(character.id);
+    const sheetOf = `/api/characters/${character.id}`;
+    expect((await send('POST', `${sheetOf}/cancel`, { request: humanity!.id })).status).toBe(200);
+    const late = await send('POST', `${sheetOf}/answer`, {
+      request: humanity!.id,
+      approved: true,
+    });
+    expect(late.status).toBe(404);
+    expect(totals(store.campaign.xpLog(character.id)).balance).toBe(60);
+    expect(store.campaign.getCharacter(character.id)!.values.humanity).toBe(6);
+    const me = (await (await send('GET', '/api/me')).json()) as Me;
+    expect(me.chronicles[0]!.waiting!.filter((w) => w.kind === 'xp')).toHaveLength(1);
   });
 });
