@@ -168,7 +168,13 @@ Rules:
   `Secure`, `SameSite=Lax` cookie for 30 days, stored as a hash.
 - **Panel changes**: JSON body (4 KB, 16 KB for drafts), the `X-CSRF-Token` of the
   session, and the panel's own `Origin` (`trustedChange`). 120 changes a minute per
-  user; 120 requests a minute per address (`cf-connecting-ip`, set by cloudflared).
+  user; 120 requests a minute per address (`cf-connecting-ip`, set by cloudflared) for the
+  pages, every `/api/` call, each stream (re)connect, the OBS pages that need a key and any
+  path the server doesn't know. The files it knows by name and sends the same to everyone
+  (`isSharedFile`: `/healthz`, the panel's `STATIC_FILES`, the engine's `/game/*.js` in
+  `GAME_MODULES`, the overlay's `/overlay/static/*` in `OVERLAY_FILES`, GET only) count instead
+  against their own limit, `static:<ip>`, 1,200 a minute (#157, NFR-03): one page load asks for
+  20 to 30 of them, and players on one Wi-Fi share an address.
 - **OBS pages**: `?v=` with a view key. `elv_` gives the whole scene with the VDO.Ninja
   webcam ids; `elr_` gives everything but the webcam ids (roll box, music, the panel's
   preview). Renewing ("Cambia tutti gli indirizzi…", formerly "Nuovi indirizzi") changes both keys, renews every webcam id of

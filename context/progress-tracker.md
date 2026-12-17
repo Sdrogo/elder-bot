@@ -99,6 +99,10 @@ Waiting for the product owner's first tickets.
 Newest first. One line per merged ticket: date, issue, PR, what changed, context files
 touched.
 
+- 2026-12-17 — #157 — the panel's and the overlay's own files, `/game/*.js` and `/healthz` leave the
+  120 a minute per address for their own `static:<ip>` limit of 1,200 (`isSharedFile`), so a few
+  reloads on one Wi-Fi no longer get 429; NFR-03 reworded (approved) — `architecture.md`.
+
 - 2026-12-17 — #152 — Resources on the sheet: − spends a dot (struck, with «Annulla» in the toast),
   - recovers it with a Recover Resources action in a Downtime the Storyteller opens in Narratore
     (2 actions by default), «Perdi…» loses one for good (Storyteller only); new tables

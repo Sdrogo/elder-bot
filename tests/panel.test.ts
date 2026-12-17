@@ -3234,3 +3234,129 @@ describe('Resources on the sheet and Downtime (#152)', () => {
     expect(view).not.toMatch(/resource|downtime|wealth/i);
   });
 });
+
+// Issue #157: the per-address limit counted the panel's own files, so a few page loads from one
+// shared Wi-Fi got 429. The known files that are the same for everyone have their own, higher
+// limit (`static:<ip>`, 1,200 a minute); pages, the API, streams, keyed OBS pages and any unknown
+// path still count against the 120 (NFR-03).
+describe('limits per address (#157)', () => {
+  let clock: number;
+  let limited: Server;
+  let limitedBase: string;
+  const IP = '203.0.113.7';
+
+  beforeEach(async () => {
+    clock = Date.UTC(2026, 11, 17, 12, 0, 5);
+    const handle = createPanelHandler({
+      store,
+      publicUrl: PUBLIC,
+      clientId: '42',
+      clientSecret: 'shh',
+      fetchFn: fakeDiscord,
+      now: () => clock,
+      guildsOf: async () => [{ id: 'g', name: 'Tavolo' }],
+    });
+    limited = createServer((req, res) => void handle(req, res));
+    await new Promise<void>((resolve) => limited.listen(0, '127.0.0.1', resolve));
+    limitedBase = `http://127.0.0.1:${(limited.address() as AddressInfo).port}`;
+  });
+
+  afterEach(async () => {
+    await new Promise((resolve) => limited.close(resolve));
+  });
+
+  const from = (path: string, cookie = '', ip = IP) =>
+    fetch(limitedBase + path, {
+      redirect: 'manual',
+      headers: { 'cf-connecting-ip': ip, ...(cookie ? { cookie } : {}) },
+    });
+
+  async function loginFrom(ip = IP): Promise<string> {
+    const start = await from('/login', '', ip);
+    const stateCookie = start.headers.get('set-cookie')!.split(';')[0]!;
+    const state = new URL(start.headers.get('location')!).searchParams.get('state')!;
+    const back = await from(`/callback?code=good&state=${state}`, stateCookie, ip);
+    return back.headers
+      .getSetCookie()
+      .find((c) => c.startsWith('elder_session='))!
+      .split(';')[0]!;
+  }
+
+  const index = readFileSync(new URL('../panel/index.html', import.meta.url), 'utf8');
+  const cssPath = `/panel.css?v=${/"\/panel\.css\?v=(\d+)"/.exec(index)![1]}`;
+
+  it('does not count the panel files against the 120 (AC1, AC2)', async () => {
+    const files = [cssPath, '/start.js', '/game/creation.js', '/overlay/static/common.js'];
+    const statuses: number[] = [];
+    for (let i = 0; i < 140; i++) statuses.push((await from(files[i % files.length]!)).status);
+    statuses.push((await from('/healthz')).status);
+    expect(statuses.filter((s) => s !== 200 && s !== 304)).toEqual([]);
+    // The same address still opens Tira and the API.
+    const cookie = await loginFrom();
+    expect((await from('/tira', cookie)).status).toBe(200);
+    expect((await from('/api/me', cookie)).status).toBe(200);
+  });
+
+  it('still limits the API at 120 a minute per address, and the window resets (AC3)', async () => {
+    const statuses: number[] = [];
+    for (let i = 0; i < 121; i++) statuses.push((await from('/api/me')).status);
+    expect(statuses.slice(0, 120).every((s) => s === 401)).toBe(true);
+    expect(statuses.at(-1)).toBe(429);
+    // Files are still served, another address is not touched, and a minute later it is open.
+    expect((await from(cssPath)).status).toBe(200);
+    expect((await from('/api/me', '', '198.51.100.9')).status).toBe(401);
+    clock += 60_000;
+    expect((await from('/api/me')).status).toBe(401);
+  });
+
+  it('keeps counting pages, streams and keyed OBS pages', async () => {
+    const paths = ['/', '/api/roll-history/events', '/overlay/scena?v=elv_nope', '/symbols/x.png'];
+    const statuses: number[] = [];
+    for (let i = 0; i < 121; i++) statuses.push((await from(paths[i % paths.length]!)).status);
+    expect(statuses.slice(0, 120)).not.toContain(429);
+    expect(statuses.at(-1)).toBe(429);
+  });
+
+  it('counts a made-up file name against the 120 (AC5)', async () => {
+    const statuses: number[] = [];
+    for (let i = 0; i < 121; i++) {
+      const path = ['/nope-', '/game/nope', '/overlay/static/nope'][i % 3]! + `${i}.js`;
+      statuses.push((await from(path)).status);
+    }
+    expect(statuses.slice(0, 120)).not.toContain(429);
+    expect(statuses.at(-1)).toBe(429);
+  });
+
+  it('counts a change to a file address against the 120', async () => {
+    const statuses: number[] = [];
+    for (let i = 0; i < 121; i++) {
+      statuses.push(
+        (
+          await fetch(limitedBase + '/panel.css', {
+            method: 'POST',
+            headers: { 'cf-connecting-ip': IP },
+          })
+        ).status,
+      );
+    }
+    expect(statuses.at(-1)).toBe(429);
+  });
+
+  it('limits the files at 1,200 a minute per address, apart from the API (Q3)', async () => {
+    const statuses: number[] = [];
+    for (let i = 0; i < 1201; i++) statuses.push((await from('/healthz')).status);
+    expect(statuses.slice(0, 1200).every((s) => s === 200)).toBe(true);
+    expect(statuses.at(-1)).toBe(429);
+    expect((await from(cssPath)).status).toBe(429);
+    expect((await from('/api/me')).status).toBe(401);
+    clock += 60_000;
+    expect((await from(cssPath)).status).toBe(200);
+  }, 30_000);
+
+  it('still stops the 11th login in a minute (AC4)', async () => {
+    const statuses: number[] = [];
+    for (let i = 0; i < 11; i++) statuses.push((await from('/login')).status);
+    expect(statuses.slice(0, 10).every((s) => s === 302)).toBe(true);
+    expect(statuses.at(-1)).toBe(429);
+  });
+});

@@ -157,8 +157,9 @@ decision.
 - **NFR-01** A change reaches OBS within about 1 s (1 s tick, Server-Sent Events).
 - **NFR-02** Container limits: 256 MB memory, 100 processes, read-only file system but
   `/data`, no capabilities, rotated logs.
-- **NFR-03** Rate limits: 120 requests a minute per address and per user for changes, 10
-  logins a minute per address.
+- **NFR-03** Rate limits: 120 requests a minute per address for the pages, the API and the
+  streams (the panel's and the overlay's own files have a separate limit of 1,200), 120 changes
+  a minute per user, 10 logins a minute per address.
 - **NFR-04** Personal data is what `PRIVACY.md` lists; the terms are in `TERMS.md`.
 
 ## 6. Open questions

@@ -163,8 +163,17 @@ import { DISCORD_CONCURRENCY, LookupCache, concurrencyLimit } from './lookups.js
 const SESSION_COOKIE = 'elder_session';
 const STATE_COOKIE = 'elder_oauth_state';
 const STATE_MINUTES = 10;
-/** Requests per minute for one address; logins have their own, lower limit. */
+/**
+ * Requests per minute for one address (pages, the API, streams, OBS pages, unknown paths) and
+ * changes per minute for one user (NFR-03); logins have their own, lower limit.
+ */
 const RATE_LIMIT = 120;
+/**
+ * Requests per minute for one address for the files the server knows by name and sends the same
+ * to everyone (`isSharedFile`): one page load asks for 20 to 30 of them, so with the 120 above a
+ * few reloads from one shared Wi-Fi broke the page (#157, NFR-03). A safety net, not a budget.
+ */
+const STATIC_LIMIT = 1200;
 const LOGIN_LIMIT = 10;
 const MAX_BODY = 4096;
 /** A saved draft of a character sheet is bigger than any other change. */
@@ -382,6 +391,23 @@ const GUILDS_TTL_MS = 5 * 60_000;
 const STALE_MAX_MS = 24 * 60 * 60_000;
 /** The longest /api/me waits for Discord; then it answers without the missing names (#125). */
 const DISCORD_WAIT_MS = 1500;
+
+/**
+ * Whether a request asks for a file the server knows by name and sends the same to everyone,
+ * with no login and no key: `/healthz`, a panel file (`STATIC_FILES`), an engine module
+ * (`GAME_MODULES`) or an OBS page's file (`OVERLAY_FILES`). Only these leave the per-address
+ * limit for `STATIC_LIMIT` (#157); a path that is not on these lists is not one of them.
+ */
+function isSharedFile(method: string, path: string): boolean {
+  if (method !== 'GET') return false;
+  if (path === '/healthz' || Object.hasOwn(STATIC_FILES, path)) return true;
+  const game = /^\/game\/([a-z0-9/]+)\.js$/.exec(path);
+  if (game) return GAME_MODULES.has(game[1]!);
+  return (
+    path.startsWith('/overlay/static/') &&
+    Object.hasOwn(OVERLAY_FILES, path.slice('/overlay/static/'.length))
+  );
+}
 
 /** A fixed one-minute window per key. Old windows are dropped so the map stays small. */
 class RateLimiter {
@@ -3613,11 +3639,15 @@ export function createPanelHandler(deps: PanelDeps) {
     // Only cloudflared reaches this port, and it passes on the visitor's address.
     const forwarded = req.headers['cf-connecting-ip'];
     const ip = (Array.isArray(forwarded) ? forwarded[0] : forwarded) ?? req.socket.remoteAddress;
-    if (!limiter.allow(`ip:${ip}`, RATE_LIMIT)) return send(res, 429, 'Too many requests');
-
     const url = new URL(req.url ?? '/', 'http://panel.invalid');
     const path = url.pathname;
     const method = req.method ?? 'GET';
+    // The files that are the same for everyone have their own, higher limit (#157); anything
+    // else, an unknown path that only looks like a file included, counts against the 120.
+    const allowed = isSharedFile(method, path)
+      ? limiter.allow(`static:${ip}`, STATIC_LIMIT)
+      : limiter.allow(`ip:${ip}`, RATE_LIMIT);
+    if (!allowed) return send(res, 429, 'Too many requests');
 
     if (method === 'GET' && path === '/healthz') return send(res, 200, 'ok');
 
