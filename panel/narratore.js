@@ -735,7 +735,11 @@ function chronicleView() {
   if (!picked) return [];
   const nodes = [];
   if (me.chronicles.length > 1) nodes.push(chroniclePicker(picked));
-  nodes.push(chronicleHead(picked), el('h3', 'subhead', tr('table.title')));
+  // «Da approvare» goes under the header (beside it on a wide screen), only when there is any.
+  const top = el('div', 'chron-top');
+  top.dataset.card = `chron-top:${picked.id}`;
+  top.append(...chronicleTop(picked));
+  nodes.push(top, el('h3', 'subhead', tr('table.title')));
   if (picked.characters.length) {
     const list = el('div', 'cards pc-list');
     list.append(...picked.characters.map((c) => tableCard(c, picked)));
@@ -746,4 +750,158 @@ function chronicleView() {
 
 function drawChronicles() {
   document.getElementById('chronicles').replaceChildren(...chronicleView());
+}
+
+/** The Chronicle's header and, when anything waits for the Storyteller, its «Da approvare». */
+function chronicleTop(ch) {
+  const card = waitingCard(ch);
+  return card ? [chronicleHead(ch), card] : [chronicleHead(ch)];
+}
+
+/** Answers on their way, by item: `yes` or `no`, for «salvo…» and no second send (AC3). */
+const pendingAnswers = new Map();
+const waitingKey = (w) =>
+  w.kind === 'sheet' ? `sheet:${w.character}:${w.index}` : `xp:${w.request}`;
+
+/**
+ * What an item asks, in the sheet's words (AC2): «Brood Child: impara la Disciplina da Ada»,
+ * «Humanity da 6 a 7, per 20 XP», «Auspex da 0 a 1, con Analyze, fuori dal suo clan, per 20 XP».
+ * Trait and power names come from the server, in English (D-04).
+ */
+function waitingWhat(w) {
+  if (w.kind === 'sheet') {
+    const key = {
+      path: 'todo.path',
+      'custom-lifepath': 'todo.lifepath',
+      'brood-child': 'todo.brood',
+    };
+    return key[w.code] ? trf(key[w.code], { name: w.name || '?' }) : w.name || w.code;
+  }
+  const parts = [
+    w.from === undefined ? w.trait : trf('todo.step', { trait: w.trait, from: w.from, to: w.to }),
+  ];
+  if (w.power) parts.push(trf('todo.with', { power: w.power }));
+  if (w.outOfClan) parts.push(tr('todo.outOfClan'));
+  parts.push(trf('todo.cost', { cost: w.cost }));
+  return parts.join(', ');
+}
+
+/** «Scelta della scheda, da Dev Giocatore»; without the name when Discord did not give it. */
+function waitingFrom(w, c) {
+  const kind = w.kind === 'sheet' ? 'sheet' : 'xp';
+  if (c?.owned) return tr(`todo.${kind}Own`);
+  return c?.player ? trf(`todo.${kind}From`, { player: c.player }) : tr(`todo.${kind}`);
+}
+
+/** «Da approvare»: one row per item, with Approva, Rifiuta and the way to the sheet (AC1). */
+function waitingCard(ch) {
+  const items = ch.waiting ?? [];
+  if (!items.length) return null;
+  const card = el('section', 'card todo-card');
+  const title = el('h3', 'todo-title', tr('todo.title'));
+  title.id = `todo-${ch.id}`;
+  card.setAttribute('aria-labelledby', title.id);
+  const count = el('span', 'tag todo count', String(items.length));
+  title.append(count);
+  const list = el('ul', 'todo-list');
+  list.append(...items.map((w) => waitingRow(w, ch)));
+  card.append(title, list);
+  return card;
+}
+
+function waitingRow(w, ch) {
+  const c = ch.characters.find((x) => x.id === w.character);
+  const name = c?.name ?? '';
+  const what = waitingWhat(w);
+  const key = waitingKey(w);
+  const pending = pendingAnswers.get(key);
+  const row = el('li');
+  const text = el('p');
+  text.append(el('b', '', name), `: ${what}`);
+  const actions = el('div', 'todo-actions');
+  actions.setAttribute('role', 'group');
+  actions.setAttribute('aria-label', `${name}, ${what}`);
+  const answer = (approved) => {
+    const b = button(
+      pending === (approved ? 'yes' : 'no')
+        ? tr('saving')
+        : tr(approved ? 'todo.approve' : 'todo.refuse'),
+      () => answerWaiting(w, ch.id, approved),
+      'small',
+    );
+    b.dataset.focus = `${approved ? 'yes' : 'no'}:${key}`;
+    if (pending === (approved ? 'yes' : 'no')) b.setAttribute('aria-busy', 'true');
+    else if (pending) b.disabled = true;
+    return b;
+  };
+  actions.append(answer(true), answer(false));
+  if (c?.sheet) {
+    const open = el('a', 'button small ghost', tr('characters.openSheet'));
+    open.href = `/scheda?id=${w.character}`;
+    actions.append(open);
+  }
+  row.append(text, el('p', 'small quiet', waitingFrom(w, c)), actions);
+  return row;
+}
+
+function redrawChronicleTop(id) {
+  const ch = me.chronicles.find((x) => x.id === id);
+  const node = [...document.querySelectorAll('[data-card]')].find(
+    (n) => n.dataset.card === `chron-top:${id}`,
+  );
+  if (!ch || !node) return;
+  const fresh = el('div', 'chron-top');
+  fresh.dataset.card = node.dataset.card;
+  fresh.append(...chronicleTop(ch));
+  replaceKeepingFocus(node, fresh);
+}
+
+/**
+ * «Approva» or «Rifiuta» on one item, through the sheet's own routes (AC3): the sheet choice's
+ * …/approval and the XP request's …/answer, which check that the user is the Storyteller (P-03).
+ * On success the panel is drawn again from the server (the count, the badge). An item answered
+ * elsewhere, or withdrawn, is refused: a short message and the list refreshes (AC6).
+ */
+async function answerWaiting(w, chronicleId, approved) {
+  const key = waitingKey(w);
+  if (pendingAnswers.has(key)) return;
+  const ch = me.chronicles.find((x) => x.id === chronicleId);
+  const c = ch?.characters.find((x) => x.id === w.character);
+  const what = waitingWhat(w);
+  const name = c?.name ?? '';
+  pendingAnswers.set(key, approved ? 'yes' : 'no');
+  redrawChronicleTop(chronicleId);
+  const result =
+    w.kind === 'sheet'
+      ? await send(
+          'POST',
+          `/api/characters/${w.character}/approval`,
+          { index: w.index, code: w.code, approved },
+          { answered: 'todo.gone', 'not found': 'todo.gone' },
+        )
+      : await send(
+          'POST',
+          `/api/characters/${w.character}/answer`,
+          { request: w.request, approved },
+          { 'not found': 'todo.gone', short: 'todo.short', 'not allowed': 'todo.notAllowed' },
+        );
+  pendingAnswers.delete(key);
+  if (result.gone) return;
+  if (result.ok) {
+    await loadPanel();
+    toast(trf(approved ? 'todo.approved' : 'todo.refused', { name, what }));
+    return;
+  }
+  // Answered on the sheet or in another tab, or withdrawn by the player: nothing to retry.
+  if (result.error === 'answered' || result.error === 'not found') {
+    await loadPanel();
+    toast(tr('todo.gone'), { detail: tr('todo.goneDetail') });
+    return;
+  }
+  redrawChronicleTop(chronicleId);
+  toast(trf('todo.failed', { name, what }), {
+    error: true,
+    detail: result.message,
+    retry: () => answerWaiting(w, chronicleId, approved),
+  });
 }

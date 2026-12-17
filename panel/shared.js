@@ -82,7 +82,7 @@ function errorText(data, own = {}) {
 
 /**
  * Sends one change with the session's CSRF token (Invariant 4) and says how it went:
- * `{ok: true, data}` or `{ok: false, message}`; `errors` gives a page's own words for the
+ * `{ok: true, data}` or `{ok: false, error, message}` (`error`: the server's code); `errors` gives a page's own words for the
  * server's error codes. A lost session goes back to the login.
  */
 async function send(method, url, body, errors) {
@@ -102,7 +102,7 @@ async function send(method, url, body, errors) {
     return { ok: false, gone: true };
   }
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) return { ok: false, message: errorText(data, errors) };
+  if (!response.ok) return { ok: false, error: data.error, message: errorText(data, errors) };
   return { ok: true, data };
 }
 
