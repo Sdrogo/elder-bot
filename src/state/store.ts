@@ -17,6 +17,7 @@ export interface ProlongedLastTest {
 }
 import { Campaign } from './campaign.js';
 import { Drafts } from './drafts.js';
+import { ResourceLedger } from './resources.js';
 import { OverlayKeys, ViewKeys } from './overlayKeys.js';
 import { WebSessions } from './sessions.js';
 import { Stage } from './stage.js';
@@ -52,6 +53,8 @@ export class Store {
   readonly spotify: SpotifyLinks;
   /** Character sheets in progress from the panel's creation wizard. */
   readonly drafts: Drafts;
+  /** Spent and lost Resource dots, and the Chronicles' Downtimes (#152). */
+  readonly resources: ResourceLedger;
 
   /** `secret`: EXLIBRIS_SECRET, if the encryption key should come from the environment. */
   constructor(path: string, options: { secret?: string } = {}) {
@@ -83,6 +86,7 @@ export class Store {
     this.exlibris = new ExLibrisLinks(this.db, box);
     this.spotify = new SpotifyLinks(this.db, box);
     this.drafts = new Drafts(this.db);
+    this.resources = new ResourceLedger(this.db);
   }
 
   /** Marked boxes on the Masquerade Tracker (Storyteller Packet p. 32), 0 to 10. */
