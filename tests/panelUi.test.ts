@@ -685,6 +685,34 @@ describe('the tracker tile shared by Personaggi and the sheet', () => {
     expect(buttons(idle).some((x) => x.disabled || x.attrs['aria-busy'])).toBe(false);
   });
 
+  it('turns − off at 0 and + off at the top, where a step would change nothing (#141)', () => {
+    const state = (c: typeof lucrezia, key: Key) =>
+      buttons(row(c, key, base)).map((x) => x.disabled === true);
+    expect(state({ ...lucrezia, willpower: { current: 0, max: 5 } }, 'willpower')).toEqual([
+      true,
+      false,
+    ]);
+    expect(state({ ...lucrezia, health: { current: 8, max: 8, baneful: 0 } }, 'health')).toEqual([
+      false,
+      true,
+    ]);
+    expect(state({ ...lucrezia, humanity: { rank: 10, violations: 0 } }, 'humanity')).toEqual([
+      false,
+      true,
+    ]);
+    expect(state({ ...lucrezia, humanity: { rank: 0, violations: 0 } }, 'humanity')).toEqual([
+      true,
+      false,
+    ]);
+    expect(state(lucrezia, 'vitae')).toEqual([false, false]);
+    // A step on its way keeps its own button busy, not off, even when it reached the end.
+    const busy = buttons(
+      row({ ...lucrezia, vitae: { current: 0, max: 10 } }, 'vitae', { ...base, pending: -1 }),
+    );
+    expect(busy[0]!.attrs['aria-busy']).toBe('true');
+    expect(busy[0]!.disabled).toBeUndefined();
+  });
+
   it('draws no − and + for whoever may not change the character (AC4)', () => {
     const r = row({ ...lucrezia, editable: false }, 'health', base);
     expect(buttons(r)).toEqual([]);

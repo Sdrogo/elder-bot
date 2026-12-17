@@ -85,8 +85,15 @@
     return n;
   }
 
+  /** Whether a step would change nothing: − at 0, + at the top (Humanity: 0 to 10) (#141). */
+  function atEnd(c, key, delta) {
+    const value = key === 'humanity' ? c.humanity.rank : c[key].current;
+    const top = key === 'humanity' ? 10 : c[key].max;
+    return delta < 0 ? value <= 0 : value >= top;
+  }
+
   /**
-   * − or + of a tracker. `pending` is the step of this tracker still on its way: its own button
+   * − or + of a tracker. A step that would change nothing is off. `pending` is the step of this tracker still on its way: its own button
    * is busy (a second tap sends nothing, the focus stays) and the other one is off (AC8).
    * `named` puts the character's name in the label («Bruno: Health −1»).
    */
@@ -98,7 +105,7 @@
     b.dataset.focus = `step:${key}:${delta}`;
     b.setAttribute('aria-label', `${named ? `${c.name}: ` : ''}${label} ${sign}1`);
     if (pending === delta) b.setAttribute('aria-busy', 'true');
-    else if (pending !== undefined) b.disabled = true;
+    else if (pending !== undefined || atEnd(c, key, delta)) b.disabled = true;
     return b;
   }
 
