@@ -3009,7 +3009,8 @@ describe('Resources on the sheet and Downtime (#152)', () => {
     const res = await send('GET', `/api/characters/${character.id}/sheet`);
     expect(res.status).toBe(200);
     const body = (await res.json()) as Sheet;
-    expect(body.resources).toEqual({ marks: [], downtime: null });
+    // #158 adds the requests for a lost dot back: none on an old sheet.
+    expect(body.resources).toEqual({ marks: [], downtime: null, requests: [] });
   });
 
   it('lets the owner spend an unspent dot and take it back once with the undo', async () => {
@@ -3358,5 +3359,216 @@ describe('limits per address (#157)', () => {
     for (let i = 0; i < 11; i++) statuses.push((await from('/login')).status);
     expect(statuses.slice(0, 10).every((s) => s === 302)).toBe(true);
     expect(statuses.at(-1)).toBe(429);
+  });
+});
+
+// Issue #158: a dot lost for good comes back through «Acquire Resources» (Player Packet p. 113):
+// the owner asks in an open Downtime, the Storyteller approves (one action used) or refuses.
+describe('Acquire Resources: a lost dot back (#158)', () => {
+  const values = newCharacter({ tier: 'neonate', stamina: 3, composure: 3, resolve: 2 });
+  type Request = { id: number; resource: string; status: string };
+  type Sheet = {
+    resources: {
+      marks: { resource: string; spent: number; lost: number }[];
+      downtime: { actions: number; used: number; left: number } | null;
+      requests: Request[];
+    };
+  };
+
+  /** A Chronicle of `storytellerId` with Bruno of `ownerId`: Wealth (2) has one dot lost. */
+  function table(storytellerId: string, ownerId: string, downtime = true) {
+    const chronicle = store.campaign.createChronicle({
+      guildId: 'g',
+      storytellerId,
+      name: 'Notti',
+      sect: 'camarilla',
+    });
+    const c = store.campaign.createCharacter({
+      guildId: 'g',
+      ownerId,
+      name: 'Bruno',
+      clan: 'brujah',
+      values,
+      sheet: { data: brujah(), approvals: [] },
+    });
+    if (typeof chronicle !== 'object' || typeof c !== 'object') throw new Error('setup');
+    store.campaign.join(chronicle.id, c.id);
+    store.resources.lose(c.id, 'wealth:', 2, 'unspent');
+    if (downtime) store.resources.startDowntime(chronicle.id, 2);
+    return { chronicle, character: c, path: `/api/characters/${c.id}/resources` };
+  }
+  const marks = (id: number) => Object.fromEntries(store.resources.marksOf(id));
+  const sheetOf = async (res: Response) => ((await res.json()) as Sheet).resources;
+  const error = async (res: Response) => ((await res.json()) as { error: string }).error;
+
+  it('opens a sheet with lost dots and no request as before (AC9)', async () => {
+    const send = await asUser();
+    const { character } = table('222', '111', false);
+    const res = await send('GET', `/api/characters/${character.id}/sheet`);
+    expect(res.status).toBe(200);
+    expect(await sheetOf(res)).toEqual({
+      marks: [{ resource: 'wealth:', spent: 0, lost: 1 }],
+      downtime: null,
+      requests: [],
+    });
+  });
+
+  it('lets the owner ask once, withdraw, and not approve (AC2, AC7: 403)', async () => {
+    const send = await asUser();
+    const { character, chronicle, path } = table('222', '111');
+    const asked = await send('POST', `${path}/ask`, { resource: 'wealth:' });
+    expect(asked.status).toBe(200);
+    const [request] = (await sheetOf(asked)).requests;
+    expect(request).toMatchObject({ resource: 'wealth:', status: 'waiting' });
+    const twice = await send('POST', `${path}/ask`, { resource: 'wealth:' });
+    expect(twice.status).toBe(409);
+    expect(await error(twice)).toBe('asked');
+    // Only the Storyteller answers or gives the dot back: the owner gets 403, nothing changes.
+    for (const [action, body] of [
+      ['answer', { request: request!.id, approved: true }],
+      ['acquire', { resource: 'wealth:' }],
+    ] as const) {
+      const res = await send('POST', `${path}/${action}`, body);
+      expect(res.status, action).toBe(403);
+    }
+    expect(marks(character.id)).toEqual({ 'wealth:': { spent: 0, lost: 1 } });
+    expect(store.resources.downtimeOf(character.id, chronicle.id)).toMatchObject({ used: 0 });
+    const withdrawn = await send('POST', `${path}/withdraw`, { request: request!.id });
+    expect(withdrawn.status).toBe(200);
+    expect((await sheetOf(withdrawn)).requests).toEqual([]);
+    expect((await send('POST', `${path}/withdraw`, { request: request!.id })).status).toBe(409);
+  });
+
+  it('refuses a dot that is not lost, outside a Downtime, or with no action left (AC6)', async () => {
+    const send = await asUser();
+    const { character, chronicle, path } = table('222', '111', false);
+    const none = await send('POST', `${path}/ask`, { resource: 'wealth:' });
+    expect(none.status).toBe(409);
+    expect(await error(none)).toBe('no-downtime');
+    store.resources.startDowntime(chronicle.id, 1);
+    const notLost = await send('POST', `${path}/ask`, { resource: 'mask:' });
+    expect(await error(notLost)).toBe('none-lost');
+    store.resources.spend(character.id, 'mask:', 2);
+    store.resources.recover(
+      character.id,
+      chronicle.id,
+      [{ resource: 'mask:', dots: 1 }],
+      new Map([['mask:', 2]]),
+    );
+    const noAction = await send('POST', `${path}/ask`, { resource: 'wealth:' });
+    expect(await error(noAction)).toBe('no-actions');
+    for (const resource of ['herd:', 'haven:', 7]) {
+      expect((await send('POST', `${path}/ask`, { resource })).status).toBe(400);
+    }
+    expect(store.resources.requestsOf(character.id, chronicle.id)).toEqual([]);
+  });
+
+  it("answers 404 on another person's character and changes nothing (P-01)", async () => {
+    const send = await asUser();
+    const { character, chronicle, path } = table('333', '444');
+    const asked = store.resources.ask(character.id, chronicle.id, 'wealth:', 2, '444');
+    if (typeof asked !== 'object') throw new Error('setup');
+    for (const [action, body] of [
+      ['ask', { resource: 'wealth:' }],
+      ['withdraw', { request: asked.id }],
+      ['answer', { request: asked.id, approved: true }],
+      ['acquire', { resource: 'wealth:' }],
+    ] as const) {
+      expect((await send('POST', `${path}/${action}`, body)).status, action).toBe(404);
+    }
+    expect(marks(character.id)).toEqual({ 'wealth:': { spent: 0, lost: 1 } });
+    expect(store.resources.requestsOf(character.id, chronicle.id)).toMatchObject([
+      { status: 'waiting' },
+    ]);
+  });
+
+  it('needs the CSRF token and the panel Origin (Invariant 4)', async () => {
+    const send = await asUser();
+    const { character, chronicle, path } = table('111', '222');
+    expect((await send('POST', `${path}/ask`, { resource: 'wealth:' }, 'wrong')).status).toBe(403);
+    expect((await send('POST', `${path}/acquire`, { resource: 'wealth:' }, 'wrong')).status).toBe(
+      403,
+    );
+    const cookie = await login();
+    const foreign = await fetch(`${base}${path}/acquire`, {
+      method: 'POST',
+      headers: { cookie, 'content-type': 'application/json', origin: 'https://evil.example' },
+      body: JSON.stringify({ resource: 'wealth:' }),
+    });
+    expect(foreign.status).toBe(403);
+    expect(marks(character.id)).toEqual({ 'wealth:': { spent: 0, lost: 1 } });
+    expect(store.resources.requestsOf(character.id, chronicle.id)).toEqual([]);
+  });
+
+  it('lists the request in «Da approvare» and approves it once: the dot back, one action (AC3, AC4, AC7)', async () => {
+    const send = await asUser();
+    const { character, chronicle, path } = table('111', '222');
+    const asked = store.resources.ask(character.id, chronicle.id, 'wealth:', 2, '222');
+    if (typeof asked !== 'object') throw new Error('setup');
+    const me = (await (await send('GET', '/api/me')).json()) as {
+      chronicles: { id: number; waiting: unknown[] }[];
+    };
+    expect(me.chronicles.find((c) => c.id === chronicle.id)!.waiting).toEqual([
+      {
+        kind: 'resource',
+        character: character.id,
+        request: asked.id,
+        name: 'Wealth',
+        from: 1,
+        to: 2,
+      },
+    ]);
+    const answers = await Promise.all([
+      send('POST', `${path}/answer`, { request: asked.id, approved: true }),
+      send('POST', `${path}/answer`, { request: asked.id, approved: true }),
+    ]);
+    expect(answers.map((r) => r.status).sort()).toEqual([200, 409]);
+    const late = answers.find((r) => r.status === 409)!;
+    expect(await error(late)).toBe('answered');
+    expect(marks(character.id)).toEqual({ 'wealth:': { spent: 0, lost: 0 } });
+    expect(store.resources.downtimeOf(character.id, chronicle.id)).toMatchObject({ used: 1 });
+    // Nothing waits any more, and the dot is never raised above the sheet.
+    const after = (await (await send('GET', '/api/me')).json()) as typeof me;
+    expect(after.chronicles.find((c) => c.id === chronicle.id)!.waiting).toEqual([]);
+    const over = await send('POST', `${path}/acquire`, { resource: 'wealth:' });
+    expect(over.status).toBe(409);
+    expect(await error(over)).toBe('none-lost');
+  });
+
+  it('refuses with nothing changed, gives a dot straight back, and lapses at the end (AC4, AC5)', async () => {
+    const send = await asUser();
+    const { character, chronicle, path } = table('111', '222');
+    const first = store.resources.ask(character.id, chronicle.id, 'wealth:', 2, '222');
+    if (typeof first !== 'object') throw new Error('setup');
+    const refused = await send('POST', `${path}/answer`, { request: first.id, approved: false });
+    expect(refused.status).toBe(200);
+    expect((await sheetOf(refused)).requests).toMatchObject([{ status: 'refused' }]);
+    expect(marks(character.id)).toEqual({ 'wealth:': { spent: 0, lost: 1 } });
+    expect(store.resources.downtimeOf(character.id, chronicle.id)).toMatchObject({ used: 0 });
+    // The Storyteller gives it back from the sheet, with no request: one action.
+    const given = await send('POST', `${path}/acquire`, { resource: 'wealth:' });
+    expect(given.status).toBe(200);
+    expect((await sheetOf(given)).downtime).toMatchObject({ used: 1, left: 1 });
+    expect(marks(character.id)).toEqual({ 'wealth:': { spent: 0, lost: 0 } });
+    // A request still waiting when the Downtime ends lapses, and can't be answered.
+    store.resources.lose(character.id, 'wealth:', 2, 'unspent');
+    const second = store.resources.ask(character.id, chronicle.id, 'wealth:', 2, '222');
+    if (typeof second !== 'object') throw new Error('setup');
+    expect((await send('POST', `/api/chronicles/${chronicle.id}/downtime-end`, {})).status).toBe(
+      200,
+    );
+    const sheet = await send('GET', `/api/characters/${character.id}/sheet`);
+    expect((await sheetOf(sheet)).requests).toMatchObject([{ id: second.id, status: 'lapsed' }]);
+    const late = await send('POST', `${path}/answer`, { request: second.id, approved: true });
+    expect(late.status).toBe(409);
+    expect(await error(late)).toBe('answered');
+    expect(marks(character.id)).toEqual({ 'wealth:': { spent: 0, lost: 1 } });
+  });
+
+  it('puts nothing about the requests on the OBS view (AC10, P-09)', async () => {
+    const { character, chronicle } = table('111', '111');
+    store.resources.ask(character.id, chronicle.id, 'wealth:', 2, '111');
+    const view = JSON.stringify(overlayView(store, '111'));
+    expect(view).not.toMatch(/resource|downtime|wealth|request/i);
   });
 });

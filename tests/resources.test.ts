@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_DOWNTIME_ACTIONS,
+  acquireDot,
   actionsLeft,
+  askProblem,
   isDowntimeActions,
   loseDot,
   recoverDots,
   recoverProblem,
+  requestStatus,
   resourceState,
   spendDot,
   unspendDot,
+  type ResourceMarks,
 } from '../src/game/resources.js';
 
 describe('Resources: spent and lost dots (Player Packet p. 53, p. 113)', () => {
@@ -165,5 +169,46 @@ describe('Downtime actions (Player Packet p. 113)', () => {
     expect(actionsLeft(2, 0)).toBe(2);
     expect(actionsLeft(2, 1)).toBe(1);
     expect(actionsLeft(2, 3)).toBe(0);
+  });
+});
+
+// Issue #158: a dot lost for good comes back through the downtime action «Acquire Resources»
+// (Player Packet p. 113), never through XP (p. 65); here only a lost dot, one per request.
+describe('Acquire Resources: a lost dot back (Player Packet p. 113, #158)', () => {
+  it('gives one lost dot back, available, and never goes above the sheet', () => {
+    expect(acquireDot(3, { spent: 0, lost: 2 })).toEqual({ spent: 0, lost: 1 });
+    expect(acquireDot(3, { spent: 1, lost: 1 })).toEqual({ spent: 1, lost: 0 });
+    expect(resourceState(3, acquireDot(3, { spent: 1, lost: 1 }) as ResourceMarks)).toEqual({
+      rating: 3,
+      spent: 1,
+      lost: 0,
+      available: 2,
+    });
+    expect(acquireDot(3, { spent: 2, lost: 0 })).toBe('none-lost');
+    // Lost marks past what the sheet has now count for nothing: none to give back.
+    expect(acquireDot(0, { spent: 0, lost: 2 })).toBe('none-lost');
+    expect(acquireDot(2, { spent: 0, lost: 5 })).toEqual({ spent: 0, lost: 1 });
+  });
+
+  it('lets the owner ask only in an open Downtime, once per Resource, within the actions', () => {
+    const lost = resourceState(3, { spent: 0, lost: 1 });
+    const dt = { left: 2 };
+    expect(askProblem('wealth:', lost, dt, [])).toBeUndefined();
+    expect(askProblem('wealth:', lost, undefined, [])).toBe('no-downtime');
+    expect(askProblem('wealth:', resourceState(3), dt, [])).toBe('none-lost');
+    expect(askProblem('wealth:', lost, dt, ['wealth:'])).toBe('asked');
+    // Every request waiting can still be paid: two waiting use up two actions left.
+    expect(askProblem('wealth:', lost, dt, ['mask:', 'haven:squat'])).toBe('no-actions');
+    expect(askProblem('wealth:', lost, { left: 0 }, [])).toBe('no-actions');
+    expect(askProblem('wealth:', lost, { left: 1 }, ['mask:'])).toBe('no-actions');
+  });
+
+  it('reads a request still waiting when its Downtime ended as lapsed', () => {
+    expect(requestStatus('waiting', true)).toBe('waiting');
+    expect(requestStatus('waiting', false)).toBe('lapsed');
+    for (const s of ['approved', 'refused', 'withdrawn'] as const) {
+      expect(requestStatus(s, false)).toBe(s);
+      expect(requestStatus(s, true)).toBe(s);
+    }
   });
 });

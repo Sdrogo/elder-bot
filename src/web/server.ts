@@ -78,11 +78,13 @@ import {
   isCoterieHaven,
   resourceTotals,
   trackerValues,
+  resourceLabels,
   type SheetDraft,
 } from '../game/creation.js';
 import {
   DEFAULT_DOWNTIME_ACTIONS,
   isDowntimeActions,
+  resourceState,
   type RecoverPick,
 } from '../game/resources.js';
 import {
@@ -409,6 +411,18 @@ function isSharedFile(method: string, path: string): boolean {
   );
 }
 
+/** The Resource routes of a sheet: #152's, and «Acquire Resources» requests (#158). */
+const RESOURCE_ACTIONS = new Set([
+  'spend',
+  'undo',
+  'recover',
+  'lose',
+  'ask',
+  'withdraw',
+  'answer',
+  'acquire',
+]);
+
 /** A fixed one-minute window per key. Old windows are dropped so the map stays small. */
 class RateLimiter {
   private hits = new Map<string, { window: number; count: number }>();
@@ -487,7 +501,16 @@ type WaitingItem =
       target: string;
       name: string;
     }
-  | ({ kind: 'xp'; character: number; request: number; cost: number } & RequestSubject);
+  | ({ kind: 'xp'; character: number; request: number; cost: number } & RequestSubject)
+  | {
+      /** A lost Resource dot asked back with «Acquire Resources» (#158): «Wealth 1 → 2». */
+      kind: 'resource';
+      character: number;
+      request: number;
+      name: string;
+      from: number;
+      to: number;
+    };
 
 /** What the panel shows of a character: the saved values plus everything worked out from them. */
 export function characterView(
@@ -1381,13 +1404,15 @@ export function createPanelHandler(deps: PanelDeps) {
     const approvals = store.campaign.getSheet(c.id)?.approvals ?? [];
     return (
       approvals.filter((a) => (a as SheetApproval).status === 'pending').length +
-      store.campaign.xpRequests(c.id).length
+      store.campaign.xpRequests(c.id).length +
+      store.resources.waitingRequests(c.id, c.chronicleId).length
     );
   }
 
   /**
    * What waits for the Storyteller on a character, in the order of the sheet: its pending
-   * choices, then its XP requests. The same items `pendingOf` counts.
+   * choices, then its XP requests, then its requests for a lost Resource dot back in the open
+   * Downtime (#158). The same items `pendingOf` counts.
    */
   function waitingOf(c: Character): WaitingItem[] {
     if (!c.hasSheet) return [];
@@ -1410,7 +1435,8 @@ export function createPanelHandler(deps: PanelDeps) {
       });
     });
     const requests = campaign.xpRequests(c.id);
-    if (!requests.length) return out;
+    const resourceAsks = store.resources.waitingRequests(c.id, c.chronicleId);
+    if (!requests.length && !resourceAsks.length) return out;
     const now = applyAdvances(sheet.data as SheetDraft, campaign.advancesOf(c.id));
     for (const r of requests) {
       out.push({
@@ -1419,6 +1445,21 @@ export function createPanelHandler(deps: PanelDeps) {
         request: r.id,
         cost: r.cost,
         ...requestSubject(now, r.advance, c.values.humanity),
+      });
+    }
+    if (!resourceAsks.length) return out;
+    const dots = resourceTotals(now);
+    const labels = resourceLabels(now);
+    const marks = store.resources.marksOf(c.id);
+    for (const r of resourceAsks) {
+      const from = resourceState(dots.get(r.resource) ?? 0, marks.get(r.resource)).rating;
+      out.push({
+        kind: 'resource',
+        character: c.id,
+        request: r.id,
+        name: labels.get(r.resource) ?? r.resource,
+        from,
+        to: from + 1,
       });
     }
     return out;
@@ -1541,6 +1582,12 @@ export function createPanelHandler(deps: PanelDeps) {
    * Storyteller only loses a dot for good, 'spent' or 'unspent' (403 for the owner, P-03). Who
    * may not see the character got 404 in sheetApi already (P-01). `resource` is a key of the
    * sheet's own Resources (resourceKey); the coterie haven is shared and not spent here.
+   * «Acquire Resources» for a dot lost for good (#158, Player Packet p. 113; never XP, p. 65):
+   * …/resources/ask {resource} (the owner or the Storyteller) asks for one dot back in the open
+   * Downtime, …/withdraw {request} takes a waiting request back, …/answer {request, approved}
+   * and …/acquire {resource} (the dot back with no request) are the Storyteller's only (403 for
+   * the owner, P-03), each using one downtime action. An answer to a request not waiting in the
+   * open Downtime any more is 409 'answered', as …/approval (#151).
    */
   async function resourcesApi(
     req: IncomingMessage,
@@ -1553,10 +1600,11 @@ export function createPanelHandler(deps: PanelDeps) {
     payload: () => unknown,
   ) {
     const { campaign } = store;
-    if (method !== 'POST' || !['spend', 'undo', 'recover', 'lose'].includes(action)) {
+    if (method !== 'POST' || !RESOURCE_ACTIONS.has(action)) {
       return json(res, 404, { error: 'not found' });
     }
-    if (action === 'lose' && !isStoryteller) return json(res, 403, { error: 'storyteller only' });
+    const storytellerOnly = action === 'lose' || action === 'answer' || action === 'acquire';
+    if (storytellerOnly && !isStoryteller) return json(res, 403, { error: 'storyteller only' });
     const text = await readBody(req);
     if (text === undefined) return json(res, 413, { error: 'body too large' });
     if (!trustedChange(req, me)) return json(res, 403, { error: 'forbidden' });
@@ -1575,7 +1623,7 @@ export function createPanelHandler(deps: PanelDeps) {
       return json(res, 404, { error: 'not found' });
     }
     const chronicle = now.chronicleId === undefined ? undefined : getChronicle(now.chronicleId);
-    if (action === 'lose' && chronicle?.storytellerId !== me.userId) {
+    if (storytellerOnly && chronicle?.storytellerId !== me.userId) {
       return json(res, 403, { error: 'storyteller only' });
     }
     const resourceDots = resourceTotals(
@@ -1600,8 +1648,37 @@ export function createPanelHandler(deps: PanelDeps) {
       }
       return answer(store.resources.recover(c.id, now.chronicleId, parsed, resourceDots));
     }
+    if (action === 'withdraw' || action === 'answer') {
+      if (!isInt(body.request, 1, Number.MAX_SAFE_INTEGER)) {
+        return json(res, 400, { error: 'invalid', field: 'request' });
+      }
+      if (action === 'withdraw') {
+        return store.resources.withdraw(c.id, body.request)
+          ? json(res, 200, payload())
+          : json(res, 409, { error: 'answered' });
+      }
+      if (typeof body.approved !== 'boolean') {
+        return json(res, 400, { error: 'invalid', field: 'approved' });
+      }
+      return answer(
+        store.resources.answer(
+          c.id,
+          now.chronicleId,
+          body.request,
+          body.approved,
+          resourceDots,
+          me.userId,
+        ),
+      );
+    }
     if (!known(body.resource)) return json(res, 400, { error: 'invalid', field: 'resource' });
     const total = resourceDots.get(body.resource)!;
+    if (action === 'ask') {
+      return answer(store.resources.ask(c.id, now.chronicleId, body.resource, total, me.userId));
+    }
+    if (action === 'acquire') {
+      return answer(store.resources.acquire(c.id, now.chronicleId, body.resource, total));
+    }
     if (action === 'spend') return answer(store.resources.spend(c.id, body.resource, total));
     if (action === 'undo') return answer(store.resources.undo(c.id, body.resource, total));
     if (body.which !== 'spent' && body.which !== 'unspent') {
@@ -1682,6 +1759,9 @@ export function createPanelHandler(deps: PanelDeps) {
         resources: {
           marks: [...store.resources.marksOf(c.id)].map(([resource, m]) => ({ resource, ...m })),
           downtime: store.resources.downtimeOf(c.id, fresh.chronicleId) ?? null,
+          requests: store.resources
+            .requestsOf(c.id, fresh.chronicleId)
+            .map(({ id, resource, status }) => ({ id, resource, status })),
         },
       };
     };
@@ -4214,7 +4294,7 @@ export function createPanelHandler(deps: PanelDeps) {
     }
 
     const sheetPath =
-      /^\/api\/characters\/(\d{1,12})\/(sheet|approval|edit|spend|request|answer|cancel|refund|resources\/(?:spend|undo|recover|lose))$/.exec(
+      /^\/api\/characters\/(\d{1,12})\/(sheet|approval|edit|spend|request|answer|cancel|refund|resources\/(?:spend|undo|recover|lose|ask|withdraw|answer|acquire))$/.exec(
         path,
       );
     if (sheetPath) return sheetApi(req, res, me, method, Number(sheetPath[1]), sheetPath[2]!);

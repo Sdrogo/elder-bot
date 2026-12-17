@@ -20,6 +20,7 @@ import {
   withSireDot,
   powerOptions,
   ranksFit,
+  resourceLabels,
   resourceTotals,
   specialtySlots,
   trackerValues,
@@ -259,6 +260,15 @@ describe('evaluate', () => {
     d.lifepaths[0]!.resources = [1, 1, 1];
     d.lifepaths[1]!.resources = [0, 0, 3];
     expect(codes(d)).toContain('resource-max');
+  });
+
+  it('names each Resource as the sheet writes it, by its key (#158)', () => {
+    const d = brujah();
+    d.extraResources = [{ kind: 'haven', detail: 'squat', dots: 1 }];
+    const labels = resourceLabels(d);
+    expect(labels.get('wealth:')).toBe('Wealth');
+    expect(labels.get('contact:fence')).toBe('Contact: Fence');
+    expect([...labels.keys()]).toEqual([...resourceTotals(d).keys()]);
   });
 
   it('raises a lifepath Resource with extra dots', () => {

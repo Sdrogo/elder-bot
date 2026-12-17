@@ -132,3 +132,52 @@ export const isDowntimeActions = (n: unknown): n is number =>
 
 /** The actions a character still has in a Downtime. */
 export const actionsLeft = (actions: number, used: number) => Math.max(0, actions - used);
+
+/**
+ * «Acquire Resources» (Player Packet p. 113) as the panel takes it for now (#158): one downtime
+ * action gives back one dot lost for good, available again. Resources don't rise with XP (p. 65),
+ * and a Resource never goes above its dots on the sheet: 'none-lost' when nothing is lost. Raising
+ * a Resource past the sheet, or a new one, is a later ticket (#158, the product owner's answer 2).
+ */
+export function acquireDot(total: number, marks: ResourceMarks): ResourceMarks | 'none-lost' {
+  const s = resourceState(total, marks);
+  if (s.lost < 1) return 'none-lost';
+  return { spent: s.spent, lost: s.lost - 1 };
+}
+
+/** Why an owner's request for a lost dot back can't be made now. */
+export type AskProblem = 'no-downtime' | 'none-lost' | 'asked' | 'no-actions';
+
+/**
+ * Whether the owner may ask the Storyteller for one lost dot of `resource` back (#158): only in an
+ * open Downtime (`downtime`, the character's share of it), only for a Resource with a dot lost,
+ * one request at a time per Resource (one dot each, answer 4), and no more requests waiting than
+ * actions left, so each one can still be paid when approved (the action is used on approval,
+ * answer 3). `waiting` are the Resource keys of the requests already waiting. Undefined: allowed.
+ */
+export function askProblem(
+  resource: string,
+  state: ResourceState,
+  downtime: { left: number } | undefined,
+  waiting: readonly string[],
+): AskProblem | undefined {
+  if (!downtime) return 'no-downtime';
+  if (state.lost < 1) return 'none-lost';
+  if (waiting.includes(resource)) return 'asked';
+  if (waiting.length >= downtime.left) return 'no-actions';
+  return undefined;
+}
+
+/** A request for a lost dot back as stored: waiting for the Storyteller, or answered. */
+export type StoredRequestStatus = 'waiting' | 'approved' | 'refused' | 'withdrawn';
+
+/** A request as the table reads it: one still waiting when its Downtime ended has lapsed. */
+export type RequestStatus = StoredRequestStatus | 'lapsed';
+
+/**
+ * A request's status now (#158, answer 3): a request still waiting when its Downtime ends lapses
+ * («scaduta») and can't be answered any more; an answered one stays as it was answered.
+ */
+export function requestStatus(stored: StoredRequestStatus, downtimeOpen: boolean): RequestStatus {
+  return stored === 'waiting' && !downtimeOpen ? 'lapsed' : stored;
+}

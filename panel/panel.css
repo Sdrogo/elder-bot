@@ -4025,6 +4025,29 @@ dialog.ex-confirm .grip {
   font-size: 13px;
 }
 
+/* A dot lost for good, and how it comes back (#158): the words, then the buttons. */
+.res-acquire {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s1) var(--s2);
+  font-size: 13px;
+}
+
+.res-acquire-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+  margin-left: auto;
+}
+
+.res-acquire button {
+  min-height: 0;
+  padding: 2px var(--s2);
+  font-size: 13px;
+}
+
 .downtime-left {
   display: flex;
   flex-wrap: wrap;

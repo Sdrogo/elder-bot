@@ -852,7 +852,7 @@ function chronicleTop(ch) {
 /** Answers on their way, by item: `yes` or `no`, for «salvo…» and no second send (AC3). */
 const pendingAnswers = new Map();
 const waitingKey = (w) =>
-  w.kind === 'sheet' ? `sheet:${w.character}:${w.index}` : `xp:${w.request}`;
+  w.kind === 'sheet' ? `sheet:${w.character}:${w.index}` : `${w.kind}:${w.request}`;
 
 /** The words of each sheet choice's code (src/game/creation.ts → evaluate().approvals). */
 const SHEET_CHOICE_WORDS = new Map([
@@ -871,6 +871,8 @@ function waitingWhat(w) {
     const key = SHEET_CHOICE_WORDS.get(w.code);
     return key ? trf(key, { name: w.name || '?' }) : w.name || w.code;
   }
+  // A lost Resource dot asked back (#158): «Acquire Resources: Wealth da 1 a 2, 1 azione…».
+  if (w.kind === 'resource') return trf('todo.resource', w);
   const parts = [
     w.from === undefined ? w.trait : trf('todo.step', { trait: w.trait, from: w.from, to: w.to }),
   ];
@@ -882,7 +884,7 @@ function waitingWhat(w) {
 
 /** «Scelta della scheda, da Dev Giocatore»; without the name when Discord did not give it. */
 function waitingFrom(w, c) {
-  const kind = w.kind === 'sheet' ? 'sheet' : 'xp';
+  const kind = { sheet: 'sheet', resource: 'resourceAsk' }[w.kind] ?? 'xp';
   if (c?.owned) return tr(`todo.${kind}Own`);
   return c?.player ? trf(`todo.${kind}From`, { player: c.player }) : tr(`todo.${kind}`);
 }
@@ -952,7 +954,8 @@ function redrawChronicleTop(id) {
 
 /**
  * «Approva» or «Rifiuta» on one item, through the sheet's own routes (AC3): the sheet choice's
- * …/approval and the XP request's …/answer, which check that the user is the Storyteller (P-03).
+ * …/approval, the XP request's …/answer and a lost Resource dot's …/resources/answer (#158),
+ * which check that the user is the Storyteller (P-03).
  * On success the panel is drawn again from the server (the count, the badge). An item answered
  * elsewhere, or withdrawn, is refused: a short message and the list refreshes (AC6).
  */
@@ -973,12 +976,24 @@ async function answerWaiting(w, chronicleId, approved) {
           { index: w.index, code: w.code, target: w.target, approved },
           { answered: 'todo.gone', 'not found': 'todo.gone' },
         )
-      : await send(
-          'POST',
-          `/api/characters/${w.character}/answer`,
-          { request: w.request, approved },
-          { 'not found': 'todo.gone', short: 'todo.short', 'not allowed': 'todo.notAllowed' },
-        );
+      : w.kind === 'resource'
+        ? await send(
+            'POST',
+            `/api/characters/${w.character}/resources/answer`,
+            { request: w.request, approved },
+            {
+              answered: 'todo.gone',
+              'not found': 'todo.gone',
+              'no-actions': 'todo.noActions',
+              'none-lost': 'todo.noneLost',
+            },
+          )
+        : await send(
+            'POST',
+            `/api/characters/${w.character}/answer`,
+            { request: w.request, approved },
+            { 'not found': 'todo.gone', short: 'todo.short', 'not allowed': 'todo.notAllowed' },
+          );
   pendingAnswers.delete(key);
   if (result.gone) return;
   if (result.ok) {

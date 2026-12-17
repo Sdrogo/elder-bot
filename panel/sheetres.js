@@ -1,7 +1,7 @@
 /* global document, fetch, location, navigator, window */
 // The sheet's Resources (#152): each one's dots with the spent ones struck, − to spend (with an
-// undo for a few seconds), + to recover through an open Downtime, and «Perdi…» for the
-// Storyteller. The counts are the server's rules (src/game/resources.ts), loaded as they are.
+// undo for a few seconds), + to recover through an open Downtime, «Perdi…» for the Storyteller,
+// and a lost dot back through «Acquire Resources» (#158). The counts are the server's rules (src/game/resources.ts), loaded as they are.
 // Only scheda.js acts when the page loads: this module gives it the rows to draw.
 
 import { resourceTotals } from '/game/creation.js';
@@ -51,6 +51,27 @@ const TEXT = {
     'lose.spent': 'Perdi un pallino speso',
     'lose.one': 'Perdi il pallino',
     'lose.done': (name, n) => `${name} scende a ${n}`,
+    'acq.lost': (n) =>
+      `${n} ${n === 1 ? 'pallino perso' : 'pallini persi'}: torna con Acquire Resources.`,
+    'acq.ask': 'Chiedi al Narratore',
+    'acq.askOf': (name) => `${name}: chiedi al Narratore un pallino perso (Acquire Resources)`,
+    'acq.give': 'Restituisci (1 azione)',
+    'acq.giveOf': (name) => `${name}: restituisci un pallino perso, 1 azione di Downtime`,
+    'acq.waiting': 'Chiesto al Narratore: in attesa',
+    'acq.waitingSt': 'Il giocatore chiede un pallino (1 azione)',
+    'acq.withdraw': 'Ritira',
+    'acq.approve': 'Approva',
+    'acq.refuse': 'Rifiuta',
+    'acq.lapsed': 'Richiesta scaduta: il Downtime è finito.',
+    'acq.refused': 'Il Narratore ha rifiutato la richiesta.',
+    'acq.needDowntime': 'Serve un Downtime aperto, con un’azione rimasta.',
+    'acq.asked': (name) => `${name}: chiesto al Narratore`,
+    'acq.withdrawn': (name) => `${name}: richiesta ritirata`,
+    'acq.back': (name, n) => `${name} torna a ${n}`,
+    'acq.refusedDone': (name) => `${name}: richiesta rifiutata`,
+    'res.asked': 'Hai già chiesto questo al Narratore.',
+    'res.noneLost': 'Nessun pallino perso da riavere.',
+    'res.answered': 'La richiesta è già chiusa: guarda la scheda di nuovo.',
     cancel: 'Annulla',
   },
   en: {
@@ -94,6 +115,26 @@ const TEXT = {
     'lose.spent': 'Lose a spent dot',
     'lose.one': 'Lose the dot',
     'lose.done': (name, n) => `${name} goes down to ${n}`,
+    'acq.lost': (n) => `${n} ${n === 1 ? 'dot' : 'dots'} lost: back through Acquire Resources.`,
+    'acq.ask': 'Ask the Storyteller',
+    'acq.askOf': (name) => `${name}: ask the Storyteller for a lost dot (Acquire Resources)`,
+    'acq.give': 'Give back (1 action)',
+    'acq.giveOf': (name) => `${name}: give a lost dot back, 1 downtime action`,
+    'acq.waiting': 'Asked the Storyteller: waiting',
+    'acq.waitingSt': 'The player asks for a dot (1 action)',
+    'acq.withdraw': 'Withdraw',
+    'acq.approve': 'Approve',
+    'acq.refuse': 'Refuse',
+    'acq.lapsed': 'Request expired: the Downtime is over.',
+    'acq.refused': 'The Storyteller refused the request.',
+    'acq.needDowntime': 'It needs an open Downtime with an action left.',
+    'acq.asked': (name) => `${name}: asked the Storyteller`,
+    'acq.withdrawn': (name) => `${name}: request withdrawn`,
+    'acq.back': (name, n) => `${name} back to ${n}`,
+    'acq.refusedDone': (name) => `${name}: request refused`,
+    'res.asked': 'You already asked the Storyteller for this.',
+    'res.noneLost': 'No lost dot to get back.',
+    'res.answered': 'The request is already closed: look at the sheet again.',
     cancel: 'Cancel',
   },
 };
@@ -110,14 +151,20 @@ const tr = (key, ...args) => {
  */
 export const sheetLink = { id: 0, csrf: '', draw: () => undefined };
 
-/** Takes the sheet's answer before its Resources are drawn: their marks and the Downtime. */
+/**
+ * Takes the sheet's answer before its Resources are drawn: their marks, the Downtime and the
+ * requests for a lost dot back (#158).
+ */
 export function setResources(payload) {
   lastPayload = payload;
-  resourcesNow = payload.resources ?? { marks: [], downtime: null };
+  resourcesNow = { marks: [], downtime: null, requests: [], ...payload.resources };
 }
 
-/** Spent and lost dots by Resource key, and the character's share of an open Downtime. */
-let resourcesNow = { marks: [], downtime: null };
+/**
+ * Spent and lost dots by Resource key, the character's share of an open Downtime, and the latest
+ * request per Resource for a lost dot back (`waiting`, `lapsed`, `refused`, `approved`).
+ */
+let resourcesNow = { marks: [], downtime: null, requests: [] };
 /** The sheet last drawn. */
 let lastPayload;
 /** Resource keys with a change on its way: drawn «salvo…», no second send. */
@@ -150,6 +197,9 @@ async function resourceChange(action, body) {
       expired: 'res.expired',
       'no-actions': 'res.noActions',
       'no-downtime': 'res.noDowntime',
+      asked: 'res.asked',
+      'none-lost': 'res.noneLost',
+      answered: 'res.answered',
     }[data.error];
     const message = tr(
       key ??
@@ -356,6 +406,107 @@ function confirmLose(key) {
 }
 
 /**
+ * A lost dot back through «Acquire Resources» (#158, Player Packet p. 113): one change on its row,
+ * then a toast with what it did. `done` gives the toast's words from the new sheet.
+ */
+async function acquireChange(key, action, body, done) {
+  const result = await sendResource(key, action, body);
+  if (!result?.ok) return;
+  window.ELDER_TOAST.show(done(result.data), {
+    words: { retry: tr('retry'), close: tr('close') },
+  });
+}
+
+/** The Resource's rating in a sheet's answer. */
+const ratingIn = (data, key) =>
+  resourceState(
+    resourceTotals(data.sheet.data).get(key) ?? 0,
+    data.resources.marks.find((m) => m.resource === key),
+  ).rating;
+
+/**
+ * Under a Resource with a dot lost for good (#158): how it comes back. The owner asks the
+ * Storyteller (one request at a time, «Ritira» while it waits); a request that lapsed with the
+ * Downtime shows «scaduta», a refused one says so. The Storyteller approves or refuses a waiting
+ * request, or gives a dot back straight away; each costs one downtime action. Outside a Downtime,
+ * or without an action left, the buttons are off and the line says why. No undo (answer 5).
+ */
+function acquireLine(key, label, s) {
+  const request = resourcesNow.requests.find((r) => r.resource === key);
+  const waiting = request?.status === 'waiting';
+  const pending = pendingResources.has(key);
+  const staff = !!lastPayload?.canApprove;
+  const box = el('div', 'res-acquire');
+  const words = el('span', 'quiet');
+  const notes = [tr('acq.lost', s.lost)];
+  if (request?.status === 'lapsed') notes.push(tr('acq.lapsed'));
+  if (request?.status === 'refused') notes.push(tr('acq.refused'));
+  const dt = resourcesNow.downtime;
+  // Each waiting request will need an action: no more requests than actions left.
+  const waitingAll = resourcesNow.requests.filter((r) => r.status === 'waiting').length;
+  const payable = !!dt && dt.left > (staff ? 0 : waitingAll);
+  if (waiting) notes.push(tr(staff ? 'acq.waitingSt' : 'acq.waiting'));
+  else if (!payable) notes.push(tr('acq.needDowntime'));
+  words.textContent = notes.join(' ');
+  const act = (text, aria, mark, off, onClick, className = 'small') => {
+    const b = el('button', className, text);
+    b.type = 'button';
+    b.dataset.focus = `res:${key}:${mark}`;
+    if (aria) b.setAttribute('aria-label', aria);
+    if (pending) b.setAttribute('aria-busy', 'true');
+    b.disabled = pending || off;
+    b.addEventListener('click', onClick);
+    return b;
+  };
+  const buttons = el('span', 'res-acquire-actions');
+  if (waiting && staff) {
+    const answer = (approved) => () =>
+      acquireChange(key, 'answer', { request: request.id, approved }, (data) =>
+        approved ? tr('acq.back', label, ratingIn(data, key)) : tr('acq.refusedDone', label),
+      );
+    buttons.append(
+      act(tr('acq.approve'), `${label}: ${tr('acq.approve')}`, 'yes', !dt?.left, answer(true)),
+      act(
+        tr('acq.refuse'),
+        `${label}: ${tr('acq.refuse')}`,
+        'no',
+        false,
+        answer(false),
+        'small ghost',
+      ),
+    );
+  } else if (waiting) {
+    buttons.append(
+      act(
+        tr('acq.withdraw'),
+        `${label}: ${tr('acq.withdraw')}`,
+        'withdraw',
+        false,
+        () =>
+          acquireChange(key, 'withdraw', { request: request.id }, () => tr('acq.withdrawn', label)),
+        'small ghost',
+      ),
+    );
+  } else if (staff) {
+    buttons.append(
+      act(tr('acq.give'), tr('acq.giveOf', label), 'give', !payable, () =>
+        acquireChange(key, 'acquire', { resource: key }, (data) =>
+          tr('acq.back', label, ratingIn(data, key)),
+        ),
+      ),
+    );
+  } else {
+    buttons.append(
+      act(tr('acq.ask'), tr('acq.askOf', label), 'ask', !payable, () =>
+        acquireChange(key, 'ask', { resource: key }, () => tr('acq.asked', label)),
+      ),
+    );
+  }
+  box.append(words, buttons);
+  return box;
+}
+
+/**
  * A Resource as a tracker tile (#152, AC1): its dots, the spent ones struck as Baneful on Health
  * and the lost ones gone; − spends one (off when none is left), + recovers through Downtime (off
  * outside one, without an action or with nothing spent). The Storyteller also gets «Perdi…».
@@ -407,6 +558,7 @@ export function resourceRow(key, label, total) {
     ),
   );
   line.append(row);
+  if (s.lost > 0) line.append(acquireLine(key, label, s));
   if (lastPayload?.canApprove && s.rating > 0) {
     const lose = el('button', 'ghost small res-lose', tr('res.lose'));
     lose.type = 'button';

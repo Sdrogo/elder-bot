@@ -1,6 +1,6 @@
 # Architecture Context
 
-Current as of 2026-12-17 (`main` after PR #146, plus issue #136). Update it in the same change as
+Current as of 2026-12-17 (`main` after PR #156, plus issues #157 and #158). Update it in the same change as
 the code it describes (`context/ai-workflow-rules.md` → Keeping Docs in Sync).
 
 ## Stack
@@ -137,7 +137,11 @@ class:
   `downtime_actions` (`used` per Downtime and character). Only the marks are stored: the dots stay
   the sheet's, and a sheet with no row reads as nothing spent or lost. Three new tables, each made
   on its own; no column of an older table changed. Every change runs in one transaction that reads
-  the marks again; the counts are `src/game/resources.ts` (Player Packet p. 53, p. 113).
+  the marks again; the counts are `src/game/resources.ts` (Player Packet p. 53, p. 113). Since
+  #158, `resource_requests`, a fourth table on its own: one row per request for a lost dot back
+  (character, Downtime, Resource, `asked_by`, `asked_at`, `status` `waiting` / `approved` /
+  `refused` / `withdrawn`, `answered_by`, `answered_at`); a waiting one whose Downtime ended reads
+  as lapsed, worked out on reading, not stored.
 - A draft (`character_drafts.data`) and a full sheet (`character_sheets.data`) are the wizard's
   `SheetDraft` as JSON. Since #140 it may carry the character's details (`concept`, `ambition`,
   `apparentAge`, `actualAge`, `nostalgicDecade`, `notes`; `CHARACTER_DETAILS` in
@@ -198,8 +202,19 @@ code?}` answers a choice once (409 `answered` when already answered or when `cod
   `no-actions`). `POST /api/chronicles/:id/downtime {actions?}` (1–10, 2 by default) and
   `…/downtime-end` are the Storyteller's, like the Chronicle's other actions (404 for anyone else). Archiving the Chronicle ends its Downtime.
   Each route reads the character and its sheet again after the body (as `…/approval`, #151). The
-  sheet's answer carries `resources {marks, downtime}`; `/api/me` gives each Chronicle the user
-  runs its open `downtime`. Nothing of it reaches `overlayView()` or the OBS stream (P-09).
+  sheet's answer carries `resources {marks, downtime, requests}`; `/api/me` gives each Chronicle
+  the user runs its open `downtime`. Nothing of it reaches `overlayView()` or the OBS stream (P-09).
+- **A lost Resource dot back** (#158, «Acquire Resources», Player Packet p. 113; never XP, p. 65):
+  `POST /api/characters/:id/resources/ask {resource}` (owner or Storyteller) asks for one dot in the
+  Chronicle's open Downtime (409 `no-downtime`, `none-lost`, `asked`, `no-actions`: no more requests
+  waiting than actions left); `…/withdraw {request}` takes a waiting one back (409 `answered`);
+  `…/answer {request, approved}` and `…/acquire {resource}` (the dot back with no request) are the
+  Storyteller's only (403 for the owner); 404 for anyone who can't see the character. An approval
+  or `acquire` uses one action, lowers `lost` by one and never goes above the sheet (409
+  `none-lost`), in one transaction; an answer to a request no longer waiting in the open Downtime
+  (answered, withdrawn, lapsed) is 409 `answered`. No undo. A request still waiting when the
+  Downtime ends reads `lapsed`. `/api/me`'s `waiting` adds `{kind: 'resource', request, name, from,
+to}`, and the badge counts it.
 - **Stream Deck and Elder Overlay**: `/api/overlay*` with the `elk_` key in
   `X-Elder-Token` or `Authorization: Bearer`; any request with an `Origin` header is
   refused, so no web page can use it.
