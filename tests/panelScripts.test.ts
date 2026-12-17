@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 // The home's code split by area (#125, AC8, AC9): classic scripts that share one global scope per
@@ -115,5 +115,108 @@ describe('the panel code split by area', () => {
       if (file !== 'panel/text.js') expect(lines, file).toBeLessThanOrEqual(1500);
       expect(lines, file).toBeGreaterThan(5);
     }
+  });
+});
+
+// #136: the ES modules of the creation wizard and the roll bar, split by area. A page names one
+// entry module; the rest it reaches through imports, read here from the files.
+const ENTRIES: Record<string, string> = {
+  'crea.html': 'panel/wizard.js',
+  'scheda.html': 'panel/scheda.js',
+  'tira.html': 'panel/tira.js',
+};
+
+/** Every panel module a page loads: its entry and what that imports, transitively. */
+function modulesOf(page: string): string[] {
+  const entry = ENTRIES[page]!;
+  expect(read(`panel/${page}`)).toContain(`<script type="module" src="/${entry.slice(6)}?v=`);
+  const seen = new Set<string>();
+  const visit = (file: string) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    for (const [, name] of read(file).matchAll(/^import [^;]*? from '\.\/([a-z]+\.js)';/gm)) {
+      visit(`panel/${name}`);
+    }
+  };
+  visit(entry);
+  return [...seen];
+}
+
+const WIZARD = [
+  'panel/wizard.js',
+  'panel/wizardtext.js',
+  'panel/wizarddom.js',
+  'panel/wizardstate.js',
+  'panel/wizardsteps.js',
+];
+
+const ROLL = ['panel/roll.js', 'panel/rolltext.js', 'panel/rolldom.js', 'panel/rollother.js'];
+
+describe('the wizard and the roll bar split by area', () => {
+  // AC5: the creation page doesn't load the roll bar, the sheet and Tira don't load the wizard.
+  it('loads on each page only the modules it uses', () => {
+    expect(modulesOf('crea.html').sort()).toEqual([...WIZARD, 'panel/logout.js'].sort());
+    expect(modulesOf('tira.html').sort()).toEqual(
+      [...ROLL, 'panel/tira.js', 'panel/logout.js', 'panel/history.js'].sort(),
+    );
+    for (const page of ['scheda.html', 'tira.html']) {
+      const modules = modulesOf(page);
+      expect(modules, page).toEqual(expect.arrayContaining([...ROLL, 'panel/logout.js']));
+      expect(
+        modules.filter((f) => f.startsWith('panel/wizard')),
+        page,
+      ).toEqual([]);
+    }
+  });
+
+  // The modules import each other in a circle (the steps use the state, the state draws the
+  // steps): a module that acted when it loads could meet a name not given yet. Only the entry acts.
+  it('acts at load only in the entry module', () => {
+    for (const file of [...WIZARD.slice(1), ...ROLL, 'panel/logout.js']) {
+      for (const line of read(file).split('\n')) {
+        if (!line || /^[\s})\]]/.test(line)) continue;
+        expect(line, file).toMatch(
+          /^(\/\/|\/\*|import |export (async )?function[ *]|export (const|let) |(async )?function[ *]|const |let |`)/,
+        );
+      }
+    }
+  });
+
+  // AC1: no JavaScript file in panel/ over 1,500 lines; the home's TEXT may grow past it.
+  it('keeps every JavaScript file in panel/ under 1,500 lines', () => {
+    const files = readdirSync(new URL('panel/', root)).filter((f) => f.endsWith('.js'));
+    expect(files).toEqual(expect.arrayContaining(['wizard.js', 'roll.js', 'rollother.js']));
+    for (const file of files) {
+      const lines = read(`panel/${file}`).split('\n').length - 1;
+      if (file !== 'text.js') expect(lines, file).toBeLessThanOrEqual(1500);
+      expect(lines, file).toBeGreaterThan(5);
+    }
+  });
+
+  // ESLint sees each module alone: a name imported from a module that doesn't export it (left
+  // behind by a move) only fails in the browser, and stops the whole page.
+  it('imports from a panel module only what it exports', () => {
+    const files = readdirSync(new URL('panel/', root)).filter((f) => f.endsWith('.js'));
+    let checked = 0;
+    for (const file of files) {
+      const code = read(`panel/${file}`);
+      for (const [, names, from] of code.matchAll(
+        /^import \{([^}]*)\} from '\.\/([a-z]+\.js)';/gm,
+      )) {
+        const target = read(`panel/${from}`);
+        for (const name of names!
+          .split(',')
+          .map((n) => n.trim())
+          .filter(Boolean)) {
+          const exported = new RegExp(
+            `^export (?:async )?(?:function\\*?|const|let|class) ${name}\\b`,
+            'm',
+          );
+          expect(target, `${file} imports ${name} from ${from}`).toMatch(exported);
+          checked += 1;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(40);
   });
 });

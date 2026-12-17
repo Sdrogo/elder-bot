@@ -281,7 +281,7 @@ describe('panel CSS: one component set (AC12)', () => {
     expect(
       all.filter((d) => d.file !== 'panel.css' && /details\.more/.test(d.context.join(' '))),
     ).toEqual([]);
-    expect(read('../panel/wizard.js')).toContain("el('details', 'explain')");
+    expect(read('../panel/wizarddom.js')).toContain("el('details', 'explain')");
   });
 
   it('has one focus ring for every control', () => {

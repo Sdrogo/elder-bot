@@ -66,6 +66,12 @@ or an agent.
   `panel/index.html` (before `start.js`), in `STATIC_FILES` and in the lists of
   `tests/panel.test.ts` and `tests/panelScripts.test.ts`. Keep each under 1,500 lines (`TEXT` may
   grow past it).
+- The creation wizard and the roll bar are ES modules by area (#136, `architecture.md`): each
+  imports what it uses with `./x.js` (never the page's entry, which would load a second copy), and
+  only the entry acts when it loads. A new module is named in lowercase letters only and goes in
+  `STATIC_FILES` and in the list of `tests/panel.test.ts`; keep each under 1,500 lines (a texts
+  catalogue may grow past it). An imported module needs no `?v=` of its own (its address carries
+  the start's version); a change to an entry raises its number in the page.
 - Fetches send `credentials: 'same-origin'` and `X-CSRF-Token` on changes.
 - Styles use the variables in `panel/panel.css` (`ui-context.md`), not new colours.
 - A panel file is loaded as `/<file>?v=N`, with the same `N` in every page that loads it
