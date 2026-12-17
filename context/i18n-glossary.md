@@ -70,6 +70,7 @@ The panel speaks only Italian and English (FR-L2).
 | Withdraw (a request still waiting)                         | Ritira              | Withdraw            |
 | Expired (a request when its Downtime ends, #158)           | scaduta             | expired             |
 | Dot (of a trait or Resource)                               | pallino             | dot                 |
+| Sire's dot (the free Discipline dot, #163)                 | pallino del Sire    | Sire's dot          |
 
 «Dettagli» names two things: the character's free note (#140) and, on a fold, the long Italian
 explanation of a trait. They never stand side by side: the note is under the name, the folds in

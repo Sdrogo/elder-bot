@@ -99,6 +99,10 @@ Waiting for the product owner's first tickets.
 Newest first. One line per merged ticket: date, issue, PR, what changed, context files
 touched.
 
+- 2026-12-17 — #163 — the wizard's Disciplines step says, on the Sire's Discipline at the starting
+  limit, that the free dot is one of those dots, not one more (`disciplineRoom().sireAtLimit`); the
+  tag reads «pallino del Sire» — `i18n-glossary.md`.
+
 - 2026-12-17 — #162 — a character on a Path raises the Path with XP, not «Humanity»: `rankName`
   in `advancement.ts` names the one rank (pp. 125, 127, 128) in the shop, the history, the waiting
   line and the Storyteller's «Da approvare» row; still stored as `humanity` — `ui-context.md`.

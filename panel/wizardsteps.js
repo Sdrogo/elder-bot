@@ -496,6 +496,10 @@ export const VIEWS = {
         }),
       );
       card.append(head);
+      // At the limit the Sire's free dot is one of the dots, so a bought one went back (#163).
+      if (room.sireAtLimit) {
+        card.append(el('p', 'quiet sire-limit', tr('disc.sireAtLimit', t.startDiscipline)));
+      }
       if (DISCIPLINE_DETAILS[disc]) card.append(more(DISCIPLINE_DETAILS[disc]));
       if (!room.hasPowers) card.append(el('p', 'quiet', tr('disc.noPowers')));
       else if (room.dots > 0) {

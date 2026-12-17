@@ -44,7 +44,9 @@ const TEXT = {
       `Hai ${t.clanDisciplineDots} punti nelle Discipline del clan${t.extraDisciplineDots ? ` (fino a ${t.extraDisciplineDots} anche fuori clan)` : ''}, più il punto del Sire, già messo. Massimo ${t.startDiscipline} punti per Disciplina. Ogni punto dà un potere, di rango non più alto dei punti.`,
     'disc.inClan': 'del clan',
     'disc.outClan': 'fuori clan',
-    'disc.sire': 'punto del Sire',
+    'disc.sire': 'pallino del Sire',
+    'disc.sireAtLimit': (n) =>
+      `Al massimo di partenza (${n} pallini): il pallino gratuito del Sire è uno di questi, non uno in più.`,
     'disc.noPowers': 'Nel playtest questa Disciplina non ha ancora poteri.',
     more: 'Dettagli',
     'disc.rules': 'Come funzionano i poteri',
@@ -341,6 +343,8 @@ const TEXT = {
     'disc.inClan': 'clan',
     'disc.outClan': 'out of clan',
     'disc.sire': "Sire's dot",
+    'disc.sireAtLimit': (n) =>
+      `At the starting limit (${n} dots): your Sire's free dot is one of them, not an extra one.`,
     'disc.noPowers': 'This Discipline has no powers in the playtest yet.',
     more: 'Details (in Italian)',
     'disc.rules': 'How powers work (in Italian)',
