@@ -16,7 +16,7 @@ const TEXT = {
     'track.error': 'Modifica non riuscita.',
     'track.offline': 'Il bot non risponde. Riprova tra poco.',
     'res.state': (name, left, of, spent) =>
-      `${name}, ${left} su ${of} disponibili${spent ? `, ${spent} ${spent === 1 ? 'speso' : 'spesi'}` : ''}`,
+      `${name}, ${left} ${left === 1 ? 'disponibile' : 'disponibili'} su ${of}${spent ? `, ${spent} ${spent === 1 ? 'speso' : 'spesi'}` : ''}`,
     'res.spend': (name) => `${name}: spendi un pallino`,
     'res.recover': (name) => `${name}: recupera con il Downtime`,
     'res.lose': 'Perdi…',
