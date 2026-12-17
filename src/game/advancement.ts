@@ -2,7 +2,7 @@
 // The sheet saved by the wizard stays as it was made; purchases are a list on top of it, and
 // applyAdvances() works out the sheet as it is now. The panel and the server run the same code.
 
-import { MERITS_BY_ID } from './alpha2/background.js';
+import { MERITS_BY_ID, PATHS } from './alpha2/background.js';
 import { CLAN_TRAITS, CLAN_TRAITS_BY_ID } from './alpha2/clans.js';
 import {
   ATTRIBUTE_NAMES,
@@ -34,7 +34,10 @@ export type Advance =
   | { kind: 'trait'; id: string }
   | { kind: 'discipline'; id: Discipline; power?: string }
   | { kind: 'power'; id: string }
-  /** One rank of Humanity: only with the Storyteller's word, and no violations (p. 128). */
+  /**
+   * One rank of Humanity, or of the sheet's Path (see rankName): only with the Storyteller's
+   * word, after a risky act true to the precepts, and no violations marked (p. 127).
+   */
   | { kind: 'humanity' };
 
 /** XP costs of the Experience Costs table (p. 65). Every dot costs the same. */
@@ -230,7 +233,7 @@ export function applyAdvance(d: SheetDraft, a: Advance): SheetDraft {
       next.powers.push(a.id);
       break;
     case 'humanity':
-      // Humanity lives on the tracker, not on the sheet.
+      // Humanity (or the Path) lives on the tracker, not on the sheet.
       break;
   }
   return next;
@@ -239,6 +242,16 @@ export function applyAdvance(d: SheetDraft, a: Advance): SheetDraft {
 /** The sheet as it is now: the one from creation plus every purchase, in order. */
 export const applyAdvances = (d: SheetDraft, advances: readonly Advance[]): SheetDraft =>
   advances.reduce(applyAdvance, d);
+
+/**
+ * The name of the character's one moral rank: the sheet's Path when it follows one, else
+ * Humanity. The Humanity rules apply to Paths (Player Packet p. 125) and a character keeps one
+ * rank on one tracker (p. 128), so a `humanity` purchase raises the Path (#162). Path names stay
+ * English in every language (D-04). An id the packet doesn't know reads as Humanity, like the
+ * «Tracciati» card.
+ */
+export const rankName = (d: Pick<SheetDraft, 'path'>): string =>
+  PATHS.find((p) => p.id === d.path)?.name ?? 'Humanity';
 
 /** What an XP request asks for, as the Storyteller reads it before answering (#138). */
 export interface RequestSubject {
@@ -255,14 +268,15 @@ export interface RequestSubject {
 
 /**
  * The trait a request raises on sheet `d` (the sheet as it is now), from and to, like the
- * sheet's own shop. `humanity` is the character's rank: Humanity lives on the trackers.
+ * sheet's own shop. `humanity` is the character's rank: Humanity (or the Path) lives on the
+ * trackers.
  */
 export function requestSubject(d: SheetDraft, a: Advance, humanity: number): RequestSubject {
   const outOfClan = needsStoryteller(d, a);
   const step = (from: number) => ({ from, to: from + 1 });
   switch (a.kind) {
     case 'humanity':
-      return { trait: 'Humanity', ...step(humanity), outOfClan };
+      return { trait: rankName(d), ...step(humanity), outOfClan };
     case 'discipline': {
       const power = a.power === undefined ? undefined : POWERS_BY_ID.get(a.power)?.name;
       return {

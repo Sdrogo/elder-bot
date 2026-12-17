@@ -32,7 +32,7 @@ import {
 } from '/game/alpha2/core.js';
 import { DISCIPLINE_NAMES, DISCIPLINES, POWERS_BY_ID } from '/game/alpha2/disciplines.js';
 import { TIER_RULES } from '/game/alpha2/tiers.js';
-import { XP_COSTS, advanceOptions, learnablePowers } from '/game/advancement.js';
+import { XP_COSTS, advanceOptions, learnablePowers, rankName } from '/game/advancement.js';
 import { downtimeBox, resourceRow, setResources, sheetLink } from './sheetres.js';
 import { logoutButton } from './logout.js';
 import { addButton, traitTile } from './rolldom.js';
@@ -115,7 +115,7 @@ const TEXT = {
     'spend.short': 'XP insufficienti.',
     'spend.none': 'Niente da comprare con gli XP che hai.',
     'spend.note':
-      'Le Resource non si comprano con XP; Humanity e Discipline o tratti fuori clan si chiedono al Narratore.',
+      'Le Resource non si comprano con XP; Humanity (o il Path) e Discipline o tratti fuori clan si chiedono al Narratore.',
     'kind.attribute': 'Attributo',
     'kind.skill': 'Skill',
     'kind.merit': 'Merit',
@@ -123,7 +123,6 @@ const TEXT = {
     'kind.discipline': 'Disciplina (+1 dot)',
     'kind.power': 'Potere',
     'kind.specialty': 'Specialty',
-    'kind.humanity': 'Humanity +1',
     'request.pick': 'Da chiedere al Narratore',
     'request.button': 'Chiedi al Narratore',
     'request.duplicate': 'Hai già chiesto questo al Narratore.',
@@ -237,7 +236,7 @@ const TEXT = {
     'spend.short': 'Not enough XP.',
     'spend.none': 'Nothing to buy with the XP you have.',
     'spend.note':
-      'Resources cannot be bought with XP; Humanity and out-of-clan Disciplines or traits are asked of the Storyteller.',
+      'Resources cannot be bought with XP; Humanity (or your Path) and out-of-clan Disciplines or traits are asked of the Storyteller.',
     'kind.attribute': 'Attribute',
     'kind.skill': 'Skill',
     'kind.merit': 'Merit',
@@ -245,7 +244,6 @@ const TEXT = {
     'kind.discipline': 'Discipline (+1 dot)',
     'kind.power': 'Power',
     'kind.specialty': 'Specialty',
-    'kind.humanity': 'Humanity +1',
     'request.pick': 'To ask the Storyteller',
     'request.button': 'Ask the Storyteller',
     'request.duplicate': 'You already asked for this.',
@@ -360,6 +358,8 @@ let bar;
 /** The character the «Tracciati» card draws, and the Path it follows in place of Humanity. */
 let trackersOf;
 let trackersPath;
+/** The sheet's moral rank, Humanity or its Path (#162): a `humanity` purchase raises it. */
+let rank = 'Humanity';
 /** Steps sent and not answered yet, tracker → delta: drawn at once, no second send (AC3). */
 const pendingSteps = new Map();
 
@@ -520,9 +520,9 @@ function advanceLabel(a) {
               ? CLAN_TRAITS_BY_ID.get(a.id)?.name
               : a.kind === 'discipline'
                 ? `${DISCIPLINE_NAMES[a.id]}${a.power ? ` + ${POWERS_BY_ID.get(a.power)?.name}` : ''}`
-                : a.kind === 'humanity'
-                  ? ''
-                  : POWERS_BY_ID.get(a.id)?.name;
+                : POWERS_BY_ID.get(a.id)?.name;
+  // Humanity or the Path is a game term, English in every language (D-04).
+  if (a.kind === 'humanity') return `${rank} +1`;
   return `${tr(`kind.${a.kind}`)} ${name ?? ''}`.trim();
 }
 
@@ -597,7 +597,7 @@ function shortLabel(a) {
   if (a.kind === 'attribute') return ATTRIBUTE_NAMES[a.id];
   if (a.kind === 'skill') return SKILL_INFO[a.id].name;
   if (a.kind === 'discipline') return DISCIPLINE_NAMES[a.id];
-  if (a.kind === 'humanity') return 'Humanity';
+  if (a.kind === 'humanity') return rank;
   return advanceLabel(a)
     .replace(tr(`kind.${a.kind}`), '')
     .trim();
@@ -876,6 +876,7 @@ function draw(payload) {
   setResources(payload);
   const d = sheet.data;
   const t = TIER_RULES[d.tier];
+  rank = rankName(d);
   if (character.owned && !bar) {
     bar = createRollBar({ characterId: character.id, csrf: me.csrf, lang });
     // A Blood Surge or a roll spends Vitae or Willpower: the «Tracciati» card must show it (AC5).

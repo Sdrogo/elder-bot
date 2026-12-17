@@ -143,7 +143,8 @@ reference look is `design/119-pannello-telefono/components.html`.
   1 a 2, 1 azione di Downtime», from «Acquire Resources, da Dev Giocatore»): under the Chronicle's header in Narratore,
   beside it above 760 px (`.chron-top`, 5fr / 6fr), and only when something waits: a `.card.todo-card`
   with the title and its count as `.tag.todo`, then a `.todo-list` with one row per item: «**Bruno**:
-  what is asked» (the sheet's words; XP «Humanity da 6 a 7, per 20 XP»), a quiet line («Scelta della
+  what is asked» (the sheet's words; XP «Humanity da 6 a 7, per 20 XP», or the Path's name when the sheet
+  follows one, «Path of Honor da 6 a 7», #162), a quiet line («Scelta della
   scheda» or «Spesa di XP», «da» the player), and Approva, Rifiuta (`.small`) and «Apri la scheda»
   (`.button.small.ghost`, on the right). The pressed button says «salvo…» and is `aria-busy`, the
   other is off; success redraws the panel (count and badge go down) with a toast; an item answered
