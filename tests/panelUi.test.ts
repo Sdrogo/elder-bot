@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // A classic browser script (no import or export): it puts its helpers on globalThis.
 import '../panel/ui.js';
 
@@ -578,5 +578,151 @@ describe('the roll bar after a failed refresh', () => {
       busy: false,
       why: 'noChronicle',
     });
+  });
+});
+
+/**
+ * The tracker tile (#141): the one part of ui.js that draws, shared by Personaggi, Narratore's
+ * table and the sheet. A tiny stand-in for `document` is enough to read what it builds.
+ */
+describe('the tracker tile shared by Personaggi and the sheet', () => {
+  interface FakeNode {
+    tag: string;
+    className: string;
+    textContent: string;
+    type?: string;
+    disabled?: boolean;
+    title?: string;
+    dataset: Record<string, string>;
+    attrs: Record<string, string>;
+    children: (FakeNode | string)[];
+    listeners: Record<string, () => void>;
+    classList: { add(name: string): void };
+    append(...nodes: (FakeNode | string)[]): void;
+    setAttribute(name: string, value: string): void;
+    addEventListener(name: string, fn: () => void): void;
+  }
+  const fakeDocument = {
+    createElement(tag: string): FakeNode {
+      const n: FakeNode = {
+        tag,
+        className: '',
+        textContent: '',
+        dataset: {},
+        attrs: {},
+        children: [],
+        listeners: {},
+        classList: { add: (name) => (n.className = `${n.className} ${name}`.trim()) },
+        append: (...nodes) => n.children.push(...nodes),
+        setAttribute: (name, value) => (n.attrs[name] = value),
+        addEventListener: (name, fn) => (n.listeners[name] = fn),
+      };
+      return n;
+    },
+  };
+  type Row = (
+    c: Tracked & { name: string; editable: boolean },
+    key: Key,
+    opts: {
+      lang: 'it' | 'en';
+      words: { saving: string };
+      named?: boolean;
+      pending?: number;
+      label?: string;
+      onStep: (key: Key, delta: number) => void;
+    },
+  ) => FakeNode;
+  const all = (n: FakeNode): FakeNode[] => [
+    n,
+    ...n.children.flatMap((x) => (typeof x === 'string' ? [] : all(x))),
+  ];
+  const buttons = (n: FakeNode) => all(n).filter((x) => x.tag === 'button');
+  let row: Row;
+  beforeAll(() => {
+    (globalThis as unknown as { document: unknown }).document = fakeDocument;
+    row = (ui as unknown as { trackerRow: Row }).trackerRow;
+  });
+  afterAll(() => {
+    delete (globalThis as unknown as { document?: unknown }).document;
+  });
+  const lucrezia = { ...bruno, name: 'Lucrezia', editable: true };
+  const base = { lang: 'en' as const, words: { saving: 'saving…' }, onStep: () => undefined };
+
+  it('names the character and the tracker on − and + when asked (AC6)', () => {
+    const b = buttons(row(lucrezia, 'health', { ...base, named: true }));
+    expect(b.map((x) => x.attrs['aria-label'])).toEqual([
+      'Lucrezia: Health −1',
+      'Lucrezia: Health +1',
+    ]);
+    expect(buttons(row(lucrezia, 'vitae', base)).map((x) => x.attrs['aria-label'])).toEqual([
+      'Vitae −1',
+      'Vitae +1',
+    ]);
+  });
+
+  it('sends the step pressed, with its tracker and its sign', () => {
+    const steps: [Key, number][] = [];
+    const b = buttons(
+      row(lucrezia, 'willpower', { ...base, onStep: (k, d) => steps.push([k, d]) }),
+    );
+    b[1]!.listeners.click!();
+    b[0]!.listeners.click!();
+    expect(steps).toEqual([
+      ['willpower', 1],
+      ['willpower', -1],
+    ]);
+  });
+
+  it('while a step is on its way: «saving…», its button busy, the other one off (AC3)', () => {
+    const r = row(lucrezia, 'vitae', { ...base, pending: -1 });
+    const [minus, plus] = buttons(r);
+    expect(minus!.attrs['aria-busy']).toBe('true');
+    expect(minus!.disabled).toBeUndefined();
+    expect(plus!.disabled).toBe(true);
+    expect(all(r).some((x) => x.className === 'saving' && x.textContent === 'saving…')).toBe(true);
+    const idle = row(lucrezia, 'vitae', base);
+    expect(all(idle).some((x) => x.className === 'saving')).toBe(false);
+    expect(buttons(idle).some((x) => x.disabled || x.attrs['aria-busy'])).toBe(false);
+  });
+
+  it('turns − off at 0 and + off at the top, where a step would change nothing (#141)', () => {
+    const state = (c: typeof lucrezia, key: Key) =>
+      buttons(row(c, key, base)).map((x) => x.disabled === true);
+    expect(state({ ...lucrezia, willpower: { current: 0, max: 5 } }, 'willpower')).toEqual([
+      true,
+      false,
+    ]);
+    expect(state({ ...lucrezia, health: { current: 8, max: 8, baneful: 0 } }, 'health')).toEqual([
+      false,
+      true,
+    ]);
+    expect(state({ ...lucrezia, humanity: { rank: 10, violations: 0 } }, 'humanity')).toEqual([
+      false,
+      true,
+    ]);
+    expect(state({ ...lucrezia, humanity: { rank: 0, violations: 0 } }, 'humanity')).toEqual([
+      true,
+      false,
+    ]);
+    expect(state(lucrezia, 'vitae')).toEqual([false, false]);
+    // A step on its way keeps its own button busy, not off, even when it reached the end.
+    const busy = buttons(
+      row({ ...lucrezia, vitae: { current: 0, max: 10 } }, 'vitae', { ...base, pending: -1 }),
+    );
+    expect(busy[0]!.attrs['aria-busy']).toBe('true');
+    expect(busy[0]!.disabled).toBeUndefined();
+  });
+
+  it('draws no − and + for whoever may not change the character (AC4)', () => {
+    const r = row({ ...lucrezia, editable: false }, 'health', base);
+    expect(buttons(r)).toEqual([]);
+    expect(r.className).toBe('tracker health readonly');
+  });
+
+  it('says the Path in place of Humanity, on the label, the group and the buttons', () => {
+    const r = row(lucrezia, 'humanity', { ...base, named: true, label: 'Path of Night' });
+    expect(r.attrs['aria-label']).toBe('Path of Night 7, 1 Violation');
+    expect(all(r).find((x) => x.className === 't-label')!.textContent).toBe('Path of Night');
+    expect(buttons(r)[0]!.attrs['aria-label']).toBe('Lucrezia: Path of Night −1');
   });
 });

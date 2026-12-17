@@ -106,9 +106,14 @@ reference look is `design/119-pannello-telefono/components.html`.
 - **Tracker** (`.tracker` with `.health`, `.will`, `.vitae`, `.human`): label with its colour mark,
   value, − pips +; the pips are `<i>` elements (`aria-hidden`), struck (`.bane`) for baneful damage
   and Violations, and the group reads "Health 7 su 8, 1 baneful". The same element is a row on the
-  Personaggi card (`.trackers.rows`) and a tile in the Storyteller's table (`.trackers.tiles`, 2×2
-  on a phone, 4 across above 760 px). `.stepper` is the small − value + (Masquerade, Baneful,
-  Violations). The pips and labels come from `panel/ui.js` (`tests/panelUi.test.ts`).
+  Personaggi card (`.trackers.rows`), a tile in the Storyteller's table (`.trackers.tiles`, 2×2
+  on a phone, 4 across above 760 px) and a row of the sheet's «Tracciati» card (#141:
+  `.sheet-trackers`, two across above 520 px, one a row below, − and + 44 px at every width,
+  labelled «Bruno: Health −1», Hunger as the read-only pill beside the heading, a Path's name in
+  place of Humanity). `.stepper` is the small − value + (Masquerade, Baneful, Violations). The
+  tile itself (`trackerRow`, `stepButton`), its pips and labels come from `panel/ui.js`
+  (`tests/panelUi.test.ts`); each page keeps its own steps on their way and draws only its card
+  again (the sheet: `redrawTrackers` in `scheda.js`).
 - **A change on a card** draws only that card from the server's answer (`redrawCharacter` in
   `personaggi.js`), never the whole panel: the pressed control is `aria-busy` with "salvo…", keeps the
   focus, and an error rolls it back with an error toast and «Riprova». Open forms in a Chronicle's

@@ -56,16 +56,8 @@ function characterForm(c, onDone) {
   return form;
 }
 
-/** The class of each main tracker's colour (panel.css .tracker, the OBS scene's colours). */
-const TRACK_CLASS = { health: 'health', willpower: 'will', vitae: 'vitae', humanity: 'human' };
-const TRACK_NAME = {
-  health: 'Health',
-  willpower: 'Willpower',
-  vitae: 'Vitae',
-  humanity: 'Humanity',
-  baneful: 'Baneful',
-  violations: 'Violations',
-};
+/** The trackers' names, the game's words (panel/ui.js, shared with the sheet). */
+const TRACK_NAME = UI.TRACK_NAME;
 
 /**
  * Steps sent and not answered yet, `${id}:${key}` → delta. They are drawn at once, and the
@@ -128,41 +120,27 @@ function valueWords(key, c) {
   return trf('of', { n: c[key].current, max: c[key].max });
 }
 
-/** − or + of a tracker; `named` puts the character's name in its label (the Storyteller's table). */
+/** − or + of a tracker (panel/ui.js); `named` puts the character's name in its label. */
 function stepButton(c, key, delta, named) {
-  const sign = delta < 0 ? '−' : '+';
-  const b = button(sign, () => stepTrack(c.id, key, delta), delta < 0 ? 't-minus' : 't-plus');
-  b.dataset.focus = `step:${key}:${delta}`;
-  b.setAttribute('aria-label', `${named ? `${c.name}: ` : ''}${TRACK_NAME[key]} ${sign}1`);
-  const pending = pendingSteps.get(`${c.id}:${key}`);
-  if (pending === delta) b.setAttribute('aria-busy', 'true');
-  else if (pending !== undefined) b.disabled = true;
-  return b;
+  return UI.stepButton(c, key, delta, {
+    named,
+    pending: pendingSteps.get(`${c.id}:${key}`),
+    onStep: (k, d) => stepTrack(c.id, k, d),
+  });
 }
 
 /**
- * Health, Willpower, Vitae or Humanity (AC4): label, value, − pips +, the pips in the stream's
- * colours. The same element is a row on the Personaggi card and a tile in the Storyteller's table.
+ * Health, Willpower, Vitae or Humanity (AC4), the tile of panel/ui.js: the same element is a row
+ * on the Personaggi card, a tile in the Storyteller's table and a row on the sheet (#141).
  */
 function tracker(c, key, named = false) {
-  const row = el('div', `tracker ${TRACK_CLASS[key]}`);
-  row.setAttribute('role', 'group');
-  row.setAttribute('aria-label', UI.trackerLabel(key, c, lang));
-  const label = el('span', 't-label', TRACK_NAME[key]);
-  if (pendingSteps.has(`${c.id}:${key}`)) label.append(el('span', 'saving', tr('saving')));
-  const value = el('span', 't-value');
-  if (key === 'humanity') value.textContent = String(c.humanity.rank);
-  else value.append(String(c[key].current), el('small', '', `/${c[key].max}`));
-  const pips = el('span', 'pips');
-  pips.setAttribute('aria-hidden', 'true');
-  pips.append(...UI.pipStates(key, c).map((state) => el('i', state)));
-  row.append(label, value);
-  if (c.editable) row.append(stepButton(c, key, -1, named), pips, stepButton(c, key, 1, named));
-  else {
-    row.classList.add('readonly');
-    row.append(pips);
-  }
-  return row;
+  return UI.trackerRow(c, key, {
+    lang,
+    words: { saving: tr('saving') },
+    named,
+    pending: pendingSteps.get(`${c.id}:${key}`),
+    onStep: (k, d) => stepTrack(c.id, k, d),
+  });
 }
 
 /** A label and a value on one line, under «Tutti i tracciati». */

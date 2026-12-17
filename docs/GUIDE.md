@@ -36,6 +36,8 @@ Each player can save characters in the bot, several per player. A character keep
 
 A **Chronicle** is a Storyteller's game: its players' characters, its Masquerade Tracker and its sect. A Storyteller can run several Chronicles; one at a time is **on air**, the one the OBS overlay shows.
 
+On the web panel a character's sheet opens with its **Trackers** card: Health, Willpower, Vitae and Humanity (or its Path), each with − and + for you and for the Storyteller of its Chronicle; Hunger is shown beside them and follows Vitae. A change is saved at once and shows on the panel and on stream; if it fails, the value goes back and a message offers **Retry**.
+
 Characters and Chronicles are managed on the **web panel**: creating a character (with the guided Alpha 2.0 wizard, which saves the draft as you go, even when you close the page right after a change; on a phone the step and the points left stay at the top and _Steps_ lists what is left to fix; at the last step you can also write the character's Concept, Ambition, Apparent age, Actual age, Nostalgic decade and a free Details note, all optional and with no effect on rolls, shown on the sheet under the name and changed from _Edit sheet_ by you or the Storyteller of its Chronicle), editing it, giving it to another player or deleting it; creating, editing, archiving or handing over a Chronicle, choosing the one on air, ordering and removing its characters. Two commands stay on Discord:
 
 | Command                             | Who         | What it does                                                                      |
