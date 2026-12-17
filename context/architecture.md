@@ -128,6 +128,12 @@ class:
 - `SpotifyLinks`: `spotify_links` (refresh token encrypted).
 - `Drafts`: `character_drafts` (with `save_page` and `save_n`, the last save's page id and
   number: a page's own older save arriving late is thrown away, #143).
+- A draft (`character_drafts.data`) and a full sheet (`character_sheets.data`) are the wizard's
+  `SheetDraft` as JSON. Since #140 it may carry the character's details (`concept`, `ambition`,
+  `apparentAge`, `actualAge`, `nostalgicDecade`, `notes`; `CHARACTER_DETAILS` in
+  `src/game/creation.ts`): optional keys, absent from older rows, so no column and no migration.
+  The server strips control characters and refuses a save with one over its limit (80, the note 500) with `400 {error: 'invalid', field}`. They go to whoever may read the sheet (P-01), never to
+  OBS or Discord.
 
 Rules:
 
