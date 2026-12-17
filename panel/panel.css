@@ -4002,3 +4002,83 @@ dialog.ex-confirm .grip {
     flex: 1;
   }
 }
+
+/* Resources on the sheet (#152): the tracker tile in gold, spent dots struck like Baneful. */
+.tracker.resource {
+  --c: var(--gold);
+}
+
+.resources {
+  display: grid;
+  gap: var(--s3);
+}
+
+.res-line {
+  display: grid;
+  gap: var(--s1);
+}
+
+.res-line .res-lose {
+  justify-self: end;
+  min-height: 0;
+  padding: 2px var(--s2);
+  font-size: 13px;
+}
+
+.downtime-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--gold);
+  border-radius: var(--r-sm);
+  color: var(--gold);
+}
+
+.recover-list {
+  display: grid;
+  gap: var(--s3);
+}
+
+.res-pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
+.res-pick .stepper output {
+  min-width: 2ch;
+  text-align: center;
+}
+
+.res-dialog footer {
+  flex-wrap: wrap;
+}
+
+/* Narratore: the open Downtime in the Chronicle's tags, and its form. */
+.tag.downtime {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.downtime-form .line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin: var(--s3) 0;
+}
+
+/* «Perdi…»'s choices, one under the other, «Annulla» last. */
+.res-dialog .lose-actions {
+  display: grid;
+  justify-content: stretch;
+  gap: var(--s2);
+}
+
+.res-dialog form > .note {
+  margin: 0 16px 12px;
+}

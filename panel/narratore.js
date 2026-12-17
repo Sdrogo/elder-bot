@@ -468,6 +468,7 @@ function chronicleHead(ch) {
   tags.append(el('span', 'tag', ch.sect));
   if (ch.tier) tags.append(el('span', 'tag', ch.tier));
   tags.append(channelTag(ch));
+  if (ch.downtime) tags.append(el('span', 'tag downtime', downtimeWords(ch.downtime.actions)));
   box.append(el('h3', 'chron-name', ch.name), tags, masqueradeStepper(ch));
   box.append(openForms.get(ch.id) ?? chronicleActions(ch));
   return box;
@@ -500,6 +501,21 @@ function chronicleActions(ch) {
     );
     xp.dataset.focus = 'xp';
     tools.append(xp);
+  }
+  if (ch.characters.length || ch.downtime) {
+    // One Downtime at a time (#152): «Downtime» opens the form with its number, «Chiudi
+    // Downtime» ends the open one.
+    const downtime = ch.downtime
+      ? button(tr('downtime.end'), () => endDowntime(ch, downtime))
+      : button(tr('downtime.open'), () =>
+          openForm(
+            ch.id,
+            downtimeForm(ch, () => closeForm(ch.id, 'downtime')),
+          ),
+        );
+    downtime.dataset.focus = 'downtime';
+    if (ch.downtime) downtime.setAttribute('aria-haspopup', 'dialog');
+    tools.append(downtime);
   }
   if (ch.channel) {
     const end = button(tr('chronicles.end'), () => endSession(ch, end));
@@ -584,6 +600,81 @@ function endSession(ch, opener) {
     action: tr('end.action'),
     opener,
     onConfirm: () => change('POST', `/api/chronicles/${ch.id}/end`, undefined, tr('end.done')),
+  });
+}
+
+/** «Downtime · 2 azioni»: the open Downtime's actions per character. */
+function downtimeWords(n) {
+  return n === 1 ? tr('downtime.tagOne') : trf('downtime.tagMany', { n });
+}
+
+/** The most actions one Downtime gives: MAX_DOWNTIME_ACTIONS in src/game/resources.ts. */
+const MAX_DOWNTIME_ACTIONS = 10;
+
+/**
+ * «Downtime» (#152): how many downtime actions each character gets, 2 by default (Player Packet
+ * p. 113), from 1 to 10, then «Inizia».
+ */
+function downtimeForm(ch, onDone) {
+  const box = el('div', 'downtime-form');
+  box.append(el('h4', '', tr('downtime.title')), el('p', 'note', tr('downtime.note')));
+  let n = 2;
+  const value = el('output', '', String(n));
+  const go = el('button', 'primary');
+  go.type = 'button';
+  const steps = el('div', 'stepper');
+  steps.setAttribute('role', 'group');
+  steps.setAttribute('aria-label', tr('downtime.actions'));
+  const step = (delta) => {
+    const b = button(delta < 0 ? '−' : '+', () => {
+      n = Math.min(MAX_DOWNTIME_ACTIONS, Math.max(1, n + delta));
+      refresh();
+    });
+    b.setAttribute('aria-label', `${tr('downtime.actions')} ${delta < 0 ? '−' : '+'}1`);
+    return b;
+  };
+  const minus = step(-1);
+  const plus = step(1);
+  steps.append(minus, value, plus);
+  const refresh = () => {
+    value.textContent = String(n);
+    minus.disabled = n <= 1;
+    plus.disabled = n >= MAX_DOWNTIME_ACTIONS;
+    go.textContent = n === 1 ? tr('downtime.goOne') : trf('downtime.goMany', { n });
+  };
+  refresh();
+  go.addEventListener('click', async () => {
+    if (go.getAttribute('aria-busy') === 'true') return;
+    go.setAttribute('aria-busy', 'true');
+    const ok = await change(
+      'POST',
+      `/api/chronicles/${ch.id}/downtime`,
+      { actions: n },
+      {
+        title: tr('downtime.started'),
+        detail: downtimeWords(n),
+      },
+    );
+    go.removeAttribute('aria-busy');
+    if (ok) onDone();
+  });
+  const line = el('div', 'line');
+  line.append(el('span', '', tr('downtime.actions')), steps);
+  const actions = el('div', 'actions');
+  actions.append(go, button(tr('cancel'), onDone, 'ghost'));
+  box.append(line, actions);
+  return box;
+}
+
+/** «Chiudi Downtime» says what is lost: the actions not used (#152, the product owner's answer). */
+function endDowntime(ch, opener) {
+  confirmSheet({
+    title: tr('downtime.endTitle'),
+    text: tr('downtime.endText'),
+    action: tr('downtime.endAction'),
+    opener,
+    onConfirm: () =>
+      change('POST', `/api/chronicles/${ch.id}/downtime-end`, undefined, tr('downtime.ended')),
   });
 }
 

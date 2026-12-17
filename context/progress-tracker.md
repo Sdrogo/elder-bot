@@ -99,6 +99,11 @@ Waiting for the product owner's first tickets.
 Newest first. One line per merged ticket: date, issue, PR, what changed, context files
 touched.
 
+- 2026-12-17 — #152 — Resources on the sheet: − spends a dot (struck, with «Annulla» in the toast),
+  - recovers it with a Recover Resources action in a Downtime the Storyteller opens in Narratore
+    (2 actions by default), «Perdi…» loses one for good (Storyteller only); new tables
+    `character_resources`, `chronicle_downtimes`, `downtime_actions` — `architecture.md`, `ui-context.md`.
+
 - 2026-12-17 — #154 — roll summaries on the sheet and Tira (result, other tests, history) are the
   plain OBS roll box: `obsBox()` with overlay.css in a shadow root, no frame theme, no new served
   file; the OBS scene is unchanged — `ui-context.md`.

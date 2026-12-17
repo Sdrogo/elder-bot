@@ -172,7 +172,7 @@ describe('the wizard and the roll bar split by area', () => {
   // The modules import each other in a circle (the steps use the state, the state draws the
   // steps): a module that acted when it loads could meet a name not given yet. Only the entry acts.
   it('acts at load only in the entry module', () => {
-    for (const file of [...WIZARD.slice(1), ...ROLL, 'panel/logout.js']) {
+    for (const file of [...WIZARD.slice(1), ...ROLL, 'panel/logout.js', 'panel/sheetres.js']) {
       for (const line of read(file).split('\n')) {
         if (!line || /^[\s})\]]/.test(line)) continue;
         expect(line, file).toMatch(

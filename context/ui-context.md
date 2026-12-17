@@ -114,6 +114,22 @@ reference look is `design/119-pannello-telefono/components.html`.
   tile itself (`trackerRow`, `stepButton`), its pips and labels come from `panel/ui.js`
   (`tests/panelUi.test.ts`); each page keeps its own steps on their way and draws only its card
   again (the sheet: `redrawTrackers` in `scheda.js`).
+- **Resources on the sheet** (#152, `panel/sheetres.js`): under «Resources» each of the character's
+  own Resources is a tracker row in gold (`.tracker.resource`, `--gold`): label, available/rating
+  («1/2»), − pips +. Pips are the rating's dots (lost dots are gone), available ones filled, spent
+  ones struck (`.bane`, as Baneful). − spends one (off with none available) and the toast says what
+  is left with «Annulla» for its 4 seconds; + opens «Recupera Resources» on that Resource, and is
+  off outside a Downtime, without an action left or with nothing spent. The Storyteller gets a small
+  «Perdi…» under each row: a dialog with the warning, «Perdi un pallino disponibile» / «… speso»
+  (or «Perdi il pallino» when only one kind is there) one under the other and «Annulla» last. While
+  a Downtime is open, a gold-outlined `.downtime-left` box sits above the rows with «Downtime: 2
+  azioni rimaste su 2» and «Recupera Resources…». The recover dialog lists the spent Resources with
+  a 0–2 stepper each; «Recupera (1 azione)» is on only for a pick the rule allows
+  (`recoverProblem`). The coterie haven stays a read-only row (shared, not spent here).
+- **Downtime in Narratore** (#152): «Downtime» among the Chronicle's actions opens a form in the
+  header (`.downtime-form`: a 1–10 stepper starting at 2, «Inizia (2 azioni)», «Annulla»); while it
+  is open the tags show a gold `.tag.downtime` «Downtime · 2 azioni» and the button is «Chiudi
+  Downtime», confirmed by a sheet that says unused actions are lost.
 - **«Da approvare»** (#138, `narratore-telefono.html`): under the Chronicle's header in Narratore,
   beside it above 760 px (`.chron-top`, 5fr / 6fr), and only when something waits: a `.card.todo-card`
   with the title and its count as `.tag.todo`, then a `.todo-list` with one row per item: «**Bruno**:
