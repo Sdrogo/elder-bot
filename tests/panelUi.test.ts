@@ -713,6 +713,20 @@ describe('the tracker tile shared by Personaggi and the sheet', () => {
     expect(busy[0]!.disabled).toBeUndefined();
   });
 
+  it('steps Baneful and Violations without breaking, off at their ends (the home failed to load)', () => {
+    const step = (ui as unknown as { stepButton: (...a: unknown[]) => FakeNode }).stepButton;
+    const opts = { onStep: () => undefined };
+    const at = (c: typeof lucrezia, key: string, d: number) =>
+      step(c, key, d, opts).disabled === true;
+    expect(at(lucrezia, 'baneful', -1)).toBe(false);
+    expect(at({ ...lucrezia, health: { current: 8, max: 8, baneful: 0 } }, 'baneful', -1)).toBe(
+      true,
+    );
+    expect(at({ ...lucrezia, humanity: { rank: 7, violations: 3 } }, 'violations', 1)).toBe(false);
+    expect(at({ ...lucrezia, humanity: { rank: 7, violations: 0 } }, 'violations', -1)).toBe(true);
+    expect(at(lucrezia, 'anything-else', 1)).toBe(false);
+  });
+
   it('draws no − and + for whoever may not change the character (AC4)', () => {
     const r = row({ ...lucrezia, editable: false }, 'health', base);
     expect(buttons(r)).toEqual([]);
