@@ -24,7 +24,18 @@ export function icon(name) {
     info: ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z', 'M12 11v6', 'M12 7.5v.5'],
     chevron: ['M6 9l6 6l6-6'],
     x: ['M6 6l12 12', 'M18 6L6 18'],
-    dots: ['M5 12h.01', 'M12 12h.01', 'M19 12h.01'],
+    // The other tests (#153): two arrows meeting (Contest), a flame (Frenzy), an hourglass
+    // (Prolonged Task).
+    contest: ['M3 8h12', 'M12 5l3 3l-3 3', 'M21 16H9', 'M12 13l-3 3l3 3'],
+    frenzy: [
+      'M12 3c.6 3.4 5 5.6 5 10.2a5 5 0 0 1-10 0c0-2.3 1.2-3.8 2.4-4.8c0 2 .9 3.2 2.1 3.6c-.6-3 .1-6 .5-9z',
+    ],
+    prolonged: [
+      'M6 3h12',
+      'M6 21h12',
+      'M7 3c0 6 10 5 10 9s-10 3-10 9',
+      'M17 3c0 6-10 5-10 9s10 3 10 9',
+    ],
     out: ['M14 4h6v6', 'M20 4l-9 9', 'M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'],
     skull: [
       'M12 3c-4.4 0-7 3-7 6.6c0 2.2 1 3.6 2.2 4.4V17h9.6v-3c1.2-.8 2.2-2.2 2.2-4.4C19 6 16.4 3 12 3z',

@@ -99,6 +99,10 @@ Waiting for the product owner's first tickets.
 Newest first. One line per merged ticket: date, issue, PR, what changed, context files
 touched.
 
+- 2026-12-17 — #153 — the roll bar's other tests are three visible buttons (Contrapposto, Frenzy,
+  Prolonged Task) under Opzioni and Lancia; no more «⋯» (save, empty and the history moved to the
+  end of Opzioni) — `ui-context.md`, `i18n-glossary.md`.
+
 - 2026-12-17 — #141 — the sheet's «Tracciati» card with − and + replaces its read-only boxes
   (Hunger stays the pill); the tracker tile moved from `personaggi.js` to `panel/ui.js`, shared
   with Personaggi and Narratore — `ui-context.md`.

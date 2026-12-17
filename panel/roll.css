@@ -349,11 +349,10 @@ body.with-roll-peek main {
   color: var(--blood-text);
 }
 
-/* ---- Opzioni, ⋯ and Lancia. */
+/* ---- Opzioni and Lancia, then the other tests in one row under them (#153). */
 .roll-footer {
-  position: relative;
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   gap: var(--s2);
   align-items: stretch;
 }
@@ -374,20 +373,10 @@ body.with-roll-peek main {
   transform: rotate(180deg);
 }
 
-.roll-more-button {
-  min-height: 48px;
-}
-
 .roll-go {
   min-height: 48px;
   padding-inline: var(--s2);
   font-size: 15px;
-}
-
-.roll-more-button .ico-dots {
-  width: 20px;
-  height: 20px;
-  stroke-width: 3.2;
 }
 
 .roll-go.two-line {
@@ -395,37 +384,40 @@ body.with-roll-peek main {
   text-align: center;
 }
 
-.roll-menu {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(100% + var(--s2));
-  z-index: 2;
+/* Contest, Frenzy, Prolonged Task: the icon over the name, three equal buttons. */
+.roll-others {
   display: grid;
-  padding: var(--s1);
-  background: var(--raise);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  box-shadow: 0 8px 24px var(--shadow);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s2);
 }
 
-.roll-menu-item {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  min-height: var(--tap);
-  padding: var(--s2) var(--s3);
-  border: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  color: var(--text);
-  text-align: left;
-  text-decoration: none;
+.roll-other-button {
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 4px 6px;
+  font-size: 13px;
+  line-height: 1.15;
+  text-align: center;
 }
 
-.roll-menu-item:hover,
-.roll-menu-item:focus-visible {
+.roll-other-button svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.roll-other-button[aria-expanded='true'] {
   background: var(--blood-soft);
+  border-color: var(--blood);
+}
+
+/* Save, empty, the history: small buttons at the end of the options. */
+.roll-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
 }
 
 /* ---- The options, in the order they are needed. */
@@ -810,10 +802,6 @@ body.with-roll-peek main {
   .die.pickable {
     width: var(--tap);
     height: var(--tap);
-  }
-
-  .roll-menu-item {
-    min-height: var(--tap);
   }
 
   .roll-bar .stepper button {
