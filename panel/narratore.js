@@ -763,6 +763,13 @@ const pendingAnswers = new Map();
 const waitingKey = (w) =>
   w.kind === 'sheet' ? `sheet:${w.character}:${w.index}` : `xp:${w.request}`;
 
+/** The words of each sheet choice's code (src/game/creation.ts → evaluate().approvals). */
+const SHEET_CHOICE_WORDS = new Map([
+  ['path', 'todo.path'],
+  ['custom-lifepath', 'todo.lifepath'],
+  ['brood-child', 'todo.brood'],
+]);
+
 /**
  * What an item asks, in the sheet's words (AC2): «Brood Child: impara la Disciplina da Ada»,
  * «Humanity da 6 a 7, per 20 XP», «Auspex da 0 a 1, con Analyze, fuori dal suo clan, per 20 XP».
@@ -770,12 +777,8 @@ const waitingKey = (w) =>
  */
 function waitingWhat(w) {
   if (w.kind === 'sheet') {
-    const key = {
-      path: 'todo.path',
-      'custom-lifepath': 'todo.lifepath',
-      'brood-child': 'todo.brood',
-    };
-    return key[w.code] ? trf(key[w.code], { name: w.name || '?' }) : w.name || w.code;
+    const key = SHEET_CHOICE_WORDS.get(w.code);
+    return key ? trf(key, { name: w.name || '?' }) : w.name || w.code;
   }
   const parts = [
     w.from === undefined ? w.trait : trf('todo.step', { trait: w.trait, from: w.from, to: w.to }),

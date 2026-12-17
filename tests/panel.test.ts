@@ -2886,6 +2886,13 @@ describe('the «Da approvare» list', () => {
     const [humanity] = store.campaign.xpRequests(character.id);
     const sheetOf = `/api/characters/${character.id}`;
     const approve = { request: humanity!.id, approved: true };
+    // Without the session's CSRF token neither answer goes through (P-05, Invariant 4).
+    expect((await send('POST', `${sheetOf}/answer`, approve, 'wrong')).status).toBe(403);
+    expect(
+      (await send('POST', `${sheetOf}/approval`, { index: 0, approved: true }, 'wrong')).status,
+    ).toBe(403);
+    expect(store.campaign.xpRequests(character.id)).toHaveLength(2);
+    expect(store.campaign.getSheet(character.id)?.approvals).toEqual(waiting);
     expect((await send('POST', `${sheetOf}/answer`, approve)).status).toBe(200);
     // Answered again, from the card or another tab: not found, and the XP go out once.
     const again = await send('POST', `${sheetOf}/answer`, approve);
