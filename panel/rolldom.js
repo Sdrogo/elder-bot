@@ -150,10 +150,17 @@ export function obsBox(roll, { outcome = roll.outcome, dieLabel, fresh = false }
     sides.append(row);
   }
   const head = el('div', 'rhead');
-  head.append(el('span', 'what', roll.label));
+  // Parts «what» and «outcome»: roll.css lets them wrap in the panel, OBS keeps one line.
+  const what = el('span', 'what', roll.label);
+  what.setAttribute('part', 'what');
+  head.append(what);
   if (roll.difficulty) head.append(el('span', 'diff', `Difficulty ${roll.difficulty}`));
   box.append(head, sides);
-  if (outcome) box.append(el('div', 'outcome', outcome));
+  if (outcome) {
+    const word = el('div', 'outcome', outcome);
+    word.setAttribute('part', 'outcome');
+    box.append(word);
+  }
   slot.append(box);
   scale.append(slot);
   shadow.append(link, scale);

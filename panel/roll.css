@@ -114,6 +114,15 @@ body.with-roll-peek main {
   width: var(--obs-w);
 }
 
+/* The roll's name and the result wrap instead of being cut at the box edge (a Contest won by an
+   NPC with a long name, a Discipline power); the OBS box keeps them on one line. */
+.obs-roll::part(what),
+.obs-roll::part(outcome) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
 .roll-result .quiet,
 .history .quiet {
   color: var(--quiet);

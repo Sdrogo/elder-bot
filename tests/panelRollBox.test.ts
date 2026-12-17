@@ -73,6 +73,20 @@ describe('the roll box of the Scheda and Tira (#154)', () => {
     expect(read('panel/roll.js')).not.toContain('roll-result-head');
   });
 
+  it('lets the result and the roll name wrap in the panel box, never cut (QA on #155)', () => {
+    // A Contest against a long NPC name ('Vince Maximilian von Ravensberg-Adlerstein il Vecchio')
+    // was cut mid-word at the box edge; the overlay keeps one line, the panel box wraps.
+    // Through parts: the panel's CSP (style-src 'self') refuses an inline <style> in the shadow.
+    const box = body(read('panel/rolldom.js'), 'obsBox');
+    expect(box).toMatch(/what\.setAttribute\('part', 'what'\)/);
+    expect(box).toMatch(/word\.setAttribute\('part', 'outcome'\)/);
+    expect(read('panel/roll.css')).toMatch(
+      /\.obs-roll::part\(what\),\s*\.obs-roll::part\(outcome\)\s*\{[^}]*white-space:\s*normal/,
+    );
+    // The overlay's own one-line rule stays as it is.
+    expect(read('overlay/static/overlay.css')).toMatch(/\.outcome \{[^}]*white-space: nowrap/);
+  });
+
   it('keeps the box inside the width: never wider than the bar, so no sideways scroll', () => {
     const css = read('panel/roll.css');
     expect(css).toMatch(/\.obs-roll\s*\{[^}]*overflow:\s*hidden/);
