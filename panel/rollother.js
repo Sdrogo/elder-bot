@@ -1,5 +1,5 @@
 /* global fetch, URLSearchParams */
-// The other tests from the roll bar's ⋯ (#136): the contest, Frenzy and the prolonged roll with
+// The other tests of the roll bar (#136), opened from their buttons (#153): the contest, Frenzy and the prolonged roll with
 // its Willpower step. They draw in the bar's own parts and use its helpers, which
 // createRollBar (roll.js) hands over; the server rolls, this only shows what it answers.
 
@@ -10,16 +10,16 @@ export function otherRolls({
   bar,
   characterId,
   bonus,
-  closeMenu,
+  closeOther,
+  diceRow,
   difficulty,
   failure,
   field,
   fill,
-  moreButton,
+  markOther,
   other,
   reason,
   refresh,
-  result,
   select,
   send,
   setOptions,
@@ -52,10 +52,11 @@ export function otherRolls({
       }
       steps.append(stepButton(text('wpPick'), '', pick));
     };
-    // Picking: the normal dice become buttons, up to 3, then confirm.
+    // Picking: the normal dice, as buttons under the box, up to 3, then confirm.
     const pick = () => {
       const chosen = new Set();
-      const dice = result.querySelector('.roll-dice');
+      const dice = diceRow(data.roll.sides[0]);
+      steps.before(dice);
       const faces = data.roll.sides[0].normal;
       [...dice.children].slice(0, faces.length).forEach((d, i) => {
         d.classList.add('pickable');
@@ -97,18 +98,12 @@ export function otherRolls({
 
   /** Opens one of the other tests in the part of the bar that scrolls. */
   function openOther(kind) {
-    closeMenu(false);
     setOptions(false);
     other.replaceChildren();
     other.hidden = false;
+    markOther(kind);
     const head = el('div', 'roll-other-head');
-    head.append(
-      el('strong', '', text(`menu.${kind}`)),
-      small(text('closeOther'), () => {
-        other.hidden = true;
-        moreButton.focus();
-      }),
-    );
+    head.append(el('strong', '', text(`menu.${kind}`)), small(text('closeOther'), closeOther));
     other.append(head);
     if (kind === 'frenzy') frenzyForm();
     if (kind === 'prolonged') prolongedForm();

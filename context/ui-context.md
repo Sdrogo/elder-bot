@@ -152,11 +152,28 @@ reference look is `design/119-pannello-telefono/components.html`.
   on top (it takes the focus), the Try again band (`.roll-retry`, `--warn`), the picked traits as
   chips, the pool line with the Hunger pill, a neutral help line (`.roll-hint`, never red: AC19),
   then Opzioni (opens upward, Difficulty first; only that part scrolls; a tap outside the bar or
-  Esc closes it), ⋯ and Lancia (a second
-  line says «spende N Vitae» with a Blood Surge). The page keeps `--roll-peek` of room at the
+  Esc closes it) and Lancia (a second
+  line says «spende N Vitae» with a Blood Surge), then one row of three equal buttons, each an icon
+  over its name, for the other tests: Contrapposto, Frenzy, Prolonged Task (`.roll-others`,
+  `.roll-other-button`, 48 px, `aria-expanded` on the one whose form is open, a second tap closes
+  it; #153, no «⋯» any more). The row is the same at every width: the right column is as narrow
+  as a phone. «Salva questo tiro», «Svuota il tiro» and, on the sheet, «Cronologia» are small
+  buttons at the end of Opzioni (`.roll-tools`). The page keeps `--roll-peek` of room at the
   bottom. Above 760 px the bar is a card in a right column (`main.with-rail` + `.sheet-rail`) with
   the live history. One primary per view: the Willpower reroll on a failure, Lancia otherwise. The
   hint and the steps come from `rollHint()` / `rollSteps()` in `panel/ui.js`.
+- **Roll summaries on the sheet and on Tira** (#154): the result under the bar, the other tests'
+  results and every history entry are the plain OBS roll box, never a panel look of their own.
+  `obsBox()` in `panel/rolldom.js` builds frame.js's `renderRoll` markup (`.roll`, `.rhead`,
+  `.sides`, `.side`, `.dice`, `.succ`, `.outcome`, the result class `win`/`crit`/`fail`/`beast`
+  and icons.js's dice) in a shadow root with `overlay/static/overlay.css` at the version
+  `frame.html` loads; frames.js is not loaded, so no frame theme, ornaments or textures. `roll.css`
+  draws it at 1cqw = 16 px (`::part(scale)`, a 1600 px container) in the overlay's narrow slot
+  (head, dice, result one under the other), as wide as its place (`--obs-w`), clipped: it never
+  scrolls sideways. Fonts: the overlay's fallbacks (Georgia, Arial Narrow), since the panel loads
+  Google Fonts only in Scena OBS. Around it, in the panel's look: the × beside the box, the margin
+  under it, the Willpower dice to pick (the panel's dice, only while picking), notes, where the
+  roll went and the steps; in the history, the time, the Chronicle and «Su Discord ↗» above it.
 - The **creation wizard** (`crea.html`, `wizard.js`, `wizard.css`; `crea-*.html`): up to 760 px the
   panel's top bar, nav and Esci are hidden (the product owner's decision, an exception to AC2) and a
   sticky header holds ×, «Passo N di 12» with the step, the save state, «Passi» with the count of

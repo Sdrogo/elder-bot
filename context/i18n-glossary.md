@@ -57,6 +57,8 @@ The panel speaks only Italian and English (FR-L2).
 | Approve / Refuse (an item waiting for the Storyteller)     | Approva / Rifiuta   | Approve / Refuse |
 | Sheet choice (Brood Child, Path, custom Lifepath)          | Scelta della scheda | Sheet choice     |
 | XP spend (Humanity, out of clan)                           | Spesa di XP         | XP spend         |
+| Contest (a roll against a player or NPC, #153)             | Contrapposto        | Contest          |
+| Prolonged Task (a roll over several tests, #153)           | Prolonged Task      | Prolonged Task   |
 
 «Dettagli» names two things: the character's free note (#140) and, on a fold, the long Italian
 explanation of a trait. They never stand side by side: the note is under the name, the folds in

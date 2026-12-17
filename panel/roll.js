@@ -10,7 +10,7 @@
 // a card in the page's right column.
 
 import { TEXT } from './rolltext.js';
-import { el, icon, traitTile } from './rolldom.js';
+import { el, icon, obsBox, traitTile } from './rolldom.js';
 import { otherRolls } from './rollother.js';
 
 /** Pure helpers shared with the tests (panel/ui.js, loaded before this module). */
@@ -59,16 +59,17 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
   const warning = el('p', 'roll-warning');
   warning.hidden = true;
 
-  // ---- The options (they open upward) and the other tests from ⋯: the part that scrolls.
+  // ---- The options (they open upward) and the other tests: the part that scrolls.
   const scroll = el('div', 'roll-scroll');
   const optionsBox = el('div', 'roll-options');
   optionsBox.id = `roll-options-${characterId}`;
   optionsBox.hidden = true;
   const other = el('div', 'roll-other');
+  other.id = `roll-other-${characterId}`;
   other.hidden = true;
   scroll.append(optionsBox, other);
 
-  // ---- The buttons: Opzioni, ⋯ and Lancia.
+  // ---- The buttons: Opzioni and Lancia, then Contest, Frenzy and Prolonged Task (#153).
   const footer = el('div', 'roll-footer');
   const optionsButton = el('button', 'roll-options-button');
   optionsButton.type = 'button';
@@ -78,14 +79,6 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
   const optionsSub = el('small');
   optionsLabel.append(el('span', '', text('options')), optionsSub);
   optionsButton.append(optionsLabel, icon('chevron'));
-  const moreButton = el('button', 'icon roll-more-button');
-  moreButton.type = 'button';
-  moreButton.setAttribute('aria-label', text('more'));
-  moreButton.setAttribute('aria-haspopup', 'true');
-  moreButton.setAttribute('aria-expanded', 'false');
-  moreButton.append(icon('dots'));
-  const menu = el('div', 'roll-menu');
-  menu.hidden = true;
   const rollButton = el('button', 'primary roll-go');
   rollButton.type = 'button';
   const rollLabel = el('span');
@@ -93,9 +86,28 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
   rollSub.hidden = true;
   rollButton.append(rollLabel, rollSub);
   rollButton.classList.add('two-line');
-  footer.append(optionsButton, moreButton, rollButton, menu);
+  footer.append(optionsButton, rollButton);
+  // The other tests, each with its icon and name, in one row under Opzioni and Lancia: the bar's
+  // column is as narrow as a phone, so the row is the same at every width.
+  const others = el('div', 'roll-others');
+  const otherButtons = {};
+  for (const kind of ['contest', 'frenzy', 'prolonged']) {
+    const b = el('button', 'roll-other-button');
+    b.type = 'button';
+    b.dataset.kind = kind;
+    b.setAttribute('aria-label', text(`otherLabel.${kind}`));
+    b.setAttribute('aria-expanded', 'false');
+    b.setAttribute('aria-controls', other.id);
+    b.append(icon(kind), el('span', '', text(`other.${kind}`)));
+    b.addEventListener('click', () => {
+      if (b.getAttribute('aria-expanded') === 'true') closeOther();
+      else openOther(kind);
+    });
+    otherButtons[kind] = b;
+    others.append(b);
+  }
 
-  root.append(result, retryBand, parts, pool, hint, warning, scroll, footer);
+  root.append(result, retryBand, parts, pool, hint, warning, scroll, footer, others);
 
   // On the Tira page the traits are picked here: Attributes, Skills, Disciplines, Other.
   const pickerBox = el('div', 'roll-picker');
@@ -169,6 +181,9 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
   const recent = el('div', 'roll-recent');
   recent.hidden = true;
   optionsBox.append(recent);
+  // Saving the roll, emptying it and (on the sheet) the history: they were under ⋯ (#153).
+  const tools = el('div', 'roll-tools');
+  optionsBox.append(tools);
 
   const fill = (select, choices, value, empty) => {
     select.replaceChildren();
@@ -214,13 +229,17 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
     optionsBox.hidden = !open;
     optionsButton.setAttribute('aria-expanded', String(open));
     root.classList.toggle('options-open', open);
-    if (open) other.hidden = true;
+    if (open) {
+      other.hidden = true;
+      markOther(null);
+    }
   }
   optionsButton.addEventListener('click', () => setOptions(!optionsOpen));
 
   /** The traits of the roll as chips (× takes one out), and a dashed place for the second. */
   function drawParts() {
     parts.replaceChildren();
+    drawTools();
     Promise.resolve().then(() => bar.onChange?.());
     for (const key of ['attribute', 'with']) {
       const value = state[key];
@@ -790,18 +809,16 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
     return dice;
   }
 
-  /** The outcome in its colour and the × that closes the result. */
-  function resultHead(roll) {
-    const head = el('div', 'roll-result-head');
-    const label =
-      roll.outcome === 'Success'
-        ? text('out.success')
-        : roll.outcome === 'Failure'
-          ? text('out.failure')
-          : roll.outcome ||
-            (roll.sides.length > 1
-              ? text('tie')
-              : text('successes', roll.sides[0]?.successes ?? 0));
+  /** The word on the box: Success and Failure in the page's language, the game terms as they are. */
+  function outcomeWord(roll) {
+    if (roll.outcome === 'Success') return text('out.success');
+    if (roll.outcome === 'Failure') return text('out.failure');
+    return roll.outcome;
+  }
+
+  /** The roll as the OBS roll box (#154), with the × that closes the result beside it. */
+  function resultTop(roll) {
+    const top = el('div', 'roll-result-top');
     const close = el('button', 'ghost icon');
     close.type = 'button';
     close.setAttribute('aria-label', text('close'));
@@ -812,22 +829,20 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
       drawButtons();
       optionsButton.focus();
     });
-    head.append(el('strong', 'roll-outcome', label), close);
-    return head;
+    const box = obsBox(roll, {
+      outcome: outcomeWord(roll),
+      dieLabel: (face, hunger) => (hunger ? text('hungerDie', face) : text('die', face)),
+      fresh: roll !== current?.roll,
+    });
+    top.append(box, close);
+    return top;
   }
 
-  /** "4 successi su Difficulty 3 · margine +1". */
-  function countLine(roll, side) {
-    const line = el('p', 'roll-count');
-    line.append(el('b', '', text('successes', side.successes)));
-    if (roll.difficulty) {
-      const diff = side.successes - roll.difficulty;
-      line.append(
-        el('span', '', ` ${text('against', roll.difficulty)} `),
-        el('span', 'quiet', diff >= 0 ? text('margin', diff) : text('missing', -diff)),
-      );
-    }
-    return line;
+  /** Under the box, what it doesn't say: the margin over the Difficulty, or what is missing. */
+  function marginLine(roll, side) {
+    if (!roll.difficulty || !roll.outcome || !side) return null;
+    const diff = side.successes - roll.difficulty;
+    return el('p', 'roll-count', diff >= 0 ? text('margin', diff) : text('missing', -diff));
   }
 
   /** Where the roll went: Discord with its link, or why it isn't there. */
@@ -882,10 +897,11 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
           return d;
         }
       : undefined;
-    result.append(resultHead(roll));
-    // Without an outcome (an open Difficulty) the head already says the successes.
-    if (roll.outcome) result.append(countLine(roll, side));
-    result.append(diceRow(side, pickable));
+    result.append(resultTop(roll));
+    const margin = marginLine(roll, side);
+    if (margin) result.append(margin);
+    // Picking the dice for Willpower: the normal dice as buttons under the box.
+    if (picking) result.append(diceRow(side, pickable));
     if (extra.rerolled?.length) {
       const list = extra.rerolled.map(([from, to]) => `${from} → ${to}`).join(', ');
       result.append(el('p', 'note', text('rerolled', list)));
@@ -1092,26 +1108,15 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
     }
   });
 
-  /** A roll from ⋯ (Frenzy, prolonged, contest): dice and outcome, no steps (as on Discord). */
+  /** One of the other tests (Frenzy, prolonged, contest): dice and outcome, no steps (as on Discord). */
   function showOther(roll, link, notes = [], discord) {
     current = { discord, link };
     picking = null;
     result.replaceChildren();
     result.className = `roll-result tone-${roll.tone}`;
-    result.append(resultHead(roll));
-    if (roll.sides.length > 1) {
-      for (const side of roll.sides) {
-        const box = el('div', 'roll-side');
-        box.append(
-          el('b', '', `${side.who} · ${text('successes', side.successes)}`),
-          diceRow(side),
-        );
-        result.append(box);
-      }
-    } else {
-      if (roll.outcome) result.append(countLine(roll, roll.sides[0]));
-      result.append(diceRow(roll.sides[0]));
-    }
+    result.append(resultTop(roll));
+    const margin = roll.sides.length === 1 ? marginLine(roll, roll.sides[0]) : null;
+    if (margin) result.append(margin);
     for (const n of notes.filter(Boolean)) result.append(el('p', 'roll-note', n));
     result.append(whereLine(discord, link));
     current = null;
@@ -1142,67 +1147,50 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
     return s;
   };
 
-  // ---- ⋯: the other tests, saving the roll, emptying it, the history. Opens upward; Esc or a
-  // tap outside closes it and the focus goes back to ⋯.
-  function closeMenu(focus = true) {
-    if (menu.hidden) return;
-    menu.hidden = true;
-    moreButton.setAttribute('aria-expanded', 'false');
-    if (focus) moreButton.focus();
-  }
-  function openMenu() {
-    menu.replaceChildren();
-    const item = (label, onClick) => {
-      const b = el('button', 'roll-menu-item', label);
-      b.type = 'button';
-      b.addEventListener('click', onClick);
-      menu.append(b);
-      return b;
-    };
-    for (const kind of ['contest', 'frenzy', 'prolonged']) {
-      item(text(`menu.${kind}`), () => openOther(kind));
-    }
+  // ---- Under the options: save the roll, empty it, and on the sheet the history.
+  function drawTools() {
+    tools.replaceChildren();
     if (state.attribute || state.with) {
-      item(text('saveRoll'), () => {
-        saveNow();
-        closeMenu();
-        setOptions(true);
-      });
-      item(text('clear'), () => {
-        Object.assign(state, {
-          attribute: null,
-          with: null,
-          specialization: '',
-          surge: '',
-          note: '',
-        });
-        closeMenu();
-        refresh();
-      });
+      tools.append(
+        small(text('saveRoll'), () => {
+          saveNow();
+          setOptions(true);
+        }),
+        small(text('clear'), () => {
+          Object.assign(state, {
+            attribute: null,
+            with: null,
+            specialization: '',
+            surge: '',
+            note: '',
+          });
+          refresh();
+        }),
+      );
     }
     if (!picker) {
-      const a = el('a', 'roll-menu-item', text('history'));
+      const a = el('a', 'button small', text('history'));
       a.href = `/tira?pg=${encodeURIComponent(characterId)}`;
-      menu.append(a);
+      tools.append(a);
     }
-    menu.hidden = false;
-    moreButton.setAttribute('aria-expanded', 'true');
-    menu.querySelector('.roll-menu-item')?.focus();
+    tools.hidden = !tools.childElementCount;
   }
-  moreButton.addEventListener('click', () => (menu.hidden ? openMenu() : closeMenu()));
-  menu.addEventListener('keydown', (e) => {
-    const items = [...menu.querySelectorAll('.roll-menu-item')];
-    const at = items.indexOf(document.activeElement);
-    if (e.key === 'Escape') closeMenu();
-    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      items[(at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+
+  /** Which of the three buttons has its form open: aria-expanded on it, false on the others. */
+  function markOther(kind) {
+    for (const [k, b] of Object.entries(otherButtons)) {
+      b.setAttribute('aria-expanded', String(k === kind));
     }
-  });
-  document.addEventListener('click', (e) => {
-    if (!menu.hidden && !menu.contains(e.target) && !moreButton.contains(e.target))
-      closeMenu(false);
-  });
+  }
+  function closeOther() {
+    const open = Object.values(otherButtons).find(
+      (b) => b.getAttribute('aria-expanded') === 'true',
+    );
+    other.hidden = true;
+    markOther(null);
+    open?.focus();
+  }
+
   // A tap outside the bar folds the options (design scheda-opzioni). Not a tap on a control the
   // bar has just redrawn (no longer on the page), nor on the Tira page's picker, part of the bar.
   document.addEventListener('click', (e) => {
@@ -1211,7 +1199,7 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
     setOptions(false);
   });
   root.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && optionsOpen && menu.hidden) {
+    if (e.key === 'Escape' && optionsOpen) {
       setOptions(false);
       optionsButton.focus();
     }
@@ -1291,21 +1279,21 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
       refresh();
     },
   };
-  // The other tests from ⋯ (contest, Frenzy, prolonged): rollother.js (#136).
+  // The other tests (contest, Frenzy, prolonged): rollother.js (#136), from their buttons (#153).
   const { openOther, prolongedWillpower } = otherRolls({
     bar,
     characterId,
     bonus,
-    closeMenu,
+    closeOther,
+    diceRow,
     difficulty,
     failure,
     field,
     fill,
-    moreButton,
+    markOther,
     other,
     reason,
     refresh,
-    result,
     select,
     send,
     setOptions,
