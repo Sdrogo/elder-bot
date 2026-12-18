@@ -59,8 +59,7 @@ Tickets in flight are the open issues with a `status:` label.
   tiles and sizes, − and + steppers, the 10-theme limit in the panel, the players' names in the
   preview of a draft (the panel only). PR 3, in review: the roll box, Document and music box
   in the theme (texture strip, smaller ornaments, words kept clear of them; AC18), FR-O3 and the
-  user docs (AC17). Still open: on Vetrata with 5 players in Palco, «Lucrezia» ends in «…» at
-  the 70% floor while the centred name's clan keeps its column.
+  user docs (AC17). The four layout leftovers are #134.
 
 - #143 (an older draft save arriving late overwrote a newer one), in review: each save carries
   `{ page, n }`; the server ignores a page's own save with a number no higher than the stored one.
@@ -97,6 +96,10 @@ Waiting for the product owner's first tickets.
 Newest first. One line per merged ticket: date, issue, PR, what changed, context files
 touched.
 
+- 2026-12-18 — #134 — OBS touch-ups: on Vetrata a name borrows the clan's spare room (no more
+  «LUCRE…»); a Document's name shrinks to 85% before the subtitle drops; the music strip hides
+  its left ornaments behind a cover; a music box at a bottom corner goes up above the default roll
+  box while it shows a roll or a Document — `ui-context.md`.
 - 2026-12-18 — #135 — the OBS scene draws again only the frames whose data changed (pure rule
   `sceneChanges` in `common.js`, tested) and dresses each frame once per drawing: a one-frame change
   at 1440p with 6 frames went from a median 31-52 ms to 7-9 ms, a full redraw from 34-42 to

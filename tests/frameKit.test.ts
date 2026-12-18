@@ -90,6 +90,7 @@ interface Kit {
   ): { size: number; form: number | 'fail'; noMax: boolean; values: number };
   VALUE_FIT_MIN: number;
   fitName(ui: NameUi, mode: string): { scale: number; wrap: boolean };
+  nameLoan(name: { text: number; box: number }, sub: number, subColumn: number): number;
   boxUnit(look: FrameLook, H: number, cq: number): number;
   barEnd(R: number, s: number, cq: number, reach?: number, share?: number): number;
   clearOf(s: number, reach: number, cq: number, share?: number): number;
@@ -540,6 +541,19 @@ describe('the long name (HANDOFF `longName`)', () => {
     };
     return { ui, scale: () => scale, wrap: () => wrap, subs, name };
   }
+
+  // #134: «Lucrezia» on Vetrata, Palco with 5 players at 1080p, needs 85.5 px in a 78.9 px
+  // column; «TOREADOR» leaves room in its own (the Tester's measures, PR #130).
+  it("lends a centred name the room its clan's column does not use, only what it needs", () => {
+    near(K.nameLoan({ text: 85.5, box: 78.9 }, 60, 78.9), 85.5 + 0.5 - 78.9);
+    // Not more than is free, less 1 px for the clan: the rest is the name's own fit.
+    near(K.nameLoan({ text: 85.5, box: 78.9 }, 76, 78.9), 1.9);
+    // A name that fits, or a clan that fills its column, borrows nothing.
+    expect(K.nameLoan({ text: 70, box: 78.9 }, 60, 78.9)).toBe(0);
+    expect(K.nameLoan({ text: 85.5, box: 78.9 }, 78.9, 78.9)).toBe(0);
+    expect(K.nameLoan({ text: 85.5, box: 78.9 }, 77.9, 78.9)).toBe(0);
+    expect(K.nameLoan({ text: 85.5, box: 78.9 }, 90, 78.9)).toBe(0);
+  });
 
   it('leaves a name that fits, and its clan, as they are', () => {
     const p = plate(400, 200, [60]);

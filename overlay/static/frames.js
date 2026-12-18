@@ -164,6 +164,34 @@
     };
   }
 
+  /**
+   * A centred name beside a shield (Vetrata, #134): too wide for its column, it takes the room
+   * the clan (or the player) leaves in theirs (framekit.js nameLoan), so the plate is no longer
+   * two equal columns. With no clan shown the columns stay equal. Only on Vetrata (#134 AC7):
+   * Camarilla and the Reliquary share the layout but keep their equal columns.
+   */
+  function lendName(plate, nm, look) {
+    // The plate was just placed (place() clears the columns lent at the last dressing).
+    if (look.theme !== 'vetrata' || look.name !== 'center' || look.symbol !== 'shield') return;
+    const subs = [...plate.querySelectorAll('.cl, .pl')];
+    for (const s of subs) s.hidden = false;
+    const sub = subs.find((s) => s.getClientRects().length);
+    const cs = getComputedStyle(plate);
+    const cols = cs.gridTemplateColumns.split(' ').map(parseFloat);
+    if (!sub || cols.length !== 3) return;
+    // The page's px (a scaled scene) to the plate's own.
+    const z = plate.getBoundingClientRect().width / (parseFloat(cs.width) || 1) || 1;
+    const name = measured(nm);
+    const loan = K.nameLoan(
+      { text: name.text / z, box: name.box / z },
+      sub.getBoundingClientRect().width / z,
+      cols[2],
+    );
+    if (loan > 0) {
+      plate.style.gridTemplateColumns = `${cols[0] + loan}px ${cols[1]}px ${cols[2] - loan}px`;
+    }
+  }
+
   /** A long name (HANDOFF `longName`): the rule is framekit.js fitName, on the plate's texts. */
   function fitName(frame, look) {
     const plate = frame.querySelector(':scope > .plate');
@@ -171,6 +199,7 @@
     if (!nm) return;
     nm.classList.remove('wrap');
     nm.style.fontSize = '';
+    lendName(plate, nm, look);
     const size = parseFloat(getComputedStyle(nm).fontSize);
     K.fitName(
       {

@@ -103,7 +103,7 @@ export function traitTile({ name, dots, max, note, onPick }) {
 }
 
 /** The overlay's own stylesheet, the version frame.html loads (tests/panelRollBox.test.ts). */
-const OBS_CSS = '/overlay/static/overlay.css?v=68';
+const OBS_CSS = '/overlay/static/overlay.css?v=69';
 /** The result's colour on the box, as frame.js names it. */
 const OUTCOME_CLASS = { win: 'win', critical: 'crit', fail: 'fail', bestial: 'beast' };
 

@@ -357,14 +357,25 @@ function renderDocument(doc, before) {
 
 /**
  * Fits a card to its box: the description takes the room left between the Tags and "Played
- * by" and ends in "…"; a box too small for that drops the description, the Tags, the subtitle.
+ * by" and ends in "…"; a box too small for that drops the description, the Tags, then the
+ * subtitle. Before the subtitle the name gives way, down to 85% of its size (#134); if that is not
+ * enough it goes back to its size and the subtitle drops.
  */
 function fitDocuments() {
   for (const body of root.querySelectorAll('.doc-body')) {
     body.classList.remove('no-desc', 'no-tags', 'no-sub');
     const desc = body.querySelector('.doc-desc');
-    for (const step of ['', 'no-desc', 'no-tags', 'no-sub']) {
-      if (step) body.classList.add(step);
+    const name = body.querySelector('.doc-name');
+    name.style.fontSize = '';
+    const size = parseFloat(getComputedStyle(name).fontSize);
+    for (const step of ['', 'no-desc', 'no-tags', 0.95, 0.9, 0.85, 'no-sub']) {
+      if (typeof step === 'number') {
+        if (!body.querySelector('.doc-sub')) continue;
+        name.style.fontSize = `${size * step}px`;
+      } else if (step === 'no-sub') {
+        name.style.fontSize = '';
+        body.classList.add(step);
+      } else if (step) body.classList.add(step);
       if (desc && !step) {
         // Lines that fit in the space the other parts leave.
         desc.style.webkitLineClamp = '';
@@ -1341,6 +1352,8 @@ function renderScreen(state) {
 // from the start time the bot works out, corrected by the bot's clock (event "time").
 const MUSIC_SHOWN_MS = 8000;
 const MUSIC_FADE_MS = 350;
+/** How long the box takes to go up above a roll box, or back down (#134). */
+const MUSIC_LIFT_MS = 500;
 let clockSkew = 0;
 let musicNode = null;
 let musicTrackId = null;
@@ -1444,13 +1457,21 @@ function renderMusic(state) {
   const node = musicBox();
   const set = m.settings;
   const place = alone ? 'tl' : set.position;
-  node.className = `np ${set.style} ${spot ? 'placed' : `pos-${place}`}${alone ? ' alone' : ''}${node.classList.contains('on') ? ' on' : ''}`;
+  node.className = `np ${set.style} ${spot ? 'placed' : `pos-${place}`}${alone ? ' alone' : ''}${node.classList.contains('on') ? ' on' : ''}${t.cover ? ' has-cover' : ''}`;
+  // At a bottom corner, the box goes up above the roll box in its default place while it shows a
+  // roll or a Document (#134), and back down when they go. A layout's own boxes never move.
+  const stage = state.stage;
+  const corner = !alone && !spot && (place === 'bl' || place === 'br');
+  const lift = corner && stage && stage.rollBox && !stage.custom && (state.roll || state.document);
+  node.classList.toggle('lift', Boolean(lift));
+  if (lift) node.style.setProperty('--lift', `${rollBoxRect(stage.width).h}px`);
   // Sliding layouts take the block along at the same pace as the frames; otherwise it jumps
   // (fades and cuts hide the jump).
   const glide =
     spot && musicRectNow && layoutMove.kind === 'slide' && !sameRect(spot, musicRectNow);
   node.style.transition = [
     `opacity ${MUSIC_FADE_MS}ms ease`,
+    `transform ${MUSIC_LIFT_MS}ms ${EASE}`,
     ...(glide
       ? ['left', 'top', 'width', 'height', '--bh'].map((p) => `${p} ${layoutMove.ms}ms ${EASE}`)
       : []),
