@@ -82,8 +82,11 @@ or an agent.
 
 - Same files on the bot and on Elder Overlay: every address is relative.
 - No `innerHTML`, no string-built CSS from user data; colours checked as `#rrggbb`.
-- When a script changes, bump its `?v=` in `frame.html` (or `dock.html`) so OBS
-  doesn't keep the old one.
+- When an overlay file (`common.js`, `icons.js`, `framekit.js`, `frames.js`, `frame.js`,
+  `overlay.css`) changes, raise its `?v=` in `frame.html` and in every page that names it
+  (`panel/index.html`, `scheda.html`, `tira.html`, `rolldom.js`), in the same commit: browsers keep
+  it for a year at that number (#137), and `tests/panel.test.ts` fails when two pages name it at
+  different numbers.
 
 ## Storage
 

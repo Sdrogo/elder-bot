@@ -45,8 +45,6 @@ Tickets in flight are the open issues with a `status:` label.
   `narratore.js`, `scena.js`, `inonda.js`, `impostazioni.js`, `cornici.js`, `start.js`, and
   `login.js` for the login page), in review; #125 is done when it merges. Left for later tickets:
   - splitting `panel/wizard.js` (about 2,900 lines) and `panel/roll.js` (about 2,000): #136;
-  - `/overlay/static/*` (`common.js`, `icons.js`, `frames.js`) still cost a 304 each on a second
-    visit of the home: the panel and `frame.html` name `common.js` at different versions;
   - after deploy, the product owner measures `GET /api/me` in production again (AC5).
 
 - #126 (frame themes and options), in 3 PRs. PR 1 (the frames on the OBS scene), merged: 18
@@ -99,6 +97,9 @@ Waiting for the product owner's first tickets.
 Newest first. One line per merged ticket: date, issue, PR, what changed, context files
 touched.
 
+- 2026-12-18 — #137 — `/overlay/static/*` files are kept for a year at the `?v=` that `frame.html`
+  names (`no-cache` at any other); the panel's pages name the same numbers (tested); `frame.html`
+  stays `no-cache` — `architecture.md`, `code-standards.md`.
 - 2026-12-17 — #161 — a page's first load (home, Scheda, Tira, Crea) tells «Il bot non risponde»
   (request failed, 15 s without an answer, 5xx) from the bot's refusal (another 4xx) and from the
   page's own error («Errore nella pagina…», logged to the console), each with «Riprova»; Tira no

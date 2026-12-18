@@ -836,6 +836,26 @@ export function createPanelHandler(deps: PanelDeps) {
     if (v === assetVersion) return true;
     return (await (panelVersions ??= pageVersions(staticDir))).get(path) === v;
   }
+  let overlayVersions: Promise<Map<string, string>> | undefined;
+  /**
+   * Whether `?v=` names the version of an overlay file that OBS's page (frame.html) names, and
+   * nothing else (#137): kept for good there, like a panel file. The panel's pages name the same
+   * numbers (tests/panel.test.ts). frame.html itself is never kept: it names the versions.
+   */
+  async function namesOverlayVersion(url: URL, file: string): Promise<boolean> {
+    const v = url.searchParams.get('v');
+    if (v === null || [...url.searchParams.keys()].length !== 1) return false;
+    overlayVersions ??= readFile(join(overlayDir, 'frame.html'), 'utf8').then((html) => {
+      const named = new Map<string, string>();
+      for (const [, f, n] of html.matchAll(
+        /(?:src|href)="static\/([a-z]+\.(?:js|css))\?v=(\d+)"/g,
+      )) {
+        named.set(f!, n!);
+      }
+      return named;
+    });
+    return (await overlayVersions).get(file) === v;
+  }
   /**
    * Whether `?v=` is this start's version and nothing else: the address an importer names for a
    * module (versionImports). A module that imports others is kept for good only there, since its
@@ -953,7 +973,8 @@ export function createPanelHandler(deps: PanelDeps) {
       const file = name.slice('static/'.length);
       if (!Object.hasOwn(OVERLAY_FILES, file)) return json(res, 404, { error: 'not found' });
       const body = await readFile(join(overlayDir, file));
-      return sendFile(req, res, body, OVERLAY_FILES[file]!, headers);
+      const immutable = await namesOverlayVersion(url, file);
+      return sendFile(req, res, body, OVERLAY_FILES[file]!, headers, immutable);
     }
     if (!access || !userId) {
       return send(
