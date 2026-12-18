@@ -164,6 +164,34 @@
     };
   }
 
+  /**
+   * A centred name beside a shield (Vetrata, #134): too wide for its column, it takes the room
+   * the clan (or the player) leaves in theirs (framekit.js nameLoan), so the plate is no longer
+   * two equal columns. With no clan shown the columns stay equal. Only on Vetrata (#134 AC7):
+   * Camarilla and the Reliquary share the layout but keep their equal columns.
+   */
+  function lendName(plate, nm, look) {
+    // The plate was just placed (place() clears the columns lent at the last dressing).
+    if (look.theme !== 'vetrata' || look.name !== 'center' || look.symbol !== 'shield') return;
+    const subs = [...plate.querySelectorAll('.cl, .pl')];
+    for (const s of subs) s.hidden = false;
+    const sub = subs.find((s) => s.getClientRects().length);
+    const cs = getComputedStyle(plate);
+    const cols = cs.gridTemplateColumns.split(' ').map(parseFloat);
+    if (!sub || cols.length !== 3) return;
+    // The page's px (a scaled scene) to the plate's own.
+    const z = plate.getBoundingClientRect().width / (parseFloat(cs.width) || 1) || 1;
+    const name = measured(nm);
+    const loan = K.nameLoan(
+      { text: name.text / z, box: name.box / z },
+      sub.getBoundingClientRect().width / z,
+      cols[2],
+    );
+    if (loan > 0) {
+      plate.style.gridTemplateColumns = `${cols[0] + loan}px ${cols[1]}px ${cols[2] - loan}px`;
+    }
+  }
+
   /** A long name (HANDOFF `longName`): the rule is framekit.js fitName, on the plate's texts. */
   function fitName(frame, look) {
     const plate = frame.querySelector(':scope > .plate');
@@ -171,6 +199,7 @@
     if (!nm) return;
     nm.classList.remove('wrap');
     nm.style.fontSize = '';
+    lendName(plate, nm, look);
     const size = parseFloat(getComputedStyle(nm).fontSize);
     K.fitName(
       {
@@ -522,6 +551,9 @@
       place(rail, styles);
     }
 
+    // The symbol in its holder first: a shield between the name and the clan takes a column of
+    // the plate (#135: a frame is dressed once, so the name is measured with it in place).
+    dressSymbol(frame, look, lay, side, top);
     // The texts: the long name, then the labels, measured once now that all is placed.
     fitName(frame, look);
     fitRail(rail, cq, z);
@@ -767,7 +799,6 @@
     frame.prepend(svg);
     svg.after(fx, topLayer);
     dressMotion(frame, look, colors, { w, h, line, camR, camKind, cq }, fx);
-    dressSymbol(frame, look, lay, side, top);
     dressFace(frame, look, colors, cq, id, lay);
   }
 
@@ -1367,7 +1398,7 @@
    * only then scaled, since dressFrame measures the page: so no value is ever clipped that the
    * scene would show. A sample character, no webcam, no movement.
    */
-  const SCENE_CSS = '/overlay/static/overlay.css?v=68';
+  const SCENE_CSS = '/overlay/static/overlay.css?v=70';
   /** The Grid slot (the webcam) and the room around it for the bands, lines and ornaments. */
   const SLOT = { w: 640, h: 360, top: 60, side: 36, bottom: 84 };
   const PICTURE = { x: 0, y: 0, w: SLOT.w + 2 * SLOT.side, h: SLOT.h + SLOT.top + SLOT.bottom };

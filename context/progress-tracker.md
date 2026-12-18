@@ -45,8 +45,6 @@ Tickets in flight are the open issues with a `status:` label.
   `narratore.js`, `scena.js`, `inonda.js`, `impostazioni.js`, `cornici.js`, `start.js`, and
   `login.js` for the login page), in review; #125 is done when it merges. Left for later tickets:
   - splitting `panel/wizard.js` (about 2,900 lines) and `panel/roll.js` (about 2,000): #136;
-  - `/overlay/static/*` (`common.js`, `icons.js`, `frames.js`) still cost a 304 each on a second
-    visit of the home: the panel and `frame.html` name `common.js` at different versions;
   - after deploy, the product owner measures `GET /api/me` in production again (AC5).
 
 - #126 (frame themes and options), in 3 PRs. PR 1 (the frames on the OBS scene), merged: 18
@@ -61,8 +59,7 @@ Tickets in flight are the open issues with a `status:` label.
   tiles and sizes, − and + steppers, the 10-theme limit in the panel, the players' names in the
   preview of a draft (the panel only). PR 3, in review: the roll box, Document and music box
   in the theme (texture strip, smaller ornaments, words kept clear of them; AC18), FR-O3 and the
-  user docs (AC17). Still open: on Vetrata with 5 players in Palco, «Lucrezia» ends in «…» at
-  the 70% floor while the centred name's clan keeps its column.
+  user docs (AC17). The four layout leftovers are #134.
 
 - #143 (an older draft save arriving late overwrote a newer one), in review: each save carries
   `{ page, n }`; the server ignores a page's own save with a number no higher than the stored one.
@@ -99,6 +96,19 @@ Waiting for the product owner's first tickets.
 Newest first. One line per merged ticket: date, issue, PR, what changed, context files
 touched.
 
+- 2026-12-18 — #134 — OBS touch-ups: on Vetrata a name borrows the clan's spare room (no more
+  «LUCRE…»); a Document's name shrinks to 70% before the subtitle drops; the music strip hides
+  its left ornaments behind a cover; a music box at a bottom corner narrows to end 0.6 cqw before the
+  default roll box while it shows a roll or a Document (no raise) — `ui-context.md`. A failed read
+  of the pages naming the `?v=` numbers falls back to `no-cache`; a test ties each overlay file's
+  hash to its number.
+- 2026-12-18 — #135 — the OBS scene draws again only the frames whose data changed (pure rule
+  `sceneChanges` in `common.js`, tested) and dresses each frame once per drawing: a one-frame change
+  at 1440p with 6 frames went from a median 31-52 ms to 7-9 ms, a full redraw from 34-42 to
+  19-25 ms; same pictures on the 18 themes — `architecture.md`, `ui-context.md`.
+- 2026-12-18 — #137 — `/overlay/static/*` files are kept for a year at the `?v=` that `frame.html`
+  names (`no-cache` at any other); the panel's pages name the same numbers (tested); `frame.html`
+  stays `no-cache` — `architecture.md`, `code-standards.md`.
 - 2026-12-17 — #161 — a page's first load (home, Scheda, Tira, Crea) tells «Il bot non risponde»
   (request failed, 15 s without an answer, 5xx) from the bot's refusal (another 4xx) and from the
   page's own error («Errore nella pagina…», logged to the console), each with «Riprova»; Tira no

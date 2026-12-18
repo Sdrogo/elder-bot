@@ -1,4 +1,14 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  rmdirSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -262,10 +272,148 @@ describe('web panel', () => {
       expect(res.headers.get('cache-control'), path).toBe('no-store');
     }
     expect((await get('/')).headers.get('cache-control')).toBe('no-store');
-    // /overlay/* does not change in #125: OBS and the panel check these again on every load.
-    const overlay = await get('/overlay/static/common.js?v=45');
-    expect(overlay.status).toBe(200);
-    expect(overlay.headers.get('cache-control')).toBe('no-cache');
+  });
+
+  // #137: the OBS page names every overlay file at one version; the panel names the same ones.
+  const overlayNamed = () => {
+    const html = readFileSync(new URL('../overlay/static/frame.html', import.meta.url), 'utf8');
+    const named = new Map<string, string>();
+    for (const [, file, v] of html.matchAll(
+      /(?:src|href)="static\/([a-z]+\.(?:js|css))\?v=(\d+)"/g,
+    )) {
+      named.set(file!, v!);
+    }
+    return named;
+  };
+
+  // #137, AC2: an overlay file at the version the pages name is kept for good, as the panel's own
+  // files are; it still needs no view key and keeps the overlay's CSP (AC5).
+  it('lets browsers keep an overlay file for a year at the version the pages name', async () => {
+    const named = overlayNamed();
+    expect([...named.keys()].sort()).toEqual([
+      'common.js',
+      'frame.js',
+      'framekit.js',
+      'frames.js',
+      'icons.js',
+      'overlay.css',
+    ]);
+    for (const [file, v] of named) {
+      const path = `/overlay/static/${file}?v=${v}`;
+      const res = await get(path);
+      expect(res.status, path).toBe(200);
+      expect(res.headers.get('cache-control'), path).toBe('public, max-age=31536000, immutable');
+      expect(res.headers.get('content-security-policy'), path).toContain("frame-ancestors 'self'");
+      expect(res.headers.get('set-cookie'), path).toBeNull();
+    }
+  });
+
+  // Security review of PR #166 (low 2): a failed read of the pages that name the versions falls
+  // back to "checked again on every load" for that request, and is read again on the next one,
+  // instead of failing every file with a 500 until a restart.
+  it('serves the files no-cache when the pages naming the versions cannot be read, then retries', async () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'elder-versions-'));
+    const staticDir = join(tmp, 'panel');
+    const overlayDir = join(tmp, 'overlay');
+    mkdirSync(staticDir);
+    mkdirSync(overlayDir);
+    writeFileSync(join(staticDir, 'text.js'), 'export {};\n');
+    writeFileSync(join(overlayDir, 'common.js'), "'use strict';\n");
+    // A page that cannot be read (a folder where a file should be).
+    mkdirSync(join(staticDir, 'broken.html'));
+    mkdirSync(join(overlayDir, 'frame.html'));
+    const handle = createPanelHandler({
+      store,
+      publicUrl: PUBLIC,
+      clientId: '42',
+      clientSecret: 'shh',
+      fetchFn: fakeDiscord,
+      staticDir,
+      overlayDir,
+    });
+    const own = createServer((req, res) => void handle(req, res));
+    await new Promise<void>((resolve) => own.listen(0, '127.0.0.1', resolve));
+    const at = `http://127.0.0.1:${(own.address() as AddressInfo).port}`;
+    try {
+      for (let i = 0; i < 2; i++) {
+        for (const path of ['/text.js?v=7', '/overlay/static/common.js?v=51']) {
+          const res = await fetch(at + path);
+          expect(res.status, `${path} #${i}`).toBe(200);
+          expect(res.headers.get('cache-control'), `${path} #${i}`).toBe('no-cache');
+        }
+      }
+      // The pages can be read again: the next request reads them and keeps the named versions.
+      rmdirSync(join(staticDir, 'broken.html'));
+      rmdirSync(join(overlayDir, 'frame.html'));
+      writeFileSync(join(staticDir, 'index.html'), '<script src="/text.js?v=7" defer></script>');
+      writeFileSync(
+        join(overlayDir, 'frame.html'),
+        '<script src="static/common.js?v=51"></script>',
+      );
+      for (const path of ['/text.js?v=7', '/overlay/static/common.js?v=51']) {
+        const res = await fetch(at + path);
+        expect(res.status, path).toBe(200);
+        expect(res.headers.get('cache-control'), path).toBe('public, max-age=31536000, immutable');
+      }
+    } finally {
+      await new Promise((resolve) => own.close(resolve));
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  // #137, AC2: any other number, a word, an extra parameter or none is checked again on every
+  // load (one 304), so nobody stores today's file under a number a later deploy will name.
+  it('checks an overlay file again at any version the pages do not name', async () => {
+    const named = overlayNamed();
+    const common = Number(named.get('common.js'));
+    const paths = [
+      '/overlay/static/common.js',
+      `/overlay/static/common.js?v=${common + 1}`,
+      `/overlay/static/common.js?v=${common - 1}`,
+      '/overlay/static/common.js?v=abc',
+      '/overlay/static/common.js?v=',
+      `/overlay/static/common.js?v=${common}&x=1`,
+      `/overlay/static/common.js?v=${common}&v=${common}`,
+      // The version of another file.
+      `/overlay/static/common.js?v=${named.get('frame.js')}`,
+    ];
+    for (const [file, v] of named) {
+      paths.push(`/overlay/static/${file}`, `/overlay/static/${file}?v=${Number(v) + 1}`);
+    }
+    for (const path of paths) {
+      const res = await get(path);
+      expect(res.status, path).toBe(200);
+      expect(res.headers.get('cache-control'), path).toBe('no-cache');
+      expect(res.headers.get('content-security-policy'), path).toContain("frame-ancestors 'self'");
+      const again = await fetch(base + path, {
+        headers: { 'if-none-match': res.headers.get('etag')! },
+      });
+      expect(again.status, path).toBe(304);
+    }
+    // A file not in the list is not found, whatever its version; the OBS page itself is never kept.
+    for (const path of ['/overlay/static/dock.js?v=1', '/overlay/static/frame.html?v=1']) {
+      expect((await get(path)).status, path).toBe(404);
+    }
+  });
+
+  // #137, AC1: the panel's pages load overlay files too (the dice, the frames' themes, the roll
+  // box's stylesheet): each names them at the version the OBS page names, or one page would keep
+  // an old file for a year.
+  it('names every overlay file at the version the OBS page names, in every page', () => {
+    const named = overlayNamed();
+    const dir = new URL('../panel/', import.meta.url);
+    let seen = 0;
+    for (const page of readdirSync(dir).filter((f) => /\.(html|js)$/.test(f))) {
+      const text = readFileSync(new URL(page, dir), 'utf8');
+      for (const [, file, v] of text.matchAll(
+        /\/overlay\/static\/([a-z]+\.(?:js|css))\?v=(\d+)/g,
+      )) {
+        expect(v, `${page}: ${file}`).toBe(named.get(file!));
+        seen++;
+      }
+    }
+    // index.html (4), scheda.html (2), tira.html (2), rolldom.js (1).
+    expect(seen).toBeGreaterThanOrEqual(9);
   });
 
   // Every page names the version of each panel file it loads, the same number everywhere: with

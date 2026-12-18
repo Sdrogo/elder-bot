@@ -360,6 +360,9 @@ The stream look, gothic and legible on video. Variables:
     player's name), then shrink to 70% («Rimpicciolisci», the new themes' default), go on two
     lines («Va a capo») or end with an ellipsis («Taglia», today's six). «Nome e giocatore» shows
     the player's Discord name, the Storyteller's own on their frame, nothing when not known.
+    On Vetrata (name and clan either side of the shield) a name too wide for its half first
+    borrows the room the clan leaves in the other half (#134), so the shield moves off centre;
+    Camarilla and the Reliquary keep two equal halves.
   - Pergamena is the only light band: ink text, the trackers on their own dark box.
   - **Boxes** (the roll box, the Ex Libris card, the music box; `dressBox`): the table's theme,
     never the name font. The texture is full in a 0.45 cqw strip inside the edge (no text there)
@@ -368,7 +371,13 @@ The stream look, gothic and legible on video. Variables:
     under 0.28 cqw; Elysium's curls and the Reliquary's studs stay their own. Words and bars
     start past the ornaments: the roll's tone bar and the music strip's bar end past them, the
     Document's text is 1.0 cqw from the top and bottom, its picture stops at the strip, the
-    «Pubblico» badge moves left; a dressed music strip keeps 3.1 cqw of height. Pergamena's box
+    «Pubblico» badge moves left; a dressed music strip keeps 3.1 cqw of height. Before a
+    Document drops its subtitle, its name shrinks to 70% at most (#134). The music strip with a
+    cover draws no ornament on its left corners (the cover is that corner; #134).
+  - **Music box at a bottom corner** (not in a saved layout): while the roll box in its default
+    place shows a roll or a Document, it stays in its corner and narrows so it ends 0.6 cqw before
+    the roll box (`musicRoom`, 480 px at 1080p; long titles end in «…» sooner), and widens again
+    when they go (#134, product owner's answer (b)). Pergamena's box
     stays dark (old vellum) with the paper's tones. A tall box of the last rolls has one strip
     and one set of ornaments around them all.
   - **A roll's result** colours its whole box (product owner, PR #133): a glow inside the edge
@@ -378,7 +387,8 @@ The stream look, gothic and legible on video. Variables:
 - Clan colours come from `CLANS` in `overlay/static/common.js`; clan and sect symbols
   from `symbols/` (not in git).
 - Motion: only `transform` and `opacity` animate; webcams never resize every frame
-  (moving an iframe reloads the video).
+  (moving an iframe reloads the video). A change draws again only the frames it concerns
+  (#135): the others keep running their accent, Hunger beat and lights without a restart.
 
 ## Mockups
 

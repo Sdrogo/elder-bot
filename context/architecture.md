@@ -258,9 +258,15 @@ server, one after the other). Two ways to read:
 - Exceptions, `no-cache` with an `ETag`: a module whose imports the server versions per start
   (`scheda.js`, `tira.js`, `wizard.js`: its imports carry the running bot's version), asked at the
   number its page names; the modules they import are kept for good at this start's version, even
-  when they import others (#136): that address names the start, and so do their imports. And the
-  `/overlay/static/*` files, which OBS shares. Engine modules (`/game/*.js`) are kept for good
-  only at the running start's version.
+  when they import others (#136): that address names the start, and so do their imports. Engine
+  modules (`/game/*.js`) are kept for good only at the running start's version.
+- OBS files (`OVERLAY_FILES`, under `/overlay/static/`) follow the panel's rule (#137): kept for a
+  year at the `?v=N` that OBS's page `frame.html` names for them (`namesOverlayVersion`, read once
+  per start; a failed read gives `no-cache` and is tried again on the next request, as for the
+  panel's pages), `no-cache` with an `ETag` at any other `?v=` or none. The panel's pages and
+  `rolldom.js` name them at the same numbers (`tests/panel.test.ts`). `frame.html` itself is never
+  kept (it names the versions, as the panel's HTML pages do); OBS reloads the scene when the hash
+  of these files changes (Live updates), then asks the new numbers. They still need no view key.
 - Pages and `/api/*` stay `no-store`; nothing with user data goes to a shared cache. Cloudflare
   compresses; the server does not.
 
@@ -285,6 +291,15 @@ https://vdo.ninja`, `frame-ancestors 'self'`. The VDO.Ninja iframe is sandboxed
   16 streams per Storyteller and 64 in all; when full, the oldest gives way.
 - The first event carries a hash of the overlay files: a page running older files
   reloads after a deploy.
+- The scene draws again only the frames whose data changed (#135): `sceneChanges` in
+  `overlay/static/common.js` (pure, `tests/sceneRedraw.test.ts`) compares the new state with the
+  last one drawn. A character's frame for anything in its own entry, the Storyteller's for the
+  Masquerade or their name, the roll box for the roll, the Document or the last rolls; every frame
+  for the stage (size, layout, saved layout, the theme on the table, the Storyteller's webcam), the
+  Chronicle or its sect, and a character joining, leaving or moving. A kept frame is never taken
+  off the page (its animations go on); a new one takes its old one's place and is the only one
+  dressed. A frame is dressed once per drawing: the size watcher skips the size it was just
+  dressed at. The single-frame, roll and music pages still draw everything.
 - Spotify is read every 4 s only for Storytellers with an open stream.
 
 ## Environments

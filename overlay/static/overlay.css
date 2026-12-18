@@ -1262,6 +1262,12 @@ body.screen-on #cams {
   top: calc(var(--canvas-h, 1080px) - 2cqw);
   transform: translateY(-100%);
 }
+/* At a bottom corner, beside the roll box in its default place while it shows a roll or a
+   Document (#134): it stays in its corner and ends 0.6 cqw before the roll box (--room). */
+.np.pos-bl.beside,
+.np.pos-br.beside {
+  max-width: var(--room, 34cqw);
+}
 /* ?pg=musica: the box alone, at the top left of its own Browser Source. */
 .np.alone {
   left: 0.5cqw;
@@ -1705,6 +1711,12 @@ body.screen-on #cams {
   text-shadow:
     0 0 0.25em #000,
     0 0 0.6em #000;
+}
+/* The music strip with a cover: the cover is its left corners, so the ornaments there are not
+   drawn around it (#134); without a cover they stay. */
+.np.strip.has-cover .orn-tl,
+.np.strip.has-cover .orn-bl {
+  display: none;
 }
 /* A dressed music strip keeps the height its cover gives it, cover or not, so its words stay
    out of the textured strip. */
