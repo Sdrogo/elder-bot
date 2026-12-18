@@ -1,4 +1,4 @@
-/* global structuredClone */
+/* global structuredClone, setTimeout, clearTimeout, console, location */
 // Helpers for the panel's cards and the roll bar (issue #119): no fetch, and no DOM but the
 // tracker tile (#141), so tests/panelUi.test.ts runs them in Node. A classic script with no import or export: every page
 // loads it before its own script and finds it on window.ELDER_UI.
@@ -469,7 +469,83 @@
   }
   if (globalThis.document) globalThis.document.addEventListener('click', holdBusy, true);
 
+  /** How long a page's first load waits for the bot (#161): first loads only, not every button. */
+  const FIRST_LOAD_MS = 15000;
+
+  /** A first load's failure, marked where it happened: `reach` at the request, or `refused`. */
+  const loadError = (kind, status) =>
+    Object.assign(new Error(status ? `${kind} ${status}` : kind), { loadKind: kind, status });
+
+  /**
+   * A page's first request (#161), `asked` being the fetch already on its way: its answer, or a
+   * «can't reach the bot» error when the request failed, nothing came within `ms`, or the server
+   * answered 5xx (the bot isn't there). Only the request is marked here, so a TypeError the page's
+   * own code throws later reads as «the page broke», never as «the bot doesn't answer» (#141).
+   */
+  function firstFetch(asked, ms = FIRST_LOAD_MS) {
+    let timer;
+    const late = new Promise((resolve, reject) => {
+      timer = setTimeout(() => reject(loadError('reach')), ms);
+    });
+    const answer = Promise.resolve(asked).then(
+      (response) => {
+        if (response.status >= 500) throw loadError('reach', response.status);
+        return response;
+      },
+      () => {
+        throw loadError('reach');
+      },
+    );
+    return Promise.race([answer, late]).finally(() => clearTimeout(timer));
+  }
+
+  /** «The bot answered no»: a 4xx the page doesn't handle itself (401 and the Scheda's 404 are). */
+  const refused = (response) => loadError('refused', response.status);
+
+  /**
+   * What a first load's failure was (#161): `reach` (can't reach the bot), `refused` with the
+   * status, or `page` for anything else, the page's own errors included.
+   */
+  function loadFailure(error) {
+    if (error?.loadKind === 'reach') return { kind: 'reach' };
+    if (error?.loadKind === 'refused') return { kind: 'refused', status: error.status };
+    return { kind: 'page' };
+  }
+
+  /**
+   * A first load's failure in a page's `#notice` box (#161: the Scheda, Tira and Crea): what
+   * happened and «Riprova», which reloads the page. `words` has `reach`, `refused` (with
+   * {status}), `page` and `retry`, and `notFound` on a page that names its own 404 (the Scheda,
+   * P-01: another person's sheet is not found). When the page broke, the error goes to the console.
+   */
+  function showLoadFailure(box, error, words) {
+    const failure = loadFailure(error);
+    if (failure.kind === 'page') console.error(error);
+    const text =
+      failure.kind === 'reach'
+        ? words.reach
+        : failure.kind === 'refused'
+          ? (failure.status === 404 && words.notFound) || fill(words.refused, failure)
+          : words.page;
+    const retry = globalThis.document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'small';
+    retry.textContent = words.retry;
+    retry.addEventListener('click', () => location.reload());
+    const said = globalThis.document.createElement('span');
+    said.textContent = text;
+    box.replaceChildren(said, retry);
+    box.classList.add('load-failed');
+    box.setAttribute('role', 'alert');
+    box.hidden = false;
+  }
+
   globalThis.ELDER_UI = {
+    FIRST_LOAD_MS,
+    firstFetch,
+    refused,
+    loadFailure,
+    showLoadFailure,
     holdBusy,
     tabMove,
     stepValue,

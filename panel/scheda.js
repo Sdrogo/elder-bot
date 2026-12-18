@@ -32,8 +32,15 @@ import {
 } from '/game/alpha2/core.js';
 import { DISCIPLINE_NAMES, DISCIPLINES, POWERS_BY_ID } from '/game/alpha2/disciplines.js';
 import { TIER_RULES } from '/game/alpha2/tiers.js';
-import { XP_COSTS, advanceOptions, learnablePowers } from '/game/advancement.js';
-import { downtimeBox, resourceRow, setResources, sheetLink } from './sheetres.js';
+import { XP_COSTS, advanceOptions, learnablePowers, rankName } from '/game/advancement.js';
+import {
+  downtimeBox,
+  isGone,
+  lostResources,
+  resourceRow,
+  setResources,
+  sheetLink,
+} from './sheetres.js';
 import { logoutButton } from './logout.js';
 import { addButton, traitTile } from './rolldom.js';
 import { createRollBar } from './roll.js';
@@ -44,6 +51,9 @@ const TEXT = {
     back: '← Pannello',
     logout: 'Esci',
     error: 'Scheda non trovata, o non puoi vederla.',
+    'load.reach': 'Il bot non risponde. Riprova tra poco.',
+    'load.refused': 'Il bot ha risposto con un errore ({status}).',
+    'load.page': 'Errore nella pagina. Riprova; se succede ancora, avvisa chi gestisce il bot.',
     sire: 'Sire',
     generation: (g) => `${g}ª generazione`,
     young: 'giovane',
@@ -115,7 +125,7 @@ const TEXT = {
     'spend.short': 'XP insufficienti.',
     'spend.none': 'Niente da comprare con gli XP che hai.',
     'spend.note':
-      'Le Resource non si comprano con XP; Humanity e Discipline o tratti fuori clan si chiedono al Narratore.',
+      'Le Resource non si comprano con XP; Humanity (o il Path) e Discipline o tratti fuori clan si chiedono al Narratore.',
     'kind.attribute': 'Attributo',
     'kind.skill': 'Skill',
     'kind.merit': 'Merit',
@@ -123,7 +133,6 @@ const TEXT = {
     'kind.discipline': 'Disciplina (+1 dot)',
     'kind.power': 'Potere',
     'kind.specialty': 'Specialty',
-    'kind.humanity': 'Humanity +1',
     'request.pick': 'Da chiedere al Narratore',
     'request.button': 'Chiedi al Narratore',
     'request.duplicate': 'Hai già chiesto questo al Narratore.',
@@ -166,6 +175,10 @@ const TEXT = {
     back: '← Panel',
     logout: 'Log out',
     error: 'Sheet not found, or you cannot see it.',
+    'load.reach': 'The bot does not answer. Retry in a moment.',
+    'load.refused': 'The bot answered with an error ({status}).',
+    'load.page':
+      'The page hit an error. Try again; if it keeps happening, tell whoever runs the bot.',
     sire: 'Sire',
     generation: (g) => `Generation ${g}`,
     young: 'young',
@@ -237,7 +250,7 @@ const TEXT = {
     'spend.short': 'Not enough XP.',
     'spend.none': 'Nothing to buy with the XP you have.',
     'spend.note':
-      'Resources cannot be bought with XP; Humanity and out-of-clan Disciplines or traits are asked of the Storyteller.',
+      'Resources cannot be bought with XP; Humanity (or your Path) and out-of-clan Disciplines or traits are asked of the Storyteller.',
     'kind.attribute': 'Attribute',
     'kind.skill': 'Skill',
     'kind.merit': 'Merit',
@@ -245,7 +258,6 @@ const TEXT = {
     'kind.discipline': 'Discipline (+1 dot)',
     'kind.power': 'Power',
     'kind.specialty': 'Specialty',
-    'kind.humanity': 'Humanity +1',
     'request.pick': 'To ask the Storyteller',
     'request.button': 'Ask the Storyteller',
     'request.duplicate': 'You already asked for this.',
@@ -360,6 +372,8 @@ let bar;
 /** The character the «Tracciati» card draws, and the Path it follows in place of Humanity. */
 let trackersOf;
 let trackersPath;
+/** The sheet's moral rank, Humanity or its Path (#162): a `humanity` purchase raises it. */
+let rank = 'Humanity';
 /** Steps sent and not answered yet, tracker → delta: drawn at once, no second send (AC3). */
 const pendingSteps = new Map();
 
@@ -470,13 +484,21 @@ async function stepTrack(key, delta) {
   }
 }
 
-async function load() {
-  const response = await fetch(`/api/characters/${id}/sheet`, { credentials: 'same-origin' });
+/**
+ * Asks for the sheet and draws it. On the first load (`first`) the request has the 15-second
+ * limit and a failure is marked where it happened (#161, ELDER_UI.firstFetch).
+ */
+async function load({ first = false } = {}) {
+  const asked = fetch(`/api/characters/${id}/sheet`, { credentials: 'same-origin' });
+  const response = first ? await window.ELDER_UI.firstFetch(asked) : await asked;
   if (response.status === 401) {
     location.href = '/';
     return;
   }
-  if (!response.ok) throw new Error(String(response.status));
+  if (!response.ok) {
+    if (first) throw window.ELDER_UI.refused(response);
+    throw new Error(String(response.status));
+  }
   draw(await response.json());
 }
 
@@ -520,9 +542,9 @@ function advanceLabel(a) {
               ? CLAN_TRAITS_BY_ID.get(a.id)?.name
               : a.kind === 'discipline'
                 ? `${DISCIPLINE_NAMES[a.id]}${a.power ? ` + ${POWERS_BY_ID.get(a.power)?.name}` : ''}`
-                : a.kind === 'humanity'
-                  ? ''
-                  : POWERS_BY_ID.get(a.id)?.name;
+                : POWERS_BY_ID.get(a.id)?.name;
+  // Humanity or the Path is a game term, English in every language (D-04).
+  if (a.kind === 'humanity') return `${rank} +1`;
   return `${tr(`kind.${a.kind}`)} ${name ?? ''}`.trim();
 }
 
@@ -597,7 +619,7 @@ function shortLabel(a) {
   if (a.kind === 'attribute') return ATTRIBUTE_NAMES[a.id];
   if (a.kind === 'skill') return SKILL_INFO[a.id].name;
   if (a.kind === 'discipline') return DISCIPLINE_NAMES[a.id];
-  if (a.kind === 'humanity') return 'Humanity';
+  if (a.kind === 'humanity') return rank;
   return advanceLabel(a)
     .replace(tr(`kind.${a.kind}`), '')
     .trim();
@@ -876,6 +898,7 @@ function draw(payload) {
   setResources(payload);
   const d = sheet.data;
   const t = TIER_RULES[d.tier];
+  rank = rankName(d);
   if (character.owned && !bar) {
     bar = createRollBar({ characterId: character.id, csrf: me.csrf, lang });
     // A Blood Surge or a roll spends Vitae or Willpower: the «Tracciati» card must show it (AC5).
@@ -1154,13 +1177,18 @@ function draw(payload) {
   const ownResources = resourceTotals(d);
   const downtime = downtimeBox(ownResources);
   if (downtime) res.append(downtime);
+  // A Resource with every dot lost has no «0/0» row: it waits in «Resources perse» (#164).
+  const gone = [];
   for (const [key, n] of ownResources) {
     const [kind] = key.split(':');
     const subject = written.get(key);
     const name = RESOURCE_INFO[kind]?.name ?? kind;
     const label = subject ? `${name}: ${subject}` : name;
-    res.append(resourceRow(key, label, n));
+    if (isGone(key, n)) gone.push({ key, label, total: n });
+    else res.append(resourceRow(key, label, n));
   }
+  const lost = lostResources(gone);
+  if (lost) res.append(lost);
   // The coterie haven is shared: the server sums what every sheet in the Chronicle puts in.
   const pooled = coterie ?? { total: coterieHavenDots(d), members: [] };
   if (pooled.total) {
@@ -1271,21 +1299,30 @@ function draw(payload) {
 async function start() {
   document.documentElement.lang = lang;
   document.getElementById('back').textContent = tr('back');
-  const meResponse = await fetch('/api/me', { credentials: 'same-origin' });
+  const meResponse = await window.ELDER_UI.firstFetch(
+    fetch('/api/me', { credentials: 'same-origin' }),
+  );
   if (meResponse.status === 401) {
     location.href = '/';
     return;
   }
+  if (!meResponse.ok) throw window.ELDER_UI.refused(meResponse);
   me = await meResponse.json();
   document.getElementById('user').textContent = me.user.name;
   logoutButton(me.csrf, tr('logout'));
   id = Number(new URLSearchParams(location.search).get('id'));
   Object.assign(sheetLink, { id, csrf: me.csrf, draw });
-  await load();
+  await load({ first: true });
 }
 
-start().catch(() => {
-  const box = document.getElementById('notice');
-  box.textContent = tr('error');
-  box.hidden = false;
+// The bot can't be reached, said no (another person's sheet: not found, P-01) or the page broke
+// (#161): each says so, with «Riprova».
+start().catch((error) => {
+  window.ELDER_UI.showLoadFailure(document.getElementById('notice'), error, {
+    reach: tr('load.reach'),
+    refused: tr('load.refused'),
+    page: tr('load.page'),
+    notFound: tr('error'),
+    retry: tr('retry'),
+  });
 });

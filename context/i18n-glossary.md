@@ -66,10 +66,12 @@ The panel speaks only Italian and English (FR-L2).
 | Recover Resources (the downtime action)                    | Recupera Resources  | Recover Resources   |
 | Lose (a Resource dot for good)                             | Perdi               | Lose                |
 | Acquire Resources (the downtime action, a lost dot back)   | Acquire Resources   | Acquire Resources   |
+| Lost Resources (every dot lost, the sheet's list, #164)    | Resources perse     | Lost Resources      |
 | Ask the Storyteller (a request that waits, #158)           | Chiedi al Narratore | Ask the Storyteller |
 | Withdraw (a request still waiting)                         | Ritira              | Withdraw            |
 | Expired (a request when its Downtime ends, #158)           | scaduta             | expired             |
 | Dot (of a trait or Resource)                               | pallino             | dot                 |
+| Sire's dot (the free Discipline dot, #163)                 | pallino del Sire    | Sire's dot          |
 
 «Dettagli» names two things: the character's free note (#140) and, on a fold, the long Italian
 explanation of a trait. They never stand side by side: the note is under the name, the folds in

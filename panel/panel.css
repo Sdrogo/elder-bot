@@ -563,6 +563,15 @@ main[data-state] > [data-view] {
   padding: 8px 12px;
 }
 
+/* A page's first load failed (#161): what happened, then «Riprova» (it reloads the page). */
+.notice.load-failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -4046,6 +4055,32 @@ dialog.ex-confirm .grip {
   min-height: 0;
   padding: 2px var(--s2);
   font-size: 13px;
+}
+
+/* The Resources lost for good (#164): no row, a short list with the «Acquire Resources» line. */
+.res-lost {
+  display: grid;
+  gap: var(--s2);
+  padding-top: var(--s2);
+  border-top: 1px solid var(--line);
+}
+
+.res-lost-title {
+  margin: 0;
+  color: var(--quiet);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.res-lost-line {
+  display: grid;
+  gap: var(--s1);
+}
+
+.res-lost-name {
+  overflow-wrap: anywhere;
+  color: var(--gold);
+  font-weight: 600;
 }
 
 .downtime-left {

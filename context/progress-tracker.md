@@ -99,6 +99,23 @@ Waiting for the product owner's first tickets.
 Newest first. One line per merged ticket: date, issue, PR, what changed, context files
 touched.
 
+- 2026-12-17 — #161 — a page's first load (home, Scheda, Tira, Crea) tells «Il bot non risponde»
+  (request failed, 15 s without an answer, 5xx) from the bot's refusal (another 4xx) and from the
+  page's own error («Errore nella pagina…», logged to the console), each with «Riprova»; Tira no
+  longer sends a 503 to the login — `ui-context.md`.
+
+- 2026-12-17 — #164 — a Resource with every dot lost has no «0/0» row: it waits under «Resources
+  perse» below the rows, with today's «Acquire Resources» line and buttons (#158), and comes back as
+  a «1/1» row — `ui-context.md`, `i18n-glossary.md`, `docs/GUIDE.md`.
+
+- 2026-12-17 — #163 — the wizard's Disciplines step says, on the Sire's Discipline at the starting
+  limit, that the free dot is one of those dots, not one more (`disciplineRoom().sireAtLimit`); the
+  tag reads «pallino del Sire» — `i18n-glossary.md`.
+
+- 2026-12-17 — #162 — a character on a Path raises the Path with XP, not «Humanity»: `rankName`
+  in `advancement.ts` names the one rank (pp. 125, 127, 128) in the shop, the history, the waiting
+  line and the Storyteller's «Da approvare» row; still stored as `humanity` — `ui-context.md`.
+
 - 2026-12-17 — #158 — a Resource dot lost for good comes back through «Acquire Resources» (p. 113):
   the owner asks in an open Downtime, the Storyteller approves (one action, the dot back) or refuses,
   or gives it back from the sheet; a waiting request lapses with the Downtime («scaduta»); new table

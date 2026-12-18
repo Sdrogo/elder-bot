@@ -550,6 +550,7 @@ const TEXT = {
     'load.failed': 'Il pannello non si è caricato.',
     'load.server': 'Il bot ha risposto con un errore ({status}).',
     'error.offline': 'Il bot non risponde. Riprova tra poco.',
+    'load.page': 'Errore nella pagina. Riprova; se succede ancora, avvisa chi gestisce il bot.',
     of: '{n} su {max}',
     'track.done': '{track} di {name} a {value}',
     'track.onAir': 'Si vede anche in onda.',
@@ -1390,6 +1391,8 @@ const TEXT = {
     'load.failed': 'The panel did not load.',
     'load.server': 'The bot answered with an error ({status}).',
     'error.offline': 'The bot does not answer. Retry in a moment.',
+    'load.page':
+      'The page hit an error. Try again; if it keeps happening, tell whoever runs the bot.',
     of: '{n} of {max}',
     'track.done': "{name}'s {track} at {value}",
     'track.onAir': 'Also shown on air.',

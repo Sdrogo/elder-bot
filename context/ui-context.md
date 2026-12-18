@@ -126,6 +126,11 @@ reference look is `design/119-pannello-telefono/components.html`.
   azioni rimaste su 2» and «Recupera Resources…». The recover dialog lists the spent Resources with
   a 0–2 stepper each; «Recupera (1 azione)» is on only for a pick the rule allows
   (`recoverProblem`). The coterie haven stays a read-only row (shared, not spent here).
+- **Resources perse** (#164, `lostResources` in `panel/sheetres.js`): a Resource with every dot
+  lost has no «0/0» row. Under the rows, a `.res-lost` list (a thin top border) titled «Resources
+  perse» / «Lost Resources» (13 px, quiet) has one `.res-lost-line` each: the Resource's name (gold,
+  wraps anywhere) and the same `.res-acquire` line as below. When a dot comes back the Resource
+  returns to the rows as «1/1».
 - **A lost dot back** (#158, `panel/sheetres.js`): under a Resource with a dot lost for good, a
   `.res-acquire` line (13 px, wraps on a phone): «1 pallino perso: torna con Acquire Resources.»
   plus the state, and its buttons on the right (`.res-acquire-actions`). The owner gets «Chiedi al
@@ -143,7 +148,8 @@ reference look is `design/119-pannello-telefono/components.html`.
   1 a 2, 1 azione di Downtime», from «Acquire Resources, da Dev Giocatore»): under the Chronicle's header in Narratore,
   beside it above 760 px (`.chron-top`, 5fr / 6fr), and only when something waits: a `.card.todo-card`
   with the title and its count as `.tag.todo`, then a `.todo-list` with one row per item: «**Bruno**:
-  what is asked» (the sheet's words; XP «Humanity da 6 a 7, per 20 XP»), a quiet line («Scelta della
+  what is asked» (the sheet's words; XP «Humanity da 6 a 7, per 20 XP», or the Path's name when the sheet
+  follows one, «Path of Honor da 6 a 7», #162), a quiet line («Scelta della
   scheda» or «Spesa di XP», «da» the player), and Approva, Rifiuta (`.small`) and «Apri la scheda»
   (`.button.small.ghost`, on the right). The pressed button says «salvo…» and is `aria-busy`, the
   other is off; success redraws the panel (count and badge go down) with a toast; an item answered
@@ -171,6 +177,14 @@ reference look is `design/119-pannello-telefono/components.html`.
   what happened (the bot does not answer, or its error status) in `.error`, and «Riprova» (the
   view's one primary), which asks again without reloading; after it the focus goes to the view's
   title.
+- **A first load that failed** (#161, `ELDER_UI.firstFetch` / `loadFailure` in `panel/ui.js`), the
+  same on the home, the Scheda, Tira and Crea: the request failed, nothing came in 15 s or a 5xx →
+  «Il bot non risponde. Riprova tra poco.»; another 4xx → «Il bot ha risposto con un errore
+  (429).» (401 goes to the login; the Scheda's 404 keeps «Scheda non trovata, o non puoi
+  vederla.»); anything else, the page's own errors included → «Errore nella pagina. Riprova; se
+  succede ancora, avvisa chi gestisce il bot.», and the error goes to the console. The Scheda,
+  Tira and Crea show it in their `#notice` box (`.notice.load-failed`, a flex row that wraps) with
+  a `.small` «Riprova» that reloads the page.
 - `details.more` is the ⋯ menu of the other pages (scheda, wizard, Ex Libris); the wizard's folded
   explanations are `details.explain`.
 - The **roll bar** (`panel/roll.js`, `roll.css`) on the sheet and on Tira: up to 760 px a peek

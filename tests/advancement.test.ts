@@ -9,6 +9,7 @@ import {
   costOf,
   learnablePowers,
   parseAdvance,
+  rankName,
   requestSubject,
 } from '../src/game/advancement.js';
 import { skillDots } from '../src/game/creation.js';
@@ -134,5 +135,33 @@ describe('requestSubject (#138)', () => {
       trait: 'Addictive Kiss',
       outOfClan: true,
     });
+  });
+});
+
+describe('a Path follower raises their Path, not Humanity (#162)', () => {
+  // Player Packet p. 125: the Humanity rules apply to Paths; p. 127: +1 rank for 20 XP with the
+  // Storyteller's word; p. 128: one rank on one tracker, never a second Humanity beside the Path.
+  const onPath = { ...brujah(), path: 'honor' };
+
+  it("names the request after the sheet's Path, from the rank to the rank +1", () => {
+    expect(requestSubject(onPath, { kind: 'humanity' }, 6)).toEqual({
+      trait: 'Path of Honor',
+      from: 6,
+      to: 7,
+      outOfClan: false,
+    });
+  });
+
+  it('keeps Humanity for a sheet with no Path, or a Path it does not know', () => {
+    expect(requestSubject(brujah(), { kind: 'humanity' }, 6).trait).toBe('Humanity');
+    expect(rankName(brujah())).toBe('Humanity');
+    expect(rankName({ ...brujah(), path: 'nonsense' })).toBe('Humanity');
+    expect(rankName(onPath)).toBe('Path of Honor');
+  });
+
+  it('keeps the same price, approval and stored kind for a Path', () => {
+    expect(costOf(onPath, { kind: 'humanity' })).toBe(20);
+    expect(needsApproval(onPath, { kind: 'humanity' })).toBe(true);
+    expect(parseAdvance({ kind: 'humanity' })).toEqual({ kind: 'humanity' });
   });
 });

@@ -2972,6 +2972,94 @@ describe('the «Da approvare» list', () => {
   });
 });
 
+/**
+ * Issue #162: a character on a Path raises the Path with XP, the one rank it has (Player Packet
+ * pp. 125, 127, 128). The request keeps its kind and its limits; only its name follows the Path.
+ * Permissions are those of every XP request: the owner asks (P-01), the Storyteller answers (P-03).
+ */
+describe('raising a Path with XP (#162)', () => {
+  const values = newCharacter({ tier: 'neonate', stamina: 3, composure: 3, resolve: 2 });
+
+  /** Bruno on Path of Honor, of `ownerId`, in a Chronicle run by `storytellerId`, with 60 XP. */
+  function onPath(storytellerId: string, ownerId: string, name = 'Bruno') {
+    const chronicle = store.campaign.createChronicle({
+      guildId: 'g',
+      storytellerId,
+      name: `Onore di ${name}`,
+      sect: 'camarilla',
+    });
+    const c = store.campaign.createCharacter({
+      guildId: 'g',
+      ownerId,
+      name,
+      clan: 'brujah',
+      values,
+      sheet: { data: { ...brujah(), path: 'honor' }, approvals: [] },
+    });
+    if (typeof chronicle !== 'object' || typeof c !== 'object') throw new Error('setup');
+    store.campaign.join(chronicle.id, c.id);
+    store.campaign.addXp([[c.id, 60]], storytellerId, 'other', 'test');
+    return c;
+  }
+  type Me = { chronicles: { waiting?: Record<string, unknown>[] }[] };
+  const humanity = { advance: { kind: 'humanity' } };
+
+  it("lists the request under the Path's name and raises the one rank on approval", async () => {
+    const send = await asUser();
+    // 111 runs the Chronicle and owns the character, so one session asks and answers.
+    const c = onPath('111', '111');
+    const base = `/api/characters/${c.id}`;
+    expect((await send('POST', `${base}/request`, humanity)).status).toBe(200);
+    const me = (await (await send('GET', '/api/me')).json()) as Me;
+    const [request] = store.campaign.xpRequests(c.id);
+    expect(me.chronicles[0]!.waiting).toEqual([
+      {
+        kind: 'xp',
+        character: c.id,
+        request: request!.id,
+        trait: 'Path of Honor',
+        from: 6,
+        to: 7,
+        outOfClan: false,
+        cost: 20,
+      },
+    ]);
+    const answered = await send('POST', `${base}/answer`, { request: request!.id, approved: true });
+    expect(answered.status).toBe(200);
+    expect(store.campaign.getCharacter(c.id)!.values.humanity).toBe(7);
+    expect(totals(store.campaign.xpLog(c.id)).balance).toBe(40);
+  });
+
+  it('keeps the limits: never with a violation marked, never past 10', async () => {
+    const send = await asUser();
+    const c = onPath('111', '111');
+    const base = `/api/characters/${c.id}`;
+    store.campaign.setTrack(c.id, 'violations', 1, '111');
+    expect((await send('POST', `${base}/request`, humanity)).status).toBe(409);
+    store.campaign.setTrack(c.id, 'violations', 0, '111');
+    store.campaign.setTrack(c.id, 'humanity', 10, '111');
+    expect((await send('POST', `${base}/request`, humanity)).status).toBe(409);
+    expect(store.campaign.xpRequests(c.id)).toHaveLength(0);
+  });
+
+  it('refuses another player (404) and the owner answering their own request (403)', async () => {
+    const send = await asUser();
+    // Another player's character in another Storyteller's Chronicle: not found (P-01).
+    const theirs = onPath('333', '222');
+    expect((await send('POST', `/api/characters/${theirs.id}/request`, humanity)).status).toBe(404);
+    expect(store.campaign.xpRequests(theirs.id)).toHaveLength(0);
+    // 111 owns this one but 333 runs its Chronicle: 111 asks, and can't answer (P-03).
+    const mine = onPath('333', '111', 'Marta');
+    const base = `/api/characters/${mine.id}`;
+    expect((await send('POST', `${base}/request`, humanity)).status).toBe(200);
+    const [request] = store.campaign.xpRequests(mine.id);
+    const answer = { request: request!.id, approved: true };
+    expect((await send('POST', `${base}/answer`, answer)).status).toBe(403);
+    expect(store.campaign.getCharacter(mine.id)!.values.humanity).toBe(6);
+    expect(store.campaign.xpRequests(mine.id)).toHaveLength(1);
+  });
+});
+
 describe('Resources on the sheet and Downtime (#152)', () => {
   const values = newCharacter({ tier: 'neonate', stamina: 3, composure: 3, resolve: 2 });
   type Sheet = {

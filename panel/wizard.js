@@ -10,10 +10,15 @@
 // its saving and the frame around the steps) and wizardsteps.js (the twelve steps). They are
 // asked at this start's version and kept for good, so a second visit asks only this file again.
 
-import { el } from './wizarddom.js';
 import { start } from './wizardstate.js';
 import { tr } from './wizardtext.js';
 
-start().catch(() => {
-  document.querySelector('main').prepend(el('p', 'error', tr('error')));
+// The bot can't be reached, said no or the page broke (#161): each says so, with «Riprova».
+start().catch((error) => {
+  globalThis.ELDER_UI.showLoadFailure(document.getElementById('notice'), error, {
+    reach: tr('load.reach'),
+    refused: tr('load.refused'),
+    page: tr('load.page'),
+    retry: tr('retry'),
+  });
 });

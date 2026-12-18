@@ -941,6 +941,12 @@ export interface DisciplineRoom {
   /** Highest value the next click may reach, given the start limit and points left. */
   max: number;
   hasPowers: boolean;
+  /**
+   * The sire's Discipline sits at the starting limit: its free dot (Player Packet pp. 26-27 and
+   * 36) is one of the dots there, not one more, so a dot bought before the sire moved it here went
+   * back to the pool (#163). The wizard says so on the card.
+   */
+  sireAtLimit: boolean;
 }
 
 /** For each Discipline the player can touch: current dots and how far they can go. */
@@ -968,6 +974,7 @@ export function disciplineRoom(draft: SheetDraft): DisciplineRoom[] {
       min: d.sireDiscipline === disc ? 1 : 0,
       max: Math.min(t.startDiscipline, dots + left),
       hasPowers: POWERS.some((p) => p.discipline === disc),
+      sireAtLimit: d.sireDiscipline === disc && dots >= t.startDiscipline,
     };
   });
 }

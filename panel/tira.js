@@ -19,6 +19,10 @@ const TEXT = {
     close: 'Chiudi',
     logout: 'Esci',
     none: 'Nessun personaggio può tirare dal pannello: serve una scheda completa e una Cronaca.',
+    retry: 'Riprova',
+    'load.reach': 'Il bot non risponde. Riprova tra poco.',
+    'load.refused': 'Il bot ha risposto con un errore ({status}).',
+    'load.page': 'Errore nella pagina. Riprova; se succede ancora, avvisa chi gestisce il bot.',
   },
   en: {
     character: 'Character',
@@ -29,6 +33,11 @@ const TEXT = {
     close: 'Close',
     logout: 'Log out',
     none: 'No character can roll from the panel: it needs a full sheet and a Chronicle.',
+    retry: 'Retry',
+    'load.reach': 'The bot does not answer. Retry in a moment.',
+    'load.refused': 'The bot answered with an error ({status}).',
+    'load.page':
+      'The page hit an error. Try again; if it keeps happening, tell whoever runs the bot.',
   },
 };
 const tr = (key, ...args) => {
@@ -68,11 +77,15 @@ function remembered() {
 async function start() {
   // The page speaks the browser's language and says so (AC21).
   document.documentElement.lang = lang;
-  const response = await fetch('/api/me', { credentials: 'same-origin' });
-  if (!response.ok) {
+  const response = await window.ELDER_UI.firstFetch(
+    fetch('/api/me', { credentials: 'same-origin' }),
+  );
+  // Only a lost session goes to the login (#161): any other refusal is said on the page.
+  if (response.status === 401) {
     location.href = '/';
     return;
   }
+  if (!response.ok) throw window.ELDER_UI.refused(response);
   const me = await response.json();
   document.getElementById('user').textContent = me.user.name;
   logoutButton(me.csrf, tr('logout'));
@@ -225,4 +238,12 @@ async function start() {
   if (asked && phone.matches) openHistory();
 }
 
-start();
+// The bot can't be reached, said no or the page broke (#161): never a blank page.
+start().catch((error) => {
+  window.ELDER_UI.showLoadFailure(document.getElementById('notice'), error, {
+    reach: tr('load.reach'),
+    refused: tr('load.refused'),
+    page: tr('load.page'),
+    retry: tr('retry'),
+  });
+});

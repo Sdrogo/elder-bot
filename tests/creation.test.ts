@@ -505,6 +505,47 @@ describe('the sire’s Discipline', () => {
     );
   });
 
+  // #163: at the starting limit the free dot is one of the dots there, not an extra one.
+  it('flags the sire’s Discipline at the starting limit, where the free dot is already counted', () => {
+    // A neonate (limit 3) Ventrue, Caring Sire with Presence, 3 dots bought in Dominate.
+    const caring: SheetDraft = {
+      ...emptyDraft('neonate'),
+      clan: 'ventrue',
+      sire: 'caring',
+      sireDiscipline: 'presence',
+      disciplines: { dominate: 3, presence: 1 },
+      powers: [],
+    };
+    const spentBefore = evaluate(caring).pools.disciplines.spent;
+    expect(roomOf(caring).dominate!.sireAtLimit).toBe(false);
+    expect(roomOf(caring).presence!.sireAtLimit).toBe(false);
+    // Back on the Sire step: Cruel Sire, then Dominate, as the wizard does it.
+    const cruelSire = { ...moveSireDot(caring, undefined), sire: 'cruel' };
+    delete cruelSire.sireDiscipline;
+    const onDominate = moveSireDot(cruelSire, 'dominate');
+    expect(onDominate.disciplines.dominate).toBe(3);
+    // One point comes back: the free dot took the place of a bought one (and Presence's went).
+    expect(evaluate(onDominate).pools.disciplines.spent).toBe(spentBefore - 1);
+    expect(roomOf(onDominate).dominate).toMatchObject({ dots: 3, sireAtLimit: true });
+    // Moving the dot on to Fortitude turns the line off for Dominate.
+    const onFortitude = moveSireDot(onDominate, 'fortitude');
+    expect(roomOf(onFortitude).dominate!.sireAtLimit).toBe(false);
+    expect(roomOf(onFortitude).fortitude!.sireAtLimit).toBe(false);
+  });
+
+  it('flags it at the limit of the tier, whichever way the player got there', () => {
+    // + up to the limit on the sire's own Discipline, and − below it.
+    const atThree = { ...brujah(), disciplines: { celerity: 1, potence: 2, presence: 3 } };
+    expect(roomOf(atThree).presence!.sireAtLimit).toBe(true);
+    expect(roomOf(atThree).potence!.sireAtLimit).toBe(false);
+    expect(roomOf({ ...atThree, disciplines: { presence: 2 } }).presence!.sireAtLimit).toBe(false);
+    // An Elder's limit is 6.
+    const elder = { ...emptyDraft('elder'), clan: 'brujah' as const, sire: 'caring' };
+    const five = { ...elder, sireDiscipline: 'presence' as const, disciplines: { presence: 5 } };
+    expect(roomOf(five).presence!.sireAtLimit).toBe(false);
+    expect(roomOf({ ...five, disciplines: { presence: 6 } }).presence!.sireAtLimit).toBe(true);
+  });
+
   it('never goes past the starting limit when the dot moves onto a full Discipline', () => {
     const d = {
       ...brujah(),

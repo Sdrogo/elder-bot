@@ -19,7 +19,10 @@ import { d } from './wizardstate.js';
 const TEXT = {
   it: {
     back: '← Pannello',
-    error: 'Qualcosa è andato storto. Ricarica la pagina.',
+    retry: 'Riprova',
+    'load.reach': 'Il bot non risponde. Riprova tra poco.',
+    'load.refused': 'Il bot ha risposto con un errore ({status}).',
+    'load.page': 'Errore nella pagina. Riprova; se succede ancora, avvisa chi gestisce il bot.',
     notFound: 'Bozza non trovata: ne parte una nuova.',
     limit: 'Hai già il numero massimo di bozze: eliminane una dal pannello.',
     'save.saved': 'Salvato',
@@ -44,7 +47,9 @@ const TEXT = {
       `Hai ${t.clanDisciplineDots} punti nelle Discipline del clan${t.extraDisciplineDots ? ` (fino a ${t.extraDisciplineDots} anche fuori clan)` : ''}, più il punto del Sire, già messo. Massimo ${t.startDiscipline} punti per Disciplina. Ogni punto dà un potere, di rango non più alto dei punti.`,
     'disc.inClan': 'del clan',
     'disc.outClan': 'fuori clan',
-    'disc.sire': 'punto del Sire',
+    'disc.sire': 'pallino del Sire',
+    'disc.sireAtLimit': (n) =>
+      `Al massimo di partenza (${n} pallini): il pallino gratuito del Sire è uno di questi, non uno in più.`,
     'disc.noPowers': 'Nel playtest questa Disciplina non ha ancora poteri.',
     more: 'Dettagli',
     'disc.rules': 'Come funzionano i poteri',
@@ -315,7 +320,11 @@ const TEXT = {
   },
   en: {
     back: '← Panel',
-    error: 'Something went wrong. Reload the page.',
+    retry: 'Retry',
+    'load.reach': 'The bot does not answer. Retry in a moment.',
+    'load.refused': 'The bot answered with an error ({status}).',
+    'load.page':
+      'The page hit an error. Try again; if it keeps happening, tell whoever runs the bot.',
     notFound: 'Draft not found: starting a new one.',
     limit: 'You already have the maximum number of drafts: delete one from the panel.',
     'save.saved': 'Saved',
@@ -341,6 +350,8 @@ const TEXT = {
     'disc.inClan': 'clan',
     'disc.outClan': 'out of clan',
     'disc.sire': "Sire's dot",
+    'disc.sireAtLimit': (n) =>
+      `At the starting limit (${n} dots): your Sire's free dot is one of them, not an extra one.`,
     'disc.noPowers': 'This Discipline has no powers in the playtest yet.',
     more: 'Details (in Italian)',
     'disc.rules': 'How powers work (in Italian)',
