@@ -86,7 +86,9 @@ or an agent.
   `overlay.css`) changes, raise its `?v=` in `frame.html` and in every page that names it
   (`panel/index.html`, `scheda.html`, `tira.html`, `rolldom.js`), in the same commit: browsers keep
   it for a year at that number (#137), and `tests/panel.test.ts` fails when two pages name it at
-  different numbers.
+  different numbers. `frames.js` names `overlay.css` too (the preview). `tests/overlayVersions.test.ts`
+  keeps each file's content hash next to its number (`tests/fixtures/overlay-versions.json`): it
+  fails when a file changes and its number does not, and asks for the new number and hash.
 
 ## Storage
 

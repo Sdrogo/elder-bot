@@ -262,7 +262,8 @@ server, one after the other). Two ways to read:
   modules (`/game/*.js`) are kept for good only at the running start's version.
 - OBS files (`OVERLAY_FILES`, under `/overlay/static/`) follow the panel's rule (#137): kept for a
   year at the `?v=N` that OBS's page `frame.html` names for them (`namesOverlayVersion`, read once
-  per start), `no-cache` with an `ETag` at any other `?v=` or none. The panel's pages and
+  per start; a failed read gives `no-cache` and is tried again on the next request, as for the
+  panel's pages), `no-cache` with an `ETag` at any other `?v=` or none. The panel's pages and
   `rolldom.js` name them at the same numbers (`tests/panel.test.ts`). `frame.html` itself is never
   kept (it names the versions, as the panel's HTML pages do); OBS reloads the scene when the hash
   of these files changes (Live updates), then asks the new numbers. They still need no view key.

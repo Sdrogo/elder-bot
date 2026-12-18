@@ -116,6 +116,14 @@ window.ELDER = {
     };
   },
   /**
+   * How wide the music box at a bottom corner may be while the roll box in its default place
+   * shows a roll or a Document (#134): from its 2 cqw margin to 0.6 cqw before the roll box.
+   */
+  musicRoom(width = 1920) {
+    const cqw = width / 100;
+    return Math.floor(window.ELDER.rollBoxRect(width).x - 2 * cqw - 0.6 * cqw);
+  },
+  /**
    * The bands of a frame around its webcam, in px of the scene (1 cqw = width / 100): the
    * name above (2.3 cqw), the trackers below (3.7 cqw), a thin edge on the sides.
    */

@@ -14,6 +14,7 @@ const {
   sceneLayout,
   customSlots,
   rollBoxRect,
+  musicRoom,
   camUrl,
   trackerIcon,
   die,
@@ -1353,8 +1354,8 @@ function renderScreen(state) {
 // from the start time the bot works out, corrected by the bot's clock (event "time").
 const MUSIC_SHOWN_MS = 8000;
 const MUSIC_FADE_MS = 350;
-/** How long the box takes to go up above a roll box, or back down (#134). */
-const MUSIC_LIFT_MS = 500;
+/** How long the box takes to narrow beside a roll box, or widen back (#134). */
+const MUSIC_ROOM_MS = 500;
 let clockSkew = 0;
 let musicNode = null;
 let musicTrackId = null;
@@ -1459,20 +1460,22 @@ function renderMusic(state) {
   const set = m.settings;
   const place = alone ? 'tl' : set.position;
   node.className = `np ${set.style} ${spot ? 'placed' : `pos-${place}`}${alone ? ' alone' : ''}${node.classList.contains('on') ? ' on' : ''}${t.cover ? ' has-cover' : ''}`;
-  // At a bottom corner, the box goes up above the roll box in its default place while it shows a
-  // roll or a Document (#134), and back down when they go. A layout's own boxes never move.
+  // At a bottom corner, the box stays put and narrows so it ends 0.6 cqw before the roll box in
+  // its default place while that shows a roll or a Document (#134), and widens again when they go.
+  // A layout's own boxes never change.
   const stage = state.stage;
   const corner = !alone && !spot && (place === 'bl' || place === 'br');
-  const lift = corner && stage && stage.rollBox && !stage.custom && (state.roll || state.document);
-  node.classList.toggle('lift', Boolean(lift));
-  if (lift) node.style.setProperty('--lift', `${rollBoxRect(stage.width).h}px`);
+  const beside =
+    corner && stage && stage.rollBox && !stage.custom && (state.roll || state.document);
+  node.classList.toggle('beside', Boolean(beside));
+  if (beside) node.style.setProperty('--room', `${musicRoom(stage.width)}px`);
   // Sliding layouts take the block along at the same pace as the frames; otherwise it jumps
   // (fades and cuts hide the jump).
   const glide =
     spot && musicRectNow && layoutMove.kind === 'slide' && !sameRect(spot, musicRectNow);
   node.style.transition = [
     `opacity ${MUSIC_FADE_MS}ms ease`,
-    `transform ${MUSIC_LIFT_MS}ms ${EASE}`,
+    `max-width ${MUSIC_ROOM_MS}ms ${EASE}`,
     ...(glide
       ? ['left', 'top', 'width', 'height', '--bh'].map((p) => `${p} ${layoutMove.ms}ms ${EASE}`)
       : []),

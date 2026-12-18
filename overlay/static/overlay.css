@@ -1262,11 +1262,11 @@ body.screen-on #cams {
   top: calc(var(--canvas-h, 1080px) - 2cqw);
   transform: translateY(-100%);
 }
-/* At a bottom corner, above the roll box in its default place while it shows a roll or a
-   Document (#134): up by the roll box's height (--lift) and a small gap. */
-.np.pos-bl.lift,
-.np.pos-br.lift {
-  transform: translateY(calc(-100% - var(--lift, 0px) - 0.6cqw));
+/* At a bottom corner, beside the roll box in its default place while it shows a roll or a
+   Document (#134): it stays in its corner and ends 0.6 cqw before the roll box (--room). */
+.np.pos-bl.beside,
+.np.pos-br.beside {
+  max-width: var(--room, 34cqw);
 }
 /* ?pg=musica: the box alone, at the top left of its own Browser Source. */
 .np.alone {

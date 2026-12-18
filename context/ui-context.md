@@ -375,8 +375,9 @@ The stream look, gothic and legible on video. Variables:
     Document drops its subtitle, its name shrinks to 70% at most (#134). The music strip with a
     cover draws no ornament on its left corners (the cover is that corner; #134).
   - **Music box at a bottom corner** (not in a saved layout): while the roll box in its default
-    place shows a roll or a Document, it goes up by the roll box's height and 0.6 cqw (#134), and
-    back down when they go. Pergamena's box
+    place shows a roll or a Document, it stays in its corner and narrows so it ends 0.6 cqw before
+    the roll box (`musicRoom`, 480 px at 1080p; long titles end in «…» sooner), and widens again
+    when they go (#134, product owner's answer (b)). Pergamena's box
     stays dark (old vellum) with the paper's tones. A tall box of the last rolls has one strip
     and one set of ornaments around them all.
   - **A roll's result** colours its whole box (product owner, PR #133): a glow inside the edge

@@ -834,7 +834,13 @@ export function createPanelHandler(deps: PanelDeps) {
     const v = url.searchParams.get('v');
     if (v === null || [...url.searchParams.keys()].length !== 1) return false;
     if (v === assetVersion) return true;
-    return (await (panelVersions ??= pageVersions(staticDir))).get(path) === v;
+    // A failed read falls back to "checked again" for now and is read again next time, never a
+    // rejection kept until a restart (security review of PR #166).
+    panelVersions ??= pageVersions(staticDir).catch(() => {
+      panelVersions = undefined;
+      return new Map<string, string>();
+    });
+    return (await panelVersions).get(path) === v;
   }
   let overlayVersions: Promise<Map<string, string>> | undefined;
   /**
@@ -845,15 +851,22 @@ export function createPanelHandler(deps: PanelDeps) {
   async function namesOverlayVersion(url: URL, file: string): Promise<boolean> {
     const v = url.searchParams.get('v');
     if (v === null || [...url.searchParams.keys()].length !== 1) return false;
-    overlayVersions ??= readFile(join(overlayDir, 'frame.html'), 'utf8').then((html) => {
-      const named = new Map<string, string>();
-      for (const [, f, n] of html.matchAll(
-        /(?:src|href)="static\/([a-z]+\.(?:js|css))\?v=(\d+)"/g,
-      )) {
-        named.set(f!, n!);
-      }
-      return named;
-    });
+    overlayVersions ??= readFile(join(overlayDir, 'frame.html'), 'utf8').then(
+      (html) => {
+        const named = new Map<string, string>();
+        for (const [, f, n] of html.matchAll(
+          /(?:src|href)="static\/([a-z]+\.(?:js|css))\?v=(\d+)"/g,
+        )) {
+          named.set(f!, n!);
+        }
+        return named;
+      },
+      // As for the panel's pages: no-cache for now, read again next time.
+      () => {
+        overlayVersions = undefined;
+        return new Map<string, string>();
+      },
+    );
     return (await overlayVersions).get(file) === v;
   }
   /**

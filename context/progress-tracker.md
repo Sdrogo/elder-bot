@@ -98,8 +98,10 @@ touched.
 
 - 2026-12-18 — #134 — OBS touch-ups: on Vetrata a name borrows the clan's spare room (no more
   «LUCRE…»); a Document's name shrinks to 70% before the subtitle drops; the music strip hides
-  its left ornaments behind a cover; a music box at a bottom corner goes up above the default roll
-  box while it shows a roll or a Document — `ui-context.md`.
+  its left ornaments behind a cover; a music box at a bottom corner narrows to end 0.6 cqw before the
+  default roll box while it shows a roll or a Document (no raise) — `ui-context.md`. A failed read
+  of the pages naming the `?v=` numbers falls back to `no-cache`; a test ties each overlay file's
+  hash to its number.
 - 2026-12-18 — #135 — the OBS scene draws again only the frames whose data changed (pure rule
   `sceneChanges` in `common.js`, tested) and dresses each frame once per drawing: a one-frame change
   at 1440p with 6 frames went from a median 31-52 ms to 7-9 ms, a full redraw from 34-42 to

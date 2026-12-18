@@ -1,4 +1,14 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  rmdirSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -295,6 +305,59 @@ describe('web panel', () => {
       expect(res.headers.get('cache-control'), path).toBe('public, max-age=31536000, immutable');
       expect(res.headers.get('content-security-policy'), path).toContain("frame-ancestors 'self'");
       expect(res.headers.get('set-cookie'), path).toBeNull();
+    }
+  });
+
+  // Security review of PR #166 (low 2): a failed read of the pages that name the versions falls
+  // back to "checked again on every load" for that request, and is read again on the next one,
+  // instead of failing every file with a 500 until a restart.
+  it('serves the files no-cache when the pages naming the versions cannot be read, then retries', async () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'elder-versions-'));
+    const staticDir = join(tmp, 'panel');
+    const overlayDir = join(tmp, 'overlay');
+    mkdirSync(staticDir);
+    mkdirSync(overlayDir);
+    writeFileSync(join(staticDir, 'text.js'), 'export {};\n');
+    writeFileSync(join(overlayDir, 'common.js'), "'use strict';\n");
+    // A page that cannot be read (a folder where a file should be).
+    mkdirSync(join(staticDir, 'broken.html'));
+    mkdirSync(join(overlayDir, 'frame.html'));
+    const handle = createPanelHandler({
+      store,
+      publicUrl: PUBLIC,
+      clientId: '42',
+      clientSecret: 'shh',
+      fetchFn: fakeDiscord,
+      staticDir,
+      overlayDir,
+    });
+    const own = createServer((req, res) => void handle(req, res));
+    await new Promise<void>((resolve) => own.listen(0, '127.0.0.1', resolve));
+    const at = `http://127.0.0.1:${(own.address() as AddressInfo).port}`;
+    try {
+      for (let i = 0; i < 2; i++) {
+        for (const path of ['/text.js?v=7', '/overlay/static/common.js?v=51']) {
+          const res = await fetch(at + path);
+          expect(res.status, `${path} #${i}`).toBe(200);
+          expect(res.headers.get('cache-control'), `${path} #${i}`).toBe('no-cache');
+        }
+      }
+      // The pages can be read again: the next request reads them and keeps the named versions.
+      rmdirSync(join(staticDir, 'broken.html'));
+      rmdirSync(join(overlayDir, 'frame.html'));
+      writeFileSync(join(staticDir, 'index.html'), '<script src="/text.js?v=7" defer></script>');
+      writeFileSync(
+        join(overlayDir, 'frame.html'),
+        '<script src="static/common.js?v=51"></script>',
+      );
+      for (const path of ['/text.js?v=7', '/overlay/static/common.js?v=51']) {
+        const res = await fetch(at + path);
+        expect(res.status, path).toBe(200);
+        expect(res.headers.get('cache-control'), path).toBe('public, max-age=31536000, immutable');
+      }
+    } finally {
+      await new Promise((resolve) => own.close(resolve));
+      rmSync(tmp, { recursive: true, force: true });
     }
   });
 
