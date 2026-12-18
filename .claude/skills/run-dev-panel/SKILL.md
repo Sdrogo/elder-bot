@@ -16,7 +16,15 @@ description: Start elder-bot's web panel and OBS pages on this machine with samp
 - a **fake Discord**: no OAuth app, no network; two people, the Storyteller
   (`100000000000000001`, "Dev Narratore") and a player
   (`100000000000000002`, "Dev Giocatore");
-- Ex Libris and Spotify **offline** (they answer 503); panel rolls are printed
+- a **fake Ex Libris** (`scripts/fake-exlibris.ts`, #168): link with
+  `exl_dev_collegata_0000000000` on `/exlibris` (three Rooms, 37 Documents in
+  «Roma by Night»); `exl_dev_revocata_00000000000` links and is then refused
+  (the «key no longer accepted» case); `exl_dev_lenta_00000000000000` makes the
+  Documents time out. Thumbnails point at `files.exlibris.world`, which has no
+  network here: the browser shows each Document's initial (a Playwright
+  `context.route` can serve pictures for screenshots). The bot allows 100 Ex Libris calls
+  a minute per Storyteller: a long script may hit «Troppi tentativi»;
+- Spotify **offline** (it answers 503); panel rolls are printed
   in the terminal instead of being posted to Discord.
 
 It reads no `.env` and never connects to Discord.
@@ -82,4 +90,4 @@ lost on stop, by design.
 
 - Discord itself (slash commands, buttons, embeds): covered by the tests; a try
   on the test server needs the product owner's `.env` and is theirs to run.
-- VDO.Ninja webcams, real Spotify tracks and Ex Libris Documents.
+- VDO.Ninja webcams, real Spotify tracks and real Ex Libris Documents.

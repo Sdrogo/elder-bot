@@ -1,6 +1,6 @@
 // The web panel and the OBS pages on this machine, for trying a change in the browser: an
-// in-memory database with sample data, a fake Discord login and no outside service. Nothing
-// here reads .env or touches the bot's real database.
+// in-memory database with sample data, a fake Discord login, a fake Ex Libris (fake-exlibris.ts)
+// and no outside service. Nothing here reads .env or touches the bot's real database.
 //
 //   npm run dev:panel            -> http://127.0.0.1:8787
 //   DEV_PANEL_PORT=9000 npm run dev:panel
@@ -14,6 +14,7 @@ import { Store } from '../src/state/store.js';
 import { brujah } from '../tests/fixtures/sheets.js';
 import { createPanelHandler } from '../src/web/server.js';
 import { DISCORD_CONCURRENCY, mapLimit } from '../src/web/lookups.js';
+import { FAKE_KEYS, fakeExLibris } from './fake-exlibris.js';
 
 const port = Number(process.env.DEV_PANEL_PORT ?? 8787);
 const base = `http://127.0.0.1:${port}`;
@@ -53,7 +54,7 @@ const fakeDiscord: typeof fetch = async (input, init) => {
   return new Response('', { status: 404 });
 };
 
-/** Ex Libris and Spotify are never called from here. */
+/** Spotify is never called from here; Ex Libris is the fake in fake-exlibris.ts (#168). */
 const offline: typeof fetch = async () => new Response('offline in dev', { status: 503 });
 
 const store = new Store(':memory:');
@@ -65,7 +66,7 @@ const handle = createPanelHandler({
   clientId: 'dev-client',
   clientSecret: 'dev-secret',
   fetchFn: fakeDiscord,
-  exlibrisFetch: offline,
+  exlibrisFetch: fakeExLibris,
   spotifyFetch: offline,
   // As src/index.ts does: one member lookup per server the bot is on, several at once.
   guildsOf: async (userId) => {
@@ -127,6 +128,9 @@ server.listen(port, '127.0.0.1', () => {
   console.log(`  Giocatore: ${base}/dev-login?as=player`);
   console.log(`  Scena OBS: ${base}/overlay/scena?v=${v}`);
   console.log(`  Tiri OBS:  ${base}/overlay/frame?pg=tiro&v=${store.viewKeys.noCams(st)}`);
+  console.log(`  Ex Libris finto, chiave che funziona: ${FAKE_KEYS.ok}`);
+  console.log(`    chiave che poi viene rifiutata: ${FAKE_KEYS.revoked}`);
+  console.log(`    chiave con Ex Libris lento: ${FAKE_KEYS.slow}`);
   console.log('Database in memoria: si azzera a ogni avvio. Ctrl+C per fermare.');
 });
 
