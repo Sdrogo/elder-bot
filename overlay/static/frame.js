@@ -358,8 +358,9 @@ function renderDocument(doc, before) {
 /**
  * Fits a card to its box: the description takes the room left between the Tags and "Played
  * by" and ends in "…"; a box too small for that drops the description, the Tags, then the
- * subtitle. Before the subtitle the name gives way, down to 85% of its size (#134); if that is not
- * enough it goes back to its size and the subtitle drops.
+ * subtitle. Before the subtitle the name gives way, down to 70% of its size as frame names do (#134,
+ * the product owner's answer on PR #166); if that is not enough it goes back to its size and the
+ * subtitle drops.
  */
 function fitDocuments() {
   for (const body of root.querySelectorAll('.doc-body')) {
@@ -368,7 +369,7 @@ function fitDocuments() {
     const name = body.querySelector('.doc-name');
     name.style.fontSize = '';
     const size = parseFloat(getComputedStyle(name).fontSize);
-    for (const step of ['', 'no-desc', 'no-tags', 0.95, 0.9, 0.85, 'no-sub']) {
+    for (const step of ['', 'no-desc', 'no-tags', 0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 'no-sub']) {
       if (typeof step === 'number') {
         if (!body.querySelector('.doc-sub')) continue;
         name.style.fontSize = `${size * step}px`;

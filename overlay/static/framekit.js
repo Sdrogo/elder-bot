@@ -936,13 +936,16 @@
    * A centred name beside a shield (Vetrata, #134): the name and the clan (or the player) sit in
    * two equal columns either side of it. A name too wide for its column borrows the room the
    * clan's column does not use, as much as it needs (with NAME_FIT_SPARE), never more than is
-   * free (keeping 1 px, so the clan is never judged cut by a rounding): the px to move from the clan's column to the name's, 0 when the name fits or nothing
-   * is free. Whatever is still missing, the name's own fit (fitName) takes from its size.
+   * free (keeping 1 px, so the clan is never judged cut by a rounding): the px to move from the
+   * clan's column to the name's. 0 when the name already shows whole (it would not shrink, so the
+   * plate keeps its equal columns) or nothing is free. Whatever is still missing, the name's own
+   * fit (fitName) takes from its size.
    */
   function nameLoan(name, sub, subColumn) {
+    if (whole(name)) return 0;
     const need = name.text + NAME_FIT_SPARE - name.box;
     const free = subColumn - sub - 1;
-    return need > 0 && free > 0 ? Math.min(need, free) : 0;
+    return free > 0 ? Math.min(need, free) : 0;
   }
 
   /** The box rule (HANDOFF «The box rule», design/126-cornici/tools/box.mjs `BOX`), in cqw. */

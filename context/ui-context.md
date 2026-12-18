@@ -372,7 +372,7 @@ The stream look, gothic and legible on video. Variables:
     start past the ornaments: the roll's tone bar and the music strip's bar end past them, the
     Document's text is 1.0 cqw from the top and bottom, its picture stops at the strip, the
     «Pubblico» badge moves left; a dressed music strip keeps 3.1 cqw of height. Before a
-    Document drops its subtitle, its name shrinks to 85% at most (#134). The music strip with a
+    Document drops its subtitle, its name shrinks to 70% at most (#134). The music strip with a
     cover draws no ornament on its left corners (the cover is that corner; #134).
   - **Music box at a bottom corner** (not in a saved layout): while the roll box in its default
     place shows a roll or a Document, it goes up by the roll box's height and 0.6 cqw (#134), and

@@ -553,6 +553,12 @@ describe('the long name (HANDOFF `longName`)', () => {
     expect(K.nameLoan({ text: 85.5, box: 78.9 }, 78.9, 78.9)).toBe(0);
     expect(K.nameLoan({ text: 85.5, box: 78.9 }, 77.9, 78.9)).toBe(0);
     expect(K.nameLoan({ text: 85.5, box: 78.9 }, 90, 78.9)).toBe(0);
+    // A name that already shows whole borrows nothing, even within NAME_FIT_SPARE of its box:
+    // the plate keeps its equal columns (QA on PR #166, «Bruno» with 2 players in Palco).
+    expect(K.nameLoan({ text: 89, box: 89 }, 60, 118.4)).toBe(0);
+    expect(K.nameLoan({ text: 88.8, box: 89 }, 60, 118.4)).toBe(0);
+    // One that is cut by a hair still borrows what it needs, with the spare.
+    near(K.nameLoan({ text: 89.2, box: 89 }, 60, 118.4), 0.7);
   });
 
   it('leaves a name that fits, and its clan, as they are', () => {

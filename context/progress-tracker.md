@@ -97,7 +97,7 @@ Newest first. One line per merged ticket: date, issue, PR, what changed, context
 touched.
 
 - 2026-12-18 — #134 — OBS touch-ups: on Vetrata a name borrows the clan's spare room (no more
-  «LUCRE…»); a Document's name shrinks to 85% before the subtitle drops; the music strip hides
+  «LUCRE…»); a Document's name shrinks to 70% before the subtitle drops; the music strip hides
   its left ornaments behind a cover; a music box at a bottom corner goes up above the default roll
   box while it shows a roll or a Document — `ui-context.md`.
 - 2026-12-18 — #135 — the OBS scene draws again only the frames whose data changed (pure rule
