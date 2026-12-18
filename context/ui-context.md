@@ -268,8 +268,20 @@ reference look is `design/119-pannello-telefono/components.html`.
   (`copyField`) is the value as a wrapping monospace block beside «Copia», which says «Copiato»
   with a tick for `UI.COPIED_MS`. Up to 760 px colour pickers and sliders are `--tap` tall too.
 - **Ex Libris** (`exlibris-*.html`) is part of Scena OBS: the nav shows Scena OBS as current, a
-  «‹ Scena OBS» link goes back, and In onda has a «Documento Ex Libris» card with «Togli dall'onda»
-  and «Apri Ex Libris». Only Storytellers see it (the page says so to anyone else, as the server
+  «‹ Scena OBS» link goes back, and In onda has a «Documento Ex Libris» card. On a phone the card
+  has «Togli dall'onda» and «Apri Ex Libris». From 761 px (#168, variant B) it is the whole browser,
+  first in the side column: what is on air as a green-edged strip (`--live`) with «Togli
+  dall'onda»; Stanza and search on one row (Cronaca and Stanza side by side, search under them,
+  with more than one Chronicle; the labels are read, not shown); the Tag chips; «24 di 37
+  Documenti»; the list, which scrolls inside the card (`max(340px, 100dvh − 430px)`, «Carica altri»
+  last in it), with the chosen row open in place (picture 104 px, the warning of a non-public
+  Document, two lines of description, «Metti in onda», «↑ ↓ scegli · Invio mette in onda · Esc
+  svuota»); a foot «Collegato come …» and «Account e chiave: pagina Ex Libris ›». Not linked: a
+  line and «Collega l'account ›»; a refused key: a warning and «Incolla una nuova chiave ›» (both
+  links to the Ex Libris page, the only place that links and unlinks). Loading: five grey rows;
+  an empty Room, an empty search (with «Svuota la ricerca»), no Rooms, and Ex Libris not answering
+  after 15 s (a red box with «Riprova») each say so in the list's place, on both pages. Schermate
+  and Transizione stay under the card. Only Storytellers see it (the page says so to anyone else, as the server
   does). The link form is a `.field` with its help and an error under it, «Verifico…» while Ex
   Libris answers. Linked: the account line, «In onda» with «Togli dall'onda», then the Documents
   (Cronaca and Stanza, search, Tag `.chip`s that scroll sideways and fade, the list). A tap on a
