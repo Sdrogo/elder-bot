@@ -18,6 +18,7 @@ const {
   trackerIcon,
   die,
   portraitBackground,
+  sceneChanges,
 } = window.ELDER;
 const sceneMode = window.location.pathname.endsWith('/scena');
 const params = new URLSearchParams(window.location.search);
@@ -423,17 +424,28 @@ function rollOrDocument(state) {
     : renderRoll(state.roll, prev && prev.roll);
 }
 
+/**
+ * Draws the scene's frames and roll box. Only those whose data changed are made again (#135,
+ * `sceneChanges`): the others stay on the page as they are, dressed, with their lights going on.
+ * Returns the slots made again, or null when every one was.
+ */
 function renderScene(state) {
   const stage = state.stage || { width: 1920, height: 1080, layout: 'grid', rollBox: false };
   document.documentElement.style.setProperty('--canvas', `${stage.width}px`);
   document.documentElement.style.setProperty('--canvas-h', `${stage.height}px`);
   renderBackground(stage);
+  const redraw = sceneChanges(prev, state);
+  const old = new Map([...root.children].map((n) => [n.dataset.key, n]));
+  const kept = (key) => (redraw && !redraw.has(key) && old.get(key)) || null;
   // Characters in the order they were added, the Storyteller last; slots never move
   // unless a character is added or removed.
-  const frames = state.characters.map((c) =>
-    renderCharacter(c, prev && prev.characters.find((x) => x.id === c.id)),
-  );
-  frames.push(renderStoryteller(state.chronicle, prev && prev.chronicle, stage.cam));
+  const keys = [...state.characters.map((c) => `pg:${c.id}`), 'storyteller'];
+  const frames = keys.map((key, i) => {
+    if (kept(key)) return null;
+    const c = state.characters[i];
+    if (c) return renderCharacter(c, prev && prev.characters.find((x) => x.id === c.id));
+    return renderStoryteller(state.chronicle, prev && prev.chronicle, stage.cam);
+  });
   const k = stage.width / 1920;
   let slots;
   let rollRect = stage.rollBox ? rollBoxRect(stage.width) : null;
@@ -450,16 +462,17 @@ function renderScene(state) {
     rollRect = custom.roll;
   } else slots = sceneLayout(frames.length, stage);
   const musicRect = musicSpot(state);
-  const keys = [...state.characters.map((c) => `pg:${c.id}`), 'storyteller'];
   const nodes = [];
   frames.forEach((frame, i) => {
     if (!slots[i]) return;
+    if (!frame) return nodes.push(kept(keys[i]));
     const slot = place(el('div', 'slot', frame), slots[i]);
     slot.dataset.key = keys[i];
     if (slots[i].w / k < 540) slot.classList.add('compact');
     nodes.push(slot);
   });
-  if (rollRect) {
+  if (rollRect && kept('roll')) nodes.push(kept('roll'));
+  else if (rollRect) {
     const slot = el('div', 'slot roll-slot');
     slot.dataset.key = 'roll';
     if (stage.custom) {
@@ -482,8 +495,18 @@ function renderScene(state) {
   const move = movement(stage, nodes, musicRect);
   // The music block (drawn by renderMusic, outside #root) moves the same way.
   layoutMove = move;
+  const fresh = nodes.filter((n) => !kept(n.dataset.key));
   if (move.kind === 'slide') slide(nodes, move.ms);
-  else root.replaceChildren(...nodes);
+  else if (redraw && old.size === nodes.length && fresh.every((n) => old.has(n.dataset.key))) {
+    // Each new slot takes its old one's place: the slots kept are never taken off the page,
+    // so their animations go on (a node put back in the page would start them again).
+    for (const slot of fresh) {
+      forget(old.get(slot.dataset.key));
+      old.get(slot.dataset.key).replaceWith(slot);
+    }
+    return fresh;
+  } else root.replaceChildren(...nodes);
+  return null;
 }
 
 // Changing layout: the frames slide to their new places, or the scene fades out and back in
@@ -902,8 +925,10 @@ function draw(state) {
     prev = null;
     return;
   }
+  // The slots drawn again (#135); null when the whole page was.
+  let fresh = null;
   if (sceneMode) {
-    renderScene(state);
+    fresh = renderScene(state);
   } else if (pg === 'storyteller') {
     const cam = state.stage && state.stage.cam;
     root.replaceChildren(renderStoryteller(state.chronicle, prev && prev.chronicle, cam));
@@ -923,12 +948,21 @@ function draw(state) {
     }
   }
   // A clan name squeezed to a sliver reads as a stray letter: hide it when it does not fit.
-  for (const cl of root.querySelectorAll('.plate .cl')) {
+  for (const cl of (fresh || [root]).flatMap((n) => [...n.querySelectorAll('.plate .cl')])) {
     if (cl.scrollWidth > cl.clientWidth + 1) cl.hidden = true;
   }
-  if (sceneMode || (pg && pg !== 'musica' && pg !== 'tiro')) noticeReactions(prev, state);
-  dressFrames(state);
-  fitDocuments();
+  const lit =
+    sceneMode || (pg && pg !== 'musica' && pg !== 'tiro') ? noticeReactions(prev, state) : null;
+  dressFrames(state, fresh);
+  if (fresh) {
+    // A frame kept as it was still lights up for a roll that concerns it (a Critical Win).
+    for (const frame of root.querySelectorAll('.frame')) {
+      if (lit && lit.has(frame.reactKey) && !fresh.includes(frame.closest('.slot'))) {
+        react(frame, state);
+      }
+    }
+  }
+  if (!fresh || fresh.some((n) => n.dataset.key === 'roll')) fitDocuments();
   placeCams();
   // After the frames: the music block follows the same transition as the layout.
   renderMusic(state);
@@ -965,12 +999,18 @@ function previewPlate(frame, look) {
 }
 let lastState = null;
 const frameSizes = new ResizeObserver((entries) => {
-  // A frame changed size (a layout sliding, the Browser Source resized): draw it again.
-  for (const entry of entries) dressOne(entry.target);
+  // A frame changed size (a layout sliding, the Browser Source resized): draw it again. Not when
+  // it is the size it was just dressed at (#135): the first report after observe() says so.
+  for (const entry of entries) {
+    const box = entry.borderBoxSize && entry.borderBoxSize[0];
+    const size = box ? `${Math.round(box.inlineSize)}x${Math.round(box.blockSize)}` : '';
+    if (!size || size !== entry.target.dressedAt) dressOne(entry.target);
+  }
   placeCams();
 });
 function dressOne(frame) {
   if (!lastState || !frame.isConnected || !window.ELDER.frames) return;
+  frame.dressedAt = `${frame.offsetWidth}x${frame.offsetHeight}`;
   if (frame.classList.contains('frame')) {
     if (!frame.frameOf) return;
     const { look, who } = frame.frameOf(lastState);
@@ -1001,12 +1041,20 @@ const themedBoxes = () => [
   ...root.querySelectorAll('.roll-slot .roll-history, .roll-slot .roll, .roll-alone .roll'),
   ...(musicNode ? [musicNode] : []),
 ];
-function dressFrames(state) {
+/** Dresses every frame and box, or only those in the slots `fresh` drawn again (#135). */
+function dressFrames(state, fresh) {
   lastState = state;
-  frameSizes.disconnect();
-  for (const frame of [...root.querySelectorAll('.frame'), ...themedBoxes()]) {
+  if (!fresh) frameSizes.disconnect();
+  const all = [...root.querySelectorAll('.frame'), ...themedBoxes()];
+  for (const frame of fresh ? all.filter((f) => fresh.some((n) => n.contains(f))) : all) {
     dressOne(frame);
     frameSizes.observe(frame);
+  }
+}
+/** A slot taken off the page: its frame and box are no longer watched for their size. */
+function forget(slot) {
+  for (const node of slot.querySelectorAll('.frame, .roll, .roll-history')) {
+    frameSizes.unobserve(node);
   }
 }
 
@@ -1037,10 +1085,12 @@ const reactions = new Map();
 
 /** What changed between two states that deserves a reaction. */
 function noticeReactions(before, now) {
-  if (!before || !now || !before.chronicle || !now.chronicle) return;
-  if (before.chronicle.slug !== now.chronicle.slug) return;
+  const lit = new Set();
+  if (!before || !now || !before.chronicle || !now.chronicle) return lit;
+  if (before.chronicle.slug !== now.chronicle.slug) return lit;
   const at = Date.now();
   const add = (key, kind) => {
+    lit.add(key);
     const list = (reactions.get(key) || []).filter((r) => at - r.at < REACTIONS[r.kind]);
     list.push({ kind, at });
     reactions.set(key, list);
@@ -1074,6 +1124,7 @@ function noticeReactions(before, now) {
   }
   if (now.chronicle.masquerade > before.chronicle.masquerade) add('storyteller', 'masq');
   else if (now.chronicle.masquerade < before.chronicle.masquerade) add('storyteller', 'calm');
+  return lit;
 }
 
 /** The heartbeat at each Hunger level: one beat every so many ms, and how strong. */

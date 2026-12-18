@@ -295,6 +295,31 @@ window.ELDER = {
     node.style.backgroundSize = bg.size;
     node.style.backgroundPosition = bg.position;
   },
+  /**
+   * Which frames of the OBS scene a new state draws again (#135): null for every one of them,
+   * else the keys ('pg:<id>', 'storyteller', 'roll') of those whose own data changed; the others
+   * stay on the page as they are. Every frame is drawn again the first time, when the stage
+   * changes (size, layout, saved layout, the theme on the table, the Storyteller's webcam), when
+   * the Chronicle on air or its sect changes, and when a character joins, leaves or moves. What no
+   * frame shows (the background, the transition, the music, the screens, the Chronicle's name) draws
+   * none. A field this does not know is compared too, so a new one draws its frame, never less.
+   */
+  sceneChanges(before, now) {
+    if (!before || !before.chronicle || !now.chronicle) return null;
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const frameStage = (s) => ({ ...s, background: 0, transition: 0, transitionMs: 0 });
+    if (!same(frameStage(before.stage), frameStage(now.stage))) return null;
+    const ids = (s) => s.characters.map((c) => c.id);
+    if (before.chronicle.slug !== now.chronicle.slug) return null;
+    if (before.chronicle.sect !== now.chronicle.sect || !same(ids(before), ids(now))) return null;
+    const keys = new Set();
+    now.characters.forEach((c, i) => same(c, before.characters[i]) || keys.add(`pg:${c.id}`));
+    const plate = (s) => ({ ...s.chronicle, name: 0 });
+    if (!same(plate(before), plate(now))) keys.add('storyteller');
+    const box = (s) => [s.roll, s.document, s.rolls];
+    if (!same(box(before), box(now))) keys.add('roll');
+    return keys;
+  },
   /** OBS's view of a VDO.Ninja webcam: no buttons, no sound (voices stay on Discord). */
   camUrl(id) {
     return `https://vdo.ninja/?view=${encodeURIComponent(id)}&cleanoutput&cover&noaudio&transparent`;

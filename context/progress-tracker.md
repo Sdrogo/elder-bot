@@ -97,6 +97,10 @@ Waiting for the product owner's first tickets.
 Newest first. One line per merged ticket: date, issue, PR, what changed, context files
 touched.
 
+- 2026-12-18 — #135 — the OBS scene draws again only the frames whose data changed (pure rule
+  `sceneChanges` in `common.js`, tested) and dresses each frame once per drawing: a one-frame change
+  at 1440p with 6 frames went from a median 31-52 ms to 7-9 ms, a full redraw from 34-42 to
+  19-25 ms; same pictures on the 18 themes — `architecture.md`, `ui-context.md`.
 - 2026-12-18 — #137 — `/overlay/static/*` files are kept for a year at the `?v=` that `frame.html`
   names (`no-cache` at any other); the panel's pages name the same numbers (tested); `frame.html`
   stays `no-cache` — `architecture.md`, `code-standards.md`.

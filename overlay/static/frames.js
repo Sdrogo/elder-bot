@@ -522,6 +522,9 @@
       place(rail, styles);
     }
 
+    // The symbol in its holder first: a shield between the name and the clan takes a column of
+    // the plate (#135: a frame is dressed once, so the name is measured with it in place).
+    dressSymbol(frame, look, lay, side, top);
     // The texts: the long name, then the labels, measured once now that all is placed.
     fitName(frame, look);
     fitRail(rail, cq, z);
@@ -767,7 +770,6 @@
     frame.prepend(svg);
     svg.after(fx, topLayer);
     dressMotion(frame, look, colors, { w, h, line, camR, camKind, cq }, fx);
-    dressSymbol(frame, look, lay, side, top);
     dressFace(frame, look, colors, cq, id, lay);
   }
 

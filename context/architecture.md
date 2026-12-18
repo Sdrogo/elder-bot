@@ -290,6 +290,15 @@ https://vdo.ninja`, `frame-ancestors 'self'`. The VDO.Ninja iframe is sandboxed
   16 streams per Storyteller and 64 in all; when full, the oldest gives way.
 - The first event carries a hash of the overlay files: a page running older files
   reloads after a deploy.
+- The scene draws again only the frames whose data changed (#135): `sceneChanges` in
+  `overlay/static/common.js` (pure, `tests/sceneRedraw.test.ts`) compares the new state with the
+  last one drawn. A character's frame for anything in its own entry, the Storyteller's for the
+  Masquerade or their name, the roll box for the roll, the Document or the last rolls; every frame
+  for the stage (size, layout, saved layout, the theme on the table, the Storyteller's webcam), the
+  Chronicle or its sect, and a character joining, leaving or moving. A kept frame is never taken
+  off the page (its animations go on); a new one takes its old one's place and is the only one
+  dressed. A frame is dressed once per drawing: the size watcher skips the size it was just
+  dressed at. The single-frame, roll and music pages still draw everything.
 - Spotify is read every 4 s only for Storytellers with an open stream.
 
 ## Environments

@@ -378,7 +378,8 @@ The stream look, gothic and legible on video. Variables:
 - Clan colours come from `CLANS` in `overlay/static/common.js`; clan and sect symbols
   from `symbols/` (not in git).
 - Motion: only `transform` and `opacity` animate; webcams never resize every frame
-  (moving an iframe reloads the video).
+  (moving an iframe reloads the video). A change draws again only the frames it concerns
+  (#135): the others keep running their accent, Hunger beat and lights without a restart.
 
 ## Mockups
 
