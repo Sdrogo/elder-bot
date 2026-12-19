@@ -45,7 +45,11 @@ rules never import Discord, HTTP or SQLite.
   cards and the roll bar (tracker pips and labels, the optimistic step, the table channel's name,
   the Hunger level, the roll bar's hint and the steps after a roll, the tab keys and the stepper
   of Scena OBS), loaded by every page and tested in Node by `tests/panelUi.test.ts`.
-  `panel/toast.js` is the one toast, shared by the home and Ex Libris. `panel/boot.js`, loaded
+  `panel/toast.js` is the one toast, shared by the home and Ex Libris. `panel/exbrowse.js` (#168)
+  is the one Ex Libris Document browser, shared the same way by the Ex Libris page and In onda on a
+  computer: a classic script that declares nothing at the top (it sets `window.ELDER_EXL`), loaded
+  before `text.js` on the home; no copy of it lives in `exlibris.js` or `inonda.js`
+  (`tests/panelScripts.test.ts`). `panel/boot.js`, loaded
   first by the home, asks `/api/me` and `/api/drafts` while the other scripts are still
   downloading and gives the loader its word; `start.js` takes each early answer once
   (`ELDER_BOOT.take`).
@@ -67,7 +71,9 @@ rules never import Discord, HTTP or SQLite.
     (added only when Scena OBS opens) and the poll of `GET /api/stage/onair` every 2 s while it is
     open (layout, screen and the Ex Libris Document on air in the Storyteller's live Chronicle).
   - `inonda.js` — the tabs In onda and Editor: layouts and their thumbnails, screens and their
-    look, transitions, the Ex Libris block, the layout editor.
+    look, transitions, the Ex Libris block, the layout editor. On a computer the Ex Libris block
+    asks `GET /api/exlibris` once Scena OBS is open and holds the shared browser, made once and
+    kept across redraws; on a phone it makes no Ex Libris call.
   - `impostazioni.js` — the tabs Impostazioni, Indirizzi and Musica: the scene's images and
     settings, the OBS and Stream Deck addresses, Spotify.
   - `cornici.js` — the tab Cornici: the frame themes, the theme editor, each character's theme.
@@ -280,7 +286,9 @@ server, one after the other). Two ways to read:
 - OBS pages: the same, plus `img-src https://i.scdn.co` (Spotify covers), `frame-src
 https://vdo.ninja`, `frame-ancestors 'self'`. The VDO.Ninja iframe is sandboxed
   (`allow-scripts allow-same-origin`).
-- Ex Libris page: `img-src` adds the two Ex Libris file hosts for thumbnails.
+- Ex Libris page and the home (a logged-in `/`, for In onda's browser, #168): `img-src` adds the
+  two Ex Libris file hosts for thumbnails, and nothing else changes; the login page, Scheda, Tira,
+  Crea and the OBS pages keep `img-src 'self'` (`tests/exlibrisPanel.test.ts`).
 - No HTML is built from strings on the OBS pages: elements are created with the DOM
   (`el()`), colours are checked against `#rrggbb`.
 
@@ -310,7 +318,9 @@ https://vdo.ninja`, `frame-ancestors 'self'`. The VDO.Ninja iframe is sandboxed
   and never leaves the server.
 - **Local**: `npm run dev` runs the real bot against a test Discord server with a local
   `.env`; `npm run dev:panel` runs only the panel and OBS pages, in memory, with a fake
-  Discord login and no outside service. Agents use `dev:panel` and never a `.env`.
+  Discord login, a fake Ex Libris (`scripts/fake-exlibris.ts`, #168: three Rooms, 37 Documents,
+  a key that works, one Ex Libris later refuses, one that is slow; the real bot never loads it)
+  and no outside service. Agents use `dev:panel` and never a `.env`.
 - There is no staging environment: `main` is what the product owner deploys.
 
 ## Continuous Integration

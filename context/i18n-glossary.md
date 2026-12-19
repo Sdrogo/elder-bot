@@ -45,6 +45,9 @@ The panel speaks only Italian and English (FR-L2).
 | Choose (select, not yet on air)                            | scegli              | choose              |
 | Room (Ex Libris)                                           | Stanza              | Room                |
 | Document (Ex Libris)                                       | Documento           | Document            |
+| Tag (Ex Libris)                                            | etichetta           | Tag                 |
+| Link / Unlink (the Ex Libris account)                      | Collega / Scollega  | Link / Unlink       |
+| Key (Ex Libris, `exl_`)                                    | chiave              | key                 |
 | Settings (Scena OBS tab, was «Scena»)                      | Impostazioni        | Settings            |
 | Addresses (Scena OBS tab)                                  | Indirizzi           | Addresses           |
 | Concept (the character's, #140)                            | Concetto            | Concept             |

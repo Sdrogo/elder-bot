@@ -1,4 +1,4 @@
-/* global document, window, setTimeout, structuredClone */
+/* global document, window, setTimeout, structuredClone, location, fetch */
 // Scena OBS, the tabs In onda and Editor: the layouts drawn small, the screens and their look,
 // the transitions, the Ex Libris block and the layout editor. A classic script; see text.js.
 
@@ -687,24 +687,24 @@ function transitionBox(pages, layouts) {
 }
 
 /**
- * «Documento Ex Libris» on In onda (the product owner's «Dentro Scena OBS»): what is on air in
- * place of the last roll, «Togli dall'onda», and the way to the Ex Libris page.
+ * «Documento Ex Libris» on In onda. On a phone (the product owner's «Dentro Scena OBS», #119):
+ * what is on air in place of the last roll, «Togli dall'onda», and the way to the Ex Libris page.
+ * On a computer (#168) the same card holds the whole Document browser (panel/exbrowse.js), or the
+ * way to link the account on the Ex Libris page; what is on air comes from the panel's own data,
+ * so it shows even when Ex Libris is down or the key is refused.
  */
 function exlibrisBlock(pages) {
+  watchExlWidth();
   const doc = pages.document;
+  const desk = wideScreen();
   const card = sceneCard(tr('exl.title'), {
     live: doc ? tr('onair.live') : null,
-    className: 'exl-block',
+    className: desk ? 'exl-block exl-desk' : 'exl-block',
   });
-  if (doc) {
-    const line = el('p');
-    line.append(el('strong', '', doc.name), ' ', el('span', 'quiet small', tr('exl.instead')));
-    card.append(line);
-  } else card.append(el('p', 'note', tr('exl.none')));
-  const row = el('div', 'actions');
-  if (doc) {
-    const off = button(tr('exl.off'), () =>
-      busy(off, tr('working'), () =>
+  card.dataset.card = 'exl';
+  const off = () => {
+    const b = button(tr('exl.off'), () =>
+      busy(b, tr('working'), () =>
         change(
           'DELETE',
           `/api/exlibris/show?chronicle=${encodeURIComponent(doc.chronicle)}`,
@@ -713,14 +713,162 @@ function exlibrisBlock(pages) {
         ),
       ),
     );
-    off.dataset.focus = 'exl-off';
-    row.append(off);
+    b.dataset.focus = 'exl-off';
+    return b;
+  };
+  if (!desk) {
+    if (doc) {
+      const line = el('p');
+      line.append(el('strong', '', doc.name), ' ', el('span', 'quiet small', tr('exl.instead')));
+      card.append(line);
+    } else card.append(el('p', 'note', tr('exl.none')));
+    const row = el('div', 'actions');
+    if (doc) row.append(off());
+    const open = el('a', 'button', tr('exl.open'));
+    open.href = '/exlibris';
+    row.append(open);
+    card.append(row, el('p', 'note', tr('exl.note')));
+    return card;
   }
-  const open = el('a', 'button', tr('exl.open'));
-  open.href = '/exlibris';
-  row.append(open);
-  card.append(row, el('p', 'note', tr('exl.note')));
+
+  if (doc) {
+    const strip = el('div', 'exl-onair');
+    const text = el('div', 'ex-text');
+    text.append(el('strong', '', doc.name), el('span', 'note', tr('exl.insteadShort')));
+    strip.append(el('span', 'ex-thumb ex-initial', [...doc.name.trim()][0] ?? '?'), text, off());
+    card.append(strip);
+  } else card.append(el('p', 'note exl-nothing', tr('exl.none')));
+
+  // Only once Scena OBS is open: Personaggi and Narratore make no Ex Libris call (AC11).
+  if (location.hash !== '#scena') return card;
+  const exl = exlibrisHome();
+  const toPage = (words, className) => {
+    const a = el('a', `button ${className}`.trim(), words);
+    a.href = '/exlibris';
+    return a;
+  };
+  if (exl.state === 'loading') {
+    card.append(el('p', 'note', tr('loading')));
+  } else if (exl.state === 'none') {
+    const box = el('div', 'exl-link');
+    box.append(
+      el('p', '', tr('exl.linkIntro')),
+      toPage(tr('exl.linkButton'), 'primary'),
+      el('p', 'note', tr('exl.linkNote')),
+    );
+    card.append(box);
+  } else if (exl.state === 'invalid') {
+    const warn = el('p', 'note warn');
+    warn.append(el('strong', '', tr('exl.refusedTitle')), ' ', tr('exl.refusedText'));
+    const box = el('div', 'exl-link');
+    box.append(warn, toPage(tr('exl.newKey'), 'primary'));
+    card.append(box);
+  } else if (exl.state === 'failed') {
+    const box = el('div', 'exl-msg error');
+    box.append(
+      el('strong', '', tr('exl.stateFailed')),
+      button(tr('retry'), () => loadExlLink()),
+    );
+    card.append(box);
+  } else {
+    exl.node ??= exlibrisBrowser();
+    // The card on air changed (a roll, the Stream Deck, «Togli dall'onda»): the browser's rows
+    // and «Metti in onda» follow.
+    const onAir = doc ? `${doc.name}\n${doc.subtitle ?? ''}` : '';
+    if (exl.onAir !== undefined && exl.onAir !== onAir) exl.handle.refreshOnAir();
+    exl.onAir = onAir;
+    const foot = el('p', 'exl-foot');
+    const who = el('span');
+    who.append(`${tr('exl.linkedAs')} `, el('strong', '', exl.name));
+    const account = el('a', '', tr('exl.account'));
+    account.href = '/exlibris';
+    foot.append(who, account);
+    // The browser is the same node at every redraw: its choice, search and list stay as they are.
+    const scroll = exl.node.querySelector('.exl-scroll')?.scrollTop ?? 0;
+    card.append(exl.node, foot);
+    window.requestAnimationFrame(() => {
+      const list = exl.node.querySelector('.exl-scroll');
+      if (list && list.scrollTop !== scroll) list.scrollTop = scroll;
+    });
+  }
   return card;
+}
+
+/**
+ * Ex Libris on In onda at a computer's width (#168): the link state, asked the first time the tab
+ * shows there, and the browser, made once and kept across redraws (the poll redraws the tab).
+ */
+let exlHome = null;
+
+function exlibrisHome() {
+  if (!exlHome) {
+    exlHome = { state: 'loading' };
+    loadExlLink();
+  }
+  return exlHome;
+}
+
+/**
+ * Asks whether the account is linked (GET /api/exlibris: the state and the account's name, never
+ * the key, P-08), then draws In onda again. A browser already made is dropped when the key is no
+ * longer there or no longer accepted.
+ */
+async function loadExlLink() {
+  let next = { state: 'failed' };
+  try {
+    const response = await fetch('/api/exlibris', { credentials: 'same-origin' });
+    if (response.status === 401) {
+      location.href = '/';
+      return;
+    }
+    if (response.ok) {
+      const link = await response.json();
+      next = { state: link.state, name: link.name ?? '' };
+    } else if (response.status === 403) next = { state: 'none' };
+  } catch {
+    // The bot is offline for a moment: «Riprova» asks again.
+  }
+  if (next.state === 'ok' && exlHome?.state === 'ok') next = { ...exlHome, name: next.name };
+  exlHome = next;
+  if (sceneTab === 'onair') drawScene();
+}
+
+/** The shared browser (panel/exbrowse.js) in its compact form, for In onda's side column. */
+function exlibrisBrowser() {
+  const E = window.ELDER_EXL;
+  const node = el('div', 'exl-home');
+  const api = E.client({ lang, csrf: () => me.csrf, onRefused: () => loadExlLink() });
+  exlHome.handle = E.browse(node, {
+    lang,
+    chronicles: me.chronicles,
+    api,
+    compact: true,
+    // The scene changed: the panel's data (the card on air, the preview) is asked again.
+    onAirChanged: () => loadPanel(),
+  });
+  return node;
+}
+
+/**
+ * Draws In onda again when the window crosses the phone width (the browser on one side, the
+ * small card on the other), and asks the link state again when the page comes back into view
+ * while the account isn't linked (the person linked it on the Ex Libris page meanwhile, AC6).
+ */
+let exlWatching = false;
+function watchExlWidth() {
+  if (exlWatching) return;
+  exlWatching = true;
+  window.matchMedia('(max-width: 760px)').addEventListener('change', () => {
+    if (sceneTab === 'onair' && me?.overlay) drawScene();
+  });
+  const again = () => {
+    if (document.hidden || !exlHome || exlHome.state === 'ok' || exlHome.state === 'loading')
+      return;
+    exlHome = null;
+    if (sceneTab === 'onair' && location.hash === '#scena' && me?.overlay) drawScene();
+  };
+  document.addEventListener('visibilitychange', again);
+  window.addEventListener('pageshow', again);
 }
 
 /** Copy of a layout: "Palco (copia)", then "Palco (copia 2)" and on; 32 characters at most. */

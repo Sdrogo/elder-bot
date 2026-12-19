@@ -272,6 +272,7 @@ const STATIC_FILES: Record<string, string> = {
   '/rollother.js': 'text/javascript; charset=utf-8',
   '/sheetres.js': 'text/javascript; charset=utf-8',
   '/exlibris.js': 'text/javascript; charset=utf-8',
+  '/exbrowse.js': 'text/javascript; charset=utf-8',
   '/tira.js': 'text/javascript; charset=utf-8',
   '/history.js': 'text/javascript; charset=utf-8',
   '/boot.js': 'text/javascript; charset=utf-8',
@@ -310,20 +311,33 @@ export function versionImports(code: string, version: string): string {
   });
 }
 
+/** Images from Ex Libris's file hosts (signed links), for the Documents' thumbnails. */
+const EXLIBRIS_IMAGES = `img-src 'self' ${FILE_HOSTS.map((h) => `https://${h}`).join(' ')}`;
+
 /** The Ex Libris page also shows thumbnails straight from Ex Libris's file hosts (signed links). */
 const EXLIBRIS_CSP =
   "default-src 'none'; script-src 'self'; style-src 'self'; " +
-  `img-src 'self' ${FILE_HOSTS.map((h) => `https://${h}`).join(' ')}; ` +
+  `${EXLIBRIS_IMAGES}; ` +
   "connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'";
 
+/** The panel's policy: every page but the home and the Ex Libris page. */
+const PANEL_CSP =
+  // Google Fonts only for the preview of the OBS screens, which use the same fonts.
+  "default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; " +
+  "font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self'; " +
+  // The OBS scene's own page, as a live preview of the frames.
+  "frame-src 'self'; " +
+  "form-action 'self' https://discord.com; frame-ancestors 'none'; base-uri 'none'";
+
+/**
+ * The home (a logged-in user's index.html): the panel's policy, with images also from Ex Libris's
+ * file hosts, because In onda shows the Document browser on a computer (#168). Images only, the
+ * same two hosts as the Ex Libris page; nothing else is widened.
+ */
+const HOME_CSP = PANEL_CSP.replace("img-src 'self'", EXLIBRIS_IMAGES);
+
 const SECURITY_HEADERS = {
-  'Content-Security-Policy':
-    // Google Fonts only for the preview of the OBS screens, which use the same fonts.
-    "default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; " +
-    "font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self'; " +
-    // The OBS scene's own page, as a live preview of the frames.
-    "frame-src 'self'; " +
-    "form-action 'self' https://discord.com; frame-ancestors 'none'; base-uri 'none'",
+  'Content-Security-Policy': PANEL_CSP,
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'Cross-Origin-Opener-Policy': 'same-origin',
@@ -3797,7 +3811,9 @@ export function createPanelHandler(deps: PanelDeps) {
     }
 
     if (method === 'GET' && path === '/') {
-      return page(res, session(req) ? 'index.html' : 'login.html');
+      return session(req)
+        ? page(res, 'index.html', { 'Content-Security-Policy': HOME_CSP })
+        : page(res, 'login.html');
     }
 
     // The guided character creation: its own page, same login.

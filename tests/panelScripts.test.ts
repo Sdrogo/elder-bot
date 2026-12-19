@@ -108,6 +108,26 @@ describe('the panel code split by area', () => {
     }
   });
 
+  // #168, AC3: the Ex Libris page and In onda draw the Document browser from one script, never a
+  // copy. It declares nothing at the top, so it can share the home's one global scope.
+  it('draws the Ex Libris browser from one shared script on both pages', () => {
+    for (const [page, own] of [
+      ['index.html', 'panel/inonda.js'],
+      ['exlibris.html', 'panel/exlibris.js'],
+    ] as const) {
+      const scripts = scriptsOf(page);
+      expect(scripts, page).toContain('panel/exbrowse.js');
+      expect(scripts.indexOf('panel/exbrowse.js'), page).toBeLessThan(scripts.indexOf(own));
+      for (const marker of ['/api/exlibris/rooms', 'documentItem', 'drawPreview', 'askPut']) {
+        expect(read(own), `${own}: ${marker}`).not.toContain(marker);
+      }
+    }
+    const shared = read('panel/exbrowse.js');
+    expect(topLevel(shared)).toEqual([]);
+    expect(shared).toContain('function browse(');
+    expect(shared.split('\n').length).toBeLessThanOrEqual(1500);
+  });
+
   // AC8: a file small enough to review; the one with TEXT may grow past it.
   it('keeps every file of the split under 1,500 lines', () => {
     for (const file of [...HOME, 'panel/login.js']) {

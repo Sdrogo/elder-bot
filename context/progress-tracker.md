@@ -96,6 +96,11 @@ Waiting for the product owner's first tickets.
 Newest first. One line per merged ticket: date, issue, PR, what changed, context files
 touched.
 
+- 2026-12-18 — #168 — on a computer, In onda's «Documento Ex Libris» card is the whole Ex Libris
+  browser (variant B), shared with the Ex Libris page through `panel/exbrowse.js`; linking stays on
+  that page; the home's CSP takes Ex Libris images; `dev:panel` has a fake Ex Libris
+  (`scripts/fake-exlibris.ts`) — `architecture.md`, `ui-context.md`, `i18n-glossary.md`.
+
 - 2026-12-18 — #134 — OBS touch-ups: on Vetrata a name borrows the clan's spare room (no more
   «LUCRE…»); a Document's name shrinks to 70% before the subtitle drops; the music strip hides
   its left ornaments behind a cover; a music box at a bottom corner narrows to end 0.6 cqw before the

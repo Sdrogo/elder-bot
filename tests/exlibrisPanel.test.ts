@@ -164,8 +164,9 @@ describe('Ex Libris link on the panel', () => {
     const page = await fetch(base + '/exlibris', { headers: { cookie } });
     expect(page.status).toBe(200);
     const html = await page.text();
-    // The page's own script, the shared toast and helpers it needs (issue #119, AC9).
-    for (const file of ['/exlibris.js', '/toast.js', '/ui.js']) {
+    // The page's own script, the shared toast and helpers it needs (issue #119, AC9), and the
+    // Document browser it shares with In onda (#168).
+    for (const file of ['/exlibris.js', '/exbrowse.js', '/toast.js', '/ui.js']) {
       expect(html).toContain(file);
       expect((await fetch(base + file)).status).toBe(200);
     }
@@ -356,15 +357,27 @@ describe('Ex Libris link on the panel', () => {
       expect(store.exlibris.rooms('111').size).toBe(0);
     });
 
-    it('lets the Ex Libris page, and only it, load images from the file hosts', async () => {
+    // #168, AC8: In onda shows the Document browser on the home, so the home (and only it, besides
+    // the Ex Libris page) takes images from the two file hosts; nothing else in its policy changes.
+    it('lets the Ex Libris page and the home, and only them, load images from the file hosts', async () => {
+      const images =
+        "img-src 'self' https://files.exlibris.world https://files-staging.exlibris.world;";
       const cookie = await login();
-      const page = await fetch(base + '/exlibris', { headers: { cookie } });
-      const csp = page.headers.get('content-security-policy')!;
-      expect(csp).toContain(
-        "img-src 'self' https://files.exlibris.world https://files-staging.exlibris.world",
-      );
-      const other = await fetch(base + '/', { headers: { cookie } });
-      expect(other.headers.get('content-security-policy')).not.toContain('exlibris');
+      const csp = async (path: string, withCookie = true) =>
+        (await fetch(base + path, withCookie ? { headers: { cookie } } : {})).headers.get(
+          'content-security-policy',
+        )!;
+      expect(await csp('/exlibris')).toContain(images);
+      const home = await csp('/');
+      const login_ = await csp('/', false);
+      expect(home).toContain(images);
+      // The same policy as every other panel page, but for the images.
+      expect(login_).toContain("img-src 'self';");
+      expect(home.replace(images, "img-src 'self';")).toBe(login_);
+      expect(home.match(/exlibris/g)).toHaveLength(2);
+      for (const path of ['/scheda', '/tira', '/crea', '/api/me', '/panel.css']) {
+        expect(await csp(path), path).not.toContain('exlibris');
+      }
     });
   });
 
