@@ -2251,6 +2251,49 @@ describe('character creation wizard', () => {
     expect((await send('POST', `${base}/refund`, { entry: spend.id })).status).toBe(404);
   });
 
+  // #175, Player Packet pp. 29 and 39: the specialty of a Skill's 1st, 3rd and 5th dot costs no XP.
+  it('gives the specialty a Skill dot brings at 0 XP, and the next one at 5', async () => {
+    const send = await asUser();
+    // Athletics 2 with its one specialty written: nothing owed until the third dot.
+    const made = store.campaign.createCharacter({
+      guildId: 'g',
+      ownerId: '111',
+      name: 'Atleta',
+      clan: 'brujah',
+      values: newCharacter({ tier: 'neonate', stamina: 3, composure: 3, resolve: 2 }),
+      sheet: { data: { ...brujah(), specialties: { athletics: ['Running'] } }, approvals: [] },
+    });
+    if (typeof made !== 'object') throw new Error('setup');
+    const path = `/api/characters/${made.id}/spend`;
+    const specialty = (name: string) => ({
+      advance: { kind: 'specialty', skill: 'athletics', name },
+    });
+    type Body = {
+      sheet: { data: { specialties: { athletics: string[] } } };
+      xp: { balance: number; log: { kind: string; amount: number }[] };
+    };
+    // With no XP an additional specialty can't be bought.
+    expect((await send('POST', path, specialty('Climbing'))).status).toBe(409);
+
+    store.campaign.addXp([[made.id, 10]], '111', 'other', 'test');
+    expect((await send('POST', path, { advance: { kind: 'skill', id: 'athletics' } })).status).toBe(
+      200,
+    );
+    // The third dot took all the XP: its specialty is still there to take.
+    const free = await send('POST', path, specialty('Climbing'));
+    expect(free.status).toBe(200);
+    const body = (await free.json()) as Body;
+    expect(body.sheet.data.specialties.athletics).toEqual(['Running', 'Climbing']);
+    expect(body.xp.balance).toBe(0);
+    expect(body.xp.log.at(-1)).toMatchObject({ kind: 'spend', amount: 0 });
+    // One per dot: the next is an additional specialty, 5 XP.
+    expect((await send('POST', path, specialty('Swimming'))).status).toBe(409);
+    store.campaign.addXp([[made.id, 5]], '111', 'other', 'test');
+    const paid = (await (await send('POST', path, specialty('Swimming'))).json()) as Body;
+    expect(paid.xp.balance).toBe(0);
+    expect(paid.xp.log.at(-1)).toMatchObject({ kind: 'spend', amount: -5 });
+  });
+
   it('keeps a Chronicle and its characters on the same tier of play', async () => {
     const send = await asUser();
     expect(
