@@ -111,9 +111,10 @@ export const en = {
   'opt.frenzy.humanity': 'Your Humanity (or Path) rank: caps the dice',
   'opt.frenzy.hunger': 'Your Hunger dice (0-5): the Difficulty of a hunger frenzy',
   'opt.frenzy.difficulty':
-    'Difficulty set by the Storyteller (rage 2 ± modifiers, clan 3 + generation modifier)',
+    'Difficulty from the Storyteller (rage 2 ± modifiers); empty: Hunger dice, clan 3 + gen. modifier',
   'frenzy.title': 'resisting a {frenzy}',
   'frenzy.capped': 'Pool of {pool} dice, but Humanity {humanity} caps it.',
+  'frenzy.curse': 'Brujah curse: Difficulty {base} + generation modifier {curse} = {difficulty}.',
   'frenzy.resisted': 'Resisted for the rest of the scene.',
   'frenzy.suffered': 'The character suffers a {frenzy}.',
   'frenzy.painful': 'The character suffers a {frenzy} and does something they will regret.',

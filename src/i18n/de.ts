@@ -119,9 +119,11 @@ export const de: Messages = {
   'opt.frenzy.humanity': 'Dein Menschlichkeits- (oder Pfad-)Rang: begrenzt die Würfel',
   'opt.frenzy.hunger': 'Deine Hunger-Würfel (0-5): Schwierigkeit der Hungerraserei',
   'opt.frenzy.difficulty':
-    'Schwierigkeit vom Spielleiter (Wut 2 ± Modifikatoren, Clan 3 + Generationsmodifikator)',
+    'Schwierigkeit vom Spielleiter (Wut 2 ± Mod.); leer: Hunger-Würfel, Clan 3 + Generationsmod.',
   'frenzy.title': 'widersteht einer {frenzy}',
   'frenzy.capped': 'Pool von {pool} Würfeln, aber Menschlichkeit {humanity} begrenzt ihn.',
+  'frenzy.curse':
+    'Brujah-Fluch: Schwierigkeit {base} + Generationsmodifikator {curse} = {difficulty}.',
   'frenzy.resisted': 'Widersteht für den Rest der Szene.',
   'frenzy.suffered': 'Der Charakter verfällt in {frenzy}.',
   'frenzy.painful': 'Der Charakter verfällt in {frenzy} und tut etwas, das er bereuen wird.',

@@ -8,6 +8,7 @@ import {
 import { SUCCESS_THRESHOLD, type TestResult } from '../dice/test.js';
 import type { Pool } from '../dice/test.js';
 import { t, tn, type Locale } from '../i18n/index.js';
+import { FRENZY_NAMES, type FrenzyType } from '../game/frenzy.js';
 import { failedDice, type RollRequest, type RollResponse } from '../game/roll.js';
 import { encodeRollId } from './customId.js';
 import { diceEmoji } from './diceEmojis.js';
@@ -217,6 +218,7 @@ export function rollMessage(
     if (response.retryAvailable) buttons.push(retryButton(request));
   }
 
+  if (request.frenzy) fields.push(frenzyField(locale, response, request.frenzy));
   embed.addFields(...fields, ...notes);
   return {
     ...(content ? { content } : {}),
@@ -225,6 +227,42 @@ export function rollMessage(
       ? [new ActionRowBuilder<ButtonBuilder>().addComponents(buttons)]
       : [],
   };
+}
+
+/**
+ * What a Self-Control test means for the character (pp. 144-145): resisted on a win, the frenzy
+ * otherwise, with something to regret on a Painful Failure. Drawn from the dice as they are now,
+ * so a Willpower reroll rewrites it.
+ */
+function frenzyField(locale: Locale, response: RollResponse, type: FrenzyType): APIEmbedField {
+  const name = FRENZY_NAMES[type];
+  const won =
+    response.kind === 'rolled'
+      ? response.result.outcome === 'success'
+      : response.kind === 'half' && response.won === true;
+  const painful = response.kind === 'rolled' && response.result.outcome === 'painful-failure';
+  return {
+    name,
+    value: won
+      ? t(locale, 'frenzy.resisted')
+      : t(locale, painful ? 'frenzy.painful' : 'frenzy.suffered', { frenzy: name }),
+  };
+}
+
+/**
+ * The notes a frenzy roll carries after its outcome (the pool, Impairment, the Humanity cap,
+ * Boiling Passion), read back from its message so a Willpower reroll keeps them.
+ */
+export function frenzyNotes(
+  fields: readonly APIEmbedField[] | undefined,
+  type: FrenzyType,
+): APIEmbedField[] {
+  const at = (fields ?? []).findIndex((f) => f.name === FRENZY_NAMES[type]);
+  if (at < 0) return [];
+  return fields!
+    .slice(at + 1)
+    .filter((f) => f.name !== TERMS.willpower)
+    .map((f) => ({ name: f.name, value: f.value }));
 }
 
 export function button(customId: string, label: string, style: ButtonStyle): ButtonBuilder {

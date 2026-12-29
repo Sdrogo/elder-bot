@@ -67,6 +67,34 @@ describe('performRoll', () => {
     expect(r.kind === 'rolled' && r.retryAvailable).toBe(false);
   });
 
+  // #173: Willpower rerolls a Self-Control test like any other (p. 104); the bot offers no
+  // Beast's Bargain and no second attempt on it.
+  it('a frenzy roll offers Willpower only', () => {
+    const failed = performRoll({ ...base, frenzy: 'rage' }, { roller: loaded(7, 2, 2) });
+    expect(failed.kind === 'rolled' && failed.result.outcome).toBe('failure');
+    expect(
+      failed.kind === 'rolled' && [
+        failed.willpowerAvailable,
+        failed.bargainAvailable,
+        failed.retryAvailable,
+      ],
+    ).toEqual([true, false, false]);
+    const again = rerollWithWillpower(
+      { ...base, frenzy: 'rage' },
+      [7, 2, 2],
+      [],
+      [1, 2],
+      loaded(8),
+    );
+    expect(again.result.outcome).toBe('success');
+    expect([again.willpowerAvailable, again.bargainAvailable, again.retryAvailable]).toEqual([
+      false,
+      false,
+      false,
+    ]);
+    expect(again.request.frenzy).toBe('rage');
+  });
+
   // Storyteller Packet p. 41: an NPC's rage or clan frenzy «is triggered on a painful failure»,
   // so an NPC's roll with no successes is one (#174), with none of the players' follow-ups.
   it('NPCs roll no Hunger, and no successes is a Painful Failure', () => {
@@ -157,6 +185,29 @@ describe('button ids', () => {
     const id = encodeRollId('wp-cancel', request, faces);
     expect(id.length).toBeLessThanOrEqual(100);
     expect(decodeRollId(id)).toEqual({ action: 'wp-cancel', request, faces });
+  });
+
+  it('carry the frenzy of a Self-Control test, so its Willpower step knows it (#173)', () => {
+    const request = {
+      userId: '123456789012345678',
+      dice: 5,
+      difficulty: 3,
+      modifier: 0,
+      hunger: 2,
+      takeHalf: false,
+      retry: false,
+      willpower: false,
+      frenzy: 'clan' as const,
+    };
+    const faces = { normal: [2, 3, 4], hunger: [1, 7] };
+    expect(decodeRollId(encodeRollId('wp', request, faces))).toEqual({
+      action: 'wp',
+      request,
+      faces,
+    });
+    // A plain roll carries none.
+    const plain = decodeRollId(encodeRollId('wp', { ...request, frenzy: undefined }, faces));
+    expect(plain?.request).not.toHaveProperty('frenzy');
   });
 
   it('ignores foreign ids', () => {
