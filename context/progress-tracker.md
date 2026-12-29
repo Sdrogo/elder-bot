@@ -100,8 +100,7 @@ touched.
   as the character stands (Impairment, Blood Surge), adds a Brujah's generation modifier to the
   Difficulty, works out a clan frenzy's 3 + generation modifier, and offers the Willpower reroll
   (no Beast's Bargain, no Try again). Rules in `src/game/frenzy.ts`. Needs `deploy-commands`
-  (one option's description). FR-R6 in `requirements.md` still has the old wording: new text
-  proposed in the PR, the product owner's to approve.
+  (one option's description) — `requirements.md` (FR-R6, approved by the product owner).
 
 - 2026-12-29 — #172 — an additional Discipline power can be bought with XP: any power of a known
   Discipline at a rank up to its dots (Player Packet pp. 64, 148); creation's one power per dot no
