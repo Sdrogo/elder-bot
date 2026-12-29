@@ -97,12 +97,86 @@ describe('advancement', () => {
   });
 
   it('refuses to undo a purchase that a later one stands on', () => {
-    const offer = learnablePowers(d, 'celerity', 2);
-    const first = { kind: 'discipline', id: 'celerity', power: offer[0]! } as const;
+    // Celerity 1 → 2 with a rank 1 power for free, then a rank 2 power bought on that dot.
+    const first = { kind: 'discipline', id: 'celerity', power: 'cats-grace' } as const;
     const next = learnablePowers(applyAdvances(d, [first]), 'celerity', 2);
-    const second = { kind: 'power', id: next[0]! } as const;
+    expect(next).toContain('blink');
+    const second = { kind: 'power', id: 'blink' } as const;
+    expect(blockers(applyAdvances(d, [first]), second)).toEqual([]);
     expect(canUndo(d, [first, second], 1)).toBe(true);
     expect(canUndo(d, [first, second], 0)).toBe(false);
+  });
+
+  // Player Packet p. 148: «You can have more powers than you have dots in a Discipline»;
+  // p. 64: a power bought with XP is «from a Discipline you know and of a dot rank equal to your
+  // dots in that Discipline or lower»; p. 65: additional powers cost XP (8).
+  describe('an additional power bought with XP (#172)', () => {
+    it('sells a power of a known Discipline at a rank up to its dots', () => {
+      // The fixture has Potence 2 with two powers: one per dot, as creation leaves every sheet.
+      expect(advanceReasons(d, { kind: 'power', id: 'imprint' })).toEqual([]);
+      expect(advanceReasons(d, { kind: 'power', id: 'earthshock' })).toEqual([]);
+      const after = applyAdvances(d, [{ kind: 'power', id: 'imprint' }]);
+      expect(after.disciplines.potence).toBe(2);
+      expect(
+        after.powers.filter((id) => ['bull-rush', 'bone-breaker', 'imprint'].includes(id)),
+      ).toHaveLength(3);
+      // More powers than dots is no obstacle to the next one either.
+      expect(advanceReasons(after, { kind: 'power', id: 'soaring-leap' })).toEqual([]);
+    });
+
+    it('refuses a rank above the dots, an unknown Discipline and a power already known', () => {
+      expect(advanceReasons(d, { kind: 'power', id: 'strike-true' })).toEqual([
+        { kind: 'rank', rank: 3, dots: 2 },
+      ]);
+      expect(advanceReasons(d, { kind: 'power', id: 'blink' })).toEqual([
+        { kind: 'rank', rank: 2, dots: 1 },
+      ]);
+      // Auspex 0: not a Discipline the character knows.
+      const auspex = learnablePowers(d, 'auspex', 1)[0]!;
+      expect(advanceReasons(d, { kind: 'power', id: auspex })).toEqual([
+        { kind: 'rank', rank: 1, dots: 0 },
+      ]);
+      expect(advanceReasons(d, { kind: 'power', id: 'bull-rush' })).toEqual([{ kind: 'taken' }]);
+      expect(learnablePowers(d, 'potence', 2)).not.toContain('bull-rush');
+    });
+
+    it('lists the powers on sale in the shop, at 8 XP', () => {
+      const onSale = advanceOptions(d).filter(
+        (o) => o.advance.kind === 'power' && o.reasons.length === 0,
+      );
+      // Celerity 1 and Presence 1: two rank 1 powers each; Potence 2: two rank 1-2 powers each
+      // … minus the four already known.
+      expect(onSale.map((o) => (o.advance.kind === 'power' ? o.advance.id : '')).sort()).toEqual(
+        [
+          'cats-grace',
+          'dread-gaze',
+          'earthshock',
+          'impassion',
+          'imprint',
+          'kinetic-disruption',
+          'powerful-strike',
+          'soaring-leap',
+        ].sort(),
+      );
+      expect(onSale.every((o) => o.cost === 8)).toBe(true);
+    });
+
+    it('still gives the free power of a new dot once extra powers were bought', () => {
+      // Potence 2 with four powers, then the third dot: its free power is rank 3 or lower (p. 65).
+      const extra = applyAdvances(d, [
+        { kind: 'power', id: 'imprint' },
+        { kind: 'power', id: 'earthshock' },
+      ]);
+      expect(learnablePowers(extra, 'potence', 3)).toEqual(
+        expect.arrayContaining(['soaring-leap', 'powerful-strike', 'strike-true', 'war-cry']),
+      );
+      const dot = { kind: 'discipline', id: 'potence', power: 'strike-true' } as const;
+      expect(advanceReasons(extra, dot)).toEqual([]);
+      // A rank 3 power is not the free power of a second dot.
+      expect(
+        advanceReasons(d, { kind: 'discipline', id: 'celerity', power: 'blurred-passage' }),
+      ).toEqual([{ kind: 'rank', rank: 2, dots: 2 }]);
+    });
   });
 });
 
