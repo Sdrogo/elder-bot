@@ -22,7 +22,7 @@ import {
 import { unmet, type Reason } from './alpha2/prereq.js';
 import { TIER_RULES } from './alpha2/tiers.js';
 import { MERITS } from './alpha2/background.js';
-import { attributeDots, clanSet, skillDots, type SheetDraft } from './creation.js';
+import { attributeDots, clanSet, skillDots, specialtySlots, type SheetDraft } from './creation.js';
 import { CLAN_INFO } from './alpha2/clans.js';
 
 /** What a purchase adds; `power` on a Discipline is the free power its new dot brings. */
@@ -65,6 +65,19 @@ const needsStoryteller = (d: SheetDraft, a: Advance): boolean => {
   return false;
 };
 
+/**
+ * Specialties a Skill is owed and has not written yet: one at 1, 3 and 5 dots, one more when two
+ * lifepaths feed it (`specialtySlots`), less the ones on the sheet. «You gain a specialty at 1,
+ * 3, and 5 dots in a Skill» (Player Packet p. 29; «automatically», p. 39) holds for dots bought
+ * with XP too (#175, the product owner's reading), and for a sheet that left some blank at
+ * creation. Each stays on its own Skill until it is chosen; only the «additional» ones cost XP.
+ */
+export function freeSpecialties(d: SheetDraft, skill: Skill): number {
+  const written = (d.specialties[skill] ?? []).filter((s) => s.trim()).length;
+  return Math.max(0, specialtySlots(d, skill) - written);
+}
+
+/** The XP a purchase costs on sheet `d` (Experience Costs, p. 65); 0 for a specialty owed. */
 export function costOf(d: SheetDraft, a: Advance): number {
   switch (a.kind) {
     case 'attribute':
@@ -72,7 +85,7 @@ export function costOf(d: SheetDraft, a: Advance): number {
     case 'skill':
       return XP_COSTS.skill;
     case 'specialty':
-      return XP_COSTS.specialty;
+      return freeSpecialties(d, a.skill) > 0 ? 0 : XP_COSTS.specialty;
     case 'merit':
       return XP_COSTS.merit;
     case 'trait':
@@ -185,14 +198,20 @@ export function advanceReasons(d: SheetDraft, a: Advance): Reason[] {
 
 /**
  * Whether the purchase at `index` can be undone without breaking a later one (a power bought
- * on a Discipline dot, a Skill dot behind a specialty). Replays the rest from the creation sheet.
+ * on a Discipline dot, a Skill dot behind a specialty). Replays the rest from the creation sheet:
+ * a later purchase must still be allowed, and must not cost more than it did with this one in
+ * place, which is how a Skill dot keeps the free specialty it brought (#175).
  */
 export function canUndo(base: SheetDraft, advances: readonly Advance[], index: number): boolean {
   let sheet = base;
+  let withIt = base;
   for (const [i, a] of advances.entries()) {
-    if (i === index) continue;
-    if (blockers(sheet, a).length) return false;
-    sheet = applyAdvance(sheet, a);
+    if (i !== index) {
+      if (blockers(sheet, a).length) return false;
+      if (i > index && costOf(sheet, a) > costOf(withIt, a)) return false;
+      sheet = applyAdvance(sheet, a);
+    }
+    withIt = applyAdvance(withIt, a);
   }
   return true;
 }

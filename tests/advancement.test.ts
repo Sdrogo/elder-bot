@@ -7,12 +7,14 @@ import {
   canUndo,
   needsApproval,
   costOf,
+  freeSpecialties,
   learnablePowers,
   parseAdvance,
   rankName,
   requestSubject,
 } from '../src/game/advancement.js';
-import { skillDots } from '../src/game/creation.js';
+import { SKILLS } from '../src/game/alpha2/core.js';
+import { skillDots, specialtySlots } from '../src/game/creation.js';
 import { brujah } from './fixtures/sheets.js';
 
 describe('advancement', () => {
@@ -21,7 +23,9 @@ describe('advancement', () => {
   it('prices every purchase with the Experience Costs table', () => {
     expect(costOf(d, { kind: 'attribute', id: 'wits' })).toBe(20);
     expect(costOf(d, { kind: 'skill', id: 'persuasion' })).toBe(10);
-    expect(costOf(d, { kind: 'specialty', skill: 'persuasion', name: 'x' })).toBe(5);
+    // An additional specialty: the two Persuasion is owed are written.
+    const written = { ...d, specialties: { persuasion: ['a', 'b'] } };
+    expect(costOf(written, { kind: 'specialty', skill: 'persuasion', name: 'x' })).toBe(5);
     expect(costOf(d, { kind: 'merit', id: 'might' })).toBe(8);
     expect(costOf(d, { kind: 'discipline', id: 'potence' })).toBe(15);
     expect(costOf(d, { kind: 'discipline', id: 'auspex' })).toBe(20);
@@ -177,6 +181,91 @@ describe('advancement', () => {
         advanceReasons(d, { kind: 'discipline', id: 'celerity', power: 'blurred-passage' }),
       ).toEqual([{ kind: 'rank', rank: 2, dots: 2 }]);
     });
+  });
+});
+
+// Player Packet p. 29: «You gain a specialty at 1, 3, and 5 dots in a Skill. You can get
+// additional specialties only through overlapping lifepaths or by spending XP»; p. 39: «At each
+// odd number of dots in a Skill (1, 3, and 5), you can automatically acquire a specialty».
+// The product owner's reading (#175): they are due after creation too, at no XP.
+describe('the specialty a Skill dot brings (#175)', () => {
+  // Every specialty the fixture is due already written, so only new dots open a free one.
+  const full = (): ReturnType<typeof brujah> => {
+    const d = brujah();
+    const specialties = { ...d.specialties };
+    for (const skill of SKILLS) {
+      specialties[skill] = Array.from({ length: specialtySlots(d, skill) }, (_, i) => `S${i}`);
+    }
+    return { ...d, specialties };
+  };
+  const spec = (skill: (typeof SKILLS)[number], name = 'New') =>
+    ({ kind: 'specialty', skill, name }) as const;
+  const dot = (id: (typeof SKILLS)[number]) => ({ kind: 'skill', id }) as const;
+
+  it('is free when a dot bought with XP brings the Skill to 1, 3 or 5', () => {
+    const d = full();
+    // Craft 0 → 1, Athletics 2 → 3, Persuasion 3 → 4 → 5.
+    expect(skillDots(d, 'craft')).toBe(0);
+    expect(skillDots(d, 'athletics')).toBe(2);
+    expect(skillDots(d, 'persuasion')).toBe(3);
+    for (const [skill, dots] of [
+      ['craft', 1],
+      ['athletics', 1],
+      ['persuasion', 2],
+    ] as const) {
+      expect(freeSpecialties(d, skill)).toBe(0);
+      const after = applyAdvances(
+        d,
+        Array.from({ length: dots }, () => dot(skill)),
+      );
+      expect(freeSpecialties(after, skill)).toBe(1);
+      expect(costOf(after, spec(skill))).toBe(0);
+      expect(advanceReasons(after, spec(skill))).toEqual([]);
+      // Taken: the next one is an additional specialty, at 5 XP.
+      const taken = applyAdvances(after, [spec(skill)]);
+      expect(freeSpecialties(taken, skill)).toBe(0);
+      expect(costOf(taken, spec(skill, 'Other'))).toBe(5);
+    }
+  });
+
+  it('is not free at 2 or 4 dots, and stays on its own Skill', () => {
+    const d = full();
+    // Knowledge 1 → 2, Persuasion 3 → 4.
+    for (const skill of ['knowledge', 'persuasion'] as const) {
+      const after = applyAdvances(d, [dot(skill)]);
+      expect(freeSpecialties(after, skill)).toBe(0);
+      expect(costOf(after, spec(skill))).toBe(5);
+    }
+    // Athletics at 3 owes one: Fighting does not get it, and it waits until it is chosen.
+    const after = applyAdvances(d, [dot('athletics')]);
+    expect(costOf(after, spec('fighting'))).toBe(5);
+    const later = applyAdvances(after, [{ kind: 'attribute', id: 'wits' }, dot('fighting')]);
+    expect(freeSpecialties(later, 'athletics')).toBe(1);
+    expect(freeSpecialties(later, 'fighting')).toBe(1);
+  });
+
+  it('lets a sheet that left its creation specialties blank write them at no XP', () => {
+    // The fixture wrote none: Athletics 2 is owed the one of its first dot.
+    const d = brujah();
+    expect(freeSpecialties(d, 'athletics')).toBe(1);
+    expect(costOf(d, spec('athletics'))).toBe(0);
+    // Blank entries don't count as written.
+    expect(freeSpecialties({ ...d, specialties: { athletics: ['  '] } }, 'athletics')).toBe(1);
+    // No dots, nothing owed and nothing to buy.
+    expect(freeSpecialties(d, 'craft')).toBe(0);
+    expect(advanceReasons(d, spec('craft'))).not.toEqual([]);
+  });
+
+  it('refuses to undo the dot while its free specialty is on the sheet', () => {
+    const d = full();
+    const bought = [dot('athletics'), spec('athletics')];
+    expect(canUndo(d, bought, 0)).toBe(false);
+    // The specialty first, then the dot.
+    expect(canUndo(d, bought, 1)).toBe(true);
+    expect(canUndo(d, [dot('athletics')], 0)).toBe(true);
+    // A dot that brought no specialty can go while a paid one stays.
+    const paid = [dot('knowledge'), spec('knowledge')];
+    expect(canUndo(d, paid, 0)).toBe(true);
   });
 });
 

@@ -32,7 +32,13 @@ import {
 } from '/game/alpha2/core.js';
 import { DISCIPLINE_NAMES, DISCIPLINES, POWERS_BY_ID } from '/game/alpha2/disciplines.js';
 import { TIER_RULES } from '/game/alpha2/tiers.js';
-import { XP_COSTS, advanceOptions, learnablePowers, rankName } from '/game/advancement.js';
+import {
+  XP_COSTS,
+  advanceOptions,
+  freeSpecialties,
+  learnablePowers,
+  rankName,
+} from '/game/advancement.js';
 import {
   downtimeBox,
   isGone,
@@ -120,6 +126,8 @@ const TEXT = {
     'spend.power': 'Potere gratuito del nuovo dot',
     'spend.button': (cost) => `Compra (${cost} XP)`,
     'spend.specialty': 'Nuova specialty',
+    'spend.specialtyFree': 'Specialty gratuita (Skill a 1, 3 o 5 dot)',
+    'spend.owed': (skills) => `Specialty gratuite da scegliere: ${skills}.`,
     'spend.specialtyName': 'Nome della specialty',
     'spend.failed': 'Acquisto non riuscito. Ricarica la scheda e riprova.',
     'spend.short': 'XP insufficienti.',
@@ -245,6 +253,8 @@ const TEXT = {
     'spend.power': 'Free power for the new dot',
     'spend.button': (cost) => `Buy (${cost} XP)`,
     'spend.specialty': 'New specialty',
+    'spend.specialtyFree': 'Free specialty (Skill at 1, 3 or 5 dots)',
+    'spend.owed': (skills) => `Free specialties to choose: ${skills}.`,
     'spend.specialtyName': 'Specialty name',
     'spend.failed': 'Purchase failed. Reload the sheet and try again.',
     'spend.short': 'Not enough XP.',
@@ -649,12 +659,17 @@ function openSpend(d, balance, character) {
         (character.humanity.violations > 0 || character.humanity.rank >= 10)
       ),
   );
-  // A new Specialty: on any Skill with a dot, its name typed in the dialog.
-  const specialtySkills = SKILLS.filter((x) => skillDots(d, x) >= 1);
+  // A new Specialty: on any Skill with a dot, its name typed in the dialog. The ones a Skill is
+  // owed at 1, 3 and 5 dots cost nothing (Player Packet pp. 29, 39; #175) and have their own line.
+  const owedSkills = SKILLS.filter((x) => freeSpecialties(d, x) > 0);
+  const specialtySkills = SKILLS.filter((x) => skillDots(d, x) >= 1 && !owedSkills.includes(x));
   const entries = options.map((o) => ({
     ...o,
     ask: o.reasons.some((r) => r.kind === 'storyteller'),
   }));
+  if (owedSkills.length) {
+    entries.push({ advance: { kind: 'specialty' }, free: true, cost: 0, ask: false, reasons: [] });
+  }
   if (specialtySkills.length) {
     entries.push({
       advance: { kind: 'specialty' },
@@ -663,6 +678,7 @@ function openSpend(d, balance, character) {
       reasons: [],
     });
   }
+  const specialtyLabel = (entry) => tr(entry.free ? 'spend.specialtyFree' : 'spend.specialty');
   const extra = el('div', 'spend-extra');
   const summary = el('span', 'quiet', tr('spend.choose'));
   const confirm = el('button', 'primary', tr('spend.confirm'));
@@ -693,7 +709,7 @@ function openSpend(d, balance, character) {
     }
     if (a.kind === 'specialty') {
       const skill = el('select');
-      for (const x of specialtySkills) {
+      for (const x of entry.free ? owedSkills : specialtySkills) {
         const opt = el('option', '', SKILL_INFO[x].name);
         opt.value = x;
         skill.append(opt);
@@ -711,7 +727,7 @@ function openSpend(d, balance, character) {
           ? { kind: 'specialty', skill: skill.value, name: name.value.trim() }
           : undefined;
     }
-    const label = a.kind === 'specialty' ? tr('spend.specialty') : shortLabel(a);
+    const label = a.kind === 'specialty' ? specialtyLabel(entry) : shortLabel(a);
     summary.textContent = tr('spend.left', label, entry.cost, balance - entry.cost);
     confirm.textContent = entry.ask ? tr('request.button') : tr('spend.confirm');
     confirm.disabled = false;
@@ -734,7 +750,7 @@ function openSpend(d, balance, character) {
     optgroup.label = tr(`group.${group}`);
     for (const entry of list) {
       const a = entry.advance;
-      const name = a.kind === 'specialty' ? tr('spend.specialty') : shortLabel(a);
+      const name = a.kind === 'specialty' ? specialtyLabel(entry) : shortLabel(a);
       const step = stepText(d, a, character);
       const opt = el(
         'option',
@@ -837,6 +853,11 @@ function xpTab(d, xp, character, canApprove) {
     const bar = el('div', 'actions');
     bar.append(open);
     top.append(bar, el('p', 'quiet', tr('spend.note')));
+  }
+  // What the sheet is owed and has not chosen yet: it waits here until it is (#175).
+  const owed = SKILLS.filter((x) => freeSpecialties(d, x) > 0);
+  if (owed.length) {
+    top.append(el('p', 'note', tr('spend.owed', owed.map((x) => SKILL_INFO[x].name).join(', '))));
   }
   return [section(tr('xp'), top), xpSection(xp, character, canApprove)];
 }

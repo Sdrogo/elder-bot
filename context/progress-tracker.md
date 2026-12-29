@@ -96,6 +96,12 @@ Waiting for the product owner's first tickets.
 Newest first. One line per merged ticket: date, issue, PR, what changed, context files
 touched.
 
+- 2026-12-29 — #175 — the specialty a Skill is owed at 1, 3 and 5 dots costs 0 XP after creation
+  too (Player Packet pp. 29, 39; the product owner's reading): the XP shop has a «Specialty
+  gratuita» line and the XP tab lists the Skills still owed one; additional ones stay at 5 XP; a
+  Skill dot can't be refunded while its free specialty is on the sheet (`freeSpecialties`,
+  `canUndo`). XP already spent on one is not given back.
+
 - 2026-12-29 — #173 — the frenzy roll (`/elder frenzy` and the panel) counts Composure + Resolve
   as the character stands (Impairment, Blood Surge), adds a Brujah's generation modifier to the
   Difficulty, works out a clan frenzy's 3 + generation modifier, and offers the Willpower reroll
