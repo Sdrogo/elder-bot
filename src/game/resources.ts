@@ -133,36 +133,48 @@ export const isDowntimeActions = (n: unknown): n is number =>
 /** The actions a character still has in a Downtime. */
 export const actionsLeft = (actions: number, used: number) => Math.max(0, actions - used);
 
-/**
- * «Acquire Resources» (Player Packet p. 113) as the panel takes it for now (#158): one downtime
- * action gives back one dot lost for good, available again. Resources don't rise with XP (p. 65),
- * and a Resource never goes above its dots on the sheet: 'none-lost' when nothing is lost. Raising
- * a Resource past the sheet, or a new one, is a later ticket (#158, the product owner's answer 2).
- */
-export function acquireDot(total: number, marks: ResourceMarks): ResourceMarks | 'none-lost' {
-  const s = resourceState(total, marks);
-  if (s.lost < 1) return 'none-lost';
-  return { spent: s.spent, lost: s.lost - 1 };
+/** What one «Acquire Resources» action does to a Resource. */
+export interface Acquired {
+  /** The marks after it: one lost dot fewer, or as they were. */
+  marks: ResourceMarks;
+  /** True when no dot was lost: the Resource itself goes up by one, a new dot on the sheet. */
+  raised: boolean;
 }
 
-/** Why an owner's request for a lost dot back can't be made now. */
-export type AskProblem = 'no-downtime' | 'none-lost' | 'asked' | 'no-actions';
+/**
+ * «Acquire Resources» (Player Packet p. 113): one downtime action raises «a Resource you have by
+ * 1 dot», or gives «a Resource you don't have at 1 dot» (`total` 0). A dot lost for good comes
+ * back first (#158); only with none lost does the Resource gain a dot (#176), available at once.
+ * Resources don't rise with XP (p. 65). 'at-max': the Resource already has `max` dots, the most
+ * a trait can have at the character's tier (p. 22; #176, the product owner's answer).
+ */
+export function acquireDot(total: number, marks: ResourceMarks, max: number): Acquired | 'at-max' {
+  const s = resourceState(total, marks);
+  if (s.lost > 0) return { marks: { spent: s.spent, lost: s.lost - 1 }, raised: false };
+  if (whole(total) >= max) return 'at-max';
+  return { marks: { spent: s.spent, lost: 0 }, raised: true };
+}
+
+/** Why an «Acquire Resources» request can't be made now. */
+export type AskProblem = 'no-downtime' | 'at-max' | 'asked' | 'no-actions';
 
 /**
- * Whether the owner may ask the Storyteller for one lost dot of `resource` back (#158): only in an
- * open Downtime (`downtime`, the character's share of it), only for a Resource with a dot lost,
- * one request at a time per Resource (one dot each, answer 4), and no more requests waiting than
- * actions left, so each one can still be paid when approved (the action is used on approval,
- * answer 3). `waiting` are the Resource keys of the requests already waiting. Undefined: allowed.
+ * Whether the owner may ask the Storyteller for one dot of `resource` (#158, #176): only in an
+ * open Downtime (`downtime`, the character's share of it), only while the Resource has a lost dot
+ * to get back or is below `max`, one request at a time per Resource (one dot each), and no more
+ * requests waiting than actions left, so each one can still be paid when approved (the action is
+ * used on approval). `waiting` are the Resource keys of the requests already waiting. Undefined:
+ * allowed.
  */
 export function askProblem(
   resource: string,
   state: ResourceState,
   downtime: { left: number } | undefined,
   waiting: readonly string[],
+  max: number,
 ): AskProblem | undefined {
   if (!downtime) return 'no-downtime';
-  if (state.lost < 1) return 'none-lost';
+  if (state.lost < 1 && state.rating >= max) return 'at-max';
   if (waiting.includes(resource)) return 'asked';
   if (waiting.length >= downtime.left) return 'no-actions';
   return undefined;

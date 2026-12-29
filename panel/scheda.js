@@ -40,6 +40,7 @@ import {
   rankName,
 } from '/game/advancement.js';
 import {
+  askedResources,
   downtimeBox,
   isGone,
   lostResources,
@@ -539,6 +540,11 @@ async function edit(button) {
 /** A purchase in words: its kind and what it bought. */
 function advanceLabel(a) {
   if (!a) return '';
+  // A dot from the downtime action, not a purchase (#176): a game term, English everywhere.
+  if (a.kind === 'resource') {
+    const name = RESOURCE_INFO[a.resource]?.name ?? a.resource;
+    return `Acquire Resources: ${a.detail ? `${name}: ${a.detail}` : name}`;
+  }
   const name =
     a.kind === 'attribute'
       ? ATTRIBUTE_NAMES[a.id]
@@ -1186,7 +1192,9 @@ function draw(payload) {
   // The totals are keyed in lower case; show each subject as it was written.
   const written = new Map();
   const remember = (kind, subject) => {
-    if (subject?.trim()) written.set(`${kind}:${subject.trim().toLowerCase()}`, subject.trim());
+    // The first spelling wins: a dot gained later (#176) may be named in lower case.
+    const key = `${kind}:${(subject ?? '').trim().toLowerCase()}`;
+    if (subject?.trim() && !written.has(key)) written.set(key, subject.trim());
   };
   for (const pick of d.lifepaths) {
     lifepathOf(pick)?.resources.forEach((r, i) =>
@@ -1210,6 +1218,9 @@ function draw(payload) {
   }
   const lost = lostResources(gone);
   if (lost) res.append(lost);
+  // Resources asked for through «Acquire Resources» and not on the sheet yet (#176).
+  const asked = askedResources(ownResources);
+  if (asked) res.append(asked);
   // The coterie haven is shared: the server sums what every sheet in the Chronicle puts in.
   const pooled = coterie ?? { total: coterieHavenDots(d), members: [] };
   if (pooled.total) {

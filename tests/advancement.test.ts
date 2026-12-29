@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MAX_RESOURCE_DETAIL,
   advanceOptions,
   advanceReasons,
+  applyAdvance,
   applyAdvances,
   blockers,
   canUndo,
@@ -9,12 +11,14 @@ import {
   costOf,
   freeSpecialties,
   learnablePowers,
+  newResourceKey,
   parseAdvance,
   rankName,
   requestSubject,
+  resourceAdvance,
 } from '../src/game/advancement.js';
 import { SKILLS } from '../src/game/alpha2/core.js';
-import { skillDots, specialtySlots } from '../src/game/creation.js';
+import { resourceLabels, resourceTotals, skillDots, specialtySlots } from '../src/game/creation.js';
 import { brujah } from './fixtures/sheets.js';
 
 describe('advancement', () => {
@@ -326,5 +330,52 @@ describe('a Path follower raises their Path, not Humanity (#162)', () => {
     expect(costOf(onPath, { kind: 'humanity' })).toBe(20);
     expect(needsApproval(onPath, { kind: 'humanity' })).toBe(true);
     expect(parseAdvance({ kind: 'humanity' })).toEqual({ kind: 'humanity' });
+  });
+});
+
+// Issue #176: a dot from the downtime action «Acquire Resources» (Player Packet p. 113) is an
+// entry on top of the sheet like a purchase, but never one the XP shop can make (p. 65).
+describe('a Resource dot from Acquire Resources (#176)', () => {
+  it('adds one dot to a Resource of the sheet, or a new one at 1 dot, for 0 XP', () => {
+    const sheet = brujah();
+    const more = resourceAdvance('haven:squat', 'Squat')!;
+    expect(more).toEqual({ kind: 'resource', resource: 'haven', detail: 'Squat' });
+    expect(costOf(sheet, more)).toBe(0);
+    expect(resourceTotals(applyAdvance(sheet, more)).get('haven:squat')).toBe(3);
+    const fresh = resourceAdvance('fame:local hero', 'Local Hero')!;
+    const after = applyAdvances(sheet, [more, fresh]);
+    expect(resourceTotals(after).get('fame:local hero')).toBe(1);
+    expect(resourceLabels(after).get('fame:local hero')).toBe('Fame: Local Hero');
+    // The sheet's own spelling stays when a dot is named by its key.
+    const byKey = applyAdvance(sheet, resourceAdvance('haven:squat')!);
+    expect(resourceLabels(byKey).get('haven:squat')).toBe('Haven: Squat');
+    // The sheet from creation is not changed.
+    expect(resourceTotals(sheet).get('haven:squat')).toBe(2);
+    expect(resourceAdvance('nope:x')).toBeUndefined();
+    expect(resourceAdvance('haven')).toBeUndefined();
+  });
+
+  it("stops at the tier's maximum, and is undone on its own", () => {
+    const sheet = brujah();
+    const dot = resourceAdvance('haven:squat')!;
+    const three = [dot, dot, dot];
+    expect(advanceReasons(applyAdvances(sheet, three), dot)).toEqual([{ kind: 'budget' }]);
+    expect(advanceReasons(applyAdvances(sheet, [dot, dot]), dot)).toEqual([]);
+    expect(canUndo(sheet, three, 0)).toBe(true);
+  });
+
+  it('is never a purchase: the XP shop does not offer or take it', () => {
+    expect(parseAdvance({ kind: 'resource', resource: 'haven', detail: 'Squat' })).toBeUndefined();
+    expect(advanceOptions(brujah()).some((o) => o.advance.kind === 'resource')).toBe(false);
+  });
+
+  it('names a new Resource: a known type, and a subject for every type but Wealth', () => {
+    expect(newResourceKey('contact', ' Mechanic ')).toBe('contact:mechanic');
+    expect(newResourceKey('wealth', '')).toBe('wealth:');
+    expect(newResourceKey('contact', '  ')).toBeUndefined();
+    expect(newResourceKey('contact', undefined)).toBeUndefined();
+    expect(newResourceKey('nope', 'x')).toBeUndefined();
+    expect(newResourceKey('contact', 'x'.repeat(MAX_RESOURCE_DETAIL + 1))).toBeUndefined();
+    expect(newResourceKey('contact', 'a\tb')).toBeUndefined();
   });
 });

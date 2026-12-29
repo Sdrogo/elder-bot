@@ -79,6 +79,7 @@ import {
   resourceTotals,
   trackerValues,
   resourceLabels,
+  resourceSubjects,
   type SheetDraft,
 } from '../game/creation.js';
 import {
@@ -94,13 +95,17 @@ import {
   applyAdvance,
   applyAdvances,
   costOf,
+  newResourceKey,
   parseAdvance,
   requestSubject,
+  resourceAdvance,
   type Advance,
   type RequestSubject,
 } from '../game/advancement.js';
 import { PATHS } from '../game/alpha2/background.js';
 import { advanceNote } from '../game/xp.js';
+import { TIER_RULES } from '../game/alpha2/tiers.js';
+import type { RaiseResource } from '../state/resources.js';
 import { awardAmount, parseAward, parseSessionAwards, totals } from '../game/xp.js';
 import { detailsError, parseDraft } from '../game/draft.js';
 import { isSaveMark, type Draft } from '../state/drafts.js';
@@ -479,6 +484,12 @@ function sameSecret(a: string | undefined, b: string): boolean {
 }
 
 /** An open Downtime as the panel gets it (#152): its actions per character and when it began. */
+/** The name of a Resource asked for and not on the sheet yet («Contact: Mechanic», #176). */
+function newResourceName(d: SheetDraft, key: string, detail: string | undefined): string {
+  const advance = resourceAdvance(key, detail);
+  return advance ? requestSubject(d, advance, 0).trait : key;
+}
+
 function downtimeView(d: Downtime | undefined): { actions: number; startedAt: number } | null {
   return d ? { actions: d.actions, startedAt: d.startedAt } : null;
 }
@@ -1509,7 +1520,7 @@ export function createPanelHandler(deps: PanelDeps) {
         kind: 'resource',
         character: c.id,
         request: r.id,
-        name: labels.get(r.resource) ?? r.resource,
+        name: labels.get(r.resource) ?? newResourceName(now, r.resource, r.detail),
         from,
         to: from + 1,
       });
@@ -1634,11 +1645,15 @@ export function createPanelHandler(deps: PanelDeps) {
    * Storyteller only loses a dot for good, 'spent' or 'unspent' (403 for the owner, P-03). Who
    * may not see the character got 404 in sheetApi already (P-01). `resource` is a key of the
    * sheet's own Resources (resourceKey); the coterie haven is shared and not spent here.
-   * «Acquire Resources» for a dot lost for good (#158, Player Packet p. 113; never XP, p. 65):
-   * …/resources/ask {resource} (the owner or the Storyteller) asks for one dot back in the open
+   * «Acquire Resources» (#158, #176, Player Packet p. 113; never XP, p. 65): one dot of a
+   * Resource for one downtime action, always with the Storyteller's word: a dot lost for good
+   * back, or with none lost one more dot, up to the most a trait has at the sheet's tier (409
+   * 'at-max'). …/resources/ask {resource} (the owner or the Storyteller) asks for it in the open
    * Downtime, …/withdraw {request} takes a waiting request back, …/answer {request, approved}
-   * and …/acquire {resource} (the dot back with no request) are the Storyteller's only (403 for
-   * the owner, P-03), each using one downtime action. An answer to a request not waiting in the
+   * and …/acquire {resource} (the dot with no request) are the Storyteller's only (403 for the
+   * owner, P-03), each using one downtime action. ask and acquire also take {kind, detail} in
+   * place of {resource}: a Resource the sheet doesn't have, which starts at 1 dot. A new dot is
+   * written in the XP log at 0 XP, where the Storyteller can undo it like a purchase. An answer to a request not waiting in the
    * open Downtime any more is 409 'answered', as …/approval (#151).
    */
   async function resourcesApi(
@@ -1678,9 +1693,22 @@ export function createPanelHandler(deps: PanelDeps) {
     if (storytellerOnly && chronicle?.storytellerId !== me.userId) {
       return json(res, 403, { error: 'storyteller only' });
     }
-    const resourceDots = resourceTotals(
-      applyAdvances(saved.data as SheetDraft, campaign.advancesOf(c.id)),
-    );
+    const sheetNow = applyAdvances(saved.data as SheetDraft, campaign.advancesOf(c.id));
+    const resourceDots = resourceTotals(sheetNow);
+    const maxDots = TIER_RULES[sheetNow.tier].maxDots;
+    // A new dot goes on the sheet as an entry of the XP log at 0 XP, inside the transaction that
+    // uses the downtime action: when it can't be written, nothing is.
+    const subjects = resourceSubjects(sheetNow);
+    const raise: RaiseResource = (resource, detail) => {
+      // Named as the sheet already writes it («Haven: Squat»), or as typed for a new one.
+      const advance = resourceAdvance(resource, subjects.get(resource) ?? detail);
+      if (
+        !advance ||
+        campaign.spendXp(c.id, me.userId, 0, advance, advanceNote(advance)) !== 'ok'
+      ) {
+        throw new Error('Resource dot not written');
+      }
+    };
     const known = (v: unknown): v is string => typeof v === 'string' && resourceDots.has(v);
     const answer = (result: object | string) =>
       typeof result === 'string' ? json(res, 409, { error: result }) : json(res, 200, payload());
@@ -1720,19 +1748,39 @@ export function createPanelHandler(deps: PanelDeps) {
           body.approved,
           resourceDots,
           me.userId,
+          maxDots,
+          raise,
         ),
+      );
+    }
+    if (action === 'ask' || action === 'acquire') {
+      // A Resource of the sheet by its key, or a new one by type and subject (#176).
+      const fresh = body.resource === undefined;
+      const key = fresh
+        ? newResourceKey(body.kind, body.detail)
+        : known(body.resource)
+          ? body.resource
+          : undefined;
+      if (key === undefined) return json(res, 400, { error: 'invalid', field: 'resource' });
+      const total = resourceDots.get(key) ?? 0;
+      const detail = fresh ? String(body.detail).trim() : undefined;
+      return answer(
+        action === 'ask'
+          ? store.resources.ask(c.id, now.chronicleId, key, total, me.userId, maxDots, detail)
+          : store.resources.acquire(
+              c.id,
+              now.chronicleId,
+              key,
+              total,
+              me.userId,
+              maxDots,
+              raise,
+              detail,
+            ),
       );
     }
     if (!known(body.resource)) return json(res, 400, { error: 'invalid', field: 'resource' });
     const total = resourceDots.get(body.resource)!;
-    if (action === 'ask') {
-      return answer(store.resources.ask(c.id, now.chronicleId, body.resource, total, me.userId));
-    }
-    if (action === 'acquire') {
-      return answer(
-        store.resources.acquire(c.id, now.chronicleId, body.resource, total, me.userId),
-      );
-    }
     if (action === 'spend') return answer(store.resources.spend(c.id, body.resource, total));
     if (action === 'undo') return answer(store.resources.undo(c.id, body.resource, total));
     if (body.which !== 'spent' && body.which !== 'unspent') {
@@ -1815,7 +1863,12 @@ export function createPanelHandler(deps: PanelDeps) {
           downtime: store.resources.downtimeOf(c.id, fresh.chronicleId) ?? null,
           requests: store.resources
             .requestsOf(c.id, fresh.chronicleId)
-            .map(({ id, resource, status }) => ({ id, resource, status })),
+            .map(({ id, resource, detail, status }) => ({
+              id,
+              resource,
+              ...(detail ? { detail } : {}),
+              status,
+            })),
         },
       };
     };

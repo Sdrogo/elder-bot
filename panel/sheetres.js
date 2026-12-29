@@ -1,9 +1,13 @@
 /* global document, fetch, location, navigator, window */
 // The sheet's Resources (#152): each one's dots with the spent ones struck, − to spend (with an
 // undo for a few seconds), + to recover through an open Downtime, «Perdi…» for the Storyteller,
-// and a lost dot back through «Acquire Resources» (#158). The counts are the server's rules (src/game/resources.ts), loaded as they are.
+// and «Acquire Resources» (#158, #176): a lost dot back, one more dot, or a new Resource. The
+// counts are the server's rules (src/game/resources.ts), loaded as they are.
 // Only scheda.js acts when the page loads: this module gives it the rows to draw.
 
+import { MAX_RESOURCE_DETAIL } from '/game/advancement.js';
+import { RESOURCE_INFO, RESOURCE_KINDS } from '/game/alpha2/core.js';
+import { TIER_RULES } from '/game/alpha2/tiers.js';
 import { resourceTotals } from '/game/creation.js';
 import { RECOVER_DOTS, recoverProblem, resourceState } from '/game/resources.js';
 import { el } from './rolldom.js';
@@ -72,7 +76,27 @@ const TEXT = {
     'acq.back': (name, n) => `${name} torna a ${n}`,
     'acq.refusedDone': (name) => `${name}: richiesta rifiutata`,
     'res.asked': 'Hai già chiesto questo al Narratore.',
-    'res.noneLost': 'Nessun pallino perso da riavere.',
+    'res.atMax': 'Questa Resource è già al massimo.',
+    'acq.open': 'Acquire Resources…',
+    'acq.title': 'Acquire Resources',
+    'acq.rule':
+      'Un’azione di Downtime: un pallino in più a una Resource che hai, o una Resource nuova a 1 pallino. Decide il Narratore.',
+    'acq.ruleSt':
+      'Un’azione di Downtime del personaggio: un pallino in più a una Resource che ha, o una Resource nuova a 1 pallino.',
+    'acq.max': (n) => `Una Resource arriva al massimo a ${n} pallini.`,
+    'acq.which': 'Resource',
+    'acq.step': (name, from, to) => `${name}: da ${from} a ${to}`,
+    'acq.new': 'Nuova Resource…',
+    'acq.kind': 'Tipo',
+    'acq.subject': 'Nome (per esempio «Meccanico»)',
+    'acq.subjectFree': 'Nome (facoltativo)',
+    'acq.goAsk': 'Chiedi al Narratore',
+    'acq.goGive': 'Aggiungi (1 azione)',
+    'acq.raise': '+1 pallino (1 azione)',
+    'acq.raiseOf': (name) => `${name}: aggiungi un pallino, 1 azione di Downtime`,
+    'acq.askMoreOf': (name) => `${name}: chiedi al Narratore un pallino in più (Acquire Resources)`,
+    'acq.up': (name, n) => `${name} sale a ${n}`,
+    'asked.title': 'Resources richieste',
     'res.answered': 'La richiesta è già chiusa: guarda la scheda di nuovo.',
     cancel: 'Annulla',
   },
@@ -137,7 +161,27 @@ const TEXT = {
     'acq.back': (name, n) => `${name} back to ${n}`,
     'acq.refusedDone': (name) => `${name}: request refused`,
     'res.asked': 'You already asked the Storyteller for this.',
-    'res.noneLost': 'No lost dot to get back.',
+    'res.atMax': 'This Resource is already at its maximum.',
+    'acq.open': 'Acquire Resources…',
+    'acq.title': 'Acquire Resources',
+    'acq.rule':
+      'One downtime action: one more dot in a Resource you have, or a new Resource at 1 dot. The Storyteller decides.',
+    'acq.ruleSt':
+      'One of the character’s downtime actions: one more dot in a Resource they have, or a new Resource at 1 dot.',
+    'acq.max': (n) => `A Resource has ${n} dots at most.`,
+    'acq.which': 'Resource',
+    'acq.step': (name, from, to) => `${name}: from ${from} to ${to}`,
+    'acq.new': 'New Resource…',
+    'acq.kind': 'Type',
+    'acq.subject': 'Name (for example «Mechanic»)',
+    'acq.subjectFree': 'Name (optional)',
+    'acq.goAsk': 'Ask the Storyteller',
+    'acq.goGive': 'Add (1 action)',
+    'acq.raise': '+1 dot (1 action)',
+    'acq.raiseOf': (name) => `${name}: add a dot, 1 downtime action`,
+    'acq.askMoreOf': (name) => `${name}: ask the Storyteller for one more dot (Acquire Resources)`,
+    'acq.up': (name, n) => `${name} goes up to ${n}`,
+    'asked.title': 'Resources asked for',
     'res.answered': 'The request is already closed: look at the sheet again.',
     cancel: 'Cancel',
   },
@@ -202,7 +246,7 @@ async function resourceChange(action, body) {
       'no-actions': 'res.noActions',
       'no-downtime': 'res.noDowntime',
       asked: 'res.asked',
-      'none-lost': 'res.noneLost',
+      'at-max': 'res.atMax',
       answered: 'res.answered',
     }[data.error];
     const message = tr(
@@ -428,27 +472,39 @@ const ratingIn = (data, key) =>
     data.resources.marks.find((m) => m.resource === key),
   ).rating;
 
+/** The most dots a Resource can have: the most a trait has at the sheet's tier (#176). */
+const maxDots = () => TIER_RULES[lastPayload?.sheet.data.tier]?.maxDots ?? 5;
+
+/** The request shown under a Resource: one waiting, refused or lapsed; an approved one is done. */
+const shownRequest = (key) =>
+  resourcesNow.requests.find((r) => r.resource === key && r.status !== 'approved');
+
 /**
- * Under a Resource with a dot lost for good (#158): how it comes back. The owner asks the
- * Storyteller (one request at a time, «Ritira» while it waits); a request that lapsed with the
- * Downtime shows «scaduta», a refused one says so. The Storyteller approves or refuses a waiting
- * request, or gives a dot back straight away; each costs one downtime action. Outside a Downtime,
- * or without an action left, the buttons are off and the line says why. No undo (answer 5).
+ * Under a Resource with a dot lost for good (#158), or with a request for one more dot (#176):
+ * how the dot comes. The owner asks the Storyteller (one request at a time, «Ritira» while it
+ * waits); a request that lapsed with the Downtime shows «scaduta», a refused one says so. The
+ * Storyteller approves or refuses a waiting request, or gives the dot straight away; each costs
+ * one downtime action. Outside a Downtime, or without an action left, the buttons are off and
+ * the line says why. `fresh` is `{ kind, detail }` for a Resource the sheet doesn't have yet.
  */
-function acquireLine(key, label, s) {
-  const request = resourcesNow.requests.find((r) => r.resource === key);
+function acquireLine(key, label, s, fresh) {
+  const request = shownRequest(key);
+  // With no dot lost the action adds one (#176); a lost dot comes back first.
+  const more = s.lost < 1;
+  const target = fresh ?? { resource: key };
+  const gained = (data) => tr(more ? 'acq.up' : 'acq.back', label, ratingIn(data, key));
   const waiting = request?.status === 'waiting';
   const pending = pendingResources.has(key);
   const staff = !!lastPayload?.canApprove;
   const box = el('div', 'res-acquire');
   const words = el('span', 'quiet');
-  const notes = [tr('acq.lost', s.lost)];
+  const notes = more ? [] : [tr('acq.lost', s.lost)];
   if (request?.status === 'lapsed') notes.push(tr('acq.lapsed'));
   if (request?.status === 'refused') notes.push(tr('acq.refused'));
   const dt = resourcesNow.downtime;
   // Each waiting request will need an action: no more requests than actions left.
   const waitingAll = resourcesNow.requests.filter((r) => r.status === 'waiting').length;
-  const payable = !!dt && dt.left > (staff ? 0 : waitingAll);
+  const payable = !!dt && dt.left > (staff ? 0 : waitingAll) && !(more && s.rating >= maxDots());
   if (waiting) notes.push(tr(staff ? 'acq.waitingSt' : 'acq.waiting'));
   else if (!payable) notes.push(tr(dt && dt.left > 0 ? 'acq.allAsked' : 'acq.needDowntime'));
   words.textContent = notes.join(' ');
@@ -466,7 +522,7 @@ function acquireLine(key, label, s) {
   if (waiting && staff) {
     const answer = (approved) => () =>
       acquireChange(key, 'answer', { request: request.id, approved }, (data) =>
-        approved ? tr('acq.back', label, ratingIn(data, key)) : tr('acq.refusedDone', label),
+        approved ? gained(data) : tr('acq.refusedDone', label),
       );
     buttons.append(
       act(tr('acq.approve'), `${label}: ${tr('acq.approve')}`, 'yes', !dt?.left, answer(true)),
@@ -493,16 +549,18 @@ function acquireLine(key, label, s) {
     );
   } else if (staff) {
     buttons.append(
-      act(tr('acq.give'), tr('acq.giveOf', label), 'give', !payable, () =>
-        acquireChange(key, 'acquire', { resource: key }, (data) =>
-          tr('acq.back', label, ratingIn(data, key)),
-        ),
+      act(
+        tr(more ? 'acq.raise' : 'acq.give'),
+        tr(more ? 'acq.raiseOf' : 'acq.giveOf', label),
+        'give',
+        !payable,
+        () => acquireChange(key, 'acquire', target, gained),
       ),
     );
   } else {
     buttons.append(
-      act(tr('acq.ask'), tr('acq.askOf', label), 'ask', !payable, () =>
-        acquireChange(key, 'ask', { resource: key }, () => tr('acq.asked', label)),
+      act(tr('acq.ask'), tr(more ? 'acq.askMoreOf' : 'acq.askOf', label), 'ask', !payable, () =>
+        acquireChange(key, 'ask', target, () => tr('acq.asked', label)),
       ),
     );
   }
@@ -562,7 +620,7 @@ export function resourceRow(key, label, total) {
     ),
   );
   line.append(row);
-  if (s.lost > 0) line.append(acquireLine(key, label, s));
+  if (s.lost > 0 || shownRequest(key)) line.append(acquireLine(key, label, s));
   if (lastPayload?.canApprove && s.rating > 0) {
     const lose = el('button', 'ghost small res-lose', tr('res.lose'));
     lose.type = 'button';
@@ -600,7 +658,134 @@ export function lostResources(lost) {
   return box;
 }
 
-/** The open Downtime on the sheet: the actions left and «Recupera Resources…» (AC4). */
+/** A Resource by type and subject, as the sheet writes it («Contact: Mechanic»). */
+const namedResource = (kind, detail) => {
+  const name = RESOURCE_INFO[kind]?.name ?? kind;
+  return detail ? `${name}: ${detail}` : name;
+};
+
+/**
+ * The Resources asked for and not on the sheet yet (#176), under the rows: one line each under
+ * «Resources richieste», with its name and the same «Acquire Resources» line as under a row, so
+ * the request, its state and the buttons keep their rules. `totals` are the sheet's Resources;
+ * undefined when nothing is asked for.
+ */
+export function askedResources(totals) {
+  const asked = resourcesNow.requests.filter(
+    (r) => r.status !== 'approved' && !totals.has(r.resource),
+  );
+  if (!asked.length) return undefined;
+  const box = el('section', 'res-lost');
+  box.append(el('h5', 'res-lost-title', tr('asked.title')));
+  for (const r of asked) {
+    const at = r.resource.indexOf(':');
+    const kind = r.resource.slice(0, at);
+    const detail = r.detail ?? r.resource.slice(at + 1);
+    const label = namedResource(kind, detail);
+    resourceLabels.set(r.resource, label);
+    const line = el('div', 'res-lost-line');
+    const name = el('span', 'res-lost-name', label);
+    if (pendingResources.has(r.resource)) name.append(el('span', 'saving', tr('saving')));
+    line.append(name, acquireLine(r.resource, label, resourceState(0), { kind, detail }));
+    box.append(line);
+  }
+  return box;
+}
+
+/**
+ * «Acquire Resources» (Player Packet p. 113, #176): one downtime action for one more dot in a
+ * Resource of the sheet, or a new Resource at 1 dot. The owner asks the Storyteller, who gives it
+ * straight away from the same window. A Resource with a dot lost, at its maximum or already
+ * asked for is not listed: the first has its own line under its row.
+ */
+function openAcquire() {
+  const staff = !!lastPayload?.canApprove;
+  const totals = resourceTotals(lastPayload.sheet.data);
+  const max = maxDots();
+  const which = el('select');
+  for (const [key, n] of totals) {
+    const s = resourceState(n, marksOf(key));
+    if (s.lost > 0 || s.rating >= max || shownRequest(key)?.status === 'waiting') continue;
+    const label = resourceLabels.get(key) ?? key;
+    const opt = el('option', '', tr('acq.step', label, s.rating, s.rating + 1));
+    opt.value = key;
+    which.append(opt);
+  }
+  const another = el('option', '', tr('acq.new'));
+  another.value = '';
+  which.append(another);
+  const kind = el('select');
+  for (const k of RESOURCE_KINDS) {
+    const opt = el('option', '', RESOURCE_INFO[k].name);
+    opt.value = k;
+    kind.append(opt);
+  }
+  const about = el('p', 'quiet');
+  const subject = el('input');
+  subject.maxLength = MAX_RESOURCE_DETAIL;
+  const subjectWords = el('span');
+  const field = (words, control) => {
+    const wrap = el('label', 'field');
+    wrap.append(typeof words === 'string' ? el('span', '', words) : words, control);
+    return wrap;
+  };
+  const fresh = el('div', 'spend-list');
+  fresh.append(field(tr('acq.kind'), kind), about, field(subjectWords, subject));
+  const summary = el('span', 'quiet', tr('acq.max', max));
+  const go = el('button', 'primary', tr(staff ? 'acq.goGive' : 'acq.goAsk'));
+  go.type = 'button';
+  const refresh = () => {
+    const isNew = which.value === '';
+    fresh.hidden = !isNew;
+    const free = kind.value === 'wealth';
+    about.textContent = RESOURCE_INFO[kind.value]?.[lang] ?? '';
+    subjectWords.textContent = tr(free ? 'acq.subjectFree' : 'acq.subject');
+    go.disabled = isNew && !free && !subject.value.trim();
+  };
+  for (const control of [which, kind]) control.addEventListener('change', refresh);
+  subject.addEventListener('input', refresh);
+  const foot = el('footer');
+  foot.append(summary, go);
+  const body = el('div', 'spend-list');
+  body.append(
+    el('p', 'note', tr(staff ? 'acq.ruleSt' : 'acq.rule')),
+    field(tr('acq.which'), which),
+    fresh,
+  );
+  const dialog = sheetDialog(tr('acq.title'), {}, body, foot);
+  refresh();
+  go.addEventListener('click', async () => {
+    if (go.getAttribute('aria-busy') === 'true') return;
+    const isNew = which.value === '';
+    const detail = subject.value.trim();
+    const key = isNew ? `${kind.value}:${detail.toLowerCase()}` : which.value;
+    const label = isNew
+      ? (resourceLabels.get(key) ?? namedResource(kind.value, detail))
+      : (resourceLabels.get(key) ?? key);
+    go.setAttribute('aria-busy', 'true');
+    const result = await resourceChange(
+      staff ? 'acquire' : 'ask',
+      isNew ? { kind: kind.value, detail } : { resource: key },
+    );
+    go.removeAttribute('aria-busy');
+    if (result.gone) return;
+    if (!result.ok) {
+      summary.textContent = result.message;
+      return;
+    }
+    dialog.close();
+    redraw(result.data, 'acquire');
+    window.ELDER_TOAST.show(
+      staff ? tr('acq.up', label, ratingIn(result.data, key)) : tr('acq.asked', label),
+      { words: { retry: tr('retry'), close: tr('close') } },
+    );
+  });
+}
+
+/**
+ * The open Downtime on the sheet: the actions left, «Recupera Resources…» (AC4) and «Acquire
+ * Resources…» (#176), off when no action is left to pay it.
+ */
 export function downtimeBox(totals) {
   const dt = resourcesNow.downtime;
   if (!dt) return undefined;
@@ -615,6 +800,16 @@ export function downtimeBox(totals) {
   open.setAttribute('aria-haspopup', 'dialog');
   open.disabled = !dt.left || !anySpent;
   open.addEventListener('click', () => openRecover());
-  box.append(open);
+  // Each waiting request will need an action: the owner asks for no more than the actions left.
+  const waiting = resourcesNow.requests.filter((r) => r.status === 'waiting').length;
+  const acquire = el('button', 'small', tr('acq.open'));
+  acquire.type = 'button';
+  acquire.dataset.focus = 'acquire';
+  acquire.setAttribute('aria-haspopup', 'dialog');
+  acquire.disabled = dt.left <= (lastPayload?.canApprove ? 0 : waiting);
+  acquire.addEventListener('click', () => openAcquire());
+  const buttons = el('span', 'downtime-actions');
+  buttons.append(open, acquire);
+  box.append(buttons);
   return box;
 }
