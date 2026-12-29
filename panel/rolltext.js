@@ -120,7 +120,8 @@ export const TEXT = {
     die: (n) => String(n),
     hungerDie: (n) => (n === 1 ? 'Hunger 1, teschio' : `Hunger ${n}`),
     frenzyType: 'Tipo',
-    frenzyDifficulty: 'Difficulty (vuota: Hunger per la Hunger Frenzy)',
+    frenzyDifficulty:
+      'Difficulty (vuota: Hunger per la Hunger Frenzy, 3 + generazione per la Clan Frenzy)',
     frenzyRoll: 'Tira Frenzy',
     resisted: 'Resisti alla frenesia.',
     suffered: 'Cedi alla frenesia.',
@@ -265,7 +266,8 @@ export const TEXT = {
     die: (n) => String(n),
     hungerDie: (n) => (n === 1 ? 'Hunger 1, skull' : `Hunger ${n}`),
     frenzyType: 'Type',
-    frenzyDifficulty: 'Difficulty (empty: Hunger for Hunger Frenzy)',
+    frenzyDifficulty:
+      'Difficulty (empty: Hunger for Hunger Frenzy, 3 + generation for Clan Frenzy)',
     frenzyRoll: 'Roll Frenzy',
     resisted: 'You resist the frenzy.',
     suffered: 'You fall into frenzy.',

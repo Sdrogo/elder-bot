@@ -147,7 +147,7 @@ import {
   type PanelRollState,
   PANEL_NAMES,
 } from '../commands/panelRoll.js';
-import { FRENZY_TYPES, frenzyTest, type FrenzyType } from '../commands/frenzy.js';
+import { FRENZY_TYPES, frenzySetup, frenzyTest, type FrenzyType } from '../commands/frenzy.js';
 import { prolongedRoll, prolongedStart, prolongedWillpower } from '../commands/prolonged.js';
 import { contestRoll, type ContestInput } from '../commands/contest.js';
 import { rollFromSheet } from '../commands/sheetRoll.js';
@@ -3187,6 +3187,8 @@ export function createPanelHandler(deps: PanelDeps) {
       picks: PanelRollState['picks'];
       reason: string | null;
     },
+    /** More for the browser's answer: a frenzy roll says whether it was resisted. */
+    extra: Record<string, unknown> = {},
   ) {
     const shown = rolled.shown(who);
     const { posted, discord } = await publish(chronicle, rolled.message);
@@ -3196,7 +3198,7 @@ export function createPanelHandler(deps: PanelDeps) {
       link: posted?.url ?? null,
     });
     if (!owner || rolled.response.kind !== 'rolled') {
-      return json(res, 200, { roll: shown, link: posted?.url, discord });
+      return json(res, 200, { roll: shown, link: posted?.url, discord, ...extra });
     }
     const actions = actionsOf(rolled.response);
     // The Storyteller answers a Beast's Bargain on the Discord message: none, no Bargain.
@@ -3228,6 +3230,7 @@ export function createPanelHandler(deps: PanelDeps) {
       token,
       actions,
       ...autoWin(rolled.response),
+      ...extra,
     });
   }
 
@@ -3361,6 +3364,8 @@ export function createPanelHandler(deps: PanelDeps) {
         actions: state.actions,
         elsewhere,
         ...autoWin(done.response),
+        // A frenzy roll: what the dice say now (#173).
+        ...(state.request.frenzy ? { resisted: done.response.result.outcome === 'success' } : {}),
       });
     }
 
@@ -3556,29 +3561,48 @@ export function createPanelHandler(deps: PanelDeps) {
       const hunger = hungerDice(character.values);
       const given = num(body.difficulty, 1, 15, null);
       if (given === undefined) return json(res, 400, { error: 'invalid', field: 'difficulty' });
-      // A hunger frenzy's Difficulty is the Hunger dice; the others come from the Storyteller.
-      const difficulty = given ?? (type === 'hunger' ? hunger : null);
-      if (!difficulty) {
-        return refused({
-          refuse: type === 'hunger' ? 'frenzy.error.noHunger' : 'frenzy.error.difficulty',
-        });
-      }
+      // The pool as the character stands now (Impairment, Blood Surge) and the Difficulty: a
+      // hunger frenzy's Hunger dice, a clan frenzy's 3 + generation modifier, a Brujah's curse.
+      const set = frenzySetup(ctx, locale, {
+        type,
+        character,
+        dice: null,
+        humanity: null,
+        hunger,
+        difficulty: given,
+      });
+      if ('refuse' in set) return refused(set);
       const done = frenzyTest({
         locale,
         channelId,
         userId: me.userId,
         who: character.name,
         type,
-        dice: character.values.composure + character.values.resolve,
-        humanity: character.values.humanity,
+        ...set,
         hunger,
-        difficulty,
         bonus,
         ...(ctx.roller ? { roller: ctx.roller } : {}),
       });
-      return post(done.message, shownTest(character.name, done.label, done.response), {
-        resisted: done.won,
-      });
+      // Kept like a roll from the bar, for its Willpower step (P-01: the owner's own character).
+      return finishRoll(
+        res,
+        chronicle,
+        {
+          channelId,
+          message: done.message,
+          response: done.response,
+          shown: (who) => shownTest(who, done.label, done.response),
+          who: character.name,
+        },
+        character.name,
+        {
+          ownerId: me.userId,
+          characterId: character.id,
+          picks: { attribute: null, with: null },
+          reason: null,
+        },
+        { resisted: done.won },
+      );
     }
 
     if (sub === 'prolonged') {

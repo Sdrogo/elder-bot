@@ -116,9 +116,11 @@ export const es: Messages = {
   'opt.frenzy.humanity': 'Tu rango de Humanidad (o Senda): limita los dados',
   'opt.frenzy.hunger': 'Tus dados de Hunger (0-5): la Dificultad del frenesí de hambre',
   'opt.frenzy.difficulty':
-    'Dificultad del Narrador (ira 2 ± modificadores, clan 3 + modificador de generación)',
+    'Dificultad del Narrador (ira 2 ± modificadores); vacía: dados Hunger, clan 3 + mod. generación',
   'frenzy.title': 'resiste un {frenzy}',
   'frenzy.capped': 'Reserva de {pool} dados, pero la Humanidad {humanity} la limita.',
+  'frenzy.curse':
+    'Maldición Brujah: Dificultad {base} + modificador de generación {curse} = {difficulty}.',
   'frenzy.resisted': 'Resiste durante el resto de la escena.',
   'frenzy.suffered': 'El personaje sufre un {frenzy}.',
   'frenzy.painful': 'El personaje sufre un {frenzy} y hace algo de lo que se arrepentirá.',

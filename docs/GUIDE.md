@@ -161,8 +161,10 @@ Resist a frenzy with a Self-Control test.
 `/elder frenzy type [dice] [humanity] [hunger] [difficulty] [bonus]`
 
 - `type`: Hunger, Rage, Fear or Clan Frenzy.
-- `dice`: Composure + Resolve. `humanity`: your Humanity (or Path) rank; you never roll more dice than that. With a saved character at this table both are optional.
-- **Hunger Frenzy**: the Difficulty is your Hunger dice, so `hunger` is enough. For the others the Storyteller gives the `difficulty`: Rage 2 ± modifiers, Fear from its table, Clan 3 + generation modifier.
+- `dice`: Composure + Resolve. `humanity`: your Humanity (or Path) rank; you never roll more dice than that. With a saved character at this table both are optional: the bot then counts Composure + Resolve as they are now, with an active Blood Surge on either and −2 dice for each of the two that is Impaired (both at 0 Willpower, or by the Storyteller's `/elder impair`). A number typed in `dice` is taken as it is.
+- **Hunger Frenzy**: the Difficulty is your Hunger dice, so `hunger` is enough. **Clan Frenzy**: 3 + your generation modifier, worked out from your character when `difficulty` is empty. For Rage (2 ± modifiers) and Fear (from its table) the Storyteller gives the `difficulty`; a typed `difficulty` always wins.
+- **Brujah** (Boiling Passion): the bot adds your generation modifier to the Difficulty of every frenzy, also to a typed one, and says so under the roll. Type the Difficulty without it.
+- **Willpower**: like any test, you can spend 1 Willpower to reroll up to 3 normal dice, once; the outcome follows the new dice. There is no Beast's Bargain and no Try again on this roll.
 - Win: you resist for the rest of the scene. Failure: you suffer the frenzy. Painful Failure: you suffer it and do something you will regret.
 
 To **ride the wave** instead, don't roll: you suffer the frenzy and regain 1 Willpower when it ends.

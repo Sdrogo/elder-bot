@@ -1,7 +1,9 @@
+import { FRENZY_TYPES } from '../game/frenzy.js';
 import type { RollRequest } from '../game/roll.js';
 
 // Button, menu and modal ids carry the roll so the bot stays stateless between clicks.
 // Format: roll:<action>:<userId>:<dice>:<difficulty>:<modifier>:<hunger>:<flags>[:<dice>:<hunger dice>]
+// Flags: h Taking Half, r Try again, w Willpower spent, f<n> a Self-Control test against frenzy n.
 // The optional faces (one character each, 0 for a 10) let Willpower reroll the dice on the message.
 
 export type RollAction =
@@ -30,7 +32,8 @@ export function encodeRollId(
   r: Omit<RollRequest, 'channelId'>,
   faces?: { normal: number[]; hunger: number[] },
 ): string {
-  const flags = `${r.takeHalf ? 'h' : ''}${r.retry ? 'r' : ''}${r.willpower ? 'w' : ''}`;
+  const frenzy = r.frenzy ? `f${FRENZY_TYPES.indexOf(r.frenzy)}` : '';
+  const flags = `${r.takeHalf ? 'h' : ''}${r.retry ? 'r' : ''}${r.willpower ? 'w' : ''}${frenzy}`;
   const parts = ['roll', action, r.userId, r.dice, r.difficulty, r.modifier, r.hunger, flags];
   if (faces) parts.push(encodeFaces(faces.normal), encodeFaces(faces.hunger));
   return parts.join(':');
@@ -40,6 +43,7 @@ export function decodeRollId(customId: string): RollRef | undefined {
   const parts = customId.split(':');
   if (parts[0] !== 'roll' || (parts.length !== 8 && parts.length !== 10)) return undefined;
   const [, action, userId, dice, difficulty, modifier, hunger, flags = '', normal, hungry] = parts;
+  const frenzy = FRENZY_TYPES[Number(/f(\d)/.exec(flags)?.[1] ?? -1)];
   return {
     action: action as RollAction,
     request: {
@@ -51,6 +55,7 @@ export function decodeRollId(customId: string): RollRef | undefined {
       takeHalf: flags.includes('h'),
       retry: flags.includes('r'),
       willpower: flags.includes('w'),
+      ...(frenzy ? { frenzy } : {}),
     },
     ...(normal !== undefined && hungry !== undefined
       ? { faces: { normal: decodeFaces(normal), hunger: decodeFaces(hungry) } }

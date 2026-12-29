@@ -590,13 +590,23 @@ describe('rolls from the panel', () => {
     const user = await asUser();
     const base = `/api/characters/${character.id}`;
 
-    // Frenzy: Composure + Resolve, capped at Humanity, no buttons.
+    // Frenzy: Composure + Resolve, capped at Humanity; Willpower is its only step (#173).
     const frenzy = await user.post(`${base}/frenzy`, { type: 'rage', difficulty: 2 });
     expect(frenzy.status).toBe(200);
-    const fr = (await frenzy.json()) as { roll: { label: string }; resisted: boolean };
+    const fr = (await frenzy.json()) as {
+      roll: { label: string; difficulty: number };
+      resisted: boolean;
+      actions: Record<string, boolean | number>;
+    };
     expect(fr.roll.label).toContain('Rage Frenzy');
     expect(fr.resisted).toBe(true);
-    expect(posted.at(-1)!.message.components).toEqual([]);
+    // Nico is a neonate Brujah: Boiling Passion adds the generation modifier (p. 70).
+    expect(fr.roll.difficulty).toBe(3);
+    expect(fr.actions).toMatchObject({ willpower: true, bargain: false, retry: false });
+    const buttons = JSON.stringify(posted.at(-1)!.message.components);
+    expect(buttons).toContain('Willpower');
+    expect(buttons).not.toContain("Beast's Bargain");
+    expect(buttons).not.toContain('Try again');
     expect((await user.post(`${base}/frenzy`, { type: 'rage' })).status).toBe(422);
 
     // Prolonged: start, roll the bar's pool, then the task is over.
@@ -734,5 +744,143 @@ describe('rolls from the panel', () => {
     expect(retry.status).toBe(409);
     releaseRollStep(messageId, 'retry');
     releaseRollStep(messageId, 'willpower');
+  });
+});
+
+// #173: the Self-Control test as the character stands now, and its Willpower step.
+describe('frenzy from the panel (#173)', () => {
+  const fields = (i = -1) =>
+    Object.fromEntries(
+      (posted.at(i)!.message.embeds[0]!.toJSON().fields ?? []).map((f) => [f.name, f.value]),
+    );
+  type Frenzy = {
+    roll: { difficulty: number; sides: { normal: number[]; hunger: number[] }[] };
+    resisted: boolean;
+    token?: string;
+    actions?: { willpower: boolean; failed: number; bargain: boolean; retry: boolean };
+  };
+
+  it('takes 4 dice away at 0 Willpower and offers no reroll', async () => {
+    const { character } = setUp();
+    store.campaign.setTrack(character.id, 'willpower', 0, '111');
+    const user = await asUser();
+    faces = [2];
+    const res = await user.post(`/api/characters/${character.id}/frenzy`, {
+      type: 'fear',
+      difficulty: 1,
+    });
+    const body = (await res.json()) as Frenzy;
+    // Composure 3 + Resolve 2 − 4 Impaired = 1 die (a Hunger die: Vitae 8 of 10).
+    expect(body.roll.sides[0]!.normal.length + body.roll.sides[0]!.hunger.length).toBe(1);
+    expect(body.resisted).toBe(false);
+    expect(body.actions).toMatchObject({ willpower: false, bargain: false, retry: false });
+    expect(fields().Pool).toBe('Composure 3 + Resolve 2 − 4 Impaired = 1');
+    expect(fields().Impairment).toContain('Composure, Resolve');
+    expect(JSON.stringify(posted.at(-1)!.message.components)).not.toContain('Willpower');
+  });
+
+  it("counts the Storyteller's Impairment and an active Blood Surge", async () => {
+    const { character } = setUp();
+    store.campaign.setImpairments(character.id, ['mental']);
+    store.campaign.setSurges(character.id, { 'attr:composure': 2 });
+    const user = await asUser();
+    const res = await user.post(`/api/characters/${character.id}/frenzy`, {
+      type: 'rage',
+      difficulty: 2,
+    });
+    const body = (await res.json()) as Frenzy;
+    // Composure 3 (+2) + Resolve 2 − 2 Impaired = 5 dice, under Humanity.
+    expect(body.roll.sides[0]!.normal.length + body.roll.sides[0]!.hunger.length).toBe(5);
+    expect(fields().Pool).toBe('Composure 3 (+2 Blood Surge) + Resolve 2 − 2 Impaired = 5');
+  });
+
+  it('fails by itself when the penalties leave no dice', async () => {
+    const { character } = setUp();
+    store.campaign.setTrack(character.id, 'willpower', 0, '111');
+    const user = await asUser();
+    const res = await user.post(`/api/characters/${character.id}/frenzy`, {
+      type: 'rage',
+      difficulty: 2,
+      bonus: -1,
+    });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as Frenzy;
+    expect(body.resisted).toBe(false);
+    expect(body.token).toBeUndefined();
+    expect(fields()['Rage Frenzy']).toContain('suffers');
+  });
+
+  it('works out a clan frenzy from the tier, with the Brujah curse on top', async () => {
+    const { character } = setUp();
+    const user = await asUser();
+    const auto = await user.post(`/api/characters/${character.id}/frenzy`, { type: 'clan' });
+    // Neonate: 3 + 1, and Boiling Passion + 1.
+    expect(((await auto.json()) as Frenzy).roll.difficulty).toBe(5);
+    expect(fields()['Boiling Passion']).toBe(
+      'Brujah curse: Difficulty 4 + generation modifier 1 = 5.',
+    );
+    // The Storyteller's number wins over 3 + generation modifier; the curse still applies.
+    const typed = await user.post(`/api/characters/${character.id}/frenzy`, {
+      type: 'clan',
+      difficulty: 2,
+    });
+    expect(((await typed.json()) as Frenzy).roll.difficulty).toBe(3);
+  });
+
+  it('rerolls with Willpower once, and the outcome follows the new dice', async () => {
+    const { character, chronicle } = setUp();
+    store.campaign.setLive(chronicle.id);
+    const user = await asUser();
+    faces = [2];
+    const res = await user.post(`/api/characters/${character.id}/frenzy`, {
+      type: 'fear',
+      difficulty: 2,
+    });
+    const body = (await res.json()) as Frenzy;
+    expect(body.resisted).toBe(false);
+    expect(body.actions).toMatchObject({
+      willpower: true,
+      failed: 3,
+      bargain: false,
+      retry: false,
+    });
+    expect(fields()['Fear Frenzy']).toContain('suffers');
+    const before = store.campaign.getCharacter(character.id)!.values.willpower;
+
+    faces = [9];
+    const wp = await user.post(`/api/rolls/${body.token}/willpower`, {});
+    expect(wp.status).toBe(200);
+    const after = (await wp.json()) as Frenzy & { rerolled: number[][] };
+    // Three normal dice rerolled: 3 successes against Difficulty 3 (2 + Boiling Passion).
+    expect(after.rerolled).toHaveLength(3);
+    expect(after.resisted).toBe(true);
+    expect(after.actions).toMatchObject({ willpower: false, bargain: false, retry: false });
+    expect(store.campaign.getCharacter(character.id)!.values.willpower).toBe(before - 1);
+    // The Discord message says the new outcome and keeps the curse's note.
+    const message = edited.at(-1)!.message as RollMessage;
+    const now = Object.fromEntries(
+      (message.embeds[0]!.toJSON().fields ?? []).map((f) => [f.name, f.value]),
+    );
+    expect(now['Fear Frenzy']).toContain('Resisted');
+    expect(now['Boiling Passion']).toContain('= 3');
+    expect(now.Willpower).toContain('1 Willpower spent');
+    expect(message.components).toEqual([]);
+    // Once per test.
+    expect((await user.post(`/api/rolls/${body.token}/willpower`, {})).status).toBe(409);
+  });
+
+  // P-01: only the character's owner rolls its frenzy and takes its Willpower step.
+  it("refuses another player's character and a token that is not a roll of theirs", async () => {
+    const mine = setUp();
+    const theirs = setUp({ owner: '222' });
+    const user = await asUser();
+    expect(
+      (await user.post(`/api/characters/${theirs.character.id}/frenzy`, { type: 'clan' })).status,
+    ).toBe(404);
+    faces = [2];
+    const res = await user.post(`/api/characters/${mine.character.id}/frenzy`, { type: 'clan' });
+    const { token } = (await res.json()) as Frenzy;
+    expect(token).toBeTruthy();
+    expect((await user.post(`/api/rolls/${token}x/willpower`, {})).status).toBe(404);
   });
 });

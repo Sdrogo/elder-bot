@@ -114,9 +114,11 @@ export const it: Messages = {
   'opt.frenzy.humanity': 'Il tuo grado di Umanità (o Sentiero): limita i dadi',
   'opt.frenzy.hunger': 'I tuoi dadi Hunger (0-5): la Difficoltà della frenesia da fame',
   'opt.frenzy.difficulty':
-    'Difficoltà del Narratore (rabbia 2 ± modificatori, clan 3 + modificatore di generazione)',
+    'Difficoltà del Narratore (rabbia 2 ± modificatori); vuota: dadi Hunger, clan 3 + mod. generazione',
   'frenzy.title': 'resiste a una {frenzy}',
   'frenzy.capped': "Pool di {pool} dadi, ma l'Umanità {humanity} lo limita.",
+  'frenzy.curse':
+    'Maledizione Brujah: Difficoltà {base} + modificatore di generazione {curse} = {difficulty}.',
   'frenzy.resisted': 'Resiste per il resto della scena.',
   'frenzy.suffered': 'Il personaggio cade in {frenzy}.',
   'frenzy.painful': 'Il personaggio cade in {frenzy} e fa qualcosa di cui si pentirà.',

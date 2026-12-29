@@ -61,6 +61,9 @@ const GENERATION_MODIFIER: Record<Tier, number> = {
   elder: 3,
 };
 
+/** The generation modifier of a tier (Player Packet p. 22): 0 for a ghoul, 1, 2 or 3 above. */
+export const generationModifier = (tier: Tier): number => GENERATION_MODIFIER[tier];
+
 export const SECTS = ['camarilla', 'camarilla-v5', 'anarch', 'sabbat', 'none'] as const;
 export type Sect = (typeof SECTS)[number];
 

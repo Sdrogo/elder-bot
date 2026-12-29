@@ -26,7 +26,7 @@ import type { Context } from '../commands/types.js';
 import { willpowerMax } from '../game/character.js';
 import { localeFor, t, type Locale } from '../i18n/index.js';
 import { decodeRollId, encodeRollId, type RollRef } from '../ui/customId.js';
-import { COLORS, TERMS, button, retryRow, rollMessage } from '../ui/format.js';
+import { COLORS, TERMS, button, frenzyNotes, retryRow, rollMessage } from '../ui/format.js';
 import { labelOf, showRoll, shownTest } from '../game/shownRoll.js';
 import { where } from '../commands/shared.js';
 import { OnceGuard } from './once.js';
@@ -324,7 +324,11 @@ async function spendWillpower(
       })}`;
     }
   }
-  const message = rollMessage(locale, response, title, [{ name: TERMS.willpower, value: spent }]);
+  const message = rollMessage(locale, response, title, [
+    // A frenzy roll keeps what it said about its pool and Difficulty (#173).
+    ...(request.frenzy ? frenzyNotes(original?.fields, request.frenzy) : []),
+    { name: TERMS.willpower, value: spent },
+  ]);
   await interaction.update({ content: message.content ?? '', ...message });
   showRoll(ctx.store, where(interaction), (who) =>
     shownTest(

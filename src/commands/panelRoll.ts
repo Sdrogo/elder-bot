@@ -33,7 +33,7 @@ import {
 import { isLocale, t, type Locale } from '../i18n/index.js';
 import type { Character, Chronicle } from '../state/campaign.js';
 import type { ShownRoll } from '../state/stage.js';
-import { TERMS, rollMessage, type RollMessage } from '../ui/format.js';
+import { TERMS, frenzyNotes, rollMessage, type RollMessage } from '../ui/format.js';
 import { sheetCharacter } from './campaignShared.js';
 import {
   ISSUE_KEYS,
@@ -425,6 +425,8 @@ export function panelWillpower(
     }
   }
   const message = rollMessage(state.locale, response, state.title, [
+    // A frenzy roll keeps what it said about its pool and Difficulty (#173).
+    ...(state.request.frenzy ? frenzyNotes(state.embed.fields, state.request.frenzy) : []),
     { name: TERMS.willpower, value: spent },
   ]);
   return { message, response, label: `${state.label} · ${TERMS.willpower}` };

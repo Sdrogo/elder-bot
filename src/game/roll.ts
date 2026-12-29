@@ -7,6 +7,7 @@ import {
   type Pool,
   type TestResult,
 } from '../dice/test.js';
+import type { FrenzyType } from './frenzy.js';
 
 export interface RollRequest {
   channelId: string;
@@ -24,6 +25,11 @@ export interface RollRequest {
   retry: boolean;
   /** Willpower already spent on this test (Push Yourself, p. 104): one reroll per test. */
   willpower?: boolean;
+  /**
+   * A Self-Control test against this frenzy (pp. 144-147): Willpower can reroll it like any test
+   * (p. 104), but it offers no Beast's Bargain and no second attempt (#173).
+   */
+  frenzy?: FrenzyType;
 }
 
 export type RollResponse =
@@ -110,9 +116,10 @@ export function judge(
     request,
     pool,
     result,
-    bargainAvailable: !npc && plainFailure && !request.retry,
+    bargainAvailable: !npc && !request.frenzy && plainFailure && !request.retry,
     retryAvailable:
       !npc &&
+      !request.frenzy &&
       !request.retry &&
       difficulty !== undefined &&
       (result.outcome === 'failure' || result.outcome === 'painful-failure'),

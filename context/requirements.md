@@ -53,8 +53,10 @@ reused; a dropped one stays, struck through, with the date.
   Attribute, then to who started.
 - **FR-R5** Prolonged tasks: 3/5/7/10 successes in 3/5/7 rolls; a Painful or Bestial
   Failure ends them; Willpower works on them; a button cancels them.
-- **FR-R6** Frenzy: Composure + Resolve capped at Humanity; for hunger frenzy the
-  Difficulty is the Hunger dice.
+- **FR-R6** Frenzy: Composure + Resolve as the character stands (Impairment, Blood
+  Surge), capped at Humanity; Difficulty: the Hunger dice for hunger frenzy, 3 +
+  generation modifier for clan frenzy, plus the generation modifier for a Brujah;
+  Willpower reroll, no Beast's Bargain or Try again.
 - **FR-R7** Dice show as the bot's own emoji (sorted, Hunger on a second row), as
   numbers beyond 27 dice or before the emoji are loaded.
 - **FR-R8** Rolls made on the panel post to the table channel when there is one, and

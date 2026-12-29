@@ -116,9 +116,11 @@ export const fr: Messages = {
   'opt.frenzy.humanity': "Ton rang d'Humanité (ou de Voie) : plafonne les dés",
   'opt.frenzy.hunger': 'Tes dés de Hunger (0-5) : la Difficulté de la frénésie de faim',
   'opt.frenzy.difficulty':
-    'Difficulté du Conteur (rage 2 ± modificateurs, clan 3 + modificateur de génération)',
+    'Difficulté du Conteur (rage 2 ± modificateurs) ; vide : dés Hunger, clan 3 + mod. de génération',
   'frenzy.title': 'résiste à une {frenzy}',
   'frenzy.capped': "Réserve de {pool} dés, mais l'Humanité {humanity} la plafonne.",
+  'frenzy.curse':
+    'Malédiction Brujah : Difficulté {base} + modificateur de génération {curse} = {difficulty}.',
   'frenzy.resisted': 'Résiste pour le reste de la scène.',
   'frenzy.suffered': 'Le personnage subit une {frenzy}.',
   'frenzy.painful': "Le personnage subit une {frenzy} et fait quelque chose qu'il regrettera.",

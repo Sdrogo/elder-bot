@@ -302,7 +302,7 @@ export function buildSheetPool(input: PoolInput): SheetPool | PoolIssue {
 }
 
 /** The pool as a sum: "Dexterity 3 (+2 Surge) + Fighting 2 + Hand-to-Hand 1 − 2 Impaired = 6". */
-export function recipe(pool: SheetPool): string {
+export function recipe(pool: Pick<SheetPool, 'dice' | 'parts' | 'impairment'>): string {
   const terms = pool.parts.map(
     (p) => `${p.label} ${p.dots}${p.surge ? ` (+${p.surge} Blood Surge)` : ''}`,
   );

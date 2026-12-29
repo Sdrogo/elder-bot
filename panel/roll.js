@@ -907,6 +907,10 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
       result.append(el('p', 'note', text('rerolled', list)));
     }
     if (extra.automaticWin) result.append(el('p', 'note', text('automaticWin')));
+    // A frenzy roll says what the dice mean now, also after a Willpower reroll (#173).
+    if (extra.frenzy !== undefined) {
+      result.append(el('p', 'roll-note', text(extra.frenzy ? 'resisted' : 'suffered')));
+    }
     if (extra.bargain) result.append(el('p', 'roll-note', text('bargainAsked')));
     result.append(whereLine(current?.discord, current?.link));
 
@@ -987,7 +991,11 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
     showResult(
       data.roll,
       undefined,
-      { rerolled: data.rerolled, automaticWin: data.automaticWin },
+      {
+        rerolled: data.rerolled,
+        automaticWin: data.automaticWin,
+        ...(data.resisted === undefined ? {} : { frenzy: data.resisted }),
+      },
       true,
     );
     bar.onRolled?.();
@@ -1121,6 +1129,27 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
     result.append(whereLine(discord, link));
     current = null;
     reveal(true);
+  }
+
+  /**
+   * A frenzy roll (#173): kept like a roll from the bar, so Willpower can reroll it once
+   * (p. 104). It has no Beast's Bargain and no Try again; with no dice left it has no steps.
+   */
+  function showFrenzy(data) {
+    picking = null;
+    current = {
+      token: data.token,
+      actions: data.actions ?? null,
+      link: data.link,
+      discord: data.discord,
+      elsewhere: [],
+    };
+    showResult(
+      data.roll,
+      data.link,
+      { frenzy: data.resisted, automaticWin: data.automaticWin },
+      true,
+    );
   }
 
   /** A prolonged test: its dice, the task's progress and, once, Willpower (p. 104). */
@@ -1297,6 +1326,7 @@ export function createRollBar({ characterId, csrf, lang, picker = false }) {
     select,
     send,
     setOptions,
+    showFrenzy,
     showOther,
     showProlonged,
     small,

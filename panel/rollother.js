@@ -23,6 +23,7 @@ export function otherRolls({
   select,
   send,
   setOptions,
+  showFrenzy,
   showOther,
   showProlonged,
   small,
@@ -153,13 +154,7 @@ export function otherRolls({
             difficulty: Number(diff.value) || null,
             bonus: Number(bonus.value) || 0,
           },
-          (data) =>
-            showOther(
-              data.roll,
-              data.link,
-              [text(data.resisted ? 'resisted' : 'suffered')],
-              data.discord,
-            ),
+          showFrenzy,
         ),
       'primary',
     );
