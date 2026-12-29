@@ -985,7 +985,7 @@ async function answerWaiting(w, chronicleId, approved) {
               answered: 'todo.gone',
               'not found': 'todo.gone',
               'no-actions': 'todo.noActions',
-              'none-lost': 'todo.noneLost',
+              'at-max': 'todo.atMax',
             },
           )
         : await send(

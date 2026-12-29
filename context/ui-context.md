@@ -140,6 +140,16 @@ reference look is `design/119-pannello-telefono/components.html`.
   refused one «Il Narratore ha rifiutato la richiesta.». The Storyteller gets «Restituisci (1
   azione)», or «Il giocatore chiede un pallino (1 azione)» with «Approva» / «Rifiuta». The toast
   says what happened («Wealth torna a 2»).
+- **One more dot, or a new Resource** (#176, `panel/sheetres.js`): in the gold `.downtime-left` box,
+  beside «Recupera Resources…» (`.downtime-actions`, wraps on a phone), «Acquire Resources…» opens
+  the sheet's small dialog (as «Recupera Resources»): the rule in a `.note`, a «Resource» select
+  («Haven: Squat: da 2 a 3», then «Nuova Resource…»), and for a new one «Tipo» (the 13 types, with
+  the type's one-line summary under it) and «Nome»; the footer says «Una Resource arriva al massimo
+  a 5 pallini.» and has «Chiedi al Narratore» (the Storyteller: «Aggiungi (1 azione)»). A request
+  shows under its row with the same `.res-acquire` line as a lost dot (the Storyteller's direct
+  button reads «+1 pallino (1 azione)»); one for a Resource not on the sheet yet waits in a
+  `.res-lost` list titled «Resources richieste». The toast says «Haven: Squat sale a 3»; the XP
+  history lists the dot as «Acquire Resources: Haven: Squat» at 0 XP.
 - **Downtime in Narratore** (#152): «Downtime» among the Chronicle's actions opens a form in the
   header (`.downtime-form`: a 1–10 stepper starting at 2, «Inizia (2 azioni)», «Annulla»); while it
   is open the tags show a gold `.tag.downtime` «Downtime · 2 azioni» and the button is «Chiudi

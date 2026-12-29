@@ -28,6 +28,12 @@ function oldDatabase() {
   return { db, campaign, chronicle, character: c };
 }
 
+/** What the store asked to be written on the sheet: one line per new dot (#176). */
+const raised: string[] = [];
+const raise = (resource: string, detail: string | undefined) => {
+  raised.push(detail === undefined ? resource : `${resource}|${detail}`);
+};
+
 const tables = (db: Database.Database) =>
   (
     db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all() as {
@@ -178,25 +184,28 @@ describe('ResourceLedger: Acquire Resources requests (#158)', () => {
   it('asks, refuses a second ask, approves once: the dot back and one action used', () => {
     const { db, character, chronicle } = database152();
     const ledger = new ResourceLedger(db, () => 20);
-    const asked = ledger.ask(character.id, chronicle.id, 'wealth:', 2, '222');
+    const asked = ledger.ask(character.id, chronicle.id, 'wealth:', 2, '222', 5);
     if (typeof asked !== 'object') throw new Error(String(asked));
-    expect(ledger.ask(character.id, chronicle.id, 'wealth:', 2, '222')).toBe('asked');
+    expect(ledger.ask(character.id, chronicle.id, 'wealth:', 2, '222', 5)).toBe('asked');
     // Asking uses no action (answer 3).
     expect(ledger.downtimeOf(character.id, chronicle.id)).toMatchObject({ used: 0 });
     expect(ledger.requestsOf(character.id, chronicle.id)).toEqual([
       { id: asked.id, resource: 'wealth:', status: 'waiting', askedAt: 20 },
     ]);
     const totals = new Map([['wealth:', 2]]);
-    expect(ledger.answer(character.id, chronicle.id, asked.id, true, totals, '111')).toEqual({
+    expect(
+      ledger.answer(character.id, chronicle.id, asked.id, true, totals, '111', 5, raise),
+    ).toEqual({
       status: 'approved',
     });
-    expect(ledger.answer(character.id, chronicle.id, asked.id, true, totals, '111')).toBe(
+    expect(ledger.answer(character.id, chronicle.id, asked.id, true, totals, '111', 5, raise)).toBe(
       'answered',
     );
     expect(ledger.marksOf(character.id).get('wealth:')).toMatchObject({ spent: 0, lost: 0 });
     expect(ledger.downtimeOf(character.id, chronicle.id)).toMatchObject({ used: 1, left: 1 });
-    // Nothing lost any more: no new request.
-    expect(ledger.ask(character.id, chronicle.id, 'wealth:', 2, '222')).toBe('none-lost');
+    // Nothing lost any more, and Wealth is at the most it can have: no new request.
+    expect(ledger.ask(character.id, chronicle.id, 'wealth:', 2, '222', 2)).toBe('at-max');
+    expect(raised).toEqual([]);
     db.close();
   });
 
@@ -204,20 +213,22 @@ describe('ResourceLedger: Acquire Resources requests (#158)', () => {
     const { db, character, chronicle } = database152();
     const ledger = new ResourceLedger(db, () => 20);
     const totals = new Map([['wealth:', 2]]);
-    const first = ledger.ask(character.id, chronicle.id, 'wealth:', 2, '222');
+    const first = ledger.ask(character.id, chronicle.id, 'wealth:', 2, '222', 5);
     if (typeof first !== 'object') throw new Error(String(first));
-    expect(ledger.answer(character.id, chronicle.id, first.id, false, totals, '111')).toEqual({
+    expect(
+      ledger.answer(character.id, chronicle.id, first.id, false, totals, '111', 5, raise),
+    ).toEqual({
       status: 'refused',
     });
     expect(ledger.requestsOf(character.id, chronicle.id)).toMatchObject([{ status: 'refused' }]);
-    const second = ledger.ask(character.id, chronicle.id, 'wealth:', 2, '222');
+    const second = ledger.ask(character.id, chronicle.id, 'wealth:', 2, '222', 5);
     if (typeof second !== 'object') throw new Error(String(second));
     // Only in the open Downtime of the character's own Chronicle (security review, PR #159).
     expect(ledger.withdraw(character.id, undefined, second.id)).toBe(false);
     expect(ledger.withdraw(character.id, chronicle.id + 1, second.id)).toBe(false);
     expect(ledger.withdraw(character.id, chronicle.id, second.id)).toBe(true);
     expect(ledger.withdraw(character.id, chronicle.id, second.id)).toBe(false);
-    const third = ledger.ask(character.id, chronicle.id, 'wealth:', 2, '222');
+    const third = ledger.ask(character.id, chronicle.id, 'wealth:', 2, '222', 5);
     if (typeof third !== 'object') throw new Error(String(third));
     expect(ledger.marksOf(character.id).get('wealth:')).toMatchObject({ lost: 1 });
     expect(ledger.downtimeOf(character.id, chronicle.id)).toMatchObject({ used: 0 });
@@ -226,7 +237,7 @@ describe('ResourceLedger: Acquire Resources requests (#158)', () => {
     expect(ledger.requestsOf(character.id, chronicle.id)).toMatchObject([
       { id: third.id, status: 'lapsed' },
     ]);
-    expect(ledger.answer(character.id, chronicle.id, third.id, true, totals, '111')).toBe(
+    expect(ledger.answer(character.id, chronicle.id, third.id, true, totals, '111', 5, raise)).toBe(
       'answered',
     );
     expect(ledger.withdraw(character.id, chronicle.id, third.id)).toBe(false);
@@ -245,13 +256,15 @@ describe('ResourceLedger: Acquire Resources requests (#158)', () => {
       ['wealth:', 2],
       ['haven:squat', 2],
     ]);
-    const asked = ledger.ask(character.id, chronicle.id, 'wealth:', 2, '222');
+    const asked = ledger.ask(character.id, chronicle.id, 'wealth:', 2, '222', 5);
     if (typeof asked !== 'object') throw new Error(String(asked));
     // The Storyteller gives Haven back straight away, and answers the waiting Wealth with it.
-    expect(ledger.acquire(character.id, chronicle.id, 'haven:squat', 2, '111')).toEqual({
+    expect(ledger.acquire(character.id, chronicle.id, 'haven:squat', 2, '111', 5, raise)).toEqual({
       used: 1,
     });
-    expect(ledger.acquire(character.id, chronicle.id, 'wealth:', 2, '111')).toEqual({ used: 2 });
+    expect(ledger.acquire(character.id, chronicle.id, 'wealth:', 2, '111', 5, raise)).toEqual({
+      used: 2,
+    });
     expect(ledger.requestsOf(character.id, chronicle.id)).toMatchObject([
       { resource: 'wealth:', status: 'approved' },
     ]);
@@ -262,24 +275,151 @@ describe('ResourceLedger: Acquire Resources requests (#158)', () => {
     expect(ledger.marksOf(character.id).get('haven:squat')).toMatchObject({ lost: 0 });
     // No action left, or nothing lost: refused, nothing changed.
     ledger.lose(character.id, 'wealth:', 2, 'unspent');
-    expect(ledger.acquire(character.id, chronicle.id, 'wealth:', 2, '111')).toBe('no-actions');
-    expect(ledger.ask(character.id, chronicle.id, 'wealth:', 2, '222')).toBe('no-actions');
-    expect(ledger.acquire(character.id, chronicle.id, 'haven:squat', 2, '111')).toBe('no-actions');
+    expect(ledger.acquire(character.id, chronicle.id, 'wealth:', 2, '111', 5, raise)).toBe(
+      'no-actions',
+    );
+    expect(ledger.ask(character.id, chronicle.id, 'wealth:', 2, '222', 5)).toBe('no-actions');
+    expect(ledger.acquire(character.id, chronicle.id, 'haven:squat', 2, '111', 5, raise)).toBe(
+      'no-actions',
+    );
     ledger.endDowntime(chronicle.id);
     ledger.startDowntime(chronicle.id, 1);
-    expect(ledger.acquire(character.id, chronicle.id, 'haven:squat', 2, '111')).toBe('none-lost');
-    const again = ledger.ask(character.id, chronicle.id, 'wealth:', 2, '222');
+    expect(ledger.acquire(character.id, chronicle.id, 'haven:squat', 2, '111', 2, raise)).toBe(
+      'at-max',
+    );
+    const again = ledger.ask(character.id, chronicle.id, 'wealth:', 2, '222', 5);
     if (typeof again !== 'object') throw new Error(String(again));
     ledger.spend(character.id, 'wealth:', 2);
     expect(
       ledger.recover(character.id, chronicle.id, [{ resource: 'wealth:', dots: 1 }], totals),
     ).toEqual({ used: 1, actions: 1 });
     // The action went to a Recover Resources meanwhile: the approval can't be paid.
-    expect(ledger.answer(character.id, chronicle.id, again.id, true, totals, '111')).toBe(
+    expect(ledger.answer(character.id, chronicle.id, again.id, true, totals, '111', 5, raise)).toBe(
       'no-actions',
     );
     expect(ledger.requestsOf(character.id, chronicle.id)).toMatchObject([{ status: 'waiting' }]);
-    expect(ledger.acquire(character.id, undefined, 'wealth:', 2, '111')).toBe('no-downtime');
+    expect(ledger.acquire(character.id, undefined, 'wealth:', 2, '111', 5, raise)).toBe(
+      'no-downtime',
+    );
+    db.close();
+  });
+
+  // Issue #176: with no dot lost, the action raises the Resource by 1, or gives a new one.
+  it('opens a database made by #158: its requests keep reading, with no subject (#176)', () => {
+    const { db, character, chronicle } = database152();
+    // #158's own shape of the table, before the `detail` column.
+    db.exec(`
+      CREATE TABLE resource_requests (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        character_id INTEGER NOT NULL REFERENCES characters (id) ON DELETE CASCADE,
+        downtime_id INTEGER NOT NULL REFERENCES chronicle_downtimes (id) ON DELETE CASCADE,
+        resource TEXT NOT NULL,
+        asked_by TEXT NOT NULL,
+        asked_at INTEGER NOT NULL,
+        status TEXT NOT NULL DEFAULT 'waiting',
+        answered_by TEXT,
+        answered_at INTEGER);
+      INSERT INTO resource_requests (character_id, downtime_id, resource, asked_by, asked_at)
+        VALUES (${character.id}, 1, 'wealth:', '222', 15);
+    `);
+    const ledger = new ResourceLedger(db, () => 20);
+    expect(ledger.requestsOf(character.id, chronicle.id)).toEqual([
+      { id: 1, resource: 'wealth:', status: 'waiting', askedAt: 15 },
+    ]);
+    // Opening it a second time changes nothing.
+    new ResourceLedger(db);
+    expect(ledger.requestsOf(character.id, chronicle.id)).toHaveLength(1);
+    db.close();
+  });
+
+  it('raises a Resource with nothing lost by one dot, once, for one action (#176)', () => {
+    const { db, character, chronicle } = database152();
+    const ledger = new ResourceLedger(db, () => 20);
+    raised.length = 0;
+    const totals = new Map([['haven:squat', 2]]);
+    const asked = ledger.ask(character.id, chronicle.id, 'haven:squat', 2, '222', 5);
+    if (typeof asked !== 'object') throw new Error(String(asked));
+    // Nothing is written until the Storyteller says yes.
+    expect(raised).toEqual([]);
+    expect(
+      ledger.answer(character.id, chronicle.id, asked.id, true, totals, '111', 5, raise),
+    ).toEqual({ status: 'approved' });
+    expect(ledger.answer(character.id, chronicle.id, asked.id, true, totals, '111', 5, raise)).toBe(
+      'answered',
+    );
+    expect(raised).toEqual(['haven:squat']);
+    expect(ledger.downtimeOf(character.id, chronicle.id)).toMatchObject({ used: 1, left: 1 });
+    // A lost dot comes back before any new one: Wealth lost one, so nothing is raised.
+    expect(ledger.acquire(character.id, chronicle.id, 'wealth:', 2, '111', 5, raise)).toEqual({
+      used: 2,
+    });
+    expect(raised).toEqual(['haven:squat']);
+    expect(ledger.marksOf(character.id).get('wealth:')).toMatchObject({ lost: 0 });
+    db.close();
+  });
+
+  it('gives a new Resource at 1 dot, with its subject as typed (#176)', () => {
+    const { db, character, chronicle } = database152();
+    const ledger = new ResourceLedger(db, () => 20);
+    raised.length = 0;
+    const asked = ledger.ask(
+      character.id,
+      chronicle.id,
+      'contact:mechanic',
+      0,
+      '222',
+      5,
+      'Mechanic',
+    );
+    if (typeof asked !== 'object') throw new Error(String(asked));
+    expect(ledger.requestsOf(character.id, chronicle.id)).toEqual([
+      {
+        id: asked.id,
+        resource: 'contact:mechanic',
+        detail: 'Mechanic',
+        status: 'waiting',
+        askedAt: 20,
+      },
+    ]);
+    expect(
+      ledger.answer(character.id, chronicle.id, asked.id, true, new Map(), '111', 5, raise),
+    ).toEqual({ status: 'approved' });
+    // The Storyteller gives another straight away.
+    expect(
+      ledger.acquire(character.id, chronicle.id, 'fame:', 0, '111', 5, raise, 'Local'),
+    ).toEqual({ used: 2 });
+    expect(raised).toEqual(['contact:mechanic|Mechanic', 'fame:|Local']);
+    db.close();
+  });
+
+  it("never raises above the maximum, and uses no action when it can't (#176)", () => {
+    const { db, character, chronicle } = database152();
+    const ledger = new ResourceLedger(db, () => 20);
+    raised.length = 0;
+    expect(ledger.ask(character.id, chronicle.id, 'haven:squat', 5, '222', 5)).toBe('at-max');
+    expect(ledger.acquire(character.id, chronicle.id, 'haven:squat', 5, '111', 5, raise)).toBe(
+      'at-max',
+    );
+    // The sheet reached the maximum while a request waited: it stays waiting, nothing is used.
+    const asked = ledger.ask(character.id, chronicle.id, 'haven:squat', 4, '222', 5);
+    if (typeof asked !== 'object') throw new Error(String(asked));
+    const full = new Map([['haven:squat', 5]]);
+    expect(ledger.answer(character.id, chronicle.id, asked.id, true, full, '111', 5, raise)).toBe(
+      'at-max',
+    );
+    expect(ledger.requestsOf(character.id, chronicle.id)).toMatchObject([{ status: 'waiting' }]);
+    expect(ledger.downtimeOf(character.id, chronicle.id)).toMatchObject({ used: 0 });
+    expect(raised).toEqual([]);
+    // When the dot can't be written, nothing else is: no action used, the request still waits.
+    const failing = () => {
+      throw new Error('not written');
+    };
+    const four = new Map([['haven:squat', 4]]);
+    expect(() =>
+      ledger.answer(character.id, chronicle.id, asked.id, true, four, '111', 5, failing),
+    ).toThrow('not written');
+    expect(ledger.requestsOf(character.id, chronicle.id)).toMatchObject([{ status: 'waiting' }]);
+    expect(ledger.downtimeOf(character.id, chronicle.id)).toMatchObject({ used: 0 });
     db.close();
   });
 });

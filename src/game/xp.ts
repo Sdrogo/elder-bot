@@ -101,6 +101,10 @@ export function advanceNote(a: {
   id?: string;
   skill?: string;
   name?: string;
+  resource?: string;
+  detail?: string;
 }): string {
-  return a.kind === 'specialty' ? `specialty:${a.skill}:${a.name}` : `${a.kind}:${a.id ?? ''}`;
+  if (a.kind === 'specialty') return `specialty:${a.skill}:${a.name}`;
+  if (a.kind === 'resource') return `resource:${a.resource}:${a.detail ?? ''}`;
+  return `${a.kind}:${a.id ?? ''}`;
 }

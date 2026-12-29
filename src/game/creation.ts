@@ -865,16 +865,7 @@ export function resourceTotals(d: SheetDraft): Map<string, number> {
  * lower case. The sheet and the Storyteller's «Da approvare» (#158) say a Resource the same way.
  */
 export function resourceLabels(d: SheetDraft): Map<string, string> {
-  const written = new Map<string, string>();
-  const remember = (kind: ResourceKind, subject: string | undefined) => {
-    if (subject?.trim()) written.set(resourceKey(kind, subject), subject.trim());
-  };
-  for (const pick of d.lifepaths) {
-    lifepathOf(pick)?.resources.forEach((r, i) =>
-      remember(r.kind, pick.resourceDetails?.[i] || r.detail),
-    );
-  }
-  for (const r of d.extraResources) remember(r.kind, r.detail);
+  const written = resourceSubjects(d);
   const labels = new Map<string, string>();
   for (const key of resourceTotals(d).keys()) {
     const kind = key.slice(0, key.indexOf(':')) as ResourceKind;
@@ -883,6 +874,23 @@ export function resourceLabels(d: SheetDraft): Map<string, string> {
     labels.set(key, subject ? `${name}: ${subject}` : name);
   }
   return labels;
+}
+
+/** The subject of each Resource that has one, by `resourceKey`, as the player wrote it. */
+export function resourceSubjects(d: SheetDraft): Map<string, string> {
+  const written = new Map<string, string>();
+  const remember = (kind: ResourceKind, subject: string | undefined) => {
+    // The first spelling wins: a dot gained later (#176) may be named by its key, in lower case.
+    const key = resourceKey(kind, subject);
+    if (subject?.trim() && !written.has(key)) written.set(key, subject.trim());
+  };
+  for (const pick of d.lifepaths) {
+    lifepathOf(pick)?.resources.forEach((r, i) =>
+      remember(r.kind, pick.resourceDetails?.[i] || r.detail),
+    );
+  }
+  for (const r of d.extraResources) remember(r.kind, r.detail);
+  return written;
 }
 
 // ---------- Options for the wizard ----------

@@ -4343,6 +4343,12 @@ dialog.ex-confirm .grip {
   color: var(--gold);
 }
 
+.downtime-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
 .recover-list {
   display: grid;
   gap: var(--s3);

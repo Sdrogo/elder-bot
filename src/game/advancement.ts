@@ -7,9 +7,12 @@ import { CLAN_TRAITS, CLAN_TRAITS_BY_ID } from './alpha2/clans.js';
 import {
   ATTRIBUTE_NAMES,
   ATTRIBUTES,
+  RESOURCE_INFO,
+  RESOURCE_KINDS,
   SKILL_INFO,
   SKILLS,
   type Attribute,
+  type ResourceKind,
   type Skill,
 } from './alpha2/core.js';
 import {
@@ -22,7 +25,15 @@ import {
 import { unmet, type Reason } from './alpha2/prereq.js';
 import { TIER_RULES } from './alpha2/tiers.js';
 import { MERITS } from './alpha2/background.js';
-import { attributeDots, clanSet, skillDots, specialtySlots, type SheetDraft } from './creation.js';
+import {
+  attributeDots,
+  clanSet,
+  resourceKey,
+  resourceTotals,
+  skillDots,
+  specialtySlots,
+  type SheetDraft,
+} from './creation.js';
 import { CLAN_INFO } from './alpha2/clans.js';
 
 /** What a purchase adds; `power` on a Discipline is the free power its new dot brings. */
@@ -38,7 +49,50 @@ export type Advance =
    * One rank of Humanity, or of the sheet's Path (see rankName): only with the Storyteller's
    * word, after a risky act true to the precepts, and no violations marked (p. 127).
    */
-  | { kind: 'humanity' };
+  | { kind: 'humanity' }
+  /**
+   * One dot of a Resource from the downtime action «Acquire Resources» (Player Packet p. 113,
+   * #176): a Resource the sheet has, or a new one at its first dot. Never bought: Resources don't
+   * rise with XP (p. 65), so parseAdvance() refuses it and only the Resources routes write it, at
+   * 0 XP, in the same log, where the Storyteller can undo it like a purchase.
+   */
+  | { kind: 'resource'; resource: ResourceKind; detail: string };
+
+/** The most letters of a new Resource's subject («Contact: Mechanic»). */
+export const MAX_RESOURCE_DETAIL = 60;
+
+/**
+ * The advance that adds one dot to the Resource `key` (resourceKey), written with `detail` when
+ * it is that key's subject as the player typed it; undefined when `key` names no Resource type.
+ */
+export function resourceAdvance(key: string, detail?: string): Advance | undefined {
+  const at = key.indexOf(':');
+  const kind = key.slice(0, at) as ResourceKind;
+  if (at < 0 || !RESOURCE_KINDS.includes(kind)) return undefined;
+  const subject = key.slice(at + 1);
+  const typed = detail?.trim();
+  return {
+    kind: 'resource',
+    resource: kind,
+    detail: typed !== undefined && typed.toLowerCase() === subject ? typed : subject,
+  };
+}
+
+/**
+ * The key of a Resource the character may gain at its first dot, from a type and a subject as
+ * typed: every type but Wealth needs a subject, as at creation. Undefined when it isn't one.
+ */
+export function newResourceKey(kind: unknown, detail: unknown): string | undefined {
+  if (typeof kind !== 'string' || !RESOURCE_KINDS.includes(kind as ResourceKind)) return undefined;
+  if (typeof detail !== 'string') return undefined;
+  const subject = detail.trim();
+  // eslint-disable-next-line no-control-regex
+  if (subject.length > MAX_RESOURCE_DETAIL || /[\u0000-\u001f\u007f]/.test(subject)) {
+    return undefined;
+  }
+  if (kind !== 'wealth' && !subject) return undefined;
+  return resourceKey(kind as ResourceKind, subject);
+}
 
 /** XP costs of the Experience Costs table (p. 65). Every dot costs the same. */
 export const XP_COSTS = {
@@ -96,6 +150,8 @@ export function costOf(d: SheetDraft, a: Advance): number {
       return XP_COSTS.power;
     case 'humanity':
       return XP_COSTS.humanity;
+    case 'resource':
+      return 0;
   }
 }
 
@@ -182,6 +238,12 @@ export function advanceReasons(d: SheetDraft, a: Advance): Reason[] {
     }
     case 'humanity':
       return [{ kind: 'storyteller' }];
+    case 'resource':
+      // No Resource above the tier's maximum (p. 22), also when the log is replayed.
+      return RESOURCE_KINDS.includes(a.resource) &&
+        (resourceTotals(d).get(resourceKey(a.resource, a.detail)) ?? 0) < max
+        ? []
+        : [{ kind: 'budget' }];
     case 'power': {
       const power = POWERS_BY_ID.get(a.id);
       if (!power) return [{ kind: 'incomplete' }];
@@ -222,6 +284,7 @@ export function applyAdvance(d: SheetDraft, a: Advance): SheetDraft {
     ...d,
     attributes: { ...d.attributes },
     extraSkills: { ...d.extraSkills },
+    extraResources: [...d.extraResources],
     specialties: { ...d.specialties },
     disciplines: { ...d.disciplines },
     powers: [...d.powers],
@@ -253,6 +316,10 @@ export function applyAdvance(d: SheetDraft, a: Advance): SheetDraft {
       break;
     case 'humanity':
       // Humanity (or the Path) lives on the tracker, not on the sheet.
+      break;
+    case 'resource':
+      // One more dot on that Resource: resourceTotals() sums the picks of one type and subject.
+      next.extraResources.push({ kind: a.resource, detail: a.detail, dots: 1 });
       break;
   }
   return next;
@@ -317,6 +384,11 @@ export function requestSubject(d: SheetDraft, a: Advance, humanity: number): Req
       return { trait: CLAN_TRAITS_BY_ID.get(a.id)?.name ?? a.id, outOfClan };
     case 'power':
       return { trait: POWERS_BY_ID.get(a.id)?.name ?? a.id, outOfClan };
+    case 'resource': {
+      const name = RESOURCE_INFO[a.resource]?.name ?? a.resource;
+      const from = resourceTotals(d).get(resourceKey(a.resource, a.detail)) ?? 0;
+      return { trait: a.detail ? `${name}: ${a.detail}` : name, ...step(from), outOfClan };
+    }
   }
 }
 
@@ -340,7 +412,10 @@ export function advanceOptions(
   }));
 }
 
-/** Parses an advance from untrusted JSON; undefined when it isn't one. */
+/**
+ * Parses a purchase from untrusted JSON; undefined when it isn't one. A `resource` advance is not
+ * a purchase and is refused here: only «Acquire Resources» writes it (#176).
+ */
 export function parseAdvance(v: unknown): Advance | undefined {
   if (typeof v !== 'object' || v === null) return undefined;
   const o = v as Record<string, unknown>;

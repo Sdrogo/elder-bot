@@ -147,7 +147,11 @@ class:
   #158, `resource_requests`, a fourth table on its own: one row per request for a lost dot back
   (character, Downtime, Resource, `asked_by`, `asked_at`, `status` `waiting` / `approved` /
   `refused` / `withdrawn`, `answered_by`, `answered_at`); a waiting one whose Downtime ended reads
-  as lapsed, worked out on reading, not stored.
+  as lapsed, worked out on reading, not stored. Since #176 a request may also be for one more dot
+  or for a Resource the sheet doesn't have: one new nullable column, `detail` (the new Resource's
+  subject as typed), added when missing. The new dot itself is not stored here: it is an entry of
+  `character_xp` at 0 XP with the advance `{kind: 'resource', resource, detail}`, applied on top of
+  the sheet like a purchase (`applyAdvances`), written in the same transaction as the action.
 - A draft (`character_drafts.data`) and a full sheet (`character_sheets.data`) are the wizard's
   `SheetDraft` as JSON. Since #140 it may carry the character's details (`concept`, `ambition`,
   `apparentAge`, `actualAge`, `nostalgicDecade`, `notes`; `CHARACTER_DETAILS` in
@@ -211,15 +215,21 @@ code?}` answers a choice once (409 `answered` when already answered or when `cod
   Each route reads the character and its sheet again after the body (as `…/approval`, #151). The
   sheet's answer carries `resources {marks, downtime, requests}`; `/api/me` gives each Chronicle
   the user runs its open `downtime`. Nothing of it reaches `overlayView()` or the OBS stream (P-09).
-- **A lost Resource dot back** (#158, «Acquire Resources», Player Packet p. 113; never XP, p. 65):
+- **«Acquire Resources»** (#158, #176, Player Packet p. 113; never XP, p. 65): one dot of a Resource
+  for one downtime action, always with the Storyteller's word: a lost dot back, or with none lost
+  one more dot, or a new Resource at 1 dot.
   `POST /api/characters/:id/resources/ask {resource}` (owner or Storyteller) asks for one dot in the
-  Chronicle's open Downtime (409 `no-downtime`, `none-lost`, `asked`, `no-actions`: no more requests
-  waiting than actions left); `…/withdraw {request}` takes a waiting one back (409 `answered`);
+  Chronicle's open Downtime (409 `no-downtime`, `at-max`, `asked`, `no-actions`: no more requests
+  waiting than actions left); `ask` and `acquire` also take `{kind, detail}` in place of
+  `{resource}` for a Resource the sheet doesn't have (a type of `RESOURCE_KINDS`, a subject of at
+  most 60 letters with no control characters, needed for every type but Wealth; 400 otherwise); `…/withdraw {request}` takes a waiting one back (409 `answered`);
   `…/answer {request, approved}` and `…/acquire {resource}` (the dot back with no request) are the
   Storyteller's only (403 for the owner); 404 for anyone who can't see the character. An approval
-  or `acquire` uses one action, lowers `lost` by one and never goes above the sheet (409
-  `none-lost`), in one transaction; an answer to a request no longer waiting in the open Downtime
-  (answered, withdrawn, lapsed) is 409 `answered`. No undo. A request still waiting when the
+  or `acquire` uses one action and lowers `lost` by one, or with nothing lost writes one new dot
+  (the 0 XP entry above; `parseAdvance` refuses that kind, so the XP routes can't write it), never
+  above the tier's `maxDots` (409 `at-max`), in one transaction; an answer to a request no longer waiting in the open Downtime
+  (answered, withdrawn, lapsed) is 409 `answered`. No undo of the action; the Storyteller takes a
+  new dot away with `…/refund` on its entry, a lost one back with `…/lose`. A request still waiting when the
   Downtime ends reads `lapsed`. `/api/me`'s `waiting` adds `{kind: 'resource', request, name, from,
 to}`, and the badge counts it.
 - **Stream Deck and Elder Overlay**: `/api/overlay*` with the `elk_` key in

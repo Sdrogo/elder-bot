@@ -96,6 +96,11 @@ Waiting for the product owner's first tickets.
 Newest first. One line per merged ticket: date, issue, PR, what changed, context files
 touched.
 
+- 2026-12-29 — #176 — «Acquire Resources» (Player Packet p. 113) also raises a Resource by one dot
+  or gives a new one at 1 dot, with the Storyteller's word and one downtime action, up to the
+  tier's maximum; a lost dot still comes back first (#158). The new dot is a 0 XP entry of the XP
+  log (advance `resource`), `resource_requests` gains `detail`; «Acquire Resources…» on the sheet
+  — `architecture.md`, `ui-context.md`, `i18n-glossary.md`, `docs/GUIDE.md`.
 - 2026-12-29 — #175 — the specialty a Skill is owed at 1, 3 and 5 dots costs 0 XP after creation
   too (Player Packet pp. 29, 39; the product owner's reading): the XP shop has a «Specialty
   gratuita» line and the XP tab lists the Skills still owed one; additional ones stay at 5 XP; a

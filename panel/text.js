@@ -682,7 +682,7 @@ const TEXT = {
     'todo.resourceAskFrom': 'Acquire Resources, da {player}',
     'todo.resourceAskOwn': 'Acquire Resources, del tuo personaggio',
     'todo.noActions': 'Nessuna azione di Downtime rimasta: la richiesta resta in attesa.',
-    'todo.noneLost': 'Nessun pallino perso da restituire: guarda la scheda.',
+    'todo.atMax': 'La Resource è già al massimo: guarda la scheda.',
     'table.emptyTitle': 'Ancora nessun personaggio',
     'table.emptyText':
       'Invita i giocatori da Discord: scrivi questo comando in {channel} e scegli la persona. Chi accetta sceglie il suo personaggio con un pulsante, e qui compare la sua card.',
@@ -1534,7 +1534,7 @@ const TEXT = {
     'todo.resourceAskFrom': 'Acquire Resources, from {player}',
     'todo.resourceAskOwn': 'Acquire Resources, your own character',
     'todo.noActions': 'No downtime action left: the request stays waiting.',
-    'todo.noneLost': 'No lost dot to give back: see the sheet.',
+    'todo.atMax': 'The Resource is already at its maximum: see the sheet.',
     'table.emptyTitle': 'No characters yet',
     'table.emptyText':
       'Invite the players from Discord: write this command in {channel} and pick the person. Whoever accepts picks their character with a button, and their card appears here.',
