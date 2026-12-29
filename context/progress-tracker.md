@@ -96,6 +96,14 @@ Waiting for the product owner's first tickets.
 Newest first. One line per merged ticket: date, issue, PR, what changed, context files
 touched.
 
+- 2026-12-29 — #172 — an additional Discipline power can be bought with XP: any power of a known
+  Discipline at a rank up to its dots (Player Packet pp. 64, 148); creation's one power per dot no
+  longer closes the shop (`learnablePowers`).
+
+- 2026-12-29 — #174 — an NPC's roll with no successes is a Painful Failure (Storyteller Packet
+  p. 41), on `/elder roll npc:true`, the Storyteller's free roll and in a Contest; still no Hunger,
+  Willpower, Beast's Bargain or Try again — `docs/GUIDE.md`.
+
 - 2026-12-18 — #168 — on a computer, In onda's «Documento Ex Libris» card is the whole Ex Libris
   browser (variant B), shared with the Ex Libris page through `panel/exbrowse.js`; linking stays on
   that page; the home's CSP takes Ex Libris images; `dev:panel` has a fake Ex Libris

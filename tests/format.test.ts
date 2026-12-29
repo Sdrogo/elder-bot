@@ -108,11 +108,16 @@ describe('rollMessage', () => {
     expect(field('Esito')).toBe('**1 successo**');
   });
 
-  it('NPC rolls carry no player buttons or notes', () => {
-    const { field, buttons } = render(base, [2], 'en', true);
-    expect(field('Outcome')).toContain('**Failure**');
+  it('NPC rolls say Painful Failure, with no player buttons or notes (#174)', () => {
+    const { embed, field, buttons } = render(base, [2], 'en', true);
+    expect(field('Outcome')).toContain('**Painful Failure**');
+    expect(embed.color).toBe(render(base, [2], 'en').embed.color);
+    // The note tells a player to work the complication out with the Storyteller, who rolled this.
     expect(field('Complication')).toBeUndefined();
     expect(buttons).toEqual([]);
+    const open = render({ ...base, difficulty: 0 }, [2], 'en', true);
+    expect(open.field('Outcome')).toContain('**Painful Failure**');
+    expect(open.buttons).toEqual([]);
   });
 });
 

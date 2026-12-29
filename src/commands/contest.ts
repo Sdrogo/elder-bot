@@ -97,7 +97,7 @@ interface Side {
   name: string;
   pool: number;
   result: TestResult;
-  /** A player character: painful and bestial failures apply. */
+  /** A player character, or a vampire given Hunger dice: a Bestial Failure applies. */
   player: boolean;
   /** The pool as a sum, when it came from a character sheet. */
   recipe?: string;
@@ -316,9 +316,10 @@ export function contestRoll(
     [mine, 'a'],
     [theirs, 'b'],
   ] as const) {
+    // No successes is a Painful Failure for an NPC too (Storyteller Packet p. 41).
+    if (side.result.successes === 0) notes.push(`${side.name}: **${TERMS.painful}**`);
     if (!side.player) continue;
     const lost = outcome.winner !== 'tie' && outcome.winner !== key;
-    if (side.result.successes === 0) notes.push(`${side.name}: **${TERMS.painful}**`);
     if (side.result.hungerOnes > 0 && lost) notes.push(`${side.name}: **${TERMS.bestial}**`);
     if (side.result.hungerOnes > 0 && outcome.winner === 'tie') {
       notes.push(`${side.name}: ${t(locale, 'contest.bestialIfLost')}`);

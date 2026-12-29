@@ -152,7 +152,7 @@ Each side's pool is a number (`dice`, `opponent_dice`) or comes from a character
 
 `/elder roll dice npc:true [difficulty] [bonus] [reason]`: a test for an NPC. Roll the pool from its stat block: its Physical, Social or Mental pool, or a Skill pool.
 
-NPCs don't use the players' mechanics: no Hunger dice, Willpower, Beast's Bargain, complications or Try again. An NPC with no successes simply fails.
+NPCs don't use the players' mechanics: no Hunger dice, Willpower, Beast's Bargain or Try again. An NPC with no successes suffers a **Painful Failure**, as a character does: for a vampire NPC it is what triggers a rage or clan frenzy (Storyteller Packet p. 41). The same note appears in a Contest.
 
 ### `/elder frenzy`
 

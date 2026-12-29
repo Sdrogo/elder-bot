@@ -67,11 +67,28 @@ describe('performRoll', () => {
     expect(r.kind === 'rolled' && r.retryAvailable).toBe(false);
   });
 
-  it('NPCs roll no Hunger and just fail', () => {
+  // Storyteller Packet p. 41: an NPC's rage or clan frenzy «is triggered on a painful failure»,
+  // so an NPC's roll with no successes is one (#174), with none of the players' follow-ups.
+  it('NPCs roll no Hunger, and no successes is a Painful Failure', () => {
     const r = performRoll({ ...base, hunger: 3 }, { roller: loaded(2), npc: true });
     expect(r.kind === 'rolled' && r.result.hunger).toEqual([]);
+    expect(r.kind === 'rolled' && r.result.outcome).toBe('painful-failure');
+    expect(r.kind === 'rolled' && r.result.bestial).toBe(false);
+    expect(
+      r.kind === 'rolled' && [r.bargainAvailable, r.retryAvailable, r.willpowerAvailable],
+    ).toEqual([false, false, false]);
+    // The same with no Difficulty: an open roll with no successes still says so.
+    const open = performRoll({ ...base, difficulty: 0 }, { roller: loaded(3), npc: true });
+    expect(open.kind === 'rolled' && open.result.outcome).toBe('painful-failure');
+  });
+
+  it('an NPC with successes below the Difficulty just fails, with nothing to press', () => {
+    const r = performRoll({ ...base, hunger: 2 }, { roller: loaded(7, 1, 1), npc: true });
     expect(r.kind === 'rolled' && r.result.outcome).toBe('failure');
-    expect(r.kind === 'rolled' && [r.bargainAvailable, r.retryAvailable]).toEqual([false, false]);
+    expect(r.kind === 'rolled' && r.result.bestial).toBe(false);
+    expect(
+      r.kind === 'rolled' && [r.bargainAvailable, r.retryAvailable, r.willpowerAvailable],
+    ).toEqual([false, false, false]);
   });
 });
 

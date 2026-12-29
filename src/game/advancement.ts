@@ -22,7 +22,7 @@ import {
 import { unmet, type Reason } from './alpha2/prereq.js';
 import { TIER_RULES } from './alpha2/tiers.js';
 import { MERITS } from './alpha2/background.js';
-import { attributeDots, clanSet, ranksFit, skillDots, type SheetDraft } from './creation.js';
+import { attributeDots, clanSet, skillDots, type SheetDraft } from './creation.js';
 import { CLAN_INFO } from './alpha2/clans.js';
 
 /** What a purchase adds; `power` on a Discipline is the free power its new dot brings. */
@@ -100,18 +100,17 @@ const subject = (d: SheetDraft) => ({
   curse: d.clan ? CLAN_INFO[d.clan].curse : undefined,
 });
 
-const powersOf = (d: SheetDraft, disc: Discipline) =>
-  d.powers.map((id) => POWERS_BY_ID.get(id)).filter((p) => p?.discipline === disc);
-
-/** Powers of a Discipline that could still be learned with `dots` dots. */
+/**
+ * Powers of a Discipline the character can learn with `dots` dots in it: any it doesn't know yet,
+ * «of a dot rank equal to your dots in that Discipline or lower» (Player Packet p. 64). The same
+ * limit holds for the free power a new dot brings («one power of that dot rank or lower», p. 65:
+ * pass the dots after the purchase) and for an additional power bought with XP (the dots now).
+ * Creation's one power per dot (p. 44, `ranksFit`) is not a limit here: «You can have more powers
+ * than you have dots in a Discipline» (p. 148).
+ */
 export function learnablePowers(d: SheetDraft, disc: Discipline, dots: number): string[] {
-  const mine = powersOf(d, disc).map((p) => p!.rank);
   return POWERS.filter(
-    (p) =>
-      p.discipline === disc &&
-      !d.powers.includes(p.id) &&
-      p.rank <= dots &&
-      ranksFit([...mine, p.rank], dots),
+    (p) => p.discipline === disc && !d.powers.includes(p.id) && p.rank <= dots,
   ).map((p) => p.id);
 }
 
@@ -175,7 +174,8 @@ export function advanceReasons(d: SheetDraft, a: Advance): Reason[] {
       if (!power) return [{ kind: 'incomplete' }];
       const dots = dotsOf(d.disciplines, power.discipline);
       if (d.powers.includes(a.id)) return [{ kind: 'taken' }];
-      if (dots < 1) return [{ kind: 'incomplete' }];
+      // Only «from a Discipline you know» (p. 64): with no dots, no rank fits. Not 'incomplete',
+      // which the shop reads as «one more choice to make» and would list.
       return learnablePowers(d, power.discipline, dots).includes(a.id)
         ? []
         : [{ kind: 'rank', rank: power.rank, dots }];
