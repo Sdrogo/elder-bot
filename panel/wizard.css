@@ -779,7 +779,8 @@ details.fold > p {
 }
 
 /*
- * The creation wizard (issue #119, design/119-pannello-telefono/crea-*.html). On a phone: a sticky
+ * The creation wizard (issue #119; its `crea-*` mockups are linked from
+ * design/119-pannello-telefono/HANDOFF.md). On a phone: a sticky
  * step header (×, step, save state, «Passi», 12 segments, the step's points), the step, a sticky
  * action bar; the panel's nav and Esci are hidden (the product owner's decision). Above 760 px:
  * the panel's top bar, a title with step pills, the step beside a sticky summary.

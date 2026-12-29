@@ -2053,7 +2053,7 @@ button.avatar-button:hover .mini-avatar {
 /*
  * Personaggi and Narratore (issue #119, step 2): the tracker as rows on a card and as tiles in the
  * Storyteller's table, the small stepper, the card's parts, menus and confirmations in sheets.
- * The reference look is design/119-pannello-telefono/components.html.
+ * The reference look is `components.html`, among the mockups linked at the top of design/119-pannello-telefono/HANDOFF.md.
  */
 .quiet {
   color: var(--quiet);

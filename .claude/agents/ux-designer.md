@@ -31,7 +31,10 @@ disagree, `ui-context.md` wins.
 
 1. Work on branch `ticket/<n>-<slug>`, cut from an up-to-date `origin/main`. The
    Developer continues on the same branch.
-2. Put everything in `design/<n>-<slug>/`:
+2. Make the mockups in `design/<n>-<slug>/` on your machine. The pages and the
+   screenshots are **never committed** (#170): `.gitignore` refuses
+   `design/**/*.html` and `design/**/*.png`, and they reach the others through
+   the artifact of step 4. Make:
    - static HTML mockups, one file per screen or state, self-contained (inline
      CSS; Google Fonts only for the OBS fonts), using the `ui-context.md`
      tokens; or a throwaway prototype on the real panel, saved as
@@ -43,14 +46,21 @@ disagree, `ui-context.md` wins.
 3. Mock the worst cases too (longest name, most players, values that don't fit),
    and write in the handoff what happens there, so the Developer doesn't have to
    ask.
-4. Present them to the product owner: publish them as a private artifact and
-   give the link, or send the screenshots. Iterate until they choose. Keep
-   rejected versions in `v1/`, `v2/`, ... with one line on why.
+4. Present them to the product owner: publish every page and screenshot as one
+   private artifact for the ticket and give the link. Iterate until they
+   choose, republishing the same artifact. Rejected versions stay in it as
+   `v1/`, `v2/`, ... with one line on why; they don't go in the repository.
 
 ## Handoff
 
-Commit and push the `design/` folder, then comment on the issue under the
-heading `## Design handoff`: the chosen version and where it is, the decisions
+Write the spec in `design/<n>-<slug>/HANDOFF.md`, with the artifact's link at
+the top: it is the only file of the design that goes in the repository, with
+text tools that generate the pages when there are some (as
+`design/126-cornici/tools/`). A throwaway `prototype.diff` goes in the artifact
+too.
+
+Commit and push `HANDOFF.md`, then comment on the issue under the
+heading `## Design handoff`: the artifact's link, the chosen version, the decisions
 taken with the product owner (quote them), the states covered, any new token or
 component (and that `ui-context.md` needs it), and open points for the
 Developer. Set `status:design-review`. The product owner moves it to

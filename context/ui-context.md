@@ -82,7 +82,8 @@ hex value.
 ### Components
 
 One set for every page (index, scheda, tira, crea, exlibris, login), in `panel.css`; the
-reference look is `design/119-pannello-telefono/components.html`.
+reference look is `components.html`, among the mockups linked at the top of
+`design/119-pannello-telefono/HANDOFF.md`.
 
 - **Buttons**: a plain `<button>`, `.button` (a link or a summary that acts as one) and `.btn`
   are the same control. Variants: `.primary` (one per view), `.danger`, `.ghost`, `.small`,
@@ -414,6 +415,9 @@ The stream look, gothic and legible on video. Variables:
 
 ## Mockups
 
-Self-contained HTML (inline CSS, no CDN but Google Fonts for the OBS fonts) in
-`design/<issue>-<slug>/`, one file per screen or state, with these tokens. For a panel
+Self-contained HTML (inline CSS, no CDN but Google Fonts for the OBS fonts), one file per screen
+or state, with these tokens. The pages and their screenshots are published as a private artifact
+and never committed (#170, `.gitignore` refuses them); the repository keeps only
+`design/<issue>-<slug>/HANDOFF.md`, with the artifact's link at the top. The mockups of #119 and
+#126 are in the Git history, linked at the top of their `HANDOFF.md`. For a panel
 screen, also check it on the real panel with `npm run dev:panel`.

@@ -62,7 +62,9 @@ the screen the fix touched. Not the whole PR again.
    the Storyteller's and a player's view when permissions are involved (try what
    a player must not be able to do), Italian and English strings; for OBS,
    1080p and 1440p and `?webcam=0`.
-4. Compare the screens with the mockups in `design/<n>-<slug>/`.
+4. Compare the screens with the mockups: they are not in the repository, the
+   link is at the top of `design/<n>-<slug>/HANDOFF.md` and in the issue's
+   `## Design handoff` comment (an artifact; for #119 and #126 the Git history).
 5. Stop the servers you started, by their process id, and remove the worktree.
 
 ## Report

@@ -27,8 +27,9 @@ opening the PR. When a skill and a `context/` file disagree, `context/` wins.
 ## Before coding
 
 - Read the issue with its comments: the acceptance criteria are your definition
-  of done, and the `## Design handoff` comment plus `design/<n>-<slug>/` are the
-  look.
+  of done, and the `## Design handoff` comment, `design/<n>-<slug>/HANDOFF.md` and
+  the mockups linked at its top (an artifact; for #119 and #126 the Git
+  history) are the look.
 - **Questions first, all at once.** Before writing code, list every case the
   ticket and the design leave undecided (edge layouts, limits, what happens when
   it doesn't fit, empty and error states), each with the answer you suggest, in

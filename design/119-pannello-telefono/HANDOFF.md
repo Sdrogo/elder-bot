@@ -1,5 +1,11 @@
 # Handoff spec: issue #119, the web panel on a phone, consistent on every page
 
+> **Where the mockups are (#170).** The HTML pages and PNG screenshots this spec names are no
+> longer in the repository: only this file is. They are all in the Git history, as the folder
+> was at commit `a0a13c0`: [design/119-pannello-telefono at a0a13c0](https://github.com/Sdrogo/elder-bot/tree/a0a13c00eff67e28699bb3277ee5726c83a30b6f/design/119-pannello-telefono). GitHub shows a PNG
+> as a picture and an HTML page as its source; download the page to open it in a browser. Where
+> this spec says «in this folder», read «in that folder».
+
 Design approved for review on 2026-12-15. The mockups are static HTML in this
 folder, each with a `-375.png` and a `-1280.png` screenshot. They show the look and
 the behaviour; the panel's real code (`panel/`) is what changes. Requirements are the

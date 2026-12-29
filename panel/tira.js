@@ -1,5 +1,6 @@
 /* global document, fetch, location, navigator, localStorage, URLSearchParams, window */
-// The Tira page (issue #119, design/119-pannello-telefono/tira.html): the character, the picker
+// The Tira page (issue #119; its `tira` mockup is linked from
+// design/119-pannello-telefono/HANDOFF.md): the character, the picker
 // of its traits and the roll bar, the same as on the sheet. The user's live history opens with
 // «Cronologia» (a bottom sheet on a phone, with the count of rolls not seen yet); above 760 px it
 // sits in the right column under the bar.

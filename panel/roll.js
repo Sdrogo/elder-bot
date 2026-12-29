@@ -1,5 +1,6 @@
 /* global document, fetch, URLSearchParams, localStorage, window, ResizeObserver */
-// The roll bar of the sheet and Tira pages (issue #119, design/119-pannello-telefono/scheda-*.html):
+// The roll bar of the sheet and Tira pages (issue #119; its `scheda-*` mockups are linked from
+// design/119-pannello-telefono/HANDOFF.md):
 // the owner picks traits (on the sheet, or in the picker on Tira), sets the Difficulty and the
 // rest under «Opzioni», and the server rolls exactly like /elder roll. The roll is shown here and
 // on the overlay; it also goes to the Chronicle's table channel when the bot can write there. The
