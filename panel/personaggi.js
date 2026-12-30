@@ -120,17 +120,10 @@ function valueWords(key, c) {
   return trf('of', { n: c[key].current, max: c[key].max });
 }
 
-/**
- * What a tracker is called: a character who follows a Path has its name in place of «Humanity»
- * (`c.rank`, the same name as on the sheet, #167); every other tracker keeps its own name.
- */
-const trackName = (c, key) => (key === 'humanity' && c.rank) || TRACK_NAME[key];
-
 /** − or + of a tracker (panel/ui.js); `named` puts the character's name in its label. */
 function stepButton(c, key, delta, named) {
   return UI.stepButton(c, key, delta, {
     named,
-    label: trackName(c, key),
     pending: pendingSteps.get(`${c.id}:${key}`),
     onStep: (k, d) => stepTrack(c.id, k, d),
   });
@@ -145,8 +138,6 @@ function tracker(c, key, named = false) {
     lang,
     words: { saving: tr('saving') },
     named,
-    // Only when it differs: trackerRow puts a label in place of the tracker's own name.
-    label: key === 'humanity' && c.rank ? c.rank : undefined,
     pending: pendingSteps.get(`${c.id}:${key}`),
     onStep: (k, d) => stepTrack(c.id, k, d),
   });
@@ -198,7 +189,8 @@ async function stepTrack(id, key, delta) {
   redrawCharacter(id);
   const c = characterById(id);
   if (!c || result.gone) return;
-  const words = { track: trackName(c, key), name: c.name, value: valueWords(key, c) };
+  // A Path's name in place of «Humanity», as on the tile (#167).
+  const words = { track: UI.trackName(c, key), name: c.name, value: valueWords(key, c) };
   if (result.ok) {
     toast(trf('track.done', words), { detail: c.chronicleLive ? tr('track.onAir') : undefined });
   } else {

@@ -3298,6 +3298,21 @@ describe('raising a Path with XP (#162)', () => {
       delta: -1,
     });
     expect(((await other.json()) as { character: Shown }).character).not.toHaveProperty('rank');
+    // The sheet's own answer carries it too (the «Tracciati» card draws the same character).
+    const sheetOf = async (id: number) =>
+      (
+        (await (await send('GET', `/api/characters/${id}/sheet`)).json()) as {
+          character: Shown;
+        }
+      ).character;
+    expect((await sheetOf(c.id)).rank).toBe('Path of Honor');
+    expect(await sheetOf(plain.id)).not.toHaveProperty('rank');
+    // So does the answer to a change made from the sheet.
+    const spent = await send('POST', `/api/characters/${c.id}/resources/spend`, {
+      resource: 'wealth:',
+    });
+    expect(spent.status).toBe(200);
+    expect(((await spent.json()) as { character: Shown }).character.rank).toBe('Path of Honor');
     // A Path the packet doesn't know reads as Humanity, as on the sheet.
     const odd = store.campaign.createCharacter({
       guildId: 'g',
@@ -3310,6 +3325,21 @@ describe('raising a Path with XP (#162)', () => {
     if (typeof odd !== 'object') throw new Error('setup');
     const again = (await (await send('GET', '/api/me')).json()) as typeof me;
     expect(again.characters.find((x) => x.id === odd.id)).not.toHaveProperty('rank');
+  });
+
+  it("sends the Path's name with a character just made from the wizard (#167)", async () => {
+    const send = await asUser();
+    const make = async (data: object) => {
+      const saved = await send('POST', '/api/drafts', { data });
+      const id = ((await saved.json()) as { draft: { id: number } }).draft.id;
+      const res = await send('POST', `/api/drafts/${id}/create`, { guild: 'g' });
+      expect(res.status).toBe(200);
+      return ((await res.json()) as { character: { id: number; rank?: string } }).character;
+    };
+    const made = await make({ ...brujah(), name: 'Onorio', path: 'honor' });
+    expect(made.rank).toBe('Path of Honor');
+    expect(store.campaign.getSheet(made.id)!.data).toMatchObject({ path: 'honor' });
+    expect(await make({ ...brujah(), name: 'Umano' })).not.toHaveProperty('rank');
   });
 
   it("keeps the Path's name off the OBS scene (#167, P-09)", () => {

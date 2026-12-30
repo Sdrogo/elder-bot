@@ -74,6 +74,15 @@
     baneful: 'Baneful',
     violations: 'Violations',
   };
+  /**
+   * What a tracker is called for a character: one who follows a Path has its name in place of
+   * «Humanity» (`c.rank`, the Path's name from the server, #167); every other tracker, and a
+   * character on Humanity, keeps the tracker's own name.
+   */
+  function trackName(c, key) {
+    return (key === 'humanity' && c.rank) || TRACK_NAME[key];
+  }
+
   const TRACK_CLASS = { health: 'health', willpower: 'will', vitae: 'vitae', humanity: 'human' };
 
   // The one part of this file that draws: the tracker tile, shared by Personaggi, Narratore's
@@ -109,7 +118,12 @@
    * is busy (a second tap sends nothing, the focus stays) and the other one is off (AC8).
    * `named` puts the character's name in the label («Bruno: Health −1»).
    */
-  function stepButton(c, key, delta, { named = false, pending, label = TRACK_NAME[key], onStep }) {
+  function stepButton(
+    c,
+    key,
+    delta,
+    { named = false, pending, label = trackName(c, key), onStep },
+  ) {
     const sign = delta < 0 ? '−' : '+';
     const b = node('button', delta < 0 ? 't-minus' : 't-plus', sign);
     b.type = 'button';
@@ -124,14 +138,15 @@
   /**
    * Health, Willpower, Vitae or Humanity: label (with «salvo…» while a step is on its way),
    * value, − pips +, the pips in the stream's colours. Without `c.editable`, no − and +.
-   * `words.saving` is the page's «salvo…»; `label` replaces the name (a Path for Humanity).
+   * `words.saving` is the page's «salvo…»; the name is `trackName` (a Path for Humanity) unless
+   * `label` gives another.
    */
   function trackerRow(c, key, { lang, words, named = false, pending, label, onStep }) {
-    const name = label ?? TRACK_NAME[key];
+    const name = label ?? trackName(c, key);
     const row = node('div', `tracker ${TRACK_CLASS[key]}`);
     row.setAttribute('role', 'group');
     const spoken = trackerLabel(key, c, lang);
-    row.setAttribute('aria-label', label ? spoken.replace(TRACK_NAME[key], label) : spoken);
+    row.setAttribute('aria-label', spoken.replace(TRACK_NAME[key], name));
     const head = node('span', 't-label', name);
     if (pending !== undefined) head.append(node('span', 'saving', words.saving));
     const value = node('span', 't-value');
@@ -560,6 +575,7 @@
     trackerLabel,
     stepped,
     TRACK_NAME,
+    trackName,
     TRACK_CLASS,
     stepButton,
     trackerRow,
