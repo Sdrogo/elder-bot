@@ -198,6 +198,11 @@ Rules:
   the Storyteller's own) only for a frame whose look shows it (`plate: 'player'`), read from the
   lookup cache without waiting (`LookupCache.peek`): unknown, it is left out, and a name not read
   yet comes with a later tick. The Stream Deck's `/api/overlay` never carries them.
+- **A Path's name** (#167): every character the panel is sent (`characterView`: `/api/me`, the
+  answer to a tracker step, the sheet, a character just made) carries `rank`, the English name of
+  the Path its sheet follows (`PATHS`, the name `rankName()` gives), and no `rank` on Humanity,
+  with no sheet or for a Path the packet doesn't know. Whoever gets the character can already open
+  its sheet (P-01); `overlayView()` and the OBS stream never carry it (P-09).
 - **What waits for the Storyteller** (#138): `/api/me` gives each Chronicle the user runs a
   `waiting` list (its characters' pending sheet choices and XP requests, with the trait, from and
   to and the cost from `requestSubject()` in `src/game/advancement.ts`); a player's own characters

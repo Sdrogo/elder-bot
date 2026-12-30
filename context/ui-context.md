@@ -110,8 +110,10 @@ reference look is `components.html`, among the mockups linked at the top of
   Personaggi card (`.trackers.rows`), a tile in the Storyteller's table (`.trackers.tiles`, 2×2
   on a phone, 4 across above 760 px) and a row of the sheet's «Tracciati» card (#141:
   `.sheet-trackers`, two across above 520 px, one a row below, − and + 44 px at every width,
-  labelled «Bruno: Health −1», Hunger as the read-only pill beside the heading, a Path's name in
-  place of Humanity). `.stepper` is the small − value + (Masquerade, Baneful, Violations). The
+  labelled «Bruno: Health −1», Hunger as the read-only pill beside the heading). On all three a
+  character who follows a Path reads its name in place of «Humanity» («Path of Honor 6»): the
+  label, the group's spoken words, the − and + buttons and the message after a step (#167; the
+  name is the character's `rank` from the server, on the sheet the sheet's own Path). `.stepper` is the small − value + (Masquerade, Baneful, Violations). The
   tile itself (`trackerRow`, `stepButton`), its pips and labels come from `panel/ui.js`
   (`tests/panelUi.test.ts`); each page keeps its own steps on their way and draws only its card
   again (the sheet: `redrawTrackers` in `scheda.js`).

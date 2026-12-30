@@ -189,7 +189,8 @@ async function stepTrack(id, key, delta) {
   redrawCharacter(id);
   const c = characterById(id);
   if (!c || result.gone) return;
-  const words = { track: TRACK_NAME[key], name: c.name, value: valueWords(key, c) };
+  // A Path's name in place of «Humanity», as on the tile (#167).
+  const words = { track: UI.trackName(c, key), name: c.name, value: valueWords(key, c) };
   if (result.ok) {
     toast(trf('track.done', words), { detail: c.chronicleLive ? tr('track.onAir') : undefined });
   } else {

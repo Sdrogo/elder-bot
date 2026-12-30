@@ -743,6 +743,68 @@ describe('the tracker tile shared by Personaggi and the sheet', () => {
     expect(all(r).find((x) => x.className === 't-label')!.textContent).toBe('Path of Night');
     expect(buttons(r)[0]!.attrs['aria-label']).toBe('Lucrezia: Path of Night −1');
   });
+
+  // Issue #167: Personaggi and Narratore give no label; the name comes with the character.
+  const onPath = { ...lucrezia, name: 'Bruno', rank: 'Path of Honor' };
+  const label = (r: FakeNode) => all(r).find((x) => x.className === 't-label')!.textContent;
+
+  it("takes the Path's name from the character when the page gives no label (#167)", () => {
+    const r = row(onPath, 'humanity', base);
+    expect(label(r)).toBe('Path of Honor');
+    expect(r.attrs['aria-label']).toBe('Path of Honor 7, 1 Violation');
+    expect(buttons(r).map((x) => x.attrs['aria-label'])).toEqual([
+      'Path of Honor −1',
+      'Path of Honor +1',
+    ]);
+    // On the Storyteller's table the buttons name the character too.
+    const named = row(onPath, 'humanity', { ...base, named: true });
+    expect(buttons(named).map((x) => x.attrs['aria-label'])).toEqual([
+      'Bruno: Path of Honor −1',
+      'Bruno: Path of Honor +1',
+    ]);
+    // Without Violations the group reads the name and the rank only.
+    const clean = row({ ...onPath, humanity: { rank: 6, violations: 0 } }, 'humanity', base);
+    expect(clean.attrs['aria-label']).toBe('Path of Honor 6');
+  });
+
+  it("keeps the other trackers' names for a character on a Path (#167)", () => {
+    const health = row(onPath, 'health', base);
+    expect(label(health)).toBe('Health');
+    expect(health.attrs['aria-label']).toBe('Health 6 of 8, 1 baneful');
+    expect(buttons(health)[0]!.attrs['aria-label']).toBe('Health −1');
+    // The small Violations and Baneful steppers count something else: they keep their names.
+    const step = (ui as unknown as { stepButton: (...a: unknown[]) => FakeNode }).stepButton;
+    const opts = { onStep: () => undefined };
+    expect(step(onPath, 'violations', 1, opts).attrs['aria-label']).toBe('Violations +1');
+    expect(step(onPath, 'baneful', -1, opts).attrs['aria-label']).toBe('Baneful −1');
+    expect(step(onPath, 'humanity', -1, opts).attrs['aria-label']).toBe('Path of Honor −1');
+  });
+
+  it('says «Humanity» for a character with no Path, as before (#167)', () => {
+    for (const c of [lucrezia, { ...lucrezia, rank: undefined }, { ...lucrezia, rank: '' }]) {
+      const r = row(c, 'humanity', base);
+      expect(label(r)).toBe('Humanity');
+      expect(r.attrs['aria-label']).toBe('Humanity 7, 1 Violation');
+      expect(buttons(r).map((x) => x.attrs['aria-label'])).toEqual(['Humanity −1', 'Humanity +1']);
+    }
+  });
+
+  it("lets the page's own label win over the character's (the sheet reads its Path)", () => {
+    const r = row(onPath, 'humanity', { ...base, label: 'Path of Night' });
+    expect(label(r)).toBe('Path of Night');
+    expect(r.attrs['aria-label']).toBe('Path of Night 7, 1 Violation');
+  });
+
+  it('names the tracker for the message after a step (#167)', () => {
+    const name = (ui as unknown as { trackName: (c: object, key: Key) => string }).trackName;
+    expect(name(onPath, 'humanity')).toBe('Path of Honor');
+    expect(name(onPath, 'vitae')).toBe('Vitae');
+    expect(name(onPath, 'violations')).toBe('Violations');
+    expect(name(lucrezia, 'humanity')).toBe('Humanity');
+    // The words the pages fill: «Path of Honor di Bruno a 5».
+    const words = { track: name(onPath, 'humanity'), name: onPath.name, value: 5 };
+    expect(ui.fill('{track} di {name} a {value}', words)).toBe('Path of Honor di Bruno a 5');
+  });
 });
 
 /**

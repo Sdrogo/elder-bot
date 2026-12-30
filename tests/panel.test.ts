@@ -14,7 +14,7 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { newCharacter } from '../src/game/character.js';
 import { emptyDraft, resourceTotals, type SheetDraft } from '../src/game/creation.js';
-import { learnablePowers } from '../src/game/advancement.js';
+import { learnablePowers, rankName } from '../src/game/advancement.js';
 import { totals } from '../src/game/xp.js';
 import { MAX_DRAFTS } from '../src/state/drafts.js';
 import { brujah } from './fixtures/sheets.js';
@@ -3248,6 +3248,105 @@ describe('raising a Path with XP (#162)', () => {
     expect((await send('POST', `${base}/answer`, answer)).status).toBe(403);
     expect(store.campaign.getCharacter(mine.id)!.values.humanity).toBe(6);
     expect(store.campaign.xpRequests(mine.id)).toHaveLength(1);
+  });
+
+  // Issue #167: outside the sheet too (Personaggi and Narratore), the panel says the Path.
+  it("sends the Path's name with the character, and nothing for one on Humanity (#167)", async () => {
+    const send = await asUser();
+    const c = onPath('111', '111');
+    // Lucrezia has a sheet with no Path; Marco has no sheet at all.
+    const plain = store.campaign.createCharacter({
+      guildId: 'g',
+      ownerId: '111',
+      name: 'Lucrezia',
+      clan: 'brujah',
+      values,
+      sheet: { data: brujah(), approvals: [] },
+    });
+    const bare = store.campaign.createCharacter({
+      guildId: 'g',
+      ownerId: '111',
+      name: 'Marco',
+      clan: 'toreador',
+      values,
+    });
+    if (typeof plain !== 'object' || typeof bare !== 'object') throw new Error('setup');
+    type Shown = { id: number; rank?: string; humanity: { rank: number } };
+    const me = (await (await send('GET', '/api/me')).json()) as {
+      characters: Shown[];
+      chronicles: { characters: Shown[] }[];
+    };
+    const mine = (id: number) => me.characters.find((x) => x.id === id)!;
+    // The same name the XP shop uses.
+    expect(mine(c.id).rank).toBe(rankName({ path: 'honor' }));
+    expect(mine(c.id).rank).toBe('Path of Honor');
+    expect(mine(plain.id)).not.toHaveProperty('rank');
+    expect(mine(bare.id)).not.toHaveProperty('rank');
+    // The Storyteller's table carries it too.
+    expect(me.chronicles[0]!.characters.find((x) => x.id === c.id)!.rank).toBe('Path of Honor');
+    // The answer to a step keeps it, so the tile doesn't go back to «Humanity».
+    const stepped = await send('POST', `/api/characters/${c.id}/track`, {
+      track: 'humanity',
+      delta: -1,
+    });
+    expect(stepped.status).toBe(200);
+    const after = ((await stepped.json()) as { character: Shown }).character;
+    expect(after.rank).toBe('Path of Honor');
+    expect(after.humanity.rank).toBe(values.humanity - 1);
+    const other = await send('POST', `/api/characters/${plain.id}/track`, {
+      track: 'humanity',
+      delta: -1,
+    });
+    expect(((await other.json()) as { character: Shown }).character).not.toHaveProperty('rank');
+    // The sheet's own answer carries it too (the «Tracciati» card draws the same character).
+    const sheetOf = async (id: number) =>
+      (
+        (await (await send('GET', `/api/characters/${id}/sheet`)).json()) as {
+          character: Shown;
+        }
+      ).character;
+    expect((await sheetOf(c.id)).rank).toBe('Path of Honor');
+    expect(await sheetOf(plain.id)).not.toHaveProperty('rank');
+    // So does the answer to a change made from the sheet.
+    const spent = await send('POST', `/api/characters/${c.id}/resources/spend`, {
+      resource: 'wealth:',
+    });
+    expect(spent.status).toBe(200);
+    expect(((await spent.json()) as { character: Shown }).character.rank).toBe('Path of Honor');
+    // A Path the packet doesn't know reads as Humanity, as on the sheet.
+    const odd = store.campaign.createCharacter({
+      guildId: 'g',
+      ownerId: '111',
+      name: 'Strano',
+      clan: 'brujah',
+      values,
+      sheet: { data: { ...brujah(), path: 'nope' }, approvals: [] },
+    });
+    if (typeof odd !== 'object') throw new Error('setup');
+    const again = (await (await send('GET', '/api/me')).json()) as typeof me;
+    expect(again.characters.find((x) => x.id === odd.id)).not.toHaveProperty('rank');
+  });
+
+  it("sends the Path's name with a character just made from the wizard (#167)", async () => {
+    const send = await asUser();
+    const make = async (data: object) => {
+      const saved = await send('POST', '/api/drafts', { data });
+      const id = ((await saved.json()) as { draft: { id: number } }).draft.id;
+      const res = await send('POST', `/api/drafts/${id}/create`, { guild: 'g' });
+      expect(res.status).toBe(200);
+      return ((await res.json()) as { character: { id: number; rank?: string } }).character;
+    };
+    const made = await make({ ...brujah(), name: 'Onorio', path: 'honor' });
+    expect(made.rank).toBe('Path of Honor');
+    expect(store.campaign.getSheet(made.id)!.data).toMatchObject({ path: 'honor' });
+    expect(await make({ ...brujah(), name: 'Umano' })).not.toHaveProperty('rank');
+  });
+
+  it("keeps the Path's name off the OBS scene (#167, P-09)", () => {
+    onPath('111', '111');
+    const view = JSON.stringify(overlayView(store, '111'));
+    expect(view).toContain('Bruno');
+    expect(view).not.toMatch(/Path of Honor|"rank"/);
   });
 });
 
