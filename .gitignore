@@ -6,3 +6,7 @@ data/
 *.db-*
 symbols/*
 !symbols/README.md
+# Mockup pages and screenshots stay out of the repository (#170): a design folder holds its
+# HANDOFF.md and, when needed, text tools.
+design/**/*.png
+design/**/*.html

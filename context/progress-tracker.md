@@ -96,6 +96,11 @@ Waiting for the product owner's first tickets.
 Newest first. One line per merged ticket: date, issue, PR, what changed, context files
 touched.
 
+- 2026-12-29 — #170 — the mockups leave the repository: `design/` keeps the two `HANDOFF.md` and
+  `design/126-cornici/tools/` (48 MB → about 0.5 MB), each spec links the mockups as they were at
+  commit `a0a13c0`, `.gitignore` refuses `design/**/*.png` and `*.html`; from now on the Designer
+  publishes mockups as a private artifact — `ui-context.md`, `studio-workflow.md`, the agents'
+  files.
 - 2026-12-29 — #176 — «Acquire Resources» (Player Packet p. 113) also raises a Resource by one dot
   or gives a new one at 1 dot, with the Storyteller's word and one downtime action, up to the
   tier's maximum; a lost dot still comes back first (#158). The new dot is a 0 XP entry of the XP

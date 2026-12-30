@@ -6,15 +6,20 @@ owner approves the ticket, the design and the merge.
 
 ## People and roles
 
-| Role                    | Who                                        | Runs as                                        | Writes code         | Output                              |
-| ----------------------- | ------------------------------------------ | ---------------------------------------------- | ------------------- | ----------------------------------- |
-| **Product owner**       | The user                                   | —                                              | —                   | Decisions, approvals, merge, deploy |
-| **Product Owner agent** | `.claude/agents/product-owner.md`          | Main session (it talks with the product owner) | No                  | Issue with acceptance criteria      |
-| **UX Designer**         | `.claude/agents/ux-designer.md`            | Main session (it shows mockups and iterates)   | No (only `design/`) | Mockups and `## Design handoff`     |
-| **Developer**           | `.claude/agents/developer.md`              | Subagent or main session                       | Yes                 | Branch, PR, `## Dev handoff`        |
-| **Tester**              | `.claude/agents/tester.md`                 | Subagent, read-only                            | No                  | `## QA report` on the PR            |
-| **Security reviewer**   | `.claude/agents/security-reviewer.md`      | Subagent, read-only                            | No                  | `## Security review` on the PR      |
-| **Code review**         | `.github/workflows/claude-code-review.yml` | GitHub Action                                  | No                  | Inline comments and a summary       |
+| Role                    | Who                                        | Runs as                                        | Writes code         | Output                                                      |
+| ----------------------- | ------------------------------------------ | ---------------------------------------------- | ------------------- | ----------------------------------------------------------- |
+| **Product owner**       | The user                                   | —                                              | —                   | Decisions, approvals, merge, deploy                         |
+| **Product Owner agent** | `.claude/agents/product-owner.md`          | Main session (it talks with the product owner) | No                  | Issue with acceptance criteria                              |
+| **UX Designer**         | `.claude/agents/ux-designer.md`            | Main session (it shows mockups and iterates)   | No (only `design/`) | Mockups (an artifact), `HANDOFF.md` and `## Design handoff` |
+| **Developer**           | `.claude/agents/developer.md`              | Subagent or main session                       | Yes                 | Branch, PR, `## Dev handoff`                                |
+| **Tester**              | `.claude/agents/tester.md`                 | Subagent, read-only                            | No                  | `## QA report` on the PR                                    |
+| **Security reviewer**   | `.claude/agents/security-reviewer.md`      | Subagent, read-only                            | No                  | `## Security review` on the PR                              |
+| **Code review**         | `.github/workflows/claude-code-review.yml` | GitHub Action                                  | No                  | Inline comments and a summary                               |
+
+Mockup pages and screenshots are not kept in the repository (#170): the UX Designer publishes
+them as a private artifact, and `design/<n>-<slug>/` holds only `HANDOFF.md` (with the artifact's
+link at the top) and, when needed, text tools. `.gitignore` refuses `design/**/*.png` and
+`design/**/*.html`.
 
 "Main session" roles are started by asking for them in the conversation ("as the
 Product Owner agent, write a ticket for ..."), after reading their file; the

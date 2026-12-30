@@ -1,5 +1,12 @@
 # Design handoff (final, v4): issue #126, frame themes and more options
 
+> **Where the mockups are (#170).** The HTML pages, the PNG screenshots and the earlier versions
+> (`v1/`, `v2/`, `v3/`, with their own specs) this spec names are no longer in the repository:
+> only this file and `tools/` are. They are all in the Git history, as the folder was at commit
+> `a0a13c0`: [design/126-cornici at a0a13c0](https://github.com/Sdrogo/elder-bot/tree/a0a13c00eff67e28699bb3277ee5726c83a30b6f/design/126-cornici). GitHub shows a PNG as a picture and an HTML
+> page as its source; download the page to open it in a browser. `tools/` still builds every page
+> again in this folder; `.gitignore` keeps the pages and pictures it makes out of Git.
+
 **Chosen version: v4**, in this folder (`design/126-cornici/`, the pages and PNGs at the top).
 Earlier versions are kept, each with one line on why it was replaced: `v1/`, `v2/`, `v3/`
 (`v3/README.md`; v3's spec is `v3/HANDOFF-v3.md`). The four `oggi-reale-*.png` are screenshots

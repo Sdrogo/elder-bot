@@ -1,6 +1,7 @@
 /*
  * The roll bar of the sheet and Tira pages, the trait tiles, the dice and the roll history
- * (issue #119, design/119-pannello-telefono/scheda-*.html and tira.html). Only the tokens and
+ * (issue #119; its `scheda-*` and `tira` mockups are linked from
+ * design/119-pannello-telefono/HANDOFF.md). Only the tokens and
  * components of panel.css.
  *
  * Up to 760 px the bar is a peek fixed above the bottom nav (.peek): the result on top, the
