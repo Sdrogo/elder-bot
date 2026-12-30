@@ -96,6 +96,10 @@ Waiting for the product owner's first tickets.
 Newest first. One line per merged ticket: date, issue, PR, what changed, context files
 touched.
 
+- 2026-12-30 — #167 — Personaggi and Narratore say the Path's name in place of «Humanity» for a
+  character who follows one, as the sheet does: `characterView` carries `rank` (the Path's English
+  name, absent on Humanity), used for the tile, its spoken label, − and + and the toast; nothing
+  added to the OBS view — `architecture.md`, `ui-context.md`, `docs/GUIDE.md`.
 - 2026-12-29 — #170 — the mockups leave the repository: `design/` keeps the two `HANDOFF.md` and
   `design/126-cornici/tools/` (48 MB → about 0.5 MB), each spec links the mockups as they were at
   commit `a0a13c0`, `.gitignore` refuses `design/**/*.png` and `*.html`; from now on the Designer

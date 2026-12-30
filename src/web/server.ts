@@ -550,6 +550,7 @@ export function characterView(
   pending = 0,
   portrait?: PortraitInfo,
   impairments: readonly string[] = [],
+  path?: string,
 ) {
   const v = c.values;
   const chronicle = c.chronicleId !== undefined ? chronicles.get(c.chronicleId) : undefined;
@@ -581,6 +582,9 @@ export function characterView(
     hunger: hungerDice(v),
     willpower: { current: v.willpower, max: willpowerMax(v) },
     humanity: { rank: v.humanity, violations: v.violations },
+    // The Path the sheet follows, by its English name (D-04): the panel writes it where it would
+    // write «Humanity» (#167). Left out for a character on Humanity, or with no sheet.
+    ...(path ? { rank: path } : {}),
     baneful: v.baneful,
     // Impairment from the Storyteller (groups of Attributes or single ones), until the scene ends.
     impairments: [...impairments],
@@ -1456,12 +1460,24 @@ export function createPanelHandler(deps: PanelDeps) {
           0,
           undefined,
           campaign.getImpairments(character.id),
+          pathOf(character),
         ),
       approvals: result.approvals,
     });
   }
 
   /** How many of a character's sheet choices still wait for the Storyteller. */
+  /**
+   * The name of the Path a character's sheet follows, as `rankName` says it for the XP shop and
+   * the sheet (#162); undefined on Humanity, with no sheet, or for a Path the packet doesn't know. Whoever is sent the character can
+   * already open that sheet (P-01); it never goes to the OBS view.
+   */
+  function pathOf(c: Character): string | undefined {
+    if (!c.hasSheet) return undefined;
+    const path = (store.campaign.getSheet(c.id)?.data as SheetDraft | undefined)?.path;
+    return PATHS.find((p) => p.id === path)?.name;
+  }
+
   function pendingOf(c: Character): number {
     if (!c.hasSheet) return 0;
     const approvals = store.campaign.getSheet(c.id)?.approvals ?? [];
@@ -1850,6 +1866,7 @@ export function createPanelHandler(deps: PanelDeps) {
           pendingOf(c),
           store.stage.portraitInfo(c.id),
           campaign.getImpairments(c.id),
+          pathOf(c),
         ),
         sheet: {
           ...saved,
@@ -4037,6 +4054,7 @@ export function createPanelHandler(deps: PanelDeps) {
           pendingOf(c),
           store.stage.portraitInfo(c.id),
           campaign.getImpairments(c.id),
+          pathOf(c),
         );
       const stage = store.stage.settings(me.userId);
       // Everything asked of Discord here is only shown, so it is read `shown` (a known value at
@@ -4466,6 +4484,7 @@ export function createPanelHandler(deps: PanelDeps) {
           pendingOf(c),
           store.stage.portraitInfo(c.id),
           campaign.getImpairments(c.id),
+          pathOf(c),
         ),
       });
     };
