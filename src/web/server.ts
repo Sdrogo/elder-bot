@@ -1466,11 +1466,11 @@ export function createPanelHandler(deps: PanelDeps) {
     });
   }
 
-  /** How many of a character's sheet choices still wait for the Storyteller. */
   /**
    * The name of the Path a character's sheet follows, as `rankName` says it for the XP shop and
-   * the sheet (#162); undefined on Humanity, with no sheet, or for a Path the packet doesn't know. Whoever is sent the character can
-   * already open that sheet (P-01); it never goes to the OBS view.
+   * the sheet (#162); undefined on Humanity, with no sheet, or for a Path the packet doesn't
+   * know. Whoever is sent the character can already open that sheet (P-01); it never goes to the
+   * OBS view.
    */
   function pathOf(c: Character): string | undefined {
     if (!c.hasSheet) return undefined;
@@ -1478,6 +1478,7 @@ export function createPanelHandler(deps: PanelDeps) {
     return PATHS.find((p) => p.id === path)?.name;
   }
 
+  /** How many of a character's sheet choices still wait for the Storyteller. */
   function pendingOf(c: Character): number {
     if (!c.hasSheet) return 0;
     const approvals = store.campaign.getSheet(c.id)?.approvals ?? [];
